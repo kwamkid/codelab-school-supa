@@ -3,11 +3,17 @@
 > Fixed bugs, newest on top: symptom → root cause → fix → links.
 
 <!-- toc -->
-**Contents** (1)
+**Contents** (2)
+- 2026-11-20 — Attendance "checked" rate overstated (teachers who never checked looked checked)
 - 2026-11-20 — Supabase alert "Table publicly accessible" (rls_disabled_in_public)
 <!-- /toc -->
 
 ---
+
+## 2026-11-20 — Attendance "checked" rate overstated (teachers who never checked looked checked)
+- Symptom: teachers เช็ค / แพรวรุ่ง showed checked sessions with 0 present; reports counted 832 sessions-rows as checked that nobody pressed.
+- Cause: RPCs counted a session as checked if ANY attendance row existed, but `createMakeupRequest` (lib/services/makeup.ts) and LIFF leave (liff-data.ts) write rows with `checked_by` NULL.
+- Fix: `public.attendance_is_auto(note, checked_by)` excluded in `get_teacher_monthly_report` + `get_business_dashboard` — migration `20261120_attendance_checked_excludes_auto_rows`, 842c08c. Sep checked 79→58.
 
 ## 2026-11-20 — Supabase alert "Table publicly accessible" (rls_disabled_in_public)
 - Symptom: Supabase security email (issues as of 14 Nov 2026) flagged a public table without RLS.

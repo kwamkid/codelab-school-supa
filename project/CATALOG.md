@@ -14,7 +14,7 @@
 ### bugs/
 | File | KB | Sections | About |
 |---|---|---|---|
-| [bugs_fixed.md](bugs/bugs_fixed.md) | 1 | 1 | Fixed bugs, newest on top: symptom → root cause → fix → links. |
+| [bugs_fixed.md](bugs/bugs_fixed.md) | 2 | 2 | Fixed bugs, newest on top: symptom → root cause → fix → links. |
 
 ### features/
 | File | KB | Sections | About |
