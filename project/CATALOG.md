@@ -27,7 +27,13 @@
 |---|---|---|---|
 | [followups.md](jobs/followups.md) | 1 | 0 | Dated checks: `- [ ] YYYY-MM-DD · <topic> · <check> → <action>` |
 | [ideas.md](jobs/ideas.md) | 1 | 3 | Loose ideas not committed to: `## YYYY-MM-DD — <title>`. |
+| [owner-checks.md](jobs/owner-checks.md) | 1 | 0 | Checks only the owner can do (real device, real shop, money). Never blocks closing a topic. |
 | [todo.md](jobs/todo.md) | 1 | 1 | Work not yet picked up by any chat, grouped by topic. |
+
+### jobs/doing/
+| File | KB | Sections | About |
+|---|---|---|---|
+| [vex-iq-national-pages.md](jobs/doing/vex-iq-national-pages.md) | 2 | 2 | Static pages in `public/` (no login needed) for the 2999Z / VEX IQ class before Thailand VEX IQ National (23–2 |
 
 ### jobs/done/
 | File | KB | Sections | About |
@@ -39,3 +45,4 @@
 |---|---|---|---|
 | [customer-source-attribution.md](knowledge/learning/customer-source-attribution.md) | 2 | 2 | How to measure where enrolling families came from, and how to pull year stats quickly. |
 | [scripting.md](knowledge/learning/scripting.md) | 1 | 0 | Ad-hoc test scripts against this repo. |
+| [vex-competition-data.md](knowledge/learning/vex-competition-data.md) | 1 | 1 | Where to get VEX match results / rankings / skills for analysis, and how to read them. |
