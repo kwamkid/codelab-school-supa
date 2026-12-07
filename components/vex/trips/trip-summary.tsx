@@ -7,7 +7,7 @@ import { Users, Baby, Wallet, Clock } from 'lucide-react'
 import { KpiCard } from '@/components/ui/kpi-card'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Pill } from '@/components/ui/pill'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { DataTable, type DataTableColumn } from '@/components/ui/data-table'
 import { formatBaht, formatNumber } from '@/lib/format'
 import { tripNights } from '@/lib/vex/trip-pricing'
 import type { TripConfig } from '@/lib/vex/trip-types'
@@ -19,6 +19,45 @@ export function TripSummary({ trip, registrations }: { trip: TripConfig; registr
   const adults = active.reduce((s, r) => s + r.travelers.filter((t) => t.kind === 'adult').length, 0)
   const total = active.reduce((s, r) => s + r.total_amount, 0)
   const paid = active.reduce((s, r) => s + r.balance.paid, 0)
+  const transferRows = trip.transfers.map((t) => {
+    const regs = active.filter((r) => (t.direction === 'arrival' ? r.arrival_transfer_id : r.departure_transfer_id) === t.id)
+    return { ...t, families: regs.length, people: regs.reduce((s, r) => s + r.travelers.length, 0) }
+  })
+  type TransferRow = (typeof transferRows)[number]
+  const transferColumns: DataTableColumn<TransferRow>[] = [
+    { key: 'direction', label: 'ขา', render: (t) => (t.direction === 'arrival' ? 'ขาไป' : 'ขากลับ') },
+    { key: 'city', label: 'เมือง / เส้นทาง', render: (t) => <>{t.city}<div className="text-gray-500">{t.route}</div></> },
+    { key: 'families', label: 'ครอบครัว', align: 'right', render: (t) => <span className="num">{t.families}</span> },
+    { key: 'people', label: 'คน', align: 'right', render: (t) => <span className="num">{t.people}</span> },
+    {
+      key: 'min', label: 'ขั้นต่ำ', sortValue: (t) => (t.min_families ? t.families - t.min_families : null),
+      render: (t) => (t.min_families
+        ? (t.families >= t.min_families ? <Pill tone="green">ถึงขั้นต่ำ ({t.min_families})</Pill> : <Pill tone="red">ขาดอีก {t.min_families - t.families}</Pill>)
+        : '—'),
+    },
+  ]
+
+  // one row per hotel room type + a last row for families who book their own stay
+  const hotelRows = [
+    ...trip.hotels.flatMap((h) => h.roomTypes.map((rt) => {
+      const regs = active.filter((r) => r.room_type_id === rt.id)
+      return {
+        id: rt.id, hotel: h.name, roomType: rt.name as string | null, families: regs.length,
+        rooms: regs.reduce((s, r) => s + (r.rooms || 0), 0) as number | null,
+        roomNights: regs.reduce((s, r) => s + (r.rooms || 0) * tripNights(r.check_in ?? null, r.check_out ?? null), 0) as number | null,
+      }
+    })),
+    { id: 'self', hotel: 'จองที่พักเอง', roomType: null, families: active.filter((r) => !r.room_type_id).length, rooms: null, roomNights: null },
+  ]
+  type HotelRow = (typeof hotelRows)[number]
+  const hotelColumns: DataTableColumn<HotelRow>[] = [
+    { key: 'hotel', label: 'โรงแรม', render: (r) => (r.id === 'self' ? <span className="text-gray-500">{r.hotel}</span> : r.hotel) },
+    { key: 'roomType', label: 'ประเภทห้อง', render: (r) => r.roomType ?? '—' },
+    { key: 'families', label: 'ครอบครัว', align: 'right', render: (r) => <span className="num">{r.families}</span> },
+    { key: 'rooms', label: 'ห้อง', align: 'right', render: (r) => <span className="num">{r.rooms ?? '—'}</span> },
+    { key: 'roomNights', label: 'ห้อง × คืน', align: 'right', render: (r) => <span className="num">{r.roomNights ?? '—'}</span> },
+  ]
+
   const mealKids = active.filter((r) => r.want_meals).reduce((s, r) => s + r.travelers.filter((t) => t.kind === 'kid').length, 0)
 
   return (
@@ -32,72 +71,15 @@ export function TripSummary({ trip, registrations }: { trip: TripConfig; registr
 
       <Card>
         <CardHeader><CardTitle>รถรับส่งสนามบิน</CardTitle></CardHeader>
-        <CardContent className="overflow-x-auto">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>ขา</TableHead>
-                <TableHead>เมือง / เส้นทาง</TableHead>
-                <TableHead className="text-right">ครอบครัว</TableHead>
-                <TableHead className="text-right">คน</TableHead>
-                <TableHead>ขั้นต่ำ</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {trip.transfers.map((t) => {
-                const regs = active.filter((r) => (t.direction === 'arrival' ? r.arrival_transfer_id : r.departure_transfer_id) === t.id)
-                const people = regs.reduce((s, r) => s + r.travelers.length, 0)
-                const ok = !t.min_families || regs.length >= t.min_families
-                return (
-                  <TableRow key={t.id}>
-                    <TableCell>{t.direction === 'arrival' ? 'ขาไป' : 'ขากลับ'}</TableCell>
-                    <TableCell>{t.city}<div className="text-gray-500">{t.route}</div></TableCell>
-                    <TableCell className="text-right num">{regs.length}</TableCell>
-                    <TableCell className="text-right num">{people}</TableCell>
-                    <TableCell>
-                      {t.min_families ? (ok ? <Pill tone="green">ถึงขั้นต่ำ ({t.min_families})</Pill> : <Pill tone="red">ขาดอีก {t.min_families - regs.length}</Pill>) : '—'}
-                    </TableCell>
-                  </TableRow>
-                )
-              })}
-            </TableBody>
-          </Table>
+        <CardContent>
+          <DataTable storageKey="vex-trip-sum-transfers" columns={transferColumns} data={transferRows} getRowId={(r) => r.id} hideFooter emptyMessage="ยังไม่มีรถรับส่ง" />
         </CardContent>
       </Card>
 
       <Card>
         <CardHeader><CardTitle>โรงแรม</CardTitle></CardHeader>
-        <CardContent className="overflow-x-auto">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>โรงแรม</TableHead>
-                <TableHead>ประเภทห้อง</TableHead>
-                <TableHead className="text-right">ครอบครัว</TableHead>
-                <TableHead className="text-right">ห้อง</TableHead>
-                <TableHead className="text-right">ห้อง × คืน</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {trip.hotels.flatMap((h) => h.roomTypes.map((rt) => {
-                const regs = active.filter((r) => r.room_type_id === rt.id)
-                return (
-                  <TableRow key={rt.id}>
-                    <TableCell>{h.name}</TableCell>
-                    <TableCell>{rt.name}</TableCell>
-                    <TableCell className="text-right num">{regs.length}</TableCell>
-                    <TableCell className="text-right num">{regs.reduce((s, r) => s + (r.rooms || 0), 0)}</TableCell>
-                    <TableCell className="text-right num">{regs.reduce((s, r) => s + (r.rooms || 0) * tripNights(r.check_in ?? null, r.check_out ?? null), 0)}</TableCell>
-                  </TableRow>
-                )
-              }))}
-              <TableRow>
-                <TableCell colSpan={2} className="text-gray-500">จองที่พักเอง</TableCell>
-                <TableCell className="text-right num">{active.filter((r) => !r.room_type_id).length}</TableCell>
-                <TableCell colSpan={2} />
-              </TableRow>
-            </TableBody>
-          </Table>
+        <CardContent>
+          <DataTable storageKey="vex-trip-sum-hotels" columns={hotelColumns} data={hotelRows} getRowId={(r) => r.id} hideFooter />
         </CardContent>
       </Card>
 

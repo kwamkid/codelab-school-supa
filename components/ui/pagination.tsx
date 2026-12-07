@@ -22,6 +22,8 @@ interface PaginationProps {
   onPageSizeChange: (size: number) => void;
   pageSizeOptions?: number[];
   showFirstLastButtons?: boolean; // เปลี่ยนชื่อ: รองรับทั้งปุ่มแรกและสุดท้าย
+  /** extra controls at the right end of the desktop bar (DataTable: reset layout + column picker) */
+  children?: React.ReactNode;
 }
 
 export function Pagination({
@@ -33,6 +35,7 @@ export function Pagination({
   onPageSizeChange,
   pageSizeOptions = [10, 20, 50, 100],
   showFirstLastButtons = false, // default ปิด
+  children,
 }: PaginationProps) {
   const startItem = totalItems === 0 ? 0 : (currentPage - 1) * pageSize + 1;
   const endItem = Math.min(currentPage * pageSize, totalItems);
@@ -188,6 +191,7 @@ export function Pagination({
           </span>
         </div>
 
+        <div className="flex items-center gap-2">
         {showNavigation && (
           <div className="flex items-center gap-2">
             {showFirstLastButtons && (
@@ -249,6 +253,8 @@ export function Pagination({
             )}
           </div>
         )}
+        {children}
+        </div>
       </div>
     </div>
   );

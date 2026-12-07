@@ -10,12 +10,11 @@ import { toast } from 'sonner'
 import { Plane, Plus } from 'lucide-react'
 import { PageHeader } from '@/components/ui/page-header'
 import { Button } from '@/components/ui/button'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { DataTable, type DataTableColumn } from '@/components/ui/data-table'
 import { CountryLabel } from '@/components/ui/country-flag'
 import { LevelBadge } from '@/components/vex/level-badge'
 import { Pill } from '@/components/ui/pill'
 import { PageLoading } from '@/components/ui/loading'
-import { EmptyState } from '@/components/ui/empty-state'
 import { RoleGate } from '@/components/auth/role-gate'
 import { useAdminJson } from '@/hooks/useAdminJson'
 import { authFetch } from '@/lib/auth-fetch'
@@ -28,6 +27,52 @@ interface TripRow extends Trip {
   paidFull: number
   pendingSlips: number
 }
+
+const isClosed = (t: TripRow) => !t.is_open || new Date(t.deadline).getTime() < Date.now()
+
+const TRIP_COLUMNS: DataTableColumn<TripRow>[] = [
+  { key: 'name', label: 'ชื่อทริป', alwaysVisible: true, defaultWidth: 220, render: (t) => <span className="font-medium text-gray-900">{t.name}</span> },
+  { key: 'year', label: 'ปี', defaultWidth: 70, sortValue: (t) => t.date_start, render: (t) => <span className="num">{t.date_start ? +t.date_start.slice(0, 4) : '—'}</span> },
+  { key: 'country', label: 'ประเทศ / เมือง', defaultWidth: 160, sortValue: (t) => t.country_code, render: (t) => <CountryLabel code={t.country_code} city={t.city} /> },
+  {
+    key: 'levels', label: 'ระดับ', defaultWidth: 140, sortable: false,
+    render: (t) => (
+      <div className="flex flex-wrap justify-end gap-1 md:justify-start">
+        {t.levels.length ? t.levels.map((l) => <LevelBadge key={l} level={l} />) : <span className="text-gray-400">—</span>}
+      </div>
+    ),
+  },
+  {
+    key: 'date', label: 'วันแข่ง', defaultWidth: 130, sortValue: (t) => t.date_start,
+    render: (t) => (
+      <div className="whitespace-nowrap">
+        <div>{thaiDateLabel(t.date_start)}</div>
+        {t.date_end && t.date_end !== t.date_start && <div className="text-gray-500">ถึง {thaiDateLabel(t.date_end)}</div>}
+      </div>
+    ),
+  },
+  {
+    key: 'deadline', label: 'แก้ไขได้ถึง', defaultWidth: 130, sortValue: (t) => t.deadline,
+    render: (t) => (
+      <div className="whitespace-nowrap">
+        <div>{thaiDateLabel(bangkokParts(t.deadline).date)}</div>
+        <div className="text-gray-500">{bangkokParts(t.deadline).time} น.</div>
+      </div>
+    ),
+  },
+  { key: 'registrations', label: 'ครอบครัว', align: 'right', defaultWidth: 90, render: (t) => <span className="num">{t.registrations}</span> },
+  {
+    key: 'paidFull', label: 'โอนครบ', align: 'right', defaultWidth: 110,
+    render: (t) => (
+      <span className="num">
+        {t.paidFull}
+        {t.pendingSlips > 0 && <Pill tone="amber" className="ml-2">สลิป {t.pendingSlips}</Pill>}
+      </span>
+    ),
+  },
+  { key: 'status', label: 'สถานะ', defaultWidth: 100, sortValue: (t) => (isClosed(t) ? 1 : 0), render: (t) => (isClosed(t) ? <Pill tone="gray">ปิดรับแล้ว</Pill> : <Pill tone="green">เปิดรับ</Pill>) },
+  { key: 'link', label: 'ลิงก์ฟอร์ม', alwaysVisible: true, stopPropagation: true, sortable: false, defaultWidth: 140, render: (t) => <TripLinkButton tripId={t.id} variant="outline" compact /> },
+]
 
 function TripsPage() {
   const router = useRouter()
@@ -68,62 +113,16 @@ function TripsPage() {
         }
       />
 
-      {trips.length === 0 ? (
-        <EmptyState icon={Plane} title="ยังไม่มีทริป" description="กด “สร้างทริปใหม่” เพื่อเริ่มทำฟอร์ม" />
-      ) : (
-        <div className="overflow-x-auto rounded-lg bg-white">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>ชื่อทริป</TableHead>
-                <TableHead>ปี</TableHead>
-                <TableHead>ประเทศ / เมือง</TableHead>
-                <TableHead>ระดับ</TableHead>
-                <TableHead>วันแข่ง</TableHead>
-                <TableHead>แก้ไขได้ถึง</TableHead>
-                <TableHead className="text-right">ครอบครัว</TableHead>
-                <TableHead className="text-right">โอนครบ</TableHead>
-                <TableHead>สถานะ</TableHead>
-                <TableHead />
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {trips.map((t) => {
-                const closed = !t.is_open || new Date(t.deadline).getTime() < Date.now()
-                return (
-                  <TableRow key={t.id} className="cursor-pointer hover:bg-gray-50" onClick={() => router.push(`/vexteam/trips/${t.id}`)}>
-                    <TableCell className="font-medium text-gray-900">{t.name}</TableCell>
-                    <TableCell className="num">{t.date_start ? +t.date_start.slice(0, 4) : '—'}</TableCell>
-                    <TableCell><CountryLabel code={t.country_code} city={t.city} /></TableCell>
-                    <TableCell>
-                      <div className="flex flex-wrap gap-1">
-                        {t.levels.length ? t.levels.map((l) => <LevelBadge key={l} level={l} />) : <span className="text-gray-400">—</span>}
-                      </div>
-                    </TableCell>
-                    <TableCell className="whitespace-nowrap">
-                      <div>{thaiDateLabel(t.date_start)}</div>
-                      {t.date_end && t.date_end !== t.date_start && <div className="text-gray-500">ถึง {thaiDateLabel(t.date_end)}</div>}
-                    </TableCell>
-                    <TableCell className="whitespace-nowrap">
-                      <div>{thaiDateLabel(bangkokParts(t.deadline).date)}</div>
-                      <div className="text-gray-500">{bangkokParts(t.deadline).time} น.</div>
-                    </TableCell>
-                    <TableCell className="text-right num">{t.registrations}</TableCell>
-                    <TableCell className="text-right num">
-                      {t.paidFull}
-                      {t.pendingSlips > 0 && <Pill tone="amber" className="ml-2">สลิป {t.pendingSlips}</Pill>}
-                    </TableCell>
-                    <TableCell>{closed ? <Pill tone="gray">ปิดรับแล้ว</Pill> : <Pill tone="green">เปิดรับ</Pill>}</TableCell>
-                    <TableCell onClick={(e) => e.stopPropagation()}>
-                      <TripLinkButton tripId={t.id} variant="outline" compact />
-                    </TableCell>
-                  </TableRow>
-                )
-              })}
-            </TableBody>
-          </Table>
-        </div>
-      )}
+      <DataTable
+        storageKey="vex-trips"
+        columns={TRIP_COLUMNS}
+        data={trips}
+        getRowId={(t) => t.id}
+        onRowClick={(t) => router.push(`/vexteam/trips/${t.id}`)}
+        emptyIcon={Plane}
+        emptyMessage="ยังไม่มีทริป"
+        emptyDescription="กด “สร้างทริปใหม่” เพื่อเริ่มทำฟอร์ม"
+      />
     </div>
   )
 }

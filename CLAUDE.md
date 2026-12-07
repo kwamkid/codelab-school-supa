@@ -36,7 +36,8 @@ Use direct PostgREST fetch for server-side API routes. See `app/api/admin/invoic
 | Dialog | `components/ui/dialog.tsx` | Modal dialogs |
 | AlertDialog | `components/ui/alert-dialog.tsx` | Confirmation dialogs |
 | Card | `components/ui/card.tsx` | Card container |
-| Table | `components/ui/table.tsx` | Data table |
+| DataTable | `components/ui/data-table.tsx` | **Every list table** (owner 2026-12-08, port of aoocommerce): sort/resize/reorder/hide columns (saved per `storageKey`), client `pageSize` or `serverPaging`, selection, inline `edit`, `renderExpanded`; **phone = one card per row** |
+| Table | `components/ui/table.tsx` | Raw shadcn table — only for print templates / grids; lists use DataTable |
 | Pagination | `components/ui/pagination.tsx` | Table pagination |
 | Badge | `components/ui/badge.tsx` | Status/tag badges |
 | Input | `components/ui/input.tsx` | Text input |

@@ -30,7 +30,14 @@ Leave alone (not data tables): print templates (invoices/document-template, repo
 certificate-print-dialog), dashboard daily-timetable grid, vexteam/events/roster matrix, reports/schedule grid,
 enrollments payment-review-step.
 
+## Port decisions (2026-12-08)
+- API differs from aoocommerce: paging is optional — `pageSize` = client paging, `serverPaging={page,pageSize,totalRecords,onPageChange,onPageSizeChange}` = server, neither = all rows + small footer (count · reset · columns).
+- Reused codelab Pagination (added `children`), Checkbox (Radix; shift-click range via onClick+preventDefault), FormSelect, Tooltip, Popover, EmptyState. No HelpHint/numeric-input port (hint = Tooltip ?, number edit = Input inputMode decimal).
+- Right-aligned header: sort arrow sits BEFORE the label (hidden arrow after it pushed the label off the right edge).
+- `PopoverTrigger` isn't forwardRef → Tooltip wraps a `<span>` around it (React ref warning otherwise).
+- localStorage keys: `dt-cols:` / `dt-order:` / `dt-widths:` + storageKey.
+
 ## Open
-- [ ] Port DataTable + deps into codelab
-- [ ] Migrate trips tables
+- [x] Port DataTable + deps into codelab — `components/ui/data-table.tsx` + `hooks/useColumnToggle.ts` + CSS end of globals.css + `children` slot on shared Pagination (2026-12-08)
+- [x] Migrate trips tables — list, registrations (expand panel + passports), summary (2026-12-08) · ⏳ owner to review desktop + phone; expand panel not seen live (0 registrations)
 - [ ] Migrate the rest in batches (one chat per ~5 pages)
