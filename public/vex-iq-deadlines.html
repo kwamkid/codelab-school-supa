@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Deadline หุ่น Final Version</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=IBM+Plex+Mono:wght@600&display=swap">
+<style>
+/* Layout: one phone-sized poster (390px) for a screenshot into the team group chat */
+:root{
+  --page:#e9e4e3; --bg:#fbf8f7; --surface:#ffffff; --fg:#231a1a; --muted:#7a6a68; --line:#eadfdc;
+  --brand:#ec4f4b; --brand-dark:#c93c38;
+  --go:#1f8a4c; --warn:#c77700; --off:#9a9391; --gold:#b07800; --blue:#2f6fd6;
+  --on:#ffffff;
+  --f-body:"IBM Plex Sans Thai",system-ui,sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,monospace;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--fg);font-family:var(--f-body);line-height:1.5;
+  padding-left:max(0px,env(safe-area-inset-left,0px));padding-right:max(0px,env(safe-area-inset-right,0px));padding-block:24px}
+.phone{width:390px;max-width:100%;margin:0 auto;background:var(--bg);overflow:hidden;box-shadow:0 10px 40px rgba(0,0,0,.15)}
+@media (max-width:430px){body{padding-block:0}.phone{box-shadow:none}}
+
+.hero{background:var(--brand);color:var(--on);padding:24px 20px 20px;display:grid;gap:6px}
+.hero .top{display:flex;align-items:center;gap:8px;font-size:.8rem;font-weight:600;letter-spacing:.04em;opacity:.95}
+.hero .top img{height:22px}
+.hero h1{margin:0;font-size:1.75rem;line-height:1.2}
+.hero p{margin:0;font-size:.95rem;opacity:.95}
+.count{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.count div{background:rgba(255,255,255,.18);border-radius:10px;padding:8px;text-align:center;display:grid}
+.count b{font-family:var(--f-mono);font-size:1.5rem;line-height:1.1}
+.count span{font-size:.72rem}
+
+.dls{padding:16px 16px 4px;display:grid;gap:10px}
+.dl{border-radius:14px;padding:14px 16px;color:var(--on);display:grid;grid-template-columns:64px 1fr;gap:12px;align-items:center}
+.dl .tag{background:rgba(255,255,255,.22);border-radius:10px;text-align:center;padding:6px 0;display:grid}
+.dl .tag b{font-family:var(--f-mono);font-size:1.25rem;line-height:1}
+.dl .tag span{font-size:.7rem}
+.dl .d{font-weight:700;font-size:1.1rem;line-height:1.25}
+.dl .t{font-size:.9rem;opacity:.95}
+.dl1{background:var(--blue)} .dl2{background:var(--go)} .dl3{background:var(--warn)}
+.sec{padding:14px 16px 4px;font-weight:700;font-size:1rem}
+
+.tl{list-style:none;margin:0;padding:4px 16px 16px;display:grid;gap:6px;position:relative}
+.tl li{display:grid;grid-template-columns:76px 1fr;gap:10px;align-items:center;border-radius:10px;padding:8px 12px;font-size:.88rem;background:var(--surface);border:1px solid var(--line)}
+.tl .dt{font-weight:700;white-space:nowrap}
+.tl .ds{color:var(--muted)}
+.tl li.k{background:var(--surface)}
+.tl li.dlr{color:var(--on);border:0}
+.tl li.dlr .ds{color:var(--on);opacity:.95}
+.tl li.dlr.b{background:var(--blue)} .tl li.dlr.g{background:var(--go)} .tl li.dlr.o{background:var(--warn)}
+.tl li.off{background:var(--line);border:0}
+.tl li.off .dt{text-decoration:line-through;color:var(--muted)}
+.tl li.phase{background:transparent;border:2px dashed var(--line);grid-template-columns:1fr;text-align:center;color:var(--muted);font-weight:600;padding:6px}
+.tl li.comp{background:var(--gold);color:var(--on);border:0;padding:12px}
+.tl li.comp .ds{color:var(--on)}
+.tl li.comp .dt{font-size:1rem}
+
+.foot{background:var(--fg);color:var(--bg);padding:12px 16px;font-size:.78rem;display:flex;justify-content:space-between;gap:8px}
+
+/* Copy-as-image toolbar (outside the poster, not captured) */
+.tools{width:390px;max-width:100%;margin:16px auto 0;display:grid;grid-template-columns:1fr 1fr;gap:8px;padding-inline:12px}
+.tools button{height:48px;border:0;border-radius:12px;font:600 1rem var(--f-body);cursor:pointer;color:var(--on);background:var(--brand)}
+.tools button.alt{background:var(--fg)}
+.tools button:disabled{opacity:.6;cursor:wait}
+.tools button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.msg{width:390px;max-width:100%;margin:8px auto 0;text-align:center;font-size:.9rem;color:var(--muted);min-height:1.4em}
+</style>
+</head>
+<body>
+<div class="phone">
+  <header class="hero">
+    <div class="top"><img src="data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz48c3ZnIGlkPSJMYXllcl8yIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMjAwIDEwNzAuNzQiPjxkZWZzPjxzdHlsZT4uY2xzLTF7ZmlsbDojZmZmZmZmO308L3N0eWxlPjwvZGVmcz48ZyBpZD0iTGF5ZXJfMS0yIj48cGF0aCBjbGFzcz0iY2xzLTEiIGQ9Ik0zOTEuMTUsMjAxLjgxYzUuMDctOC43MywxNC4zNi0xNC4wOCwyNC40MS0xNC4wOGg2Mi40MmMxNS41NSwwLDI4LjE2LTEyLjYxLDI4LjE2LTI4LjE2VjI4LjE2YzAtMTUuNTUtMTIuNjEtMjguMTYtMjguMTYtMjguMTZoLTExOS4xMmMtNDIuMDUsMC04MC45MSwyMi40NC0xMDEuOTQsNTguODVMMTUuNzcsNDc2LjQ3Yy0yMS4wMywzNi40Mi0yMS4wMyw4MS4yOSwwLDExNy44MWwyNDEuMTUsNDE3LjYxYzIxLjAzLDM2LjQyLDU5Ljg5LDU4Ljg1LDEwMS45NCw1OC44NWgxMTkuMTJjMTUuNTUsMCwyOC4xNi0xMi42MSwyOC4xNi0yOC4xNnYtMTMxLjQxYzAtMTUuNTUtMTIuNjEtMjguMTYtMjguMTYtMjguMTZoLTYyLjQyYy0xMC4wNCwwLTE5LjM0LTUuMzUtMjQuNDEtMTQuMDhsLTE3OS40Ny0zMTAuOTgtNC45Ny04LjU0Yy01LjA3LTguNzMtNS4wNy0xOS40MywwLTI4LjE2bDE4NC40NS0zMTkuNDNaIi8+PHBhdGggY2xhc3M9ImNscy0xIiBkPSJNMTE4NC4yMyw1OTQuMjdsLTI0MS4xNSw0MTcuNjFjLTIxLjAzLDM2LjQyLTU5Ljg5LDU4Ljg1LTEwMS45NCw1OC44NWgtMTE5LjEyYy0xNS41NSwwLTI4LjE2LTEyLjYxLTI4LjE2LTI4LjE2di0xMzEuNDFjMC0xNS41NSwxMi42MS0yOC4xNiwyOC4xNi0yOC4xNmg2Mi41MmMxMC4wNCwwLDE5LjM0LTUuMzUsMjQuNDEtMTQuMDhsMTg0LjM2LTMxOS41MmMyLjYzLTQuNTEsMy44NS05LjU3LDMuODUtMTQuNTUtLjA5LTQuNjktMS40MS05LjM5LTMuODUtMTMuNjFsLTE4NC4zNi0zMTkuNDNjLTUuMDctOC43My0xNC4zNi0xNC4wOC0yNC40MS0xNC4wOGgtNjIuNTJjLTE1LjU1LDAtMjguMTYtMTIuNjEtMjguMTYtMjguMTZWMjguMTZjMC0xNS41NSwxMi42MS0yOC4xNiwyOC4xNi0yOC4xNmgxMTkuMTJjNDIuMDUsMCw4MC45MSwyMi40NCwxMDEuOTQsNTguODVsMjEwLjE3LDM2My45MiwxNC42NCwyNS4zNCwxNi4zMywyOC4zNWMyMS4wMywzNi40MiwyMS4wMyw4MS4yOSwwLDExNy44MVoiLz48cGF0aCBjbGFzcz0iY2xzLTEiIGQ9Ik05MTEuNzcsNTk2LjgxbC0xMzIuNjEsMjI5Ljg4Yy0zLjM1LDUuODEtOS41NSw5LjM5LTE2LjI2LDkuMzloLTMyNS43MmMtNi43MSwwLTEyLjkxLTMuNTgtMTYuMjYtOS4zOWwtMTYxLjIyLTI3OS4zOWMtMi45OC01LjE2LS40Ny0xMS43LDUuMTYtMTMuNjIsNzIuOTctMjQuOTMsMTg4Ljc3LTMzLjg0LDM0MS44OSw1MS4xMiw5Miw1MS4wNCwxOTUuNzEsMzguNDEsMjkzLjMzLTEuMyw4LjI5LTMuMzcsMTYuMTYsNS41NiwxMS42OSwxMy4zMloiLz48Y2lyY2xlIGNsYXNzPSJjbHMtMSIgY3g9IjczMS4zNyIgY3k9IjQ2OC4xMSIgcj0iNDguMzIiLz48Y2lyY2xlIGNsYXNzPSJjbHMtMSIgY3g9IjU1NC40NSIgY3k9IjM0Ny40MiIgcj0iMzEuMzEiIHRyYW5zZm9ybT0idHJhbnNsYXRlKC04My4yNyA0OTMuODEpIHJvdGF0ZSgtNDUpIi8+PGNpcmNsZSBjbGFzcz0iY2xzLTEiIGN4PSI2MzAuMzciIGN5PSIxNzEuNTciIHI9IjIyLjE0IiB0cmFuc2Zvcm09InRyYW5zbGF0ZSgzNjAuMDUgNzY2LjMxKSByb3RhdGUoLTgwLjc4KSIvPjwvZz48L3N2Zz4=" alt="">CODELAB · VEX IQ TEAM</div>
+    <h1>Deadline หุ่น Final Version</h1>
+    <p>หุ่นเวอร์ชันสุดท้ายที่จะใช้แข่ง ต้องเสร็จตามวันนี้</p>
+    <p>Thailand VEX IQ National · ส. 23 – อา. 24 ม.ค. 70</p>
+    <div class="count">
+      <div><b>3</b><span>Deadline</span></div>
+      <div><b>5</b><span>คลาสวันอาทิตย์</span></div>
+      <div><b>8</b><span>สัปดาห์ถึงวันแข่ง</span></div>
+    </div>
+  </header>
+
+  <section class="dls">
+    <div class="dl dl1"><div class="tag"><b>DL1</b><span>อา.</span></div>
+      <div><div class="d">6 ธ.ค.</div><div class="t">หุ่น Final Version ต้องเสร็จ → ปรับจูนต่อ<br>continue to optimize the robot</div></div></div>
+    <div class="dl dl2"><div class="tag"><b>DL2</b><span>อา.</span></div>
+      <div><div class="d">13 ธ.ค.</div><div class="t">หุ่น Final Version ต้องเสร็จ → ซ้อม<br>and then practice</div></div></div>
+    <div class="dl dl3"><div class="tag"><b>DL3</b><span>อา.</span></div>
+      <div><div class="d">10 ม.ค.</div><div class="t">หุ่น Final Version ต้องเสร็จ → ซ้อม<br>and then practice</div></div></div>
+  </section>
+
+  <div class="sec">ตารางคลาสวันอาทิตย์</div>
+  <ol class="tl">
+    <li class="k"><span class="dt">29 พ.ย.</span><span class="ds">คลาสปกติ</span></li>
+    <li class="dlr b"><span class="dt">6 ธ.ค.</span><span class="ds"><b>DL1</b> Final Version · ปรับจูนต่อ</span></li>
+    <li class="dlr g"><span class="dt">13 ธ.ค.</span><span class="ds"><b>DL2</b> Final Version · ซ้อม</span></li>
+    <li class="off"><span class="dt">20 ธ.ค.</span><span class="ds">งดคลาส สมาชิกทุกคนไปแข่งที่จีน 16–20 ธ.ค.</span></li>
+    <li class="off"><span class="dt">27 ธ.ค.</span><span class="ds">ปิดปีใหม่ 23 ธ.ค. – 4 ม.ค.</span></li>
+    <li class="off"><span class="dt">3 ม.ค.</span><span class="ds">ปิดปีใหม่</span></li>
+    <li class="dlr o"><span class="dt">10 ม.ค.</span><span class="ds"><b>DL3</b> Final Version · ซ้อม</span></li>
+    <li class="k"><span class="dt">17 ม.ค.</span><span class="ds">คลาสสุดท้ายก่อนแข่ง · ซ้อมเต็มรูปแบบ</span></li>
+    <li class="comp"><span class="dt">23–24 ม.ค.</span><span class="ds"><b>🏆 VEX IQ National</b><br>แจ้งวัฒนะ นนทบุรี</span></li>
+  </ol>
+
+  <footer class="foot"><span>CodeLab Thailand</span><span>อัปเดต 29 พ.ย. 69</span></footer>
+</div>
+<div class="tools">
+  <button id="copyBtn" type="button">คัดลอกเป็นรูป</button>
+  <button id="saveBtn" type="button" class="alt">บันทึกรูป</button>
+</div>
+<div class="msg" id="msg">กดคัดลอก แล้วไปวางในกลุ่ม LINE ได้เลย</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script>
+(function(){
+  const poster=document.querySelector('.phone');
+  const msg=document.getElementById('msg');
+  const copyBtn=document.getElementById('copyBtn'), saveBtn=document.getElementById('saveBtn');
+  async function render(){
+    await document.fonts.ready;
+    const c=await html2canvas(poster,{scale:3,backgroundColor:null,useCORS:true});
+    return new Promise(r=>c.toBlob(r,'image/png'));
+  }
+  function busy(b){copyBtn.disabled=saveBtn.disabled=b}
+  async function save(blob){
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(blob); a.download='vex-iq-deadline.png';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+  }
+  copyBtn.addEventListener('click',async()=>{
+    busy(true); msg.textContent='กำลังสร้างรูป...';
+    try{
+      const p=render();
+      await navigator.clipboard.write([new ClipboardItem({'image/png':p})]);
+      msg.textContent='คัดลอกแล้ว ไปวางในกลุ่ม LINE ได้เลย';
+    }catch(e){
+      try{ await save(await render()); msg.textContent='เบราว์เซอร์นี้คัดลอกรูปไม่ได้ เลยบันทึกเป็นไฟล์ให้แทน'; }
+      catch(_){ msg.textContent='สร้างรูปไม่สำเร็จ ลองแคปหน้าจอแทนนะครับ'; }
+    }finally{busy(false)}
+  });
+  saveBtn.addEventListener('click',async()=>{
+    busy(true); msg.textContent='กำลังสร้างรูป...';
+    try{ await save(await render()); msg.textContent='บันทึกรูปแล้ว'; }
+    catch(e){ msg.textContent='บันทึกไม่สำเร็จ ลองแคปหน้าจอแทนนะครับ'; }
+    finally{busy(false)}
+  });
+})();
+</script>
+</body>
+</html>
