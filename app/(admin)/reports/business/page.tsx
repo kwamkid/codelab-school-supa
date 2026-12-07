@@ -19,14 +19,14 @@ import { Button } from '@/components/ui/button'
 import { FormSelect } from '@/components/ui/form-select'
 import { Card, CardContent } from '@/components/ui/card'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { DataTable, type DataTableColumn } from '@/components/ui/data-table'
 import { EmptyState } from '@/components/ui/empty-state'
 import { PageLoading } from '@/components/ui/loading'
 import { LoadingOverlay } from '@/components/ui/loading-overlay'
 import { StickyBar } from '@/components/ui/sticky-bar'
 import { KpiCard } from '@/components/ui/kpi-card'
 import { ChartCard } from '@/components/ui/chart-card'
-import { RateCell } from '@/components/ui/rate-cell'
+import { rateColumn } from '@/components/ui/rate-cell'
 import { ExecutiveClasses, type ClassesData } from '@/components/reports/executive-classes'
 import { ExecutiveFollowups } from '@/components/reports/executive-followups'
 import {
@@ -126,17 +126,19 @@ function periodOptions() {
 }
 
 /** ยอด "สถานะชำระแล้วแต่ไม่ได้ลงยอด" — ลิงก์ไปหน้ารายการ /reports/payment-gaps */
-function UnrecordedCell({ amount, count }: { amount: number; count: number }) {
-  if (!amount) return <TableCell className="num text-right">{formatBaht(0)}</TableCell>
+function UnrecordedValue({ amount, count }: { amount: number; count: number }) {
+  if (!amount) return <span className="num">{formatBaht(0)}</span>
   return (
-    <TableCell className="num text-right">
+    <div className="num">
       <Link href="/reports/payment-gaps" className="text-orange-600 underline underline-offset-2 hover:text-orange-700">
         {formatBaht(amount)}
       </Link>
       <div className="text-gray-500">{count} รายการ</div>
-    </TableCell>
+    </div>
   )
 }
+
+/** heatmap % column: cell background on desktop, coloured pill on phone, pill in the totals row */
 
 function BranchDot({ color }: { color: string }) {
   return <span className="inline-block h-2.5 w-2.5 rounded-sm mr-2 shrink-0" style={{ backgroundColor: color }} />
@@ -257,6 +259,87 @@ function BusinessDashboard() {
   const showBranchColumns = isAll && branches.length > 1
   const rangeText = data ? `${thaiMonthLabel(data.from)} – ${thaiMonthLabel(data.to)}` : ''
 
+  // ---------- table columns ----------
+
+  type BranchSummaryRow = (typeof branchSummary)[number]
+  const g = branchSummary.length > 1 ? grand : null // totals row only when there is more than one branch
+  const num = (v: string | number) => <span className="num">{v}</span>
+  const branchColumns: DataTableColumn<BranchSummaryRow>[] = [
+    {
+      key: 'name', label: 'สาขา', defaultWidth: 150, alwaysVisible: true, cellClassName: 'font-medium', sortValue: (r) => r.name,
+      render: ({ id, name }) => <span className="inline-flex items-center"><BranchDot color={colorOf(id)} />{name}</span>,
+      ...(g ? { footer: 'รวมทุกสาขา' } : {}),
+    },
+    { key: 'sales', label: 'ยอดขาย', align: 'right', defaultWidth: 120, sortValue: (r) => r.t.sales, render: (r) => num(formatBaht(r.t.sales)), ...(g ? { footer: num(formatBaht(g.sales)) } : {}) },
+    { key: 'collected', label: 'เก็บแล้ว', align: 'right', defaultWidth: 120, sortValue: (r) => r.t.collected, render: (r) => num(formatBaht(r.t.collected)), ...(g ? { footer: num(formatBaht(g.collected)) } : {}) },
+    {
+      key: 'unpaid', label: 'ค้างชำระ', align: 'right', defaultWidth: 120, sortValue: (r) => r.t.unpaid,
+      render: (r) => <span className={cn('num', r.t.unpaid > 0 && 'text-red-600')}>{formatBaht(r.t.unpaid)}</span>,
+      ...(g ? { footer: num(formatBaht(g.unpaid)) } : {}),
+    },
+    {
+      key: 'unrecorded', label: 'ยังไม่ได้ลงยอด', align: 'right', defaultWidth: 130, sortValue: (r) => r.t.unrecorded,
+      render: (r) => <UnrecordedValue amount={r.t.unrecorded} count={r.t.unrecordedCount} />,
+      ...(g ? { footer: <UnrecordedValue amount={g.unrecorded} count={g.unrecordedCount} /> } : {}),
+    },
+    { key: 'enrollments', label: 'ลงทะเบียน', align: 'right', defaultWidth: 100, sortValue: (r) => r.t.enrollments, render: (r) => num(formatNumber(r.t.enrollments)), ...(g ? { footer: num(formatNumber(g.enrollments)) } : {}) },
+    { key: 'newFamilies', label: 'ครอบครัวใหม่', align: 'right', defaultWidth: 110, sortValue: (r) => r.t.newFamilies, render: (r) => num(formatNumber(r.t.newFamilies)), ...(g ? { footer: num(formatNumber(g.newFamilies)) } : {}) },
+    { key: 'trialAttended', label: 'ทดลอง (มา)', align: 'right', defaultWidth: 100, sortValue: (r) => r.t.trialAttended, render: (r) => num(r.t.trialAttended), ...(g ? { footer: num(g.trialAttended) } : {}) },
+    { key: 'trialConverted', label: 'สมัคร', align: 'right', defaultWidth: 90, sortValue: (r) => r.t.trialConverted, render: (r) => num(r.t.trialConverted), ...(g ? { footer: num(g.trialConverted) } : {}) },
+    rateColumn<BranchSummaryRow>('conversion', 'Conversion', (r) => [r.t.trialConverted, r.t.trialAttended], { footer: g ? [g.trialConverted, g.trialAttended] : undefined }),
+    rateColumn<BranchSummaryRow>('checkRate', 'เช็คชื่อ', (r) => [r.t.checked, r.t.sessions], { footer: g ? [g.checked, g.sessions] : undefined }),
+    rateColumn<BranchSummaryRow>('feedbackRate', 'Feedback', (r) => [r.t.feedback, r.t.attended], { footer: g ? [g.feedback, g.attended] : undefined }),
+  ]
+
+  type MonthTableRow = (typeof byMonth)[number]
+  const monthRows = [...byMonth].reverse() // เดือนล่าสุดอยู่บนสุด
+  const monthColumns: DataTableColumn<MonthTableRow>[] = [
+    { key: 'month', label: 'เดือน', defaultWidth: 100, alwaysVisible: true, cellClassName: 'font-medium whitespace-nowrap', sortValue: (r) => r.month, render: (r) => r.label },
+    ...(showBranchColumns ? branches.map((b): DataTableColumn<MonthTableRow> => {
+      const v = (r: MonthTableRow) => Number((r as Record<string, unknown>)[`sales_${b.id}`] ?? 0)
+      return { key: `sales_${b.id}`, label: `ยอด ${b.name}`, align: 'right', defaultWidth: 120, sortValue: v, render: (r) => num(formatBaht(v(r))) }
+    }) : []),
+    { key: 'sales', label: `ยอดขาย${showBranchColumns ? 'รวม' : ''}`, align: 'right', defaultWidth: 120, sortValue: (r) => r.sales, render: (r) => <span className="num font-medium">{formatBaht(r.sales)}</span> },
+    { key: 'cash', label: 'รับเงินจริง', align: 'right', defaultWidth: 120, sortValue: (r) => r.cash, render: (r) => num(formatBaht(r.cash)) },
+    { key: 'enrollments', label: 'ลงทะเบียน', align: 'right', defaultWidth: 100, sortValue: (r) => r.enrollments, render: (r) => num(r.enrollments) },
+    { key: 'newFamilies', label: 'ครอบครัวใหม่', align: 'right', defaultWidth: 110, sortValue: (r) => r.newFamilies, render: (r) => num(r.newFamilies) },
+    { key: 'returningFamilies', label: 'ลูกค้าเก่า', align: 'right', defaultWidth: 100, sortValue: (r) => r.returningFamilies, render: (r) => num(r.returningFamilies) },
+    { key: 'trialAttended', label: 'ทดลอง (มา)', align: 'right', defaultWidth: 100, sortValue: (r) => r.trialAttended, render: (r) => num(r.trialAttended) },
+    { key: 'trialConverted', label: 'สมัคร', align: 'right', defaultWidth: 90, sortValue: (r) => r.trialConverted, render: (r) => num(r.trialConverted) },
+    rateColumn<MonthTableRow>('conversion', 'Conversion', (r) => [r.trialConverted, r.trialAttended]),
+    rateColumn<MonthTableRow>('checkRate', 'เช็คชื่อ', (r) => [r.checked, r.sessions]),
+    rateColumn<MonthTableRow>('feedbackRate', 'Feedback', (r) => [r.feedback, r.attended]),
+  ]
+
+  type CourseTableRow = (typeof courses)[number]
+  const courseColumns: DataTableColumn<CourseTableRow>[] = [
+    { key: 'subject', label: 'คอร์ส', defaultWidth: 220, alwaysVisible: true, render: (c) => c.subject },
+    { key: 'enrollments', label: 'คน', align: 'right', defaultWidth: 70, sortValue: (c) => c.enrollments, render: (c) => num(c.enrollments) },
+    {
+      key: 'sales', label: 'ยอดขาย', align: 'right', defaultWidth: 180, sortValue: (c) => c.sales,
+      render: (c) => (
+        <div className="num flex items-center justify-end gap-2">
+          <div className="h-2 rounded-full bg-indigo-400" style={{ width: `${Math.max(3, c.bar * 64)}px` }} />
+          {formatBaht(c.sales)}
+        </div>
+      ),
+      mobileRender: (c) => num(formatBaht(c.sales)),
+    },
+    { key: 'share', label: 'สัดส่วน', align: 'right', defaultWidth: 90, sortValue: (c) => c.share, render: (c) => num(`${(c.share * 100).toFixed(1)}%`) },
+  ]
+
+  type TeacherTableRow = (typeof teacherGrid.list)[number]
+  const teacherColumns: DataTableColumn<TeacherTableRow>[] = [
+    { key: 'nickname', label: 'ครู', defaultWidth: 120, alwaysVisible: true, cellClassName: 'font-medium', render: (t) => t.nickname },
+    ...teacherGrid.months.map((m) => ({
+      ...rateColumn<TeacherTableRow>(`m_${m}`, thaiMonthLabel(m), (t) => [t.m[m]?.f ?? 0, t.m[m]?.a ?? 0]),
+      headerClassName: 'whitespace-nowrap',
+    })),
+    rateColumn<TeacherTableRow>('total', 'รวม', (t) => [t.feedback, t.attended]),
+    { key: 'ratio', label: 'เขียน / มาเรียน', align: 'right', defaultWidth: 130, sortValue: (t) => t.feedback, render: (t) => num(`${t.feedback} / ${t.attended}`) },
+    { key: 'photos', label: 'แนบรูป', align: 'right', defaultWidth: 90, sortValue: (t) => t.photos, render: (t) => num(t.photos) },
+  ]
+
   return (
     <div className="p-4 sm:p-6 text-base relative min-w-0">
       <LoadingOverlay show={loading && !!data} />
@@ -314,58 +397,7 @@ function BusinessDashboard() {
             description={`คอร์สที่ลงทะเบียนในช่วง ${rangeText} · ยอดขาย = เก็บแล้ว + ค้างชำระ + ยังไม่ได้ลงยอด`}
             contentClassName="overflow-x-auto"
           >
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="min-w-[130px]">สาขา</TableHead>
-                  <TableHead className="text-right">ยอดขาย</TableHead>
-                  <TableHead className="text-right">เก็บแล้ว</TableHead>
-                  <TableHead className="text-right">ค้างชำระ</TableHead>
-                  <TableHead className="text-right">ยังไม่ได้ลงยอด</TableHead>
-                  <TableHead className="text-right">ลงทะเบียน</TableHead>
-                  <TableHead className="text-right">ครอบครัวใหม่</TableHead>
-                  <TableHead className="text-right">ทดลอง (มา)</TableHead>
-                  <TableHead className="text-right">สมัคร</TableHead>
-                  <TableHead className="text-center">Conversion</TableHead>
-                  <TableHead className="text-center">เช็คชื่อ</TableHead>
-                  <TableHead className="text-center">Feedback</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {branchSummary.map(({ id, name, t }) => (
-                  <TableRow key={id}>
-                    <TableCell className="font-medium"><span className="inline-flex items-center"><BranchDot color={colorOf(id)} />{name}</span></TableCell>
-                    <TableCell className="num text-right">{formatBaht(t.sales)}</TableCell>
-                    <TableCell className="num text-right">{formatBaht(t.collected)}</TableCell>
-                    <TableCell className={cn('num text-right', t.unpaid > 0 && 'text-red-600')}>{formatBaht(t.unpaid)}</TableCell>
-                    <UnrecordedCell amount={t.unrecorded} count={t.unrecordedCount} />
-                    <TableCell className="num text-right">{formatNumber(t.enrollments)}</TableCell>
-                    <TableCell className="num text-right">{formatNumber(t.newFamilies)}</TableCell>
-                    <TableCell className="num text-right">{t.trialAttended}</TableCell>
-                    <TableCell className="num text-right">{t.trialConverted}</TableCell>
-                    <RateCell value={t.trialConverted} total={t.trialAttended} />
-                    <RateCell value={t.checked} total={t.sessions} />
-                    <RateCell value={t.feedback} total={t.attended} />
-                  </TableRow>
-                ))}
-                {branchSummary.length > 1 && (
-                  <TableRow className="font-semibold bg-gray-50">
-                    <TableCell>รวมทุกสาขา</TableCell>
-                    <TableCell className="num text-right">{formatBaht(grand.sales)}</TableCell>
-                    <TableCell className="num text-right">{formatBaht(grand.collected)}</TableCell>
-                    <TableCell className="num text-right">{formatBaht(grand.unpaid)}</TableCell>
-                    <UnrecordedCell amount={grand.unrecorded} count={grand.unrecordedCount} />
-                    <TableCell className="num text-right">{formatNumber(grand.enrollments)}</TableCell>
-                    <TableCell className="num text-right">{formatNumber(grand.newFamilies)}</TableCell>
-                    <TableCell className="num text-right">{grand.trialAttended}</TableCell>
-                    <TableCell className="num text-right">{grand.trialConverted}</TableCell>
-                    <RateCell value={grand.trialConverted} total={grand.trialAttended} />
-                    <RateCell value={grand.checked} total={grand.sessions} />
-                    <RateCell value={grand.feedback} total={grand.attended} />
-                  </TableRow>
-                )}
-              </TableBody>
-            </Table>
+            <DataTable storageKey="rpt-business-branches" columns={branchColumns} data={branchSummary} getRowId={(r) => r.id} hideFooter />
           </ChartCard>
 
           {/* ยอดขายรายเดือน */}
@@ -437,48 +469,7 @@ function BusinessDashboard() {
             description={`${isAll ? 'ทุกสาขา' : branches.find((b) => b.id === branch)?.name ?? ''} · เดือนล่าสุดอยู่บนสุด`}
             contentClassName="overflow-x-auto"
           >
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>เดือน</TableHead>
-                  {showBranchColumns && branches.map((b) => (
-                    <TableHead key={b.id} className="text-right">ยอด {b.name}</TableHead>
-                  ))}
-                  <TableHead className="text-right">ยอดขาย{showBranchColumns && 'รวม'}</TableHead>
-                  <TableHead className="text-right">รับเงินจริง</TableHead>
-                  <TableHead className="text-right">ลงทะเบียน</TableHead>
-                  <TableHead className="text-right">ครอบครัวใหม่</TableHead>
-                  <TableHead className="text-right">ลูกค้าเก่า</TableHead>
-                  <TableHead className="text-right">ทดลอง (มา)</TableHead>
-                  <TableHead className="text-right">สมัคร</TableHead>
-                  <TableHead className="text-center">Conversion</TableHead>
-                  <TableHead className="text-center">เช็คชื่อ</TableHead>
-                  <TableHead className="text-center">Feedback</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {[...byMonth].reverse().map((r) => (
-                  <TableRow key={r.month}>
-                    <TableCell className="font-medium whitespace-nowrap">{r.label}</TableCell>
-                    {showBranchColumns && branches.map((b) => (
-                      <TableCell key={b.id} className="num text-right">
-                        {formatBaht(Number((r as Record<string, unknown>)[`sales_${b.id}`] ?? 0))}
-                      </TableCell>
-                    ))}
-                    <TableCell className="num text-right font-medium">{formatBaht(r.sales)}</TableCell>
-                    <TableCell className="num text-right">{formatBaht(r.cash)}</TableCell>
-                    <TableCell className="num text-right">{r.enrollments}</TableCell>
-                    <TableCell className="num text-right">{r.newFamilies}</TableCell>
-                    <TableCell className="num text-right">{r.returningFamilies}</TableCell>
-                    <TableCell className="num text-right">{r.trialAttended}</TableCell>
-                    <TableCell className="num text-right">{r.trialConverted}</TableCell>
-                    <RateCell value={r.trialConverted} total={r.trialAttended} />
-                    <RateCell value={r.checked} total={r.sessions} />
-                    <RateCell value={r.feedback} total={r.attended} />
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+            <DataTable storageKey="rpt-business-monthly" columns={monthColumns} data={monthRows} getRowId={(r) => r.month} hideFooter />
           </ChartCard>
 
           <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
@@ -487,31 +478,7 @@ function BusinessDashboard() {
               {courses.length === 0 ? (
                 <EmptyState icon={BarChart3} title="ไม่มียอดขายในช่วงนี้" />
               ) : (
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>คอร์ส</TableHead>
-                      <TableHead className="text-right">คน</TableHead>
-                      <TableHead className="text-right min-w-[170px]">ยอดขาย</TableHead>
-                      <TableHead className="text-right">สัดส่วน</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {courses.map((c) => (
-                      <TableRow key={c.subject}>
-                        <TableCell>{c.subject}</TableCell>
-                        <TableCell className="num text-right">{c.enrollments}</TableCell>
-                        <TableCell className="num text-right">
-                          <div className="flex items-center justify-end gap-2">
-                            <div className="h-2 rounded-full bg-indigo-400" style={{ width: `${Math.max(3, c.bar * 64)}px` }} />
-                            {formatBaht(c.sales)}
-                          </div>
-                        </TableCell>
-                        <TableCell className="num text-right">{(c.share * 100).toFixed(1)}%</TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
+                <DataTable storageKey="rpt-business-courses" columns={courseColumns} data={courses} getRowId={(c) => c.subject} hideFooter />
               )}
             </ChartCard>
 
@@ -540,32 +507,7 @@ function BusinessDashboard() {
             {teacherGrid.list.length === 0 ? (
               <EmptyState icon={MessageSquare} title="ยังไม่มีข้อมูลการเช็คชื่อในช่วงนี้" />
             ) : (
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead className="min-w-[110px]">ครู</TableHead>
-                    {teacherGrid.months.map((m) => (
-                      <TableHead key={m} className="text-center whitespace-nowrap">{thaiMonthLabel(m)}</TableHead>
-                    ))}
-                    <TableHead className="text-center">รวม</TableHead>
-                    <TableHead className="text-right">เขียน / มาเรียน</TableHead>
-                    <TableHead className="text-right">แนบรูป</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {teacherGrid.list.map((t) => (
-                    <TableRow key={t.id}>
-                      <TableCell className="font-medium">{t.nickname}</TableCell>
-                      {teacherGrid.months.map((m) => (
-                        <RateCell key={m} value={t.m[m]?.f ?? 0} total={t.m[m]?.a ?? 0} />
-                      ))}
-                      <RateCell value={t.feedback} total={t.attended} />
-                      <TableCell className="num text-right">{t.feedback} / {t.attended}</TableCell>
-                      <TableCell className="num text-right">{t.photos}</TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+              <DataTable storageKey="rpt-business-teacher-feedback" columns={teacherColumns} data={teacherGrid.list} getRowId={(t) => t.id} hideFooter />
             )}
           </ChartCard>
 

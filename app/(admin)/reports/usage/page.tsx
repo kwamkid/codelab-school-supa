@@ -12,7 +12,7 @@ import { PageHeader } from '@/components/ui/page-header'
 import { Button } from '@/components/ui/button'
 import { FormSelect } from '@/components/ui/form-select'
 import { ChartCard } from '@/components/ui/chart-card'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { DataTable, type DataTableColumn } from '@/components/ui/data-table'
 import { EmptyState } from '@/components/ui/empty-state'
 import { PageLoading } from '@/components/ui/loading'
 import { formatNumber } from '@/lib/format'
@@ -69,6 +69,33 @@ function Usage() {
     ? new Date(data.since).toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: '2-digit' })
     : null
 
+  const menuColumns: DataTableColumn<MenuRow>[] = [
+    { key: 'menu', label: 'เมนู', defaultWidth: 180, alwaysVisible: true, render: (m) => <span className="font-medium">{m.menu}</span> },
+    {
+      key: 'views', label: 'เปิดหน้า (ครั้ง)', defaultWidth: 200, sortValue: (m) => m.views,
+      render: (m) => (
+        <div className="flex items-center gap-2 num">
+          <div className="h-2 rounded-full bg-teal-500" style={{ width: `${Math.max(3, (m.views / maxViews) * 120)}px` }} />
+          {formatNumber(m.views)}
+        </div>
+      ),
+    },
+    { key: 'users', label: 'คนใช้', align: 'right', defaultWidth: 90, render: (m) => <span className="num">{m.users}</span> },
+    { key: 'daysUsed', label: 'วันที่ใช้', align: 'right', defaultWidth: 90, render: (m) => <span className="num">{m.daysUsed}</span> },
+    { key: 'bySuper', label: 'Super Admin', align: 'right', defaultWidth: 110, render: (m) => <span className="num">{m.bySuper || '–'}</span> },
+    { key: 'byBranch', label: 'แอดมินสาขา', align: 'right', defaultWidth: 110, render: (m) => <span className="num">{m.byBranch || '–'}</span> },
+    { key: 'byTeacher', label: 'ครู', align: 'right', defaultWidth: 80, render: (m) => <span className="num">{m.byTeacher || '–'}</span> },
+    { key: 'lastAt', label: 'ล่าสุด', align: 'right', defaultWidth: 110, render: (m) => <span className="whitespace-nowrap text-gray-500">{ago(m.lastAt)}</span> },
+  ]
+
+  const userColumns: DataTableColumn<UserRow>[] = [
+    { key: 'name', label: 'ชื่อ', defaultWidth: 180, alwaysVisible: true, sortValue: (u) => u.name, render: (u) => <span className="font-medium">{u.name || 'ไม่ทราบชื่อ'}</span> },
+    { key: 'role', label: 'บทบาท', defaultWidth: 130, sortValue: (u) => (u.role && ROLE_LABEL[u.role]) || u.role, render: (u) => (u.role && ROLE_LABEL[u.role]) || u.role || '—' },
+    { key: 'views', label: 'เปิดหน้า (ครั้ง)', align: 'right', defaultWidth: 120, render: (u) => <span className="num">{formatNumber(u.views)}</span> },
+    { key: 'menus', label: 'จำนวนเมนูที่ใช้', align: 'right', defaultWidth: 120, render: (u) => <span className="num">{u.menus}</span> },
+    { key: 'lastAt', label: 'ล่าสุด', align: 'right', defaultWidth: 110, render: (u) => <span className="whitespace-nowrap text-gray-500">{ago(u.lastAt)}</span> },
+  ]
+
   return (
     <div className="p-4 sm:p-6 text-base min-w-0">
       <PageHeader
@@ -99,39 +126,7 @@ function Usage() {
             {!data?.menus.length ? (
               <EmptyState icon={Activity} title="ยังไม่มีข้อมูล" description="ระบบเพิ่งเริ่มเก็บสถิติ ลองกลับมาดูอีก 1–2 สัปดาห์" />
             ) : (
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead className="min-w-[160px]">เมนู</TableHead>
-                    <TableHead className="min-w-[200px]">เปิดหน้า (ครั้ง)</TableHead>
-                    <TableHead className="text-right">คนใช้</TableHead>
-                    <TableHead className="text-right">วันที่ใช้</TableHead>
-                    <TableHead className="text-right">Super Admin</TableHead>
-                    <TableHead className="text-right">แอดมินสาขา</TableHead>
-                    <TableHead className="text-right">ครู</TableHead>
-                    <TableHead className="text-right">ล่าสุด</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {data.menus.map((m) => (
-                    <TableRow key={m.key}>
-                      <TableCell className="font-medium">{m.menu}</TableCell>
-                      <TableCell>
-                        <div className="flex items-center gap-2 num">
-                          <div className="h-2 rounded-full bg-teal-500" style={{ width: `${Math.max(3, (m.views / maxViews) * 120)}px` }} />
-                          {formatNumber(m.views)}
-                        </div>
-                      </TableCell>
-                      <TableCell className="text-right num">{m.users}</TableCell>
-                      <TableCell className="text-right num">{m.daysUsed}</TableCell>
-                      <TableCell className="text-right num">{m.bySuper || '–'}</TableCell>
-                      <TableCell className="text-right num">{m.byBranch || '–'}</TableCell>
-                      <TableCell className="text-right num">{m.byTeacher || '–'}</TableCell>
-                      <TableCell className="text-right whitespace-nowrap text-gray-500">{ago(m.lastAt)}</TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+              <DataTable storageKey="rpt-usage-menus" columns={menuColumns} data={data.menus} getRowId={(m) => m.key} hideFooter />
             )}
         </ChartCard>
 
@@ -139,28 +134,7 @@ function Usage() {
             {!data?.users.length ? (
               <EmptyState icon={Activity} title="ยังไม่มีข้อมูล" />
             ) : (
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>ชื่อ</TableHead>
-                    <TableHead>บทบาท</TableHead>
-                    <TableHead className="text-right">เปิดหน้า (ครั้ง)</TableHead>
-                    <TableHead className="text-right">จำนวนเมนูที่ใช้</TableHead>
-                    <TableHead className="text-right">ล่าสุด</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {data.users.map((u) => (
-                    <TableRow key={u.id ?? 'unknown'}>
-                      <TableCell className="font-medium">{u.name || 'ไม่ทราบชื่อ'}</TableCell>
-                      <TableCell>{(u.role && ROLE_LABEL[u.role]) || u.role || '—'}</TableCell>
-                      <TableCell className="text-right num">{formatNumber(u.views)}</TableCell>
-                      <TableCell className="text-right num">{u.menus}</TableCell>
-                      <TableCell className="text-right whitespace-nowrap text-gray-500">{ago(u.lastAt)}</TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+              <DataTable storageKey="rpt-usage-users" columns={userColumns} data={data.users} getRowId={(u) => u.id ?? 'unknown'} hideFooter />
             )}
         </ChartCard>
       </div>

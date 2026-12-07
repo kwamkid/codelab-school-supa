@@ -6,16 +6,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { ParentBadge } from '@/components/ui/parent-badge'
-import { Pagination, usePagination } from '@/components/ui/pagination'
+import { usePagination } from '@/components/ui/pagination'
 import { DateRangePicker } from '@/components/ui/date-range-picker'
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table'
+import { DataTable, type DataTableColumn } from '@/components/ui/data-table'
 import {
   Users,
   UserCheck,
@@ -104,7 +97,6 @@ export default function TrialReportPage() {
     handlePageChange,
     handlePageSizeChange,
     resetPagination,
-    totalPages,
   } = usePagination(50)
 
   const [dateRange, setDateRange] = useState<{ from: string; to: string } | undefined>(getDefault7Days)
@@ -186,6 +178,89 @@ export default function TrialReportPage() {
         return '-'
     }
   }
+
+  const sessionColumns: DataTableColumn<TrialSession>[] = [
+    {
+      key: 'scheduled_date',
+      label: 'วันที่',
+      defaultWidth: 150,
+      cellClassName: 'whitespace-nowrap',
+      sortValue: (s) => `${s.scheduled_date} ${s.start_time ?? ''}`,
+      render: (s) => (
+        <>
+          <div className="flex items-center gap-1">
+            <Calendar className="w-4 h-4 text-muted-foreground" />
+            {new Date(s.scheduled_date).toLocaleDateString('th-TH')}
+          </div>
+          <div className="text-sm text-muted-foreground">
+            {s.start_time?.slice(0, 5)} - {s.end_time?.slice(0, 5)}
+          </div>
+        </>
+      ),
+    },
+    {
+      key: 'student_name',
+      label: 'นักเรียน',
+      defaultWidth: 220,
+      alwaysVisible: true,
+      render: (s) => (
+        <>
+          <div className="font-medium">{s.student_name}</div>
+          {s.parent_name && (
+            <div className="flex items-center gap-1 text-sm text-muted-foreground">
+              ผู้ปกครอง: <ParentBadge name={s.parent_name} size="sm" />
+            </div>
+          )}
+        </>
+      ),
+    },
+    { key: 'subject_name', label: 'วิชา', defaultWidth: 160, render: (s) => s.subject_name || '-' },
+    { key: 'branch_name', label: 'สาขา', defaultWidth: 140, render: (s) => s.branch_name || '-' },
+    {
+      key: 'source',
+      label: 'ที่มา',
+      defaultWidth: 110,
+      sortValue: (s) => getSourceLabel(s.source),
+      render: (s) => getSourceLabel(s.source),
+    },
+    {
+      key: 'status',
+      label: 'สถานะ',
+      defaultWidth: 130,
+      sortable: false,
+      render: (s) => getStatusBadge(s),
+    },
+    {
+      key: 'interested_level',
+      label: 'ความสนใจ',
+      defaultWidth: 140,
+      sortable: false,
+      render: (s) => getInterestBadge(s.interested_level),
+    },
+    {
+      key: 'actions',
+      label: 'ดำเนินการ',
+      defaultWidth: 120,
+      sortable: false,
+      stopPropagation: true,
+      render: (s) => (
+        <div className="flex items-center gap-2">
+          {s.parent_phone && (
+            <a href={`tel:${s.parent_phone}`}>
+              <Button variant="ghost" size="sm">
+                <Phone className="w-4 h-4" />
+              </Button>
+            </a>
+          )}
+          <Link href={`/trial/${s.id}`}>
+            <Button variant="ghost" size="sm">
+              <Eye className="w-4 h-4" />
+            </Button>
+          </Link>
+        </div>
+      ),
+    },
+  ]
 
   return (
     <div className="space-y-6 p-6">
@@ -434,85 +509,20 @@ export default function TrialReportPage() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          {loading ? (
-            <div className="flex items-center justify-center p-8">
-              <Loader2 className="w-6 h-6 animate-spin" />
-            </div>
-          ) : sessions.length === 0 ? (
-            <div className="text-center text-muted-foreground p-8">
-              ไม่พบข้อมูล
-            </div>
-          ) : (
-            <div className="overflow-x-auto">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>วันที่</TableHead>
-                    <TableHead>นักเรียน</TableHead>
-                    <TableHead>วิชา</TableHead>
-                    <TableHead>สาขา</TableHead>
-                    <TableHead>ที่มา</TableHead>
-                    <TableHead>สถานะ</TableHead>
-                    <TableHead>ความสนใจ</TableHead>
-                    <TableHead>ดำเนินการ</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {sessions.map((session) => (
-                    <TableRow key={session.id}>
-                      <TableCell className="whitespace-nowrap">
-                        <div className="flex items-center gap-1">
-                          <Calendar className="w-4 h-4 text-muted-foreground" />
-                          {new Date(session.scheduled_date).toLocaleDateString('th-TH')}
-                        </div>
-                        <div className="text-xs text-muted-foreground">
-                          {session.start_time?.slice(0, 5)} - {session.end_time?.slice(0, 5)}
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <div className="font-medium">{session.student_name}</div>
-                        {session.parent_name && (
-                          <div className="flex items-center gap-1 text-xs text-muted-foreground">
-                            ผู้ปกครอง: <ParentBadge name={session.parent_name} size="sm" />
-                          </div>
-                        )}
-                      </TableCell>
-                      <TableCell>{session.subject_name || '-'}</TableCell>
-                      <TableCell>{session.branch_name || '-'}</TableCell>
-                      <TableCell>{getSourceLabel(session.source)}</TableCell>
-                      <TableCell>{getStatusBadge(session)}</TableCell>
-                      <TableCell>{getInterestBadge(session.interested_level)}</TableCell>
-                      <TableCell>
-                        <div className="flex items-center gap-2">
-                          {session.parent_phone && (
-                            <a href={`tel:${session.parent_phone}`}>
-                              <Button variant="ghost" size="sm">
-                                <Phone className="w-4 h-4" />
-                              </Button>
-                            </a>
-                          )}
-                          <Link href={`/trial/${session.id}`}>
-                            <Button variant="ghost" size="sm">
-                              <Eye className="w-4 h-4" />
-                            </Button>
-                          </Link>
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
-          )}
-
-          {/* Pagination */}
-          <Pagination
-            currentPage={currentPage}
-            totalPages={totalPages(total)}
-            pageSize={pageSize}
-            totalItems={total}
-            onPageChange={handlePageChange}
-            onPageSizeChange={handlePageSizeChange}
+          <DataTable
+            storageKey="rpt-trial-sessions"
+            columns={sessionColumns}
+            data={sessions}
+            getRowId={(s) => s.id}
+            loading={loading}
+            emptyMessage="ไม่พบข้อมูล"
+            serverPaging={{
+              page: currentPage,
+              pageSize,
+              totalRecords: total,
+              onPageChange: handlePageChange,
+              onPageSizeChange: handlePageSizeChange,
+            }}
           />
         </CardContent>
       </Card>

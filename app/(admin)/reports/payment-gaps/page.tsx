@@ -17,8 +17,7 @@ import { Button } from '@/components/ui/button'
 import { FormSelect } from '@/components/ui/form-select'
 import { SearchInput } from '@/components/ui/search-input'
 import { StatusFilterTabs } from '@/components/ui/status-filter-tabs'
-import { Table, TableBody, TableCell, TableHeader, TableRow } from '@/components/ui/table'
-import { SortableTableHead, useSortableTable } from '@/components/ui/sortable-table-head'
+import { DataTable, type DataTableColumn } from '@/components/ui/data-table'
 import { EmptyState } from '@/components/ui/empty-state'
 import { PageLoading } from '@/components/ui/loading'
 import { LoadingOverlay } from '@/components/ui/loading-overlay'
@@ -95,7 +94,6 @@ function PaymentGaps() {
   const [tab, setTab] = useState<'unrecorded' | 'unpaid' | 'all'>('unrecorded')
   const [branch, setBranch] = useState('all')
   const [search, setSearch] = useState('')
-  const { sort, toggle: toggleSort, sortRows } = useSortableTable()
 
   // วันนี้ตามเวลาไทย (ตรงกับ sessionsDone ที่ server นับ) — ไม่ใช้เวลาเครื่องผู้ใช้
   const today = useMemo(() => bangkokToday(), [])
@@ -123,22 +121,7 @@ function PaymentGaps() {
   }
   const sUnrec = stat('unrecorded'), sUnpaid = stat('unpaid'), sAll = stat('all')
 
-  const list = useMemo(() => {
-    const filtered = tab === 'all' ? base : base.filter((r) => r.kind === tab)
-    return sortRows(filtered, (r, key) => {
-      switch (key) {
-        case 'student': return r.studentNickname || r.studentName
-        case 'branch': return r.branchName
-        case 'subject': return r.subject
-        case 'enrolled': return r.enrolledAt
-        case 'paid': return r.paidDate ?? ''
-        case 'gap': return Number(r.gap)
-        case 'progress': return r.sessionsTotal ? r.sessionsDone / r.sessionsTotal : 0
-        case 'end': return r.classEnd ?? ''
-        default: return ''
-      }
-    })
-  }, [base, tab, sortRows])
+  const list = useMemo(() => (tab === 'all' ? base : base.filter((r) => r.kind === tab)), [base, tab])
 
   // สรุปตามเดือนที่ลงทะเบียน (ของแท็บที่เลือก)
   const byMonth = useMemo(() => {
@@ -152,6 +135,66 @@ function PaymentGaps() {
     }
     return Array.from(map, ([m, v]) => ({ m, ...v })).sort((a, b) => b.m.localeCompare(a.m))
   }, [list])
+
+  const columns: DataTableColumn<GapRow>[] = [
+    {
+      key: 'student', label: 'นักเรียน', defaultWidth: 200, alwaysVisible: true,
+      sortValue: (r) => r.studentNickname || r.studentName,
+      render: (r) => (
+        <>
+          <div className="font-medium">{r.studentNickname || r.studentName}</div>
+          {r.studentNickname && r.studentNickname !== r.studentName && (
+            <div className="text-gray-500">{r.studentName}</div>
+          )}
+          <div className="text-gray-500">{r.parentName || '—'}{r.parentPhone && ` · ${r.parentPhone}`}</div>
+        </>
+      ),
+    },
+    { key: 'branch', label: 'สาขา', defaultWidth: 120, sortValue: (r) => r.branchName, render: (r) => <span className="whitespace-nowrap">{r.branchName}</span> },
+    {
+      key: 'subject', label: 'คอร์ส', defaultWidth: 200, sortValue: (r) => r.subject,
+      render: (r) => (
+        <>
+          <div>{r.subject}</div>
+          <div className="text-gray-500">{r.classCode}</div>
+        </>
+      ),
+    },
+    { key: 'enrolled', label: 'ลงทะเบียน', defaultWidth: 120, sortValue: (r) => r.enrolledAt, render: (r) => <span className="whitespace-nowrap num">{thaiDateLabel(r.enrolledAt)}</span> },
+    {
+      key: 'paid', label: 'วันที่จ่าย', defaultWidth: 120, sortValue: (r) => r.paidDate,
+      render: (r) => (
+        <div className="whitespace-nowrap num">
+          <div>{thaiDateLabel(r.paidDate)}</div>
+          {r.paymentMethod && <div className="text-gray-500">{METHOD_LABEL[r.paymentMethod] ?? r.paymentMethod}</div>}
+        </div>
+      ),
+    },
+    {
+      key: 'gap', label: 'ยอด', defaultWidth: 200, sortValue: (r) => Number(r.gap),
+      render: (r) => (
+        <div className="num">
+          <div className="font-medium text-orange-600">ขาด {formatBaht(r.gap)}</div>
+          <div className="text-gray-500">ราคา {formatBaht(r.finalPrice)} · ลงแล้ว {formatBaht(r.paidAmount)}</div>
+          <div className="text-gray-500">รายการรับเงิน {r.transactions} รายการ</div>
+        </div>
+      ),
+    },
+    {
+      key: 'progress', label: 'เรียนไปแล้ว', defaultWidth: 180,
+      sortValue: (r) => (r.sessionsTotal ? r.sessionsDone / r.sessionsTotal : 0),
+      render: (r) => <ProgressCell row={r} today={today} />,
+    },
+    {
+      key: 'end', label: 'จบคอร์ส', defaultWidth: 120, sortValue: (r) => r.classEnd,
+      render: (r) => (
+        <div className="whitespace-nowrap num">
+          <div>{thaiDateLabel(r.classEnd)}</div>
+          <div className="text-gray-500">เริ่ม {thaiDateLabel(r.classStart)}</div>
+        </div>
+      ),
+    },
+  ]
 
   if (loading && !data) return <PageLoading />
 
@@ -219,55 +262,13 @@ function PaymentGaps() {
         {list.length === 0 ? (
           <EmptyState icon={FileWarning} title="ไม่มีรายการ" description="ยอดเงินของทุกการลงทะเบียนในกลุ่มนี้ครบแล้ว" />
         ) : (
-          <div className="rounded-lg border overflow-x-auto">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <SortableTableHead sortKey="student" currentSort={sort} onSort={toggleSort} className="min-w-[180px] text-base">นักเรียน</SortableTableHead>
-                  <SortableTableHead sortKey="branch" currentSort={sort} onSort={toggleSort} className="text-base">สาขา</SortableTableHead>
-                  <SortableTableHead sortKey="subject" currentSort={sort} onSort={toggleSort} className="min-w-[180px] text-base">คอร์ส</SortableTableHead>
-                  <SortableTableHead sortKey="enrolled" currentSort={sort} onSort={toggleSort} className="text-base whitespace-nowrap">ลงทะเบียน</SortableTableHead>
-                  <SortableTableHead sortKey="paid" currentSort={sort} onSort={toggleSort} className="text-base whitespace-nowrap">วันที่จ่าย</SortableTableHead>
-                  <SortableTableHead sortKey="gap" currentSort={sort} onSort={toggleSort} className="text-base min-w-[150px]">ยอด</SortableTableHead>
-                  <SortableTableHead sortKey="progress" currentSort={sort} onSort={toggleSort} className="text-base">เรียนไปแล้ว</SortableTableHead>
-                  <SortableTableHead sortKey="end" currentSort={sort} onSort={toggleSort} className="text-base whitespace-nowrap">จบคอร์ส</SortableTableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {list.map((r) => (
-                  <TableRow key={r.id} className="cursor-pointer hover:bg-gray-50" onClick={() => router.push(`/enrollments/${r.id}`)}>
-                    <TableCell>
-                      <div className="font-medium">{r.studentNickname || r.studentName}</div>
-                      {r.studentNickname && r.studentNickname !== r.studentName && (
-                        <div className="text-gray-500">{r.studentName}</div>
-                      )}
-                      <div className="text-gray-500">{r.parentName || '—'}{r.parentPhone && ` · ${r.parentPhone}`}</div>
-                    </TableCell>
-                    <TableCell className="whitespace-nowrap">{r.branchName}</TableCell>
-                    <TableCell>
-                      <div>{r.subject}</div>
-                      <div className="text-gray-500">{r.classCode}</div>
-                    </TableCell>
-                    <TableCell className="whitespace-nowrap num">{thaiDateLabel(r.enrolledAt)}</TableCell>
-                    <TableCell className="whitespace-nowrap num">
-                      <div>{thaiDateLabel(r.paidDate)}</div>
-                      {r.paymentMethod && <div className="text-gray-500">{METHOD_LABEL[r.paymentMethod] ?? r.paymentMethod}</div>}
-                    </TableCell>
-                    <TableCell className="num">
-                      <div className="font-medium text-orange-600">ขาด {formatBaht(r.gap)}</div>
-                      <div className="text-gray-500">ราคา {formatBaht(r.finalPrice)} · ลงแล้ว {formatBaht(r.paidAmount)}</div>
-                      <div className="text-gray-500">รายการรับเงิน {r.transactions} รายการ</div>
-                    </TableCell>
-                    <TableCell><ProgressCell row={r} today={today} /></TableCell>
-                    <TableCell className="whitespace-nowrap num">
-                      <div>{thaiDateLabel(r.classEnd)}</div>
-                      <div className="text-gray-500">เริ่ม {thaiDateLabel(r.classStart)}</div>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
+          <DataTable
+            storageKey="rpt-payment-gaps"
+            columns={columns}
+            data={list}
+            getRowId={(r) => r.id}
+            onRowClick={(r) => router.push(`/enrollments/${r.id}`)}
+          />
         )}
       </div>
     </div>

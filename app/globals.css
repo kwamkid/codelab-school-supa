@@ -483,6 +483,9 @@ button[aria-busy="true"]::after,
   .data-tr { @apply transition-colors hover:bg-gray-50 dark:hover:bg-muted/60; }
   .data-td { @apply px-4 py-3 text-sm align-middle; }
   .data-tr-sub { @apply bg-gray-50/70 dark:bg-muted/40; }
+  /* totals row (column `footer`) */
+  .data-tr-total { @apply bg-gray-50 font-semibold dark:bg-muted/60; }
+  tfoot > .data-tr-total > td { @apply border-t-2 border-border; }
   .data-footer { @apply hidden md:flex items-center justify-end gap-1 px-3 py-2 border-t border-border; }
   .data-card-list { @apply md:hidden rounded-lg border border-border bg-card overflow-hidden divide-y divide-border; }
   .data-card { @apply p-4 text-base; }

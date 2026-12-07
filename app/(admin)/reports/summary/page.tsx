@@ -14,13 +14,13 @@ import { RoleGate } from '@/components/auth/role-gate'
 import { PageHeader } from '@/components/ui/page-header'
 import { Button } from '@/components/ui/button'
 import { FormSelect } from '@/components/ui/form-select'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { DataTable, type DataTableColumn } from '@/components/ui/data-table'
 import { PageLoading } from '@/components/ui/loading'
 import { LoadingOverlay } from '@/components/ui/loading-overlay'
 import { StickyBar } from '@/components/ui/sticky-bar'
 import { KpiCard } from '@/components/ui/kpi-card'
 import { ChartCard } from '@/components/ui/chart-card'
-import { RateCell } from '@/components/ui/rate-cell'
+import { rateColumn } from '@/components/ui/rate-cell'
 import { Pill } from '@/components/ui/pill'
 import { formatBaht, formatCompact, formatNumber, percentText, thaiDateLabel, thaiMonthLabel } from '@/lib/format'
 import { CHART_COLORS, branchColor, chartAxisTick, chartGridProps, chartLegendStyle } from '@/lib/chart-theme'
@@ -151,6 +151,64 @@ function Summary() {
     ...(data?.months ?? []).map((m) => ({ value: m, label: thaiMonthLabel(m) + (m === curMonth ? ' (ถึงวันนี้)' : '') })),
   ]
 
+  // ---- table columns ----
+  type SalesTableRow = (typeof sales)[number]
+  const salesColumns: DataTableColumn<SalesTableRow>[] = [
+    { key: 'label', label: 'เดือน', defaultWidth: 110, alwaysVisible: true, sortValue: (r) => String(r.month), render: (r) => <span className="font-medium whitespace-nowrap">{r.label}</span> },
+    ...branches.map((b): DataTableColumn<SalesTableRow> => ({
+      key: `sales_${b.id}`, label: b.name, align: 'right', defaultWidth: 120,
+      sortValue: (r) => n(r[`sales_${b.id}`]),
+      render: (r) => <span className="num">{formatBaht(r[`sales_${b.id}`])}</span>,
+    })),
+    { key: 'sales', label: 'ยอดขายรวม', align: 'right', defaultWidth: 130, sortValue: (r) => n(r.sales), render: (r) => <span className="num font-semibold">{formatBaht(r.sales)}</span> },
+    { key: 'cash', label: 'รับเงินจริง', align: 'right', defaultWidth: 120, sortValue: (r) => n(r.cash), render: (r) => <span className="num">{formatBaht(r.cash)}</span> },
+    { key: 'unpaid', label: 'ค้างชำระ', align: 'right', defaultWidth: 120, sortValue: (r) => n(r.unpaid), render: (r) => <span className={cn('num', n(r.unpaid) > 0 && 'text-orange-600')}>{formatBaht(r.unpaid)}</span> },
+    { key: 'enrollments', label: 'ลงทะเบียน', align: 'right', defaultWidth: 100, sortValue: (r) => n(r.enrollments), render: (r) => <span className="num">{formatNumber(r.enrollments)}</span> },
+    { key: 'newFamilies', label: 'ครอบครัวใหม่', align: 'right', defaultWidth: 110, sortValue: (r) => n(r.newFamilies), render: (r) => <span className="num">{formatNumber(r.newFamilies)}</span> },
+    { key: 'trial', label: 'ทดลอง จอง → มา', align: 'right', defaultWidth: 140, sortValue: (r) => n(r.trialBookings), render: (r) => <span className="num whitespace-nowrap">{formatNumber(r.trialBookings)} → {formatNumber(r.trialAttended)}</span> },
+  ]
+
+
+  type TeachTableRow = (typeof teach)[number]
+  const teachColumns: DataTableColumn<TeachTableRow>[] = [
+    { key: 'label', label: 'เดือน', defaultWidth: 110, alwaysVisible: true, sortValue: (r) => r.month, render: (r) => <span className="font-medium whitespace-nowrap">{r.label}</span> },
+    { key: 'sessions', label: 'คาบที่สอน', align: 'right', defaultWidth: 100, render: (r) => <span className="num">{formatNumber(r.sessions)}</span> },
+    { key: 'checked', label: 'เช็คชื่อแล้ว', align: 'right', defaultWidth: 100, render: (r) => <span className="num">{formatNumber(r.checked)}</span> },
+    rateColumn<TeachTableRow>('checkedRate', '% เช็ค', (r) => [n(r.checked), n(r.sessions)], { defaultWidth: 110 }),
+    { key: 'selfChecked', label: 'ครูเช็คเอง', align: 'right', defaultWidth: 100, render: (r) => <span className="num">{formatNumber(r.selfChecked)}</span> },
+    rateColumn<TeachTableRow>('selfRate', '% ครูเช็คเอง', (r) => [n(r.selfChecked), n(r.sessions)], { defaultWidth: 110 }),
+    { key: 'fbSessions', label: 'คาบมี Feedback', align: 'right', defaultWidth: 120, render: (r) => <span className="num">{formatNumber(r.fbSessions)}</span> },
+    rateColumn<TeachTableRow>('fbRate', '% Feedback', (r) => [n(r.fbSessions), n(r.sessions)], { defaultWidth: 110 }),
+    { key: 'photoSessions', label: 'มีรูป', align: 'right', defaultWidth: 80, render: (r) => <span className="num">{formatNumber(r.photoSessions)}</span> },
+    { key: 'noFb', label: 'ครูไม่เขียนเลย', align: 'right', defaultWidth: 130, sortValue: (r) => r.noFb, render: (r) => <span className="num">{r.noFb} / {formatNumber(r.teachers)} คน</span> },
+  ]
+
+  const teacherColumns: DataTableColumn<TeacherRow>[] = [
+    {
+      key: 'name', label: 'ครู', defaultWidth: 220, alwaysVisible: true, sortValue: (t) => t.name,
+      render: (t) => {
+        const mustTalk = t.sessions >= 10 && t.checked / t.sessions < 0.25
+        const goodFb = t.sessions > 0 && t.fbSessions / t.sessions >= 0.25
+        return (
+          <span className="whitespace-nowrap">
+            <span className="font-medium">{t.name}</span>
+            {mustTalk && <Pill tone="red" className="ml-2">ต้องคุย</Pill>}
+            {goodFb && <Pill tone="emerald" className="ml-2">เขียนประจำ</Pill>}
+          </span>
+        )
+      },
+    },
+    { key: 'sessions', label: 'คาบที่สอน', align: 'right', defaultWidth: 100, render: (t) => <span className="num">{formatNumber(t.sessions)}</span> },
+    { key: 'checked', label: 'เช็คแล้ว', align: 'right', defaultWidth: 100, render: (t) => <span className="num">{formatNumber(t.checked)}</span> },
+    rateColumn<TeacherRow>('checkedRate', '% เช็ค', (t) => [t.checked, n(t.sessions)], { defaultWidth: 110 }),
+    { key: 'selfChecked', label: 'เช็คเอง', align: 'right', defaultWidth: 100, render: (t) => <span className="num">{formatNumber(t.selfChecked)}</span> },
+    rateColumn<TeacherRow>('selfRate', '% เช็คเอง', (t) => [t.selfChecked, n(t.sessions)], { defaultWidth: 110 }),
+    { key: 'fbSessions', label: 'คาบมี Feedback', align: 'right', defaultWidth: 120, render: (t) => <span className="num">{formatNumber(t.fbSessions)}</span> },
+    rateColumn<TeacherRow>('fbRate', '% Feedback', (t) => [t.fbSessions, n(t.sessions)], { defaultWidth: 110 }),
+    { key: 'fbStudents', label: 'เด็กได้ Feedback', align: 'right', defaultWidth: 120, render: (t) => <span className="num">{formatNumber(t.fbStudents)}</span> },
+    { key: 'makeup', label: 'ชดเชย เช็ค/ทั้งหมด', align: 'right', defaultWidth: 140, sortValue: (t) => t.makeupTotal, render: (t) => <span className="num">{formatNumber(t.makeupChecked)} / {formatNumber(t.makeupTotal)}</span> },
+  ]
+
   return (
     <div className="p-4 sm:p-6 text-base relative min-w-0">
       <LoadingOverlay show={loading && !!data} />
@@ -205,34 +263,7 @@ function Summary() {
           </ChartCard>
 
           <ChartCard title="ตัวเลขยอดขาย" contentClassName="overflow-x-auto">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>เดือน</TableHead>
-                  {branches.map((b) => <TableHead key={b.id} className="text-right">{b.name}</TableHead>)}
-                  <TableHead className="text-right">ยอดขายรวม</TableHead>
-                  <TableHead className="text-right">รับเงินจริง</TableHead>
-                  <TableHead className="text-right">ค้างชำระ</TableHead>
-                  <TableHead className="text-right">ลงทะเบียน</TableHead>
-                  <TableHead className="text-right">ครอบครัวใหม่</TableHead>
-                  <TableHead className="text-right">ทดลอง จอง → มา</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {sales.map((r) => (
-                  <TableRow key={String(r.month)}>
-                    <TableCell className="font-medium whitespace-nowrap">{r.label}</TableCell>
-                    {branches.map((b) => <TableCell key={b.id} className="num text-right">{formatBaht(r[`sales_${b.id}`])}</TableCell>)}
-                    <TableCell className="num text-right font-semibold">{formatBaht(r.sales)}</TableCell>
-                    <TableCell className="num text-right">{formatBaht(r.cash)}</TableCell>
-                    <TableCell className={cn('num text-right', n(r.unpaid) > 0 && 'text-orange-600')}>{formatBaht(r.unpaid)}</TableCell>
-                    <TableCell className="num text-right">{formatNumber(r.enrollments)}</TableCell>
-                    <TableCell className="num text-right">{formatNumber(r.newFamilies)}</TableCell>
-                    <TableCell className="num text-right whitespace-nowrap">{formatNumber(r.trialBookings)} → {formatNumber(r.trialAttended)}</TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+            <DataTable storageKey="rpt-summary-sales" columns={salesColumns} data={sales} getRowId={(r) => String(r.month)} hideFooter />
           </ChartCard>
 
           {/* ---------- เช็คชื่อ + Feedback ---------- */}
@@ -256,38 +287,7 @@ function Summary() {
           </ChartCard>
 
           <ChartCard title="ตัวเลขเช็คชื่อ + Feedback" contentClassName="overflow-x-auto">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>เดือน</TableHead>
-                  <TableHead className="text-right">คาบที่สอน</TableHead>
-                  <TableHead className="text-right">เช็คชื่อแล้ว</TableHead>
-                  <TableHead className="text-center">% เช็ค</TableHead>
-                  <TableHead className="text-right">ครูเช็คเอง</TableHead>
-                  <TableHead className="text-center">% ครูเช็คเอง</TableHead>
-                  <TableHead className="text-right">คาบมี Feedback</TableHead>
-                  <TableHead className="text-center">% Feedback</TableHead>
-                  <TableHead className="text-right">มีรูป</TableHead>
-                  <TableHead className="text-right">ครูไม่เขียนเลย</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {teach.map((r) => (
-                  <TableRow key={r.month}>
-                    <TableCell className="font-medium whitespace-nowrap">{r.label}</TableCell>
-                    <TableCell className="num text-right">{formatNumber(r.sessions)}</TableCell>
-                    <TableCell className="num text-right">{formatNumber(r.checked)}</TableCell>
-                    <RateCell value={n(r.checked)} total={n(r.sessions)} />
-                    <TableCell className="num text-right">{formatNumber(r.selfChecked)}</TableCell>
-                    <RateCell value={n(r.selfChecked)} total={n(r.sessions)} />
-                    <TableCell className="num text-right">{formatNumber(r.fbSessions)}</TableCell>
-                    <RateCell value={n(r.fbSessions)} total={n(r.sessions)} />
-                    <TableCell className="num text-right">{formatNumber(r.photoSessions)}</TableCell>
-                    <TableCell className="num text-right">{r.noFb} / {formatNumber(r.teachers)} คน</TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+            <DataTable storageKey="rpt-summary-teach" columns={teachColumns} data={teach} getRowId={(r) => r.month} hideFooter />
           </ChartCard>
 
           <ChartCard
@@ -296,46 +296,7 @@ function Summary() {
             action={<FormSelect value={teacherMonth} onValueChange={setTeacherMonth} options={monthOptions} className="w-[240px]" />}
             contentClassName="overflow-x-auto"
           >
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>ครู</TableHead>
-                  <TableHead className="text-right">คาบที่สอน</TableHead>
-                  <TableHead className="text-right">เช็คแล้ว</TableHead>
-                  <TableHead className="text-center">% เช็ค</TableHead>
-                  <TableHead className="text-right">เช็คเอง</TableHead>
-                  <TableHead className="text-center">% เช็คเอง</TableHead>
-                  <TableHead className="text-right">คาบมี Feedback</TableHead>
-                  <TableHead className="text-center">% Feedback</TableHead>
-                  <TableHead className="text-right">เด็กได้ Feedback</TableHead>
-                  <TableHead className="text-right">ชดเชย เช็ค/ทั้งหมด</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {teachers.map((t) => {
-                  const mustTalk = t.sessions >= 10 && t.checked / t.sessions < 0.25
-                  const goodFb = t.sessions > 0 && t.fbSessions / t.sessions >= 0.25
-                  return (
-                    <TableRow key={t.id}>
-                      <TableCell className="whitespace-nowrap">
-                        <span className="font-medium">{t.name}</span>
-                        {mustTalk && <Pill tone="red" className="ml-2">ต้องคุย</Pill>}
-                        {goodFb && <Pill tone="emerald" className="ml-2">เขียนประจำ</Pill>}
-                      </TableCell>
-                      <TableCell className="num text-right">{formatNumber(t.sessions)}</TableCell>
-                      <TableCell className="num text-right">{formatNumber(t.checked)}</TableCell>
-                      <RateCell value={t.checked} total={t.sessions} />
-                      <TableCell className="num text-right">{formatNumber(t.selfChecked)}</TableCell>
-                      <RateCell value={t.selfChecked} total={t.sessions} />
-                      <TableCell className="num text-right">{formatNumber(t.fbSessions)}</TableCell>
-                      <RateCell value={t.fbSessions} total={t.sessions} />
-                      <TableCell className="num text-right">{formatNumber(t.fbStudents)}</TableCell>
-                      <TableCell className="num text-right">{formatNumber(t.makeupChecked)} / {formatNumber(t.makeupTotal)}</TableCell>
-                    </TableRow>
-                  )
-                })}
-              </TableBody>
-            </Table>
+            <DataTable storageKey="rpt-summary-teachers" columns={teacherColumns} data={teachers} getRowId={(t) => t.id} hideFooter />
           </ChartCard>
         </div>
       </div>

@@ -8,15 +8,7 @@ import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
 import { Checkbox } from '@/components/ui/checkbox'
 import { FormSelect } from '@/components/ui/form-select'
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table'
-import { Pagination, usePagination } from '@/components/ui/pagination'
+import { DataTable, type DataTableColumn } from '@/components/ui/data-table'
 import {
   Dialog,
   DialogContent,
@@ -35,9 +27,6 @@ import {
   Settings2,
   Merge,
   Building2,
-  ArrowUpDown,
-  ArrowUp,
-  ArrowDown,
   Download,
 } from 'lucide-react'
 import { useBranch } from '@/contexts/BranchContext'
@@ -83,10 +72,8 @@ export default function StudentReportPage() {
 
   const [statusFilter, setStatusFilter] = useState('all')
 
-  // School search & sort
+  // School search
   const [schoolSearch, setSchoolSearch] = useState('')
-  const [sortKey, setSortKey] = useState<string>('count') // 'name', 'count', or branch name
-  const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc')
 
   // Merge UI state
   const [mergeOpen, setMergeOpen] = useState(false)
@@ -96,17 +83,6 @@ export default function StudentReportPage() {
   const [merging, setMerging] = useState(false)
   const [normalizing, setNormalizing] = useState(false)
   const [mergeSearch, setMergeSearch] = useState('')
-
-  // Pagination for school table
-  const {
-    currentPage: schoolPage,
-    pageSize: schoolPageSize,
-    handlePageChange: handleSchoolPageChange,
-    handlePageSizeChange: handleSchoolPageSizeChange,
-    resetPagination: resetSchoolPagination,
-    getPaginatedData: getSchoolPaginatedData,
-    totalPages: schoolTotalPages,
-  } = usePagination(20)
 
   const loadData = async () => {
     setLoading(true)
@@ -136,7 +112,7 @@ export default function StudentReportPage() {
     setStatusFilter(value)
   }
 
-  // Filter and sort schools
+  // Filter schools — default order: most students first (DataTable re-sorts on header click)
   const filteredSchools = useMemo(() => {
     if (!stats) return []
     let list = stats.bySchool
@@ -144,50 +120,8 @@ export default function StudentReportPage() {
       const q = schoolSearch.toLowerCase()
       list = list.filter(s => s.displayName.toLowerCase().includes(q))
     }
-    const sorted = [...list].sort((a, b) => {
-      let valA: number | string
-      let valB: number | string
-      if (sortKey === 'name') {
-        valA = a.displayName
-        valB = b.displayName
-        return sortDir === 'asc'
-          ? valA.localeCompare(valB, 'th')
-          : valB.localeCompare(valA, 'th')
-      } else if (sortKey === 'count') {
-        valA = a.count
-        valB = b.count
-      } else {
-        // branch name
-        valA = a.byBranch[sortKey] || 0
-        valB = b.byBranch[sortKey] || 0
-      }
-      return sortDir === 'asc' ? (valA as number) - (valB as number) : (valB as number) - (valA as number)
-    })
-    return sorted
-  }, [stats, schoolSearch, sortKey, sortDir])
-
-  // Reset pagination when search or sort changes
-  useEffect(() => {
-    resetSchoolPagination()
-  }, [schoolSearch, sortKey, sortDir, resetSchoolPagination])
-
-  const handleSort = (key: string) => {
-    if (sortKey === key) {
-      setSortDir(d => d === 'asc' ? 'desc' : 'asc')
-    } else {
-      setSortKey(key)
-      setSortDir(key === 'name' ? 'asc' : 'desc')
-    }
-  }
-
-  const SortIcon = ({ columnKey }: { columnKey: string }) => {
-    if (sortKey !== columnKey) return <ArrowUpDown className="w-3 h-3 ml-1 opacity-30" />
-    return sortDir === 'asc'
-      ? <ArrowUp className="w-3 h-3 ml-1" />
-      : <ArrowDown className="w-3 h-3 ml-1" />
-  }
-
-  const paginatedSchools = getSchoolPaginatedData(filteredSchools)
+    return [...list].sort((a, b) => b.count - a.count)
+  }, [stats, schoolSearch])
 
   // Get branch names from school data for table headers
   const branchNames = useMemo(() => {
@@ -200,6 +134,51 @@ export default function StudentReportPage() {
     }
     return Array.from(names).sort()
   }, [stats, isAllBranches])
+
+  // # = position in the default (most students first) order
+  const schoolRank = useMemo(
+    () => new Map(filteredSchools.map((s, i) => [s.displayName, i + 1])),
+    [filteredSchools],
+  )
+
+  const schoolColumns: DataTableColumn<SchoolWithBranch>[] = [
+    {
+      key: 'rank',
+      label: '#',
+      defaultWidth: 50,
+      align: 'right',
+      hideMobile: true,
+      sortValue: (s) => schoolRank.get(s.displayName),
+      render: (s) => <span className="num text-sm text-muted-foreground">{schoolRank.get(s.displayName)}</span>,
+    },
+    {
+      key: 'name',
+      label: 'โรงเรียน',
+      defaultWidth: 280,
+      alwaysVisible: true,
+      grow: true,
+      sortValue: (s) => s.displayName,
+      render: (s) => <span className="font-medium">{s.displayName}</span>,
+    },
+    {
+      key: 'count',
+      label: 'จำนวน',
+      defaultWidth: 90,
+      align: 'right',
+      sortValue: (s) => s.count,
+      render: (s) => <span className="num font-medium">{s.count}</span>,
+    },
+    ...(isAllBranches
+      ? branchNames.map((bName): DataTableColumn<SchoolWithBranch> => ({
+          key: `branch:${bName}`,
+          label: bName,
+          defaultWidth: 90,
+          align: 'right',
+          sortValue: (s) => s.byBranch[bName] || 0,
+          render: (s) => <span className="num text-sm">{s.byBranch[bName] || '-'}</span>,
+        }))
+      : []),
+  ]
 
   const loadAllSchools = async () => {
     try {
@@ -576,78 +555,13 @@ export default function StudentReportPage() {
                 />
               </div>
 
-              {filteredSchools.length === 0 ? (
-                <div className="text-center text-muted-foreground py-8">
-                  ไม่พบข้อมูล
-                </div>
-              ) : (
-                <div className="overflow-x-auto">
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead className="w-8">#</TableHead>
-                        <TableHead>
-                          <button
-                            className="flex items-center hover:text-foreground transition-colors"
-                            onClick={() => handleSort('name')}
-                          >
-                            โรงเรียน
-                            <SortIcon columnKey="name" />
-                          </button>
-                        </TableHead>
-                        <TableHead className="text-right w-20">
-                          <button
-                            className="flex items-center justify-end w-full hover:text-foreground transition-colors"
-                            onClick={() => handleSort('count')}
-                          >
-                            จำนวน
-                            <SortIcon columnKey="count" />
-                          </button>
-                        </TableHead>
-                        {isAllBranches && branchNames.map((bName) => (
-                          <TableHead key={bName} className="text-right w-20">
-                            <button
-                              className="flex items-center justify-end w-full hover:text-foreground transition-colors"
-                              onClick={() => handleSort(bName)}
-                            >
-                              <span className="text-xs">{bName}</span>
-                              <SortIcon columnKey={bName} />
-                            </button>
-                          </TableHead>
-                        ))}
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {paginatedSchools.map((school, idx) => (
-                        <TableRow key={school.displayName}>
-                          <TableCell className="text-muted-foreground text-xs">
-                            {(schoolPage - 1) * schoolPageSize + idx + 1}
-                          </TableCell>
-                          <TableCell>
-                            <span className="font-medium">{school.displayName}</span>
-                          </TableCell>
-                          <TableCell className="text-right font-medium">
-                            {school.count}
-                          </TableCell>
-                          {isAllBranches && branchNames.map((bName) => (
-                            <TableCell key={bName} className="text-right text-sm">
-                              {school.byBranch[bName] || '-'}
-                            </TableCell>
-                          ))}
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                </div>
-              )}
-
-              <Pagination
-                currentPage={schoolPage}
-                totalPages={schoolTotalPages(filteredSchools.length)}
-                pageSize={schoolPageSize}
-                totalItems={filteredSchools.length}
-                onPageChange={handleSchoolPageChange}
-                onPageSizeChange={handleSchoolPageSizeChange}
+              <DataTable
+                storageKey="rpt-students-schools"
+                columns={schoolColumns}
+                data={filteredSchools}
+                getRowId={(s) => s.displayName}
+                emptyMessage="ไม่พบข้อมูล"
+                pageSize={20}
                 pageSizeOptions={[10, 20, 50, 100]}
               />
             </CardContent>

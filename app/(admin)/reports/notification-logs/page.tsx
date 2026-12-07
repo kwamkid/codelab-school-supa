@@ -5,17 +5,10 @@ import { useState, useEffect } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Pagination, usePagination } from '@/components/ui/pagination';
+import { usePagination } from '@/components/ui/pagination';
 import { FormSelect } from '@/components/ui/form-select';
 import { DateRangePicker } from '@/components/ui/date-range-picker';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
+import { DataTable, type DataTableColumn } from '@/components/ui/data-table';
 import {
   Bell,
   CheckCircle2,
@@ -80,7 +73,6 @@ export default function NotificationLogsPage() {
     handlePageChange,
     handlePageSizeChange,
     resetPagination,
-    totalPages,
   } = usePagination(50);
 
   const loadLogs = async () => {
@@ -148,6 +140,101 @@ export default function NotificationLogsPage() {
     };
     return colors[type] || 'bg-gray-100 text-gray-800';
   };
+
+  const formatSentAt = (sentAt: string) =>
+    new Date(sentAt).toLocaleString('th-TH', { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+
+  const typeBadge = (type: string) => (
+    <Badge className={getTypeColor(type)} variant="secondary">
+      {getTypeLabel(type)}
+    </Badge>
+  );
+
+  const statusBadge = (status: string) =>
+    status === 'success' ? (
+      <Badge variant="default" className="bg-green-100 text-green-800">
+        <CheckCircle2 className="w-3 h-3 mr-1" />
+        สำเร็จ
+      </Badge>
+    ) : (
+      <Badge variant="destructive">
+        <XCircle className="w-3 h-3 mr-1" />
+        ล้มเหลว
+      </Badge>
+    );
+
+  const logColumns: DataTableColumn<NotificationLog>[] = [
+    {
+      key: 'sent_at',
+      label: 'เวลา',
+      defaultWidth: 170,
+      cellClassName: 'whitespace-nowrap',
+      render: (log) => formatSentAt(log.sent_at),
+    },
+    { key: 'type', label: 'ประเภท', defaultWidth: 160, render: (log) => typeBadge(log.type) },
+    { key: 'student_name', label: 'นักเรียน', defaultWidth: 160, render: (log) => log.student_name || '-' },
+    { key: 'class_name', label: 'คลาส', defaultWidth: 200, render: (log) => log.class_name || '-' },
+    {
+      key: 'recipient_name',
+      label: 'ผู้รับ',
+      defaultWidth: 180,
+      render: (log) => (
+        <div className="text-sm">
+          <div>{log.recipient_name || '-'}</div>
+          {log.line_user_id && (
+            <div className="text-sm text-muted-foreground">
+              {log.line_user_id.substring(0, 10)}...
+            </div>
+          )}
+        </div>
+      ),
+    },
+    { key: 'status', label: 'สถานะ', defaultWidth: 120, render: (log) => statusBadge(log.status) },
+    {
+      key: 'message',
+      label: 'ข้อความ',
+      defaultWidth: 140,
+      sortable: false,
+      stopPropagation: true,
+      render: (log) => (
+        <Dialog>
+          <DialogTrigger asChild>
+            <Button variant="ghost" size="sm">
+              <Eye className="w-4 h-4 mr-1" />
+              ดูข้อความ
+            </Button>
+          </DialogTrigger>
+          <DialogContent className="max-w-md">
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-2">
+                {typeBadge(log.type)}
+                {statusBadge(log.status)}
+              </DialogTitle>
+              <DialogDescription>{formatSentAt(log.sent_at)}</DialogDescription>
+            </DialogHeader>
+            <div className="mt-4 space-y-4">
+              {log.error_message && (
+                <div className="p-3 bg-red-50 border border-red-200 rounded-lg">
+                  <p className="text-sm font-medium text-red-800">Error:</p>
+                  <p className="text-sm text-red-700">{log.error_message}</p>
+                </div>
+              )}
+              <div className="p-4 bg-gray-50 rounded-lg">
+                <p className="text-sm font-medium text-gray-700 mb-2">ข้อความที่ส่ง:</p>
+                <pre className="text-sm whitespace-pre-wrap font-sans text-gray-900">
+                  {log.message_preview || '-'}
+                </pre>
+              </div>
+              <div className="text-sm text-muted-foreground space-y-1">
+                <p>ผู้รับ: {log.recipient_name || '-'}</p>
+                <p>LINE ID: {log.line_user_id || '-'}</p>
+              </div>
+            </div>
+          </DialogContent>
+        </Dialog>
+      ),
+    },
+  ];
 
   return (
     <div className="space-y-6 p-6">
@@ -254,130 +341,20 @@ export default function NotificationLogsPage() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          {loading ? (
-            <div className="flex items-center justify-center p-8">
-              <Loader2 className="w-6 h-6 animate-spin" />
-            </div>
-          ) : logs.length === 0 ? (
-            <div className="text-center text-muted-foreground p-8">
-              ไม่พบข้อมูล
-            </div>
-          ) : (
-            <div className="overflow-x-auto">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>เวลา</TableHead>
-                    <TableHead>ประเภท</TableHead>
-                    <TableHead>นักเรียน</TableHead>
-                    <TableHead>คลาส</TableHead>
-                    <TableHead>ผู้รับ</TableHead>
-                    <TableHead>สถานะ</TableHead>
-                    <TableHead>ข้อความ</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {logs.map((log) => (
-                    <TableRow key={log.id}>
-                      <TableCell className="whitespace-nowrap">
-                        {new Date(log.sent_at).toLocaleString('th-TH', { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
-                      </TableCell>
-                      <TableCell>
-                        <Badge className={getTypeColor(log.type)} variant="secondary">
-                          {getTypeLabel(log.type)}
-                        </Badge>
-                      </TableCell>
-                      <TableCell>{log.student_name || '-'}</TableCell>
-                      <TableCell>{log.class_name || '-'}</TableCell>
-                      <TableCell>
-                        <div className="text-sm">
-                          <div>{log.recipient_name || '-'}</div>
-                          {log.line_user_id && (
-                            <div className="text-xs text-muted-foreground">
-                              {log.line_user_id.substring(0, 10)}...
-                            </div>
-                          )}
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        {log.status === 'success' ? (
-                          <Badge variant="default" className="bg-green-100 text-green-800">
-                            <CheckCircle2 className="w-3 h-3 mr-1" />
-                            สำเร็จ
-                          </Badge>
-                        ) : (
-                          <Badge variant="destructive">
-                            <XCircle className="w-3 h-3 mr-1" />
-                            ล้มเหลว
-                          </Badge>
-                        )}
-                      </TableCell>
-                      <TableCell>
-                        <Dialog>
-                          <DialogTrigger asChild>
-                            <Button variant="ghost" size="sm" className="h-8 px-2">
-                              <Eye className="w-4 h-4 mr-1" />
-                              ดูข้อความ
-                            </Button>
-                          </DialogTrigger>
-                          <DialogContent className="max-w-md">
-                            <DialogHeader>
-                              <DialogTitle className="flex items-center gap-2">
-                                <Badge className={getTypeColor(log.type)} variant="secondary">
-                                  {getTypeLabel(log.type)}
-                                </Badge>
-                                {log.status === 'success' ? (
-                                  <Badge variant="default" className="bg-green-100 text-green-800">
-                                    <CheckCircle2 className="w-3 h-3 mr-1" />
-                                    สำเร็จ
-                                  </Badge>
-                                ) : (
-                                  <Badge variant="destructive">
-                                    <XCircle className="w-3 h-3 mr-1" />
-                                    ล้มเหลว
-                                  </Badge>
-                                )}
-                              </DialogTitle>
-                              <DialogDescription>
-                                {new Date(log.sent_at).toLocaleString('th-TH', { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
-                              </DialogDescription>
-                            </DialogHeader>
-                            <div className="mt-4 space-y-4">
-                              {log.error_message && (
-                                <div className="p-3 bg-red-50 border border-red-200 rounded-lg">
-                                  <p className="text-sm font-medium text-red-800">Error:</p>
-                                  <p className="text-sm text-red-700">{log.error_message}</p>
-                                </div>
-                              )}
-                              <div className="p-4 bg-gray-50 rounded-lg">
-                                <p className="text-sm font-medium text-gray-700 mb-2">ข้อความที่ส่ง:</p>
-                                <pre className="text-sm whitespace-pre-wrap font-sans text-gray-900">
-                                  {log.message_preview || '-'}
-                                </pre>
-                              </div>
-                              <div className="text-xs text-muted-foreground space-y-1">
-                                <p>ผู้รับ: {log.recipient_name || '-'}</p>
-                                <p>LINE ID: {log.line_user_id || '-'}</p>
-                              </div>
-                            </div>
-                          </DialogContent>
-                        </Dialog>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
-          )}
-
-          {/* Pagination */}
-          <Pagination
-            currentPage={currentPage}
-            totalPages={totalPages(total)}
-            pageSize={pageSize}
-            totalItems={total}
-            onPageChange={handlePageChange}
-            onPageSizeChange={handlePageSizeChange}
+          <DataTable
+            storageKey="notification-logs"
+            columns={logColumns}
+            data={logs}
+            getRowId={(l) => l.id}
+            loading={loading}
+            emptyMessage="ไม่พบข้อมูล"
+            serverPaging={{
+              page: currentPage,
+              pageSize,
+              totalRecords: total,
+              onPageChange: handlePageChange,
+              onPageSizeChange: handlePageSizeChange,
+            }}
           />
         </CardContent>
       </Card>

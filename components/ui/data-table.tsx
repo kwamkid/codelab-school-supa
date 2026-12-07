@@ -7,7 +7,7 @@
 //    (double-click = fit content), ⠿ grip to reorder (`reorderable`), hide/show columns,
 //    "reset layout" button. Widths/order/visibility are remembered per `storageKey` in localStorage.
 //  • Phone (<md): ONE CARD PER ROW (mandatory) — `label : value` pairs, or `mobileCardRender`.
-//  • Optional: client paging (`pageSize`) or server paging (`serverPaging`), row selection,
+//  • Optional: totals row (`footer` per column), heatmap cells (`cellStyle`), client paging (`pageSize`) or server paging (`serverPaging`), row selection,
 //    inline cell edit (`edit`), sub-rows (`getSubRows`), detail panel (`renderExpanded`).
 //
 // Lessons kept from the original (read before changing):
@@ -98,6 +98,13 @@ export interface DataTableColumn<T> {
   defaultVisible?: boolean
   headerClassName?: string
   cellClassName?: string
+  /** per-cell inline style on the desktop <td> (e.g. heatmap background: `rateCellStyle`) */
+  cellStyle?: (row: T) => React.CSSProperties | undefined
+  /** totals row value under this column (desktop: <tfoot> row · phone: a last "รวม" card).
+   *  A function gets every row in `data` (all pages, not just this one). */
+  footer?: ReactNode | ((rows: T[]) => ReactNode)
+  /** inline style on the desktop totals cell (heatmap: `footerStyle: () => rateCellStyle(v, t)`) */
+  footerStyle?: (rows: T[]) => React.CSSProperties | undefined
   render: (row: T, index: number) => ReactNode
   /** value in the auto mobile card when it should differ from the table cell */
   mobileRender?: (row: T, index: number) => ReactNode
@@ -649,6 +656,12 @@ export function DataTable<T>({
     && data.some((row) => rowHasPanel(row) || (getSubRows?.(row)?.length ?? 0) > 0)
   const bodyColSpan = visibleCols.length + (hasSelection ? 1 : 0) + (hasExpandCol ? 1 : 0) + (hasUserResized ? 1 : 0)
 
+  // ── Totals row ──
+  const hasFooter = columns.some((c) => c.footer !== undefined)
+  const footerValue = (col: DataTableColumn<T>): ReactNode =>
+    typeof col.footer === 'function' ? (col.footer as (rows: T[]) => ReactNode)(dataProp) : col.footer
+  const showFooterRow = hasFooter && !loading && data.length > 0
+
   const showPaging = !!serverPaging || clientPaged
   const changePage = (p: number) => (serverPaging ? serverPaging.onPageChange(p) : setClientPage(p))
   const changeSize = (s: number) => {
@@ -788,6 +801,7 @@ export function DataTable<T>({
                       key={col.key}
                       className={cn('data-td', alignTextClass(col), fixedLayout && 'overflow-hidden', col.cellClassName,
                         editable && !inEdit && 'cursor-pointer hover:bg-amber-50 dark:hover:bg-amber-900/10')}
+                      style={col.cellStyle?.(row)}
                       onClick={
                         col.stopPropagation
                           ? (e) => e.stopPropagation()
@@ -833,6 +847,20 @@ export function DataTable<T>({
           )
         })}
       </tbody>
+      {showFooterRow && (
+        <tfoot>
+          <tr className="data-tr-total">
+            {hasExpandCol && <td className="data-td" />}
+            {hasSelection && <td className="data-td" />}
+            {visibleCols.map((col, i) => (
+              <td key={col.key} className={cn('data-td', alignTextClass(col), col.cellClassName)} style={col.footerStyle?.(dataProp)}>
+                {col.footer !== undefined ? footerValue(col) : i === 0 ? 'รวม' : null}
+              </td>
+            ))}
+            {hasUserResized && <td className="data-td !p-0" aria-hidden="true" />}
+          </tr>
+        </tfoot>
+      )}
     </table>
   )
 
@@ -924,6 +952,17 @@ export function DataTable<T>({
             </div>
           )
         })}
+        {showFooterRow && (
+          <div className="data-card data-tr-total space-y-1.5">
+            <div className="font-semibold">รวม</div>
+            {visibleCols.filter((c) => c.footer !== undefined && !c.hideMobile).map((col) => (
+              <div key={col.key} className="flex items-start justify-between gap-3">
+                <span className="data-card-label">{col.label}</span>
+                <div className="min-w-0 text-right">{footerValue(col)}</div>
+              </div>
+            ))}
+          </div>
+        )}
         {showPaging && (
           <Pagination
             currentPage={currentPage}

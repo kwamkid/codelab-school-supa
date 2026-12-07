@@ -13,8 +13,7 @@ import { PageHeader } from '@/components/ui/page-header'
 import { Button } from '@/components/ui/button'
 import { MonthPicker, currentMonthStr } from '@/components/ui/calendar'
 import { Tooltip } from '@/components/ui/tooltip'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { SortableTableHead, useSortableTable } from '@/components/ui/sortable-table-head'
+import { DataTable, type DataTableColumn } from '@/components/ui/data-table'
 import { EmptyState } from '@/components/ui/empty-state'
 import { PageLoading } from '@/components/ui/loading'
 import { cn } from '@/lib/utils'
@@ -145,12 +144,82 @@ function SessionsBadge({ list, text, cls }: { list: SessionRef[]; text: string; 
   )
 }
 
+const columns: DataTableColumn<TeacherRow>[] = [
+  {
+    key: 'teacher', label: 'ครู', defaultWidth: 160, alwaysVisible: true, sortValue: (r) => r.nickname,
+    render: (r) => (
+      <>
+        <div className="font-medium">{r.nickname}</div>
+        {r.name && r.name !== r.nickname && (
+          <div className="text-sm text-gray-500 truncate max-w-[160px]">{r.name}</div>
+        )}
+      </>
+    ),
+  },
+  { key: 'sessions', label: 'คาบที่สอน', defaultWidth: 100, render: (r) => <span className="tabular-nums font-semibold">{r.sessions}</span> },
+  {
+    key: 'checked', label: 'เช็คชื่อ (ทั้งหมด)', defaultWidth: 150, sortValue: (r) => pct(r.checked, r.sessions),
+    render: (r) => (
+      <>
+        <RateCell value={r.checked} total={r.sessions} color="#3B82F6" />
+        <SessionsBadge list={r.uncheckedList} text={`ยังไม่เช็ค ${r.uncheckedList.length} คาบ`} cls="bg-red-100 text-red-700" />
+      </>
+    ),
+  },
+  {
+    key: 'self', label: 'ครูเช็คเอง', defaultWidth: 170, sortValue: (r) => pct(r.selfChecked, r.sessions),
+    render: (r) => (
+      <>
+        <RateCell value={r.selfChecked} total={r.sessions} color="#8B5CF6" />
+        <SessionsBadge list={r.otherCheckedList} text={`คนอื่นเช็คให้ ${r.otherChecked + r.unknownChecked} คาบ`} cls="bg-gray-100 text-gray-600" />
+      </>
+    ),
+  },
+  {
+    key: 'feedback', label: 'ส่ง Feedback', defaultWidth: 150, sortValue: (r) => pct(r.fbSessions, r.sessions),
+    render: (r) => (
+      <>
+        <RateCell value={r.fbSessions} total={r.sessions} color="#10B981" />
+        <SessionsBadge list={r.noFbList} text={`เช็คแล้วไม่ส่ง ${r.noFbList.length} คาบ`} cls="bg-amber-100 text-amber-700" />
+      </>
+    ),
+  },
+  {
+    key: 'students', label: 'นักเรียนที่ได้ Feedback', defaultWidth: 140, sortValue: (r) => pct(r.fbStudents, r.attended),
+    render: (r) => <RateCell value={r.fbStudents} total={r.attended} color="#EC4899" />,
+  },
+  {
+    key: 'photos', label: 'แนบรูป', defaultWidth: 80, sortValue: (r) => r.photoSessions,
+    render: (r) => (r.photoSessions > 0 ? (
+      <span className="inline-flex items-center gap-1 text-gray-700 tabular-nums">
+        <ImageIcon className="h-4 w-4 text-gray-400" /> {r.photoSessions}
+      </span>
+    ) : (
+      <span className="text-gray-300">—</span>
+    )),
+  },
+  {
+    key: 'extra', label: 'ชดเชย / ทดลอง', defaultWidth: 120, sortValue: (r) => r.makeupTotal + r.trialTotal,
+    render: (r) => <span className="tabular-nums text-gray-600">{r.makeupTotal} / {r.trialTotal}</span>,
+  },
+  {
+    key: 'grade', label: 'ผลประเมิน', defaultWidth: 120, sortable: false,
+    render: (r) => {
+      const g = grade(r)
+      return g ? (
+        <span className={cn('inline-block rounded-full px-2.5 py-1 text-sm font-medium', g.cls)}>{g.label}</span>
+      ) : (
+        <span className="text-gray-300">—</span>
+      )
+    },
+  },
+]
+
 export default function TeacherMonthlyReportPage() {
   const { selectedBranchId } = useBranch()
   const [month, setMonth] = useState(currentMonthStr())
   const [data, setData] = useState<ReportData | null>(null)
   const [loading, setLoading] = useState(true)
-  const { sort, toggle: toggleSort, sortRows } = useSortableTable()
 
   const load = useCallback(async () => {
     try {
@@ -172,22 +241,7 @@ export default function TeacherMonthlyReportPage() {
 
   const t = data?.totals
 
-  const rows = useMemo(() => {
-    const list = data?.teachers || []
-    return sortRows(list, (r, key) => {
-      switch (key) {
-        case 'teacher': return r.nickname
-        case 'sessions': return r.sessions
-        case 'checked': return pct(r.checked, r.sessions)
-        case 'self': return pct(r.selfChecked, r.sessions)
-        case 'feedback': return pct(r.fbSessions, r.sessions)
-        case 'students': return pct(r.fbStudents, r.attended)
-        case 'photos': return r.photoSessions
-        case 'extra': return r.makeupTotal + r.trialTotal
-        default: return ''
-      }
-    })
-  }, [data, sortRows])
+  const rows = useMemo(() => data?.teachers || [], [data])
 
   const exportCsv = () => {
     if (!data || !rows.length) return
@@ -260,103 +314,13 @@ export default function TeacherMonthlyReportPage() {
               description="ลองเลือกเดือนอื่น หรือเปลี่ยนสาขาด้านบน"
             />
           ) : (
-            <div className="rounded-lg border overflow-x-auto">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <SortableTableHead sortKey="teacher" currentSort={sort} onSort={toggleSort} className="min-w-[140px] text-base">
-                      ครู
-                    </SortableTableHead>
-                    <SortableTableHead sortKey="sessions" currentSort={sort} onSort={toggleSort} className="w-[100px] text-base">
-                      คาบที่สอน
-                    </SortableTableHead>
-                    <SortableTableHead sortKey="checked" currentSort={sort} onSort={toggleSort} className="w-[150px] text-base">
-                      เช็คชื่อ (ทั้งหมด)
-                    </SortableTableHead>
-                    <SortableTableHead sortKey="self" currentSort={sort} onSort={toggleSort} className="w-[170px] text-base">
-                      ครูเช็คเอง
-                    </SortableTableHead>
-                    <SortableTableHead sortKey="feedback" currentSort={sort} onSort={toggleSort} className="w-[150px] text-base">
-                      ส่ง Feedback
-                    </SortableTableHead>
-                    <SortableTableHead sortKey="students" currentSort={sort} onSort={toggleSort} className="w-[140px] text-base">
-                      นักเรียนที่ได้ Feedback
-                    </SortableTableHead>
-                    <SortableTableHead sortKey="photos" currentSort={sort} onSort={toggleSort} className="w-[80px] text-base">
-                      แนบรูป
-                    </SortableTableHead>
-                    <SortableTableHead sortKey="extra" currentSort={sort} onSort={toggleSort} className="w-[120px] text-base">
-                      ชดเชย / ทดลอง
-                    </SortableTableHead>
-                    <TableHead className="w-[120px] text-base">ผลประเมิน</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {rows.map((r) => {
-                    const g = grade(r)
-                    return (
-                      <TableRow key={r.id} className={cn(r.sessions > 0 && r.fbSessions === 0 && 'bg-rose-50/50')}>
-                        <TableCell>
-                          <div className="font-medium">{r.nickname}</div>
-                          {r.name && r.name !== r.nickname && (
-                            <div className="text-xs text-gray-500 truncate max-w-[160px]">{r.name}</div>
-                          )}
-                        </TableCell>
-                        <TableCell className="tabular-nums font-semibold">{r.sessions}</TableCell>
-                        <TableCell>
-                          <RateCell value={r.checked} total={r.sessions} color="#3B82F6" />
-                          <SessionsBadge
-                            list={r.uncheckedList}
-                            text={`ยังไม่เช็ค ${r.uncheckedList.length} คาบ`}
-                            cls="bg-red-100 text-red-700"
-                          />
-                        </TableCell>
-                        <TableCell>
-                          <RateCell value={r.selfChecked} total={r.sessions} color="#8B5CF6" />
-                          <SessionsBadge
-                            list={r.otherCheckedList}
-                            text={`คนอื่นเช็คให้ ${r.otherChecked + r.unknownChecked} คาบ`}
-                            cls="bg-gray-100 text-gray-600"
-                          />
-                        </TableCell>
-                        <TableCell>
-                          <RateCell value={r.fbSessions} total={r.sessions} color="#10B981" />
-                          <SessionsBadge
-                            list={r.noFbList}
-                            text={`เช็คแล้วไม่ส่ง ${r.noFbList.length} คาบ`}
-                            cls="bg-amber-100 text-amber-700"
-                          />
-                        </TableCell>
-                        <TableCell>
-                          <RateCell value={r.fbStudents} total={r.attended} color="#EC4899" />
-                        </TableCell>
-                        <TableCell className="tabular-nums">
-                          {r.photoSessions > 0 ? (
-                            <span className="inline-flex items-center gap-1 text-gray-700">
-                              <ImageIcon className="h-4 w-4 text-gray-400" /> {r.photoSessions}
-                            </span>
-                          ) : (
-                            <span className="text-gray-300">—</span>
-                          )}
-                        </TableCell>
-                        <TableCell className="tabular-nums text-gray-600">
-                          {r.makeupTotal} / {r.trialTotal}
-                        </TableCell>
-                        <TableCell>
-                          {g ? (
-                            <span className={cn('inline-block rounded-full px-2.5 py-1 text-sm font-medium', g.cls)}>
-                              {g.label}
-                            </span>
-                          ) : (
-                            <span className="text-gray-300">—</span>
-                          )}
-                        </TableCell>
-                      </TableRow>
-                    )
-                  })}
-                </TableBody>
-              </Table>
-            </div>
+            <DataTable
+              storageKey="rpt-teacher-monthly"
+              columns={columns}
+              data={rows}
+              getRowId={(r) => r.id}
+              rowClassName={(r) => cn(r.sessions > 0 && r.fbSessions === 0 && 'bg-rose-50/50')}
+            />
           )}
 
           <div className="text-sm text-gray-500 space-y-1">

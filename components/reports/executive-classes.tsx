@@ -16,7 +16,7 @@ import {
   Bar, CartesianGrid, ComposedChart, Legend, Line, ResponsiveContainer, Tooltip as ChartTooltip, XAxis, YAxis,
 } from 'recharts'
 import { CalendarClock, CalendarX2, PiggyBank, Repeat, School, TrendingUp, UserX } from 'lucide-react'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { DataTable, type DataTableColumn } from '@/components/ui/data-table'
 import { EmptyState } from '@/components/ui/empty-state'
 import { KpiCard } from '@/components/ui/kpi-card'
 import { ChartCard } from '@/components/ui/chart-card'
@@ -161,6 +161,48 @@ export function ExecutiveClasses({ data, branch, branchName, months, today }: Pr
 
   const rowLink = (id: string) => () => router.push(`/classes/${id}`)
 
+  const riskColumns: DataTableColumn<AtRiskStudent>[] = [
+    {
+      key: 'student', label: 'นักเรียน', defaultWidth: 180, alwaysVisible: true, sortValue: (r) => r.studentNickname || r.studentName,
+      render: (r) => (
+        <>
+          <div className="font-medium">{r.studentNickname || r.studentName}</div>
+          <div className="text-gray-500">
+            {r.parentName || '—'}
+            {r.parentPhone && (
+              <> · <a href={`tel:${r.parentPhone}`} onClick={(e) => e.stopPropagation()} className="num text-blue-600 hover:underline">{r.parentPhone}</a></>
+            )}
+          </div>
+        </>
+      ),
+    },
+    {
+      key: 'class', label: 'คลาส', defaultWidth: 190, sortValue: (r) => r.subject,
+      render: (r) => (
+        <>
+          <div>{r.subject}</div>
+          <div className="text-gray-500">
+            มาล่าสุด {r.lastPresent ? thaiDateLabel(r.lastPresent) : 'ยังไม่เคยมา'}{r.teacher && ` · ครู${r.teacher}`}
+          </div>
+        </>
+      ),
+    },
+    ...(isAll ? [{
+      key: 'branch', label: 'สาขา', defaultWidth: 110, cellClassName: 'whitespace-nowrap',
+      sortValue: (r: AtRiskStudent) => branchName(r.branchId), render: (r: AtRiskStudent) => branchName(r.branchId),
+    }] : []),
+    {
+      key: 'streak', label: 'ขาดติดกัน', align: 'right', defaultWidth: 130, headerClassName: 'whitespace-nowrap', cellClassName: 'num whitespace-nowrap',
+      sortValue: (r) => r.streak,
+      render: (r) => (
+        <>
+          <Pill tone={r.streak >= 3 ? 'red' : 'amber'}>{r.streak} ครั้ง</Pill>
+          <div className="text-gray-500 mt-1">ขาด {r.absent}{r.excused > 0 && ` · ลา/ป่วย ${r.excused}`}</div>
+        </>
+      ),
+    },
+  ]
+
   return (
     <div className="space-y-6 min-w-0">
       <h2 className="text-xl font-semibold text-gray-900 pt-2">คลาสเรียน</h2>
@@ -239,42 +281,14 @@ export function ExecutiveClasses({ data, branch, branchName, months, today }: Pr
           {riskStudents.length === 0 ? (
             <EmptyState icon={UserX} title="ไม่มีเด็กที่ขาดติดกัน" />
           ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="min-w-[150px]">นักเรียน</TableHead>
-                  <TableHead className="min-w-[160px]">คลาส</TableHead>
-                  {isAll && <TableHead>สาขา</TableHead>}
-                  <TableHead className="text-right whitespace-nowrap">ขาดติดกัน</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {riskStudents.map((r) => (
-                  <TableRow key={r.enrollmentId} className="cursor-pointer hover:bg-gray-50" onClick={rowLink(r.classId)}>
-                    <TableCell>
-                      <div className="font-medium">{r.studentNickname || r.studentName}</div>
-                      <div className="text-gray-500">
-                        {r.parentName || '—'}
-                        {r.parentPhone && (
-                          <> · <a href={`tel:${r.parentPhone}`} onClick={(e) => e.stopPropagation()} className="num text-blue-600 hover:underline">{r.parentPhone}</a></>
-                        )}
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      <div>{r.subject}</div>
-                      <div className="text-gray-500">
-                        มาล่าสุด {r.lastPresent ? thaiDateLabel(r.lastPresent) : 'ยังไม่เคยมา'}{r.teacher && ` · ครู${r.teacher}`}
-                      </div>
-                    </TableCell>
-                    {isAll && <TableCell className="whitespace-nowrap">{branchName(r.branchId)}</TableCell>}
-                    <TableCell className="num text-right whitespace-nowrap">
-                      <Pill tone={r.streak >= 3 ? 'red' : 'amber'}>{r.streak} ครั้ง</Pill>
-                      <div className="text-gray-500 mt-1">ขาด {r.absent}{r.excused > 0 && ` · ลา/ป่วย ${r.excused}`}</div>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+            <DataTable
+              storageKey="rpt-business-at-risk"
+              columns={riskColumns}
+              data={riskStudents}
+              getRowId={(r) => r.enrollmentId}
+              onRowClick={(r) => rowLink(r.classId)()}
+              hideFooter
+            />
           )}
         </ChartCard>
       </div>
@@ -288,7 +302,7 @@ export function ExecutiveClasses({ data, branch, branchName, months, today }: Pr
           {upcoming.length === 0 ? (
             <EmptyState icon={CalendarClock} title="ยังไม่มีคลาสที่จะเริ่มใน 60 วัน" description="ถ้าคลาสที่จบเดือนนี้ไม่มีรุ่นต่อ เด็กอาจไม่มีคลาสให้ลงต่อ" />
           ) : (
-            <ClassTable rows={upcoming} dateKey="startDate" dateLabel="เริ่ม" today={today} isAll={isAll} branchName={branchName} onRow={rowLink} />
+            <ClassTable rows={upcoming} dateKey="startDate" storageKey="rpt-business-upcoming" dateLabel="เริ่ม" today={today} isAll={isAll} branchName={branchName} onRow={rowLink} />
           )}
         </ChartCard>
 
@@ -300,7 +314,7 @@ export function ExecutiveClasses({ data, branch, branchName, months, today }: Pr
           {ending.length === 0 ? (
             <EmptyState icon={Repeat} title="ไม่มีคลาสที่จบเดือนนี้" />
           ) : (
-            <ClassTable rows={ending} dateKey="endDate" dateLabel="จบ" today={today} isAll={isAll} branchName={branchName} onRow={rowLink} />
+            <ClassTable rows={ending} dateKey="endDate" storageKey="rpt-business-ending" dateLabel="จบ" today={today} isAll={isAll} branchName={branchName} onRow={rowLink} />
           )}
         </ChartCard>
       </div>
@@ -308,8 +322,9 @@ export function ExecutiveClasses({ data, branch, branchName, months, today }: Pr
   )
 }
 
-function ClassTable({ rows, dateKey, dateLabel, today, isAll, branchName, onRow }: {
+function ClassTable({ rows, storageKey, dateKey, dateLabel, today, isAll, branchName, onRow }: {
   rows: ClassItem[]
+  storageKey: string
   dateKey: 'startDate' | 'endDate'
   dateLabel: string
   today: string
@@ -317,43 +332,46 @@ function ClassTable({ rows, dateKey, dateLabel, today, isAll, branchName, onRow 
   branchName: (id: string) => string
   onRow: (id: string) => () => void
 }) {
-  return (
-    <Table>
-      <TableHeader>
-        <TableRow>
-          <TableHead className="whitespace-nowrap">{dateLabel}</TableHead>
-          <TableHead className="min-w-[180px]">คลาส</TableHead>
-          {isAll && <TableHead>สาขา</TableHead>}
-          <TableHead className="text-right">นักเรียน</TableHead>
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {rows.map((c) => {
-          const d = c[dateKey]
-          const diff = daysBetween(today, d)
-          const below = c.minStudents != null && c.students < c.minStudents
-          return (
-            <TableRow key={c.id} className="cursor-pointer hover:bg-gray-50" onClick={onRow(c.id)}>
-              <TableCell className="num whitespace-nowrap">
-                <div>{thaiDateLabel(d)}</div>
-                <div className="text-gray-500">{diff < 0 ? `${-diff} วันก่อน` : diff === 0 ? 'วันนี้' : `อีก ${diff} วัน`}</div>
-              </TableCell>
-              <TableCell>
-                <div>{c.subject}</div>
-                <div className="text-gray-500">
-                  {daysText(c.daysOfWeek)} {c.startTime && `${c.startTime}–${c.endTime}`}{c.teacher && ` · ครู${c.teacher}`}
-                </div>
-                {c.status === 'draft' && <Pill tone="gray" className="mt-1">ร่าง</Pill>}
-              </TableCell>
-              {isAll && <TableCell className="whitespace-nowrap">{branchName(c.branchId)}</TableCell>}
-              <TableCell className="num text-right whitespace-nowrap">
-                <div>{c.students}/{c.maxStudents ?? '?'}</div>
-                {below && <Pill tone="red" className="mt-1">ขั้นต่ำ {c.minStudents}</Pill>}
-              </TableCell>
-            </TableRow>
-          )
-        })}
-      </TableBody>
-    </Table>
-  )
+  const columns: DataTableColumn<ClassItem>[] = [
+    {
+      key: 'date', label: dateLabel, defaultWidth: 120, alwaysVisible: true, headerClassName: 'whitespace-nowrap', cellClassName: 'num whitespace-nowrap',
+      sortValue: (c) => c[dateKey],
+      render: (c) => {
+        const diff = daysBetween(today, c[dateKey])
+        return (
+          <>
+            <div>{thaiDateLabel(c[dateKey])}</div>
+            <div className="text-gray-500">{diff < 0 ? `${-diff} วันก่อน` : diff === 0 ? 'วันนี้' : `อีก ${diff} วัน`}</div>
+          </>
+        )
+      },
+    },
+    {
+      key: 'class', label: 'คลาส', defaultWidth: 200, sortValue: (c) => c.subject,
+      render: (c) => (
+        <>
+          <div>{c.subject}</div>
+          <div className="text-gray-500">
+            {daysText(c.daysOfWeek)} {c.startTime && `${c.startTime}–${c.endTime}`}{c.teacher && ` · ครู${c.teacher}`}
+          </div>
+          {c.status === 'draft' && <Pill tone="gray" className="mt-1">ร่าง</Pill>}
+        </>
+      ),
+    },
+    ...(isAll ? [{
+      key: 'branch', label: 'สาขา', defaultWidth: 110, cellClassName: 'whitespace-nowrap',
+      sortValue: (c: ClassItem) => branchName(c.branchId), render: (c: ClassItem) => branchName(c.branchId),
+    }] : []),
+    {
+      key: 'students', label: 'นักเรียน', align: 'right', defaultWidth: 110, cellClassName: 'num whitespace-nowrap',
+      sortValue: (c) => c.students,
+      render: (c) => (
+        <>
+          <div>{c.students}/{c.maxStudents ?? '?'}</div>
+          {c.minStudents != null && c.students < c.minStudents && <Pill tone="red" className="mt-1">ขั้นต่ำ {c.minStudents}</Pill>}
+        </>
+      ),
+    },
+  ]
+  return <DataTable storageKey={storageKey} columns={columns} data={rows} getRowId={(c) => c.id} onRowClick={(c) => onRow(c.id)()} hideFooter />
 }

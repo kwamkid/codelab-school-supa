@@ -6,16 +6,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { ParentBadge } from '@/components/ui/parent-badge'
-import { Pagination, usePagination } from '@/components/ui/pagination'
+import { usePagination } from '@/components/ui/pagination'
 import { DateRangePicker } from '@/components/ui/date-range-picker'
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table'
+import { DataTable, type DataTableColumn } from '@/components/ui/data-table'
 import {
   Users,
   UserPlus,
@@ -115,7 +108,6 @@ export default function EnrollmentReportPage() {
     handlePageChange,
     handlePageSizeChange,
     resetPagination,
-    totalPages,
   } = usePagination(50)
 
   const [dateRange, setDateRange] = useState<{ from: string; to: string } | undefined>(getDefault7Days)
@@ -182,6 +174,100 @@ export default function EnrollmentReportPage() {
         return <Badge variant="outline">{status}</Badge>
     }
   }
+
+  const enrollmentColumns: DataTableColumn<Enrollment>[] = [
+    {
+      key: 'enrolled_at',
+      label: 'วันที่สมัคร',
+      defaultWidth: 130,
+      cellClassName: 'whitespace-nowrap',
+      render: (e) => (
+        <div className="flex items-center gap-1">
+          <Calendar className="w-4 h-4 text-muted-foreground" />
+          {new Date(e.enrolled_at).toLocaleDateString('th-TH')}
+        </div>
+      ),
+    },
+    {
+      key: 'student',
+      label: 'นักเรียน',
+      defaultWidth: 200,
+      alwaysVisible: true,
+      render: (e) => (
+        <>
+          <div className="font-medium">{e.student_nickname || e.student_name}</div>
+          {e.parent_name && (
+            <div className="flex items-center gap-1 text-sm text-muted-foreground">
+              ผู้ปกครอง: <ParentBadge name={e.parent_name} size="sm" />
+            </div>
+          )}
+        </>
+      ),
+    },
+    {
+      key: 'class',
+      label: 'คลาส',
+      defaultWidth: 200,
+      render: (e) => (
+        <>
+          <div>{e.class_name}</div>
+          {e.subject_name && <div className="text-sm text-muted-foreground">{e.subject_name}</div>}
+        </>
+      ),
+    },
+    { key: 'branch', label: 'สาขา', defaultWidth: 120, render: (e) => e.branch_name || '-' },
+    {
+      key: 'source',
+      label: 'ที่มา',
+      defaultWidth: 110,
+      render: (e) => e.from_trial ? (
+        <Badge className="bg-cyan-100 text-cyan-800">
+          <TestTube className="w-3 h-3 mr-1" />
+          Trial
+        </Badge>
+      ) : (
+        <Badge variant="outline">Walk-in</Badge>
+      ),
+    },
+    { key: 'status', label: 'สถานะ', defaultWidth: 110, render: (e) => getStatusBadge(e.status) },
+    { key: 'payment', label: 'การชำระเงิน', defaultWidth: 120, render: (e) => getPaymentBadge(e.payment_status) },
+    {
+      key: 'amount',
+      label: 'ยอดเงิน',
+      align: 'right',
+      defaultWidth: 130,
+      render: (e) => (
+        <>
+          <div className="num font-medium">{formatCurrency(e.final_price)}</div>
+          {e.paid_amount > 0 && e.paid_amount < e.final_price && (
+            <div className="num text-sm text-green-600">ชำระแล้ว {formatCurrency(e.paid_amount)}</div>
+          )}
+        </>
+      ),
+    },
+    {
+      key: 'actions',
+      label: 'ดำเนินการ',
+      defaultWidth: 110,
+      stopPropagation: true,
+      render: (e) => (
+        <div className="flex items-center gap-2">
+          {e.parent_phone && (
+            <a href={`tel:${e.parent_phone}`}>
+              <Button variant="ghost" size="sm">
+                <Phone className="w-4 h-4" />
+              </Button>
+            </a>
+          )}
+          <Link href={`/enrollments/${e.id}`}>
+            <Button variant="ghost" size="sm">
+              <Eye className="w-4 h-4" />
+            </Button>
+          </Link>
+        </div>
+      ),
+    },
+  ]
 
   return (
     <div className="space-y-6 p-6">
@@ -478,107 +564,20 @@ export default function EnrollmentReportPage() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          {loading ? (
-            <div className="flex items-center justify-center p-8">
-              <Loader2 className="w-6 h-6 animate-spin" />
-            </div>
-          ) : enrollments.length === 0 ? (
-            <div className="text-center text-muted-foreground p-8">
-              ไม่พบข้อมูล
-            </div>
-          ) : (
-            <div className="overflow-x-auto">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>วันที่สมัคร</TableHead>
-                    <TableHead>นักเรียน</TableHead>
-                    <TableHead>คลาส</TableHead>
-                    <TableHead>สาขา</TableHead>
-                    <TableHead>ที่มา</TableHead>
-                    <TableHead>สถานะ</TableHead>
-                    <TableHead>การชำระเงิน</TableHead>
-                    <TableHead className="text-right">ยอดเงิน</TableHead>
-                    <TableHead>ดำเนินการ</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {enrollments.map((enrollment) => (
-                    <TableRow key={enrollment.id}>
-                      <TableCell className="whitespace-nowrap">
-                        <div className="flex items-center gap-1">
-                          <Calendar className="w-4 h-4 text-muted-foreground" />
-                          {new Date(enrollment.enrolled_at).toLocaleDateString('th-TH')}
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <div className="font-medium">
-                          {enrollment.student_nickname || enrollment.student_name}
-                        </div>
-                        {enrollment.parent_name && (
-                          <div className="flex items-center gap-1 text-xs text-muted-foreground">
-                            ผู้ปกครอง: <ParentBadge name={enrollment.parent_name} size="sm" />
-                          </div>
-                        )}
-                      </TableCell>
-                      <TableCell>
-                        <div>{enrollment.class_name}</div>
-                        {enrollment.subject_name && (
-                          <div className="text-xs text-muted-foreground">{enrollment.subject_name}</div>
-                        )}
-                      </TableCell>
-                      <TableCell>{enrollment.branch_name || '-'}</TableCell>
-                      <TableCell>
-                        {enrollment.from_trial ? (
-                          <Badge className="bg-cyan-100 text-cyan-800">
-                            <TestTube className="w-3 h-3 mr-1" />
-                            Trial
-                          </Badge>
-                        ) : (
-                          <Badge variant="outline">Walk-in</Badge>
-                        )}
-                      </TableCell>
-                      <TableCell>{getStatusBadge(enrollment.status)}</TableCell>
-                      <TableCell>{getPaymentBadge(enrollment.payment_status)}</TableCell>
-                      <TableCell className="text-right">
-                        <div className="font-medium">{formatCurrency(enrollment.final_price)}</div>
-                        {enrollment.paid_amount > 0 && enrollment.paid_amount < enrollment.final_price && (
-                          <div className="text-xs text-green-600">
-                            ชำระแล้ว {formatCurrency(enrollment.paid_amount)}
-                          </div>
-                        )}
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex items-center gap-2">
-                          {enrollment.parent_phone && (
-                            <a href={`tel:${enrollment.parent_phone}`}>
-                              <Button variant="ghost" size="sm">
-                                <Phone className="w-4 h-4" />
-                              </Button>
-                            </a>
-                          )}
-                          <Link href={`/enrollments/${enrollment.id}`}>
-                            <Button variant="ghost" size="sm">
-                              <Eye className="w-4 h-4" />
-                            </Button>
-                          </Link>
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
-          )}
-
-          {/* Pagination */}
-          <Pagination
-            currentPage={currentPage}
-            totalPages={totalPages(total)}
-            pageSize={pageSize}
-            totalItems={total}
-            onPageChange={handlePageChange}
-            onPageSizeChange={handlePageSizeChange}
+          <DataTable
+            storageKey="rpt-enrollment-list"
+            columns={enrollmentColumns}
+            data={enrollments}
+            getRowId={(e) => e.id}
+            loading={loading}
+            emptyMessage="ไม่พบข้อมูล"
+            serverPaging={{
+              page: currentPage,
+              pageSize,
+              totalRecords: total,
+              onPageChange: handlePageChange,
+              onPageSizeChange: handlePageSizeChange,
+            }}
           />
         </CardContent>
       </Card>
