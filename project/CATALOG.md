@@ -45,4 +45,4 @@
 |---|---|---|---|
 | [customer-source-attribution.md](knowledge/learning/customer-source-attribution.md) | 2 | 2 | How to measure where enrolling families came from, and how to pull year stats quickly. |
 | [scripting.md](knowledge/learning/scripting.md) | 1 | 0 | Ad-hoc test scripts against this repo. |
-| [vex-competition-data.md](knowledge/learning/vex-competition-data.md) | 1 | 1 | Where to get VEX match results / rankings / skills for analysis, and how to read them. |
+| [vex-competition-data.md](knowledge/learning/vex-competition-data.md) | 2 | 2 | Where to get VEX match results / rankings / skills for analysis, and how to read them. |
