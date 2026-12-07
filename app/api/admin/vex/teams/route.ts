@@ -11,6 +11,7 @@ import { newTeamToken, linkSlug } from '@/lib/vex/tokens'
 import { logAudit } from '@/lib/vex/audit'
 import { LEVELS } from '@/lib/vex/types'
 import { restSelect } from '@/lib/supabase/rest'
+import { listSeasons } from '@/lib/vex/seasons'
 
 export const dynamic = 'force-dynamic'
 
@@ -129,7 +130,7 @@ export async function GET(request: Request) {
       coachImage: t.coach_teacher_id ? coachInfo.get(t.coach_teacher_id)?.image ?? null : null,
       kids: kidsByTeam.get(t.id) || [],
     }))
-    return NextResponse.json({ teams })
+    return NextResponse.json({ teams, seasons: await listSeasons() })
   } catch (e) {
     const message = e instanceof Error ? e.message : 'Server error'
     return NextResponse.json({ error: message }, { status: 500 })

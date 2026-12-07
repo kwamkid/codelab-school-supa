@@ -9,6 +9,7 @@ import { vexDb } from '@/lib/vex/supabase'
 import { getViewerContext } from '@/lib/supabase/services/liff-data'
 import { priceTrip, tripBalance, type TripPriceConfig } from '@/lib/vex/trip-pricing'
 import { LEVELS } from '@/lib/vex/types'
+export { listSeasons } from '@/lib/vex/seasons'
 
 export const TRIP_SLIP_BUCKET = 'vex-trip-slips'
 
@@ -86,16 +87,6 @@ export async function listTrips() {
     }
     return { ...t, registrations: mine.length, paidFull, pendingSlips }
   })
-}
-
-/** VEX seasons, newest first — trip form picks one (a team number is valid for one season). */
-export async function listSeasons(): Promise<{ code: string; name: string; starts_on: string; worlds_end: string | null; current: boolean }[]> {
-  const db = vexDb()
-  const [{ data: cur }, rows] = await Promise.all([
-    db.rpc('current_season'),
-    db.from('seasons').select('code, name, starts_on, worlds_end').order('starts_on', { ascending: false }),
-  ])
-  return ((check(rows) || []) as any[]).map((r) => ({ ...r, current: r.code === cur }))
 }
 
 export async function pendingSlipCount(): Promise<number> {

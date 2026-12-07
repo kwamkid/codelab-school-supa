@@ -29,6 +29,8 @@ import { Tooltip } from '@/components/ui/tooltip'
 import { LEVELS, type Level } from '@/lib/vex/types'
 import { LevelBadge } from '@/components/vex/level-badge'
 import { SearchInput } from '@/components/ui/search-input'
+import { FormSelect } from '@/components/ui/form-select'
+import { Pill } from '@/components/ui/pill'
 import { useBranch } from '@/contexts/BranchContext'
 import { useAuth } from '@/hooks/useAuth'
 import { CreateTeamForm } from './create-team-form'
@@ -46,6 +48,7 @@ interface TeamRow {
   team_number: string
   name: string | null
   level: Level
+  season: string
   branch_id: string | null
   branchName?: string | null
   coach_teacher_id?: string | null
@@ -127,6 +130,9 @@ export function TeamsTab() {
   const [loading, setLoading] = useState(true)
   const [search, setSearch] = useState('')
   const [levelFilter, setLevelFilter] = useState<Level | 'all'>('all')
+  // a team number is valid for one season → show the current season's teams by default
+  const [seasons, setSeasons] = useState<{ code: string; name: string; current: boolean }[]>([])
+  const [season, setSeason] = useState('')
 
   // Per-card actions
   const [editTeam, setEditTeam] = useState<TeamRow | null>(null)
@@ -138,7 +144,11 @@ export function TeamsTab() {
   const loadTeams = useCallback(async () => {
     const res = await authFetch('/api/admin/vex/teams')
     const data = await res.json()
-    if (res.ok) setTeams(data.teams || [])
+    if (res.ok) {
+      setTeams(data.teams || [])
+      setSeasons(data.seasons || [])
+      setSeason((cur) => cur || (data.seasons || []).find((s: any) => s.current)?.code || '')
+    }
     else toast.error(data.error || 'โหลดทีมไม่สำเร็จ')
     setLoading(false)
   }, [])
@@ -186,8 +196,8 @@ export function TeamsTab() {
 
   // Scope to the top-bar branch first (empty selectedBranchId = all branches).
   const branchTeams = useMemo(
-    () => (selectedBranchId ? teams.filter((t) => t.branch_id === selectedBranchId) : teams),
-    [teams, selectedBranchId]
+    () => teams.filter((t) => (!selectedBranchId || t.branch_id === selectedBranchId) && (!season || t.season === season)),
+    [teams, selectedBranchId, season]
   )
 
   const countByLevel = useMemo(() => {
@@ -219,6 +229,12 @@ export function TeamsTab() {
           className="w-full sm:max-w-sm"
         />
         <div className="flex items-center gap-2">
+          <FormSelect
+            value={season}
+            onValueChange={setSeason}
+            options={seasons.map((s) => ({ value: s.code, label: `ซีซั่น ${s.code}${s.current ? ' (ปัจจุบัน)' : ''}` }))}
+            className="w-56"
+          />
           {/* รวมลิงก์ Notebook ทุกทีมไว้ copy ตอนกรอกฟอร์มส่ง (ครูก็เปิดดูได้) */}
           <Button asChild variant="outline">
             <Link href="/vexteam/notebooks">
@@ -230,7 +246,7 @@ export function TeamsTab() {
       </div>
 
       {branchTeams.length === 0 ? (
-        <EmptyState icon={Users} title="ยังไม่มีทีมในสาขานี้" description="สร้างทีม VEX เพื่อเริ่มต้น" />
+        <EmptyState icon={Users} title={`ยังไม่มีทีมในซีซั่น ${season}`} description="ซีซั่นใหม่ = สร้างทีมใหม่ (ใช้เลขทีมเดิมได้)" />
       ) : (
         <>
           <div className="flex flex-wrap gap-2">
@@ -279,6 +295,7 @@ export function TeamsTab() {
                           <LevelBadge level={t.level} logoHeight={24} />
                           <span className="font-semibold text-lg">{t.team_number}</span>
                           {t.name && <span className="text-gray-500">— {t.name}</span>}
+                          <Pill tone="gray">ซีซั่น {t.season}</Pill>
                           {!selectedBranchId && t.branchName && (
                             <Badge variant="outline" className="text-[10px] text-gray-500">{t.branchName}</Badge>
                           )}
