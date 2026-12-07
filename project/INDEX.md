@@ -33,4 +33,4 @@
 
 Closing a topic: 0 open items in its doing file → move the section to `jobs/done/<YYYY-MM>.md`, delete the doing file. Follow-ups, owner checks and UAT cases never keep a topic open. Every report ends with one line: ✅ ปิดจ๊อบได้ · ⏳ ปิดได้หลัง <x> · ❌ ยังเหลือ N ข้อ.
 
-## Size: 12 files · biggest: `bugs/bugs_fixed.md` 2 KB · `jobs/doing/vex-iq-national-pages.md` 2 KB · `knowledge/learning/customer-source-attribution.md` 2 KB
+## Size: 15 files · biggest: `jobs/doing/vex-overseas-trip-form.md` 3 KB · `jobs/plans/vex-overseas-trip-form.md` 3 KB · `jobs/todo.md` 3 KB

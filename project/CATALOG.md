@@ -19,7 +19,7 @@
 ### features/
 | File | KB | Sections | About |
 |---|---|---|---|
-| [app-features.md](features/app-features.md) | 1 | 3 | What the app can do, in customer wording: what it does · what it uses/connects · limits · date. |
+| [app-features.md](features/app-features.md) | 2 | 4 | What the app can do, in customer wording: what it does · what it uses/connects · limits · date. |
 | [platforms.md](features/platforms.md) | 1 | 0 | Outside systems the app connects to, with status live / partial / planned / none. |
 
 ### jobs/
@@ -28,17 +28,24 @@
 | [followups.md](jobs/followups.md) | 1 | 0 | Dated checks: `- [ ] YYYY-MM-DD · <topic> · <check> → <action>` |
 | [ideas.md](jobs/ideas.md) | 1 | 3 | Loose ideas not committed to: `## YYYY-MM-DD — <title>`. |
 | [owner-checks.md](jobs/owner-checks.md) | 1 | 0 | Checks only the owner can do (real device, real shop, money). Never blocks closing a topic. |
-| [todo.md](jobs/todo.md) | 1 | 1 | Work not yet picked up by any chat, grouped by topic. |
+| [todo.md](jobs/todo.md) | 3 | 3 | Work not yet picked up by any chat, grouped by topic. |
 
 ### jobs/doing/
 | File | KB | Sections | About |
 |---|---|---|---|
 | [vex-iq-national-pages.md](jobs/doing/vex-iq-national-pages.md) | 2 | 2 | Static pages in `public/` (no login needed) for the 2999Z / VEX IQ class before Thailand VEX IQ National (23–2 |
+| [vex-overseas-trip-form.md](jobs/doing/vex-overseas-trip-form.md) | 3 | 2 | Plan + owner decisions: [plans/vex-overseas-trip-form.md](../plans/vex-overseas-trip-form.md). Overview in CLA |
 
 ### jobs/done/
 | File | KB | Sections | About |
 |---|---|---|---|
 | [2026-11.md](jobs/done/2026-11.md) | 1 | 1 | Finished topics, newest first. |
+
+### jobs/plans/
+| File | KB | Sections | About |
+|---|---|---|---|
+| [central-datatable.md](jobs/plans/central-datatable.md) | 2 | 3 | Owner: "ทุกตารางใช้ตารางกลาง — ตารางของ aoocommerce ดีอยู่แล้ว อยู่ใน tech stack" |
+| [vex-overseas-trip-form.md](jobs/plans/vex-overseas-trip-form.md) | 3 | 3 | Standalone per-trip registration form for overseas VEX competitions (e.g. China). NOT tied to the existing `ve |
 
 ### knowledge/learning/
 | File | KB | Sections | About |
