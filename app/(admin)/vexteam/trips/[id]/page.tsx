@@ -4,7 +4,6 @@
 // แท็บ: ผู้ลงทะเบียน (ใครเลือกอะไร + ตรวจสลิป/คืนเงิน) · สรุปตัวเลือก (ส่งผู้จัดงาน) · ตั้งค่าฟอร์ม
 
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
-import { toast } from 'sonner'
 import { Plane, Trash2 } from 'lucide-react'
 import { PageHeader } from '@/components/ui/page-header'
 import { Button } from '@/components/ui/button'
@@ -12,22 +11,23 @@ import { Pill } from '@/components/ui/pill'
 import { PageLoading } from '@/components/ui/loading'
 import { LoadingOverlay } from '@/components/ui/loading-overlay'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { useConfirm } from '@/components/ui/confirm-dialog'
 import { RoleGate } from '@/components/auth/role-gate'
 import { useAdminJson } from '@/hooks/useAdminJson'
-import { authFetch } from '@/lib/auth-fetch'
+import { useAuth } from '@/hooks/useSupabaseAuth'
 import { thaiDateTimeLabel } from '@/lib/format'
 import { TripLinkButton } from '@/components/vex/trips/trip-link-button'
 import { TripSettingsForm } from '@/components/vex/trips/trip-settings-form'
 import { TripRegistrations, type AdminRegistration } from '@/components/vex/trips/trip-registrations'
 import { TripSummary } from '@/components/vex/trips/trip-summary'
+import { useDeleteTrip } from '@/components/vex/trips/trip-row-actions'
 import type { TripConfig } from '@/lib/vex/trip-types'
 
 function TripDetail() {
   const { id } = useParams<{ id: string }>()
   const router = useRouter()
   const search = useSearchParams()
-  const confirm = useConfirm()
+  const { isSuperAdmin } = useAuth()
+  const deleteTrip = useDeleteTrip()
   const { data, loading, reload } = useAdminJson<{ trip: TripConfig; registrations: AdminRegistration[] }>(`/api/admin/vex/trips/${id}`)
 
   if (!data) return <PageLoading />
@@ -36,11 +36,7 @@ function TripDetail() {
   const pending = registrations.reduce((s, r) => s + r.payments.filter((p) => p.status === 'pending').length, 0)
 
   const remove = async () => {
-    if (!(await confirm({ title: `ลบทริป “${trip.name}”?`, description: 'ข้อมูลผู้ลงทะเบียน พาสปอร์ต และการโอนของทริปนี้จะถูกลบทั้งหมด', destructive: true, confirmText: 'ลบทริป' }))) return
-    const res = await authFetch(`/api/admin/vex/trips/${id}`, { method: 'DELETE' })
-    if (!res.ok) return toast.error('ลบไม่สำเร็จ')
-    toast.success('ลบทริปแล้ว')
-    router.push('/vexteam/trips')
+    if (await deleteTrip(trip)) router.push('/vexteam/trips')
   }
 
   return (
@@ -56,7 +52,7 @@ function TripDetail() {
         action={
           <>
             <TripLinkButton tripId={trip.id} />
-            <Button variant="ghost" size="icon" onClick={remove} aria-label="ลบทริป"><Trash2 className="h-5 w-5 text-red-500" /></Button>
+            {isSuperAdmin() && <Button variant="ghost" size="icon" onClick={remove} aria-label="ลบทริป"><Trash2 className="h-5 w-5 text-red-500" /></Button>}
           </>
         }
       />
@@ -68,7 +64,7 @@ function TripDetail() {
         </TabsList>
         <TabsContent value="registrations"><TripRegistrations trip={trip} registrations={registrations} onChanged={reload} /></TabsContent>
         <TabsContent value="summary"><TripSummary trip={trip} registrations={registrations} /></TabsContent>
-        <TabsContent value="settings"><TripSettingsForm key={trip.updated_at} trip={trip} onSaved={reload} /></TabsContent>
+        <TabsContent value="settings"><TripSettingsForm key={trip.updated_at} trip={trip} onSaved={() => reload()} /></TabsContent>
       </Tabs>
     </div>
   )

@@ -39,6 +39,8 @@ interface TripData {
   family: { name: string; phone: string; students: FamilyStudent[] }
   registration: TripRegistration | null
   balance: ReturnType<typeof tripBalance> | null
+  /** bank account(s) of the family's branch (Settings → การชำระเงิน) */
+  payTo: { branchId: string; branchName: string; accounts: { bankName: string; accountName: string; accountNumber: string }[] } | null
 }
 
 type Passport = Omit<TripTravelerInput, 'kind' | 'student_id'>
@@ -408,7 +410,7 @@ export default function TripFormPage() {
           )}
         </Section>
 
-        {registered && data.balance && <PaymentSection trip={trip} reg={reg!} balance={data.balance} call={call} onDone={fill} />}
+        {registered && data.balance && <PaymentSection reg={reg!} balance={data.balance} payTo={data.payTo} call={call} onDone={fill} />}
       </div>
     </div>
   )
@@ -416,8 +418,8 @@ export default function TripFormPage() {
 
 // ---- แจ้งโอน --------------------------------------------------------------
 
-function PaymentSection({ trip, reg, balance, call, onDone }: {
-  trip: TripConfig; reg: TripRegistration; balance: ReturnType<typeof tripBalance>
+function PaymentSection({ reg, balance, payTo, call, onDone }: {
+  reg: TripRegistration; balance: ReturnType<typeof tripBalance>; payTo: TripData['payTo']
   call: (body: any) => Promise<any>; onDone: (d: TripData) => void
 }) {
   const fileRef = useRef<HTMLInputElement>(null)
@@ -475,21 +477,24 @@ function PaymentSection({ trip, reg, balance, call, onDone }: {
 
       {balance.due > 0 && (
         <>
-          {trip.bank_account_number && (
-            <div className="rounded-lg bg-gray-50 p-4 space-y-2">
-              <p className="font-semibold">{trip.bank_name}</p>
-              <p className="text-gray-600">{trip.bank_account_name}</p>
+          {payTo?.accounts.length ? payTo.accounts.map((acc) => (
+            <div key={acc.accountNumber} className="rounded-lg bg-gray-50 p-4 space-y-2">
+              {payTo.branchName && <p className="text-gray-500">บัญชีสาขา{payTo.branchName}</p>}
+              <p className="font-semibold">{acc.bankName}</p>
+              <p className="text-gray-600">{acc.accountName}</p>
               <button
                 type="button"
                 className="flex w-full items-center justify-between rounded-lg bg-white p-3"
                 onClick={async () => {
-                  try { await navigator.clipboard.writeText(trip.bank_account_number!.replace(/[-\s]/g, '')); setCopied(true); setTimeout(() => setCopied(false), 1500) } catch { /* blocked */ }
+                  try { await navigator.clipboard.writeText(acc.accountNumber.replace(/[-\s]/g, '')); setCopied(true); setTimeout(() => setCopied(false), 1500) } catch { /* blocked */ }
                 }}
               >
-                <span className="num text-lg font-semibold">{trip.bank_account_number}</span>
+                <span className="num text-lg font-semibold">{acc.accountNumber}</span>
                 <span className="flex items-center gap-1 text-primary">{copied ? <><Check className="h-4 w-4" />คัดลอกแล้ว</> : <><Copy className="h-4 w-4" />คัดลอก</>}</span>
               </button>
             </div>
+          )) : (
+            <p className="rounded-lg bg-amber-50 p-4 text-amber-800">ยังไม่มีเลขบัญชีสำหรับสาขาของคุณ กรุณาติดต่อแอดมินก่อนโอน</p>
           )}
           <div className="grid gap-3">
             <div className="space-y-1">

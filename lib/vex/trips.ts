@@ -117,6 +117,7 @@ export async function getTripAdmin(tripId: string) {
     studentIds.length ? supabase.from('students').select('id, name, nickname').in('id', studentIds) : { data: [] },
   ])
   const parentById = new Map<string, any>((parents || []).map((p: any) => [p.id, p]))
+  const branchName = await branchNames(Array.from(new Set(regs.map((r) => r.branch_id).filter(Boolean))))
   const studentById = new Map<string, any>((students || []).map((s: any) => [s.id, s]))
 
   // signed slip URLs (private bucket, 1 h)
@@ -139,6 +140,7 @@ export async function getTripAdmin(tripId: string) {
       total_amount: num(r.total_amount),
       familyName: p?.display_name || p?.line_display_name || r.contact_name || 'ผู้ปกครอง',
       familyPhone: r.contact_phone || p?.phone || null,
+      branchName: r.branch_id ? branchName.get(r.branch_id) || null : null,
       travelers: trav,
       payments: pays,
       balance: tripBalance(num(r.total_amount), pays),
@@ -161,9 +163,6 @@ function tripRow(body: any) {
     coach_fee_per_kid: num(body.coach_fee_per_kid),
     meal_count: Math.max(0, Math.round(num(body.meal_count))),
     meal_price: num(body.meal_price),
-    bank_name: txt(body.bank_name, 120),
-    bank_account_name: txt(body.bank_account_name, 200),
-    bank_account_number: txt(body.bank_account_number, 60),
   }
 }
 
@@ -252,6 +251,41 @@ export async function addRefund(registrationId: string, amount: number, adminNam
   }))
 }
 
+// ---- branch money -----------------------------------------------------------
+// Each branch has its own bank account (Settings → การชำระเงิน = public.branch_payment_settings).
+// A family's branch = branch of its kids' VEX team; fallback = branch of the newest enrollment.
+
+export interface TripPayTo { branchId: string; branchName: string; accounts: { bankName: string; accountName: string; accountNumber: string }[] }
+
+async function branchNames(ids: string[]): Promise<Map<string, string>> {
+  if (!ids.length) return new Map()
+  const { data } = await (createServiceClient() as any).from('branches').select('id, name').in('id', ids)
+  return new Map((data || []).map((b: any) => [b.id, b.name]))
+}
+
+async function familyBranchId(studentIds: string[]): Promise<string | null> {
+  if (!studentIds.length) return null
+  const kids = (check(await vexDb().from('kids').select('team_id, teams(branch_id)').in('student_id', studentIds)) || []) as any[]
+  const fromTeam = kids.map((k) => k.teams?.branch_id).find(Boolean)
+  if (fromTeam) return fromTeam
+  const { data } = await (createServiceClient() as any)
+    .from('enrollments').select('branch_id').in('student_id', studentIds).order('created_at', { ascending: false }).limit(1)
+  return data?.[0]?.branch_id || null
+}
+
+async function payToOf(branchId: string | null): Promise<TripPayTo | null> {
+  if (!branchId) return null
+  const supabase = createServiceClient() as any
+  const [{ data: set }, names] = await Promise.all([
+    supabase.from('branch_payment_settings').select('bank_accounts').eq('branch_id', branchId).maybeSingle(),
+    branchNames([branchId]),
+  ])
+  const accounts = ((set?.bank_accounts || []) as any[])
+    .filter((a) => a?.accountNumber)
+    .map((a) => ({ bankName: String(a.bankName || '').trim(), accountName: String(a.accountName || '').trim(), accountNumber: String(a.accountNumber).trim() }))
+  return { branchId, branchName: names.get(branchId) || '', accounts }
+}
+
 // ---- LIFF (parent) --------------------------------------------------------
 
 async function resolveFamily(lineUserId: string) {
@@ -289,7 +323,9 @@ export async function getTripForParent(lineUserId: string, tripId: string) {
   if (!cfg) throw Object.assign(new Error('ไม่พบทริปนี้ (ลิงก์อาจไม่ถูกต้อง)'), { status: 404 })
   const { viewer, students } = await resolveFamily(lineUserId)
   const registration = await loadMyRegistration(tripId, viewer.parent.id)
+  const payTo = await payToOf(registration?.branch_id || (await familyBranchId(students.map((s) => s.id))))
   return {
+    payTo,
     trip: cfg,
     editable: tripIsEditable(cfg),
     family: {
@@ -354,6 +390,7 @@ export async function saveTripRegistration(lineUserId: string, tripId: string, i
   const row = {
     trip_id: tripId,
     parent_id: viewer.parent.id,
+    branch_id: await familyBranchId(travelers.filter((t) => t.kind === 'kid').map((t) => t.student_id!)),
     parent_accompanies: !!input.parent_accompanies,
     contact_name: txt(input.contact_name, 200),
     contact_phone: txt(input.contact_phone, 40),

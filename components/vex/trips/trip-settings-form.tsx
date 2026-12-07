@@ -1,11 +1,14 @@
 'use client'
 
-// Admin editor for one overseas trip: basics, deadline, prices, bank account, info page,
+// Admin editor for one overseas trip: basics, deadline, prices, info page,
 // hotels (+ room types) and airport transfers. Saves the whole config in one PUT —
 // rows keep their ids so parents' existing picks survive edits.
+// trip.id === '' = a new trip: nothing is written until the admin presses บันทึก (POST).
+// Bank accounts are per branch (Settings → การชำระเงิน), not per trip.
 
 import { useState } from 'react'
 import { toast } from 'sonner'
+import Link from 'next/link'
 import { Plus, Trash2, Save, Hotel, Bus, Info, Landmark, Receipt } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -42,7 +45,8 @@ function Field({ label, children, hint }: { label: string; children: React.React
   )
 }
 
-export function TripSettingsForm({ trip, onSaved }: { trip: TripConfig; onSaved: () => void }) {
+export function TripSettingsForm({ trip, onSaved }: { trip: TripConfig; onSaved: (id: string) => void }) {
+  const isNew = !trip.id
   const dl = bangkokParts(trip.deadline)
   const [f, setF] = useState({
     name: trip.name,
@@ -57,9 +61,6 @@ export function TripSettingsForm({ trip, onSaved }: { trip: TripConfig; onSaved:
     coach_fee_per_kid: trip.coach_fee_per_kid,
     meal_count: trip.meal_count,
     meal_price: trip.meal_price,
-    bank_name: trip.bank_name || '',
-    bank_account_name: trip.bank_account_name || '',
-    bank_account_number: trip.bank_account_number || '',
     info_html: trip.info_html || '',
   })
   const [hotels, setHotels] = useState<HotelDraft[]>(trip.hotels.map((h) => ({ ...h, roomTypes: h.roomTypes.map((r) => ({ ...r })) })))
@@ -84,11 +85,15 @@ export function TripSettingsForm({ trip, onSaved }: { trip: TripConfig; onSaved:
         hotels: hotels.map((h) => ({ id: realId(h.id), name: h.name, note: h.note, roomTypes: h.roomTypes.map((r) => ({ id: realId(r.id), name: r.name, capacity: r.capacity, price_per_night: r.price_per_night })) })),
         transfers: transfers.map((t) => ({ ...t, id: realId(t.id) })),
       }
-      const res = await authFetch(`/api/admin/vex/trips/${trip.id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+      const res = await authFetch(isNew ? '/api/admin/vex/trips' : `/api/admin/vex/trips/${trip.id}`, {
+        method: isNew ? 'POST' : 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      })
       const json = await res.json()
       if (!res.ok) throw new Error(json.error)
-      toast.success('บันทึกแล้ว')
-      onSaved()
+      toast.success(isNew ? 'สร้างทริปแล้ว' : 'บันทึกแล้ว')
+      onSaved(isNew ? json.id : trip.id)
     } catch (e: any) {
       toast.error(e?.message || 'บันทึกไม่สำเร็จ')
     } finally {
@@ -105,13 +110,13 @@ export function TripSettingsForm({ trip, onSaved }: { trip: TripConfig; onSaved:
         <CardHeader><CardTitle className="flex items-center gap-2"><Info className="h-5 w-5 text-blue-500" />ข้อมูลทริป</CardTitle></CardHeader>
         <CardContent className="grid gap-4 md:grid-cols-2">
           <Field label="ชื่อทริป"><Input value={f.name} onChange={(e) => set({ name: e.target.value })} /></Field>
-          <Field label="ประเทศ">
+          <Field label="ประเทศ / เมืองที่แข่ง">
             <div className="flex items-center gap-3">
               <CountryFlag code={f.country_code} className="h-6" />
-              <FormSelect value={f.country_code} onValueChange={(v) => set({ country_code: v })} options={COUNTRY_OPTIONS} placeholder="เลือกประเทศ" searchPlaceholder="ค้นหาประเทศ..." className="flex-1" />
+              <FormSelect value={f.country_code} onValueChange={(v) => set({ country_code: v })} options={COUNTRY_OPTIONS} placeholder="เลือกประเทศ" searchPlaceholder="ค้นหาประเทศ..." className="flex-1 min-w-0" />
+              <Input value={f.city} onChange={(e) => set({ city: e.target.value })} placeholder="เมือง เช่น เซี่ยงไฮ้" className="flex-1 min-w-0" />
             </div>
           </Field>
-          <Field label="เมืองที่แข่ง"><Input value={f.city} onChange={(e) => set({ city: e.target.value })} placeholder="เช่น เซี่ยงไฮ้" /></Field>
           <Field label="ระดับที่ไปแข่ง (เลือกได้หลายระดับ)">
             <div className="flex flex-wrap gap-4">
               {LEVELS.map((lv) => (
@@ -122,7 +127,7 @@ export function TripSettingsForm({ trip, onSaved }: { trip: TripConfig; onSaved:
               ))}
             </div>
           </Field>
-          <Field label="วันเดินทาง">
+          <Field label="วันแข่ง">
             <DateRangePicker
               value={{ from: f.date_start || undefined, to: f.date_end || undefined }}
               onChange={(r) => set({ date_start: r?.from || '', date_end: r?.to || '' })}
@@ -227,10 +232,9 @@ export function TripSettingsForm({ trip, onSaved }: { trip: TripConfig; onSaved:
 
       <Card>
         <CardHeader><CardTitle className="flex items-center gap-2"><Landmark className="h-5 w-5 text-blue-600" />บัญชีรับโอน</CardTitle></CardHeader>
-        <CardContent className="grid gap-4 md:grid-cols-3">
-          <Field label="ธนาคาร"><Input value={f.bank_name} onChange={(e) => set({ bank_name: e.target.value })} /></Field>
-          <Field label="ชื่อบัญชี"><Input value={f.bank_account_name} onChange={(e) => set({ bank_account_name: e.target.value })} /></Field>
-          <Field label="เลขบัญชี"><Input value={f.bank_account_number} onChange={(e) => set({ bank_account_number: e.target.value })} /></Field>
+        <CardContent className="space-y-1">
+          <p>ผู้ปกครองจะเห็นเลขบัญชีของ<b>สาขาที่ทีมของลูกสังกัด</b> (ยอดเงินแยกตามสาขา) — ไม่ต้องกรอกต่อทริป</p>
+          <Link href="/settings/payment" className="text-primary underline">แก้เลขบัญชีของแต่ละสาขา (ตั้งค่า → การชำระเงิน)</Link>
         </CardContent>
       </Card>
 
@@ -250,7 +254,7 @@ export function TripSettingsForm({ trip, onSaved }: { trip: TripConfig; onSaved:
 
       <div className="sticky bottom-0 bg-white/90 backdrop-blur py-3 flex justify-end">
         <Button onClick={save} disabled={saving} size="lg">
-          <Save className="h-5 w-5 mr-1" /> {saving ? 'กำลังบันทึก…' : 'บันทึกการตั้งค่า'}
+          <Save className="h-5 w-5 mr-1" /> {saving ? 'กำลังบันทึก…' : isNew ? 'บันทึก / สร้างทริป' : 'บันทึกการตั้งค่า'}
         </Button>
       </div>
     </div>

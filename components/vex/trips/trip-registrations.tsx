@@ -21,6 +21,7 @@ import type { TripConfig, TripRegistration } from '@/lib/vex/trip-types'
 export interface AdminRegistration extends TripRegistration {
   familyName: string
   familyPhone: string | null
+  branchName: string | null
   balance: ReturnType<typeof tripBalance>
 }
 
@@ -188,6 +189,7 @@ export function TripRegistrations({ trip, registrations, onChanged }: { trip: Tr
       key: 'family', label: 'ครอบครัว', alwaysVisible: true, defaultWidth: 170, sortValue: (r) => r.familyName,
       render: (r) => (<><div className="font-medium">{r.familyName}</div><div className="text-gray-500">{r.familyPhone || '—'}</div></>),
     },
+    { key: 'branch', label: 'สาขา', defaultWidth: 110, sortValue: (r) => r.branchName, render: (r) => r.branchName || <span className="text-gray-400">—</span> },
     {
       key: 'travelers', label: 'ผู้เดินทาง', defaultWidth: 200, sortValue: (r) => r.travelers.length,
       render: (r) => {

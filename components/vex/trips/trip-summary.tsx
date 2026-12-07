@@ -58,6 +58,22 @@ export function TripSummary({ trip, registrations }: { trip: TripConfig; registr
     { key: 'roomNights', label: 'ห้อง × คืน', align: 'right', render: (r) => <span className="num">{r.roomNights ?? '—'}</span> },
   ]
 
+  // money is per branch: each branch has its own bank account
+  const branchRows = Array.from(new Set(active.map((r) => r.branchName || 'ไม่ระบุสาขา'))).sort().map((name) => {
+    const regs = active.filter((r) => (r.branchName || 'ไม่ระบุสาขา') === name)
+    const t = regs.reduce((s, r) => s + r.total_amount, 0)
+    const p = regs.reduce((s, r) => s + r.balance.paid, 0)
+    return { id: name, name, families: regs.length, total: t, paid: p, due: t - p }
+  })
+  type BranchRow = (typeof branchRows)[number]
+  const branchColumns: DataTableColumn<BranchRow>[] = [
+    { key: 'name', label: 'สาขา', render: (r) => r.name },
+    { key: 'families', label: 'ครอบครัว', align: 'right', render: (r) => <span className="num">{r.families}</span> },
+    { key: 'total', label: 'ยอดรวม', align: 'right', render: (r) => <span className="num">{formatBaht(r.total)}</span> },
+    { key: 'paid', label: 'โอนแล้ว (ยืนยัน)', align: 'right', render: (r) => <span className="num">{formatBaht(r.paid)}</span> },
+    { key: 'due', label: 'ค้าง', align: 'right', render: (r) => <span className={`num ${r.due > 0 ? 'text-red-600' : ''}`}>{formatBaht(r.due)}</span> },
+  ]
+
   const mealKids = active.filter((r) => r.want_meals).reduce((s, r) => s + r.travelers.filter((t) => t.kind === 'kid').length, 0)
 
   return (
@@ -68,6 +84,13 @@ export function TripSummary({ trip, registrations }: { trip: TripConfig; registr
         <KpiCard icon={Wallet} label="ยอดรวมทั้งหมด" value={formatBaht(total)} sub={`ค่าครูรวม ${formatBaht(kids * trip.coach_fee_per_kid)}`} gradient="emerald" />
         <KpiCard icon={Clock} label="โอนแล้ว" value={formatBaht(paid)} sub={`ค้าง ${formatBaht(Math.max(0, total - paid))}`} gradient="amber" />
       </div>
+
+      <Card>
+        <CardHeader><CardTitle>ยอดเงินแยกตามสาขา</CardTitle></CardHeader>
+        <CardContent>
+          <DataTable storageKey="vex-trip-sum-branches" columns={branchColumns} data={branchRows} getRowId={(r) => r.id} hideFooter emptyMessage="ยังไม่มีผู้ลงทะเบียน" />
+        </CardContent>
+      </Card>
 
       <Card>
         <CardHeader><CardTitle>รถรับส่งสนามบิน</CardTitle></CardHeader>

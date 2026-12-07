@@ -13,7 +13,6 @@ export interface Trip {
   id: string; name: string; country_code: string | null; city: string | null; levels: Level[]; date_start: string | null; date_end: string | null
   deadline: string; is_open: boolean; info_html: string | null
   coach_fee_per_kid: number; meal_count: number; meal_price: number
-  bank_name: string | null; bank_account_name: string | null; bank_account_number: string | null
   created_at: string; updated_at: string
 }
 export interface TripConfig extends Trip { hotels: TripHotel[]; transfers: TripTransfer[] }
@@ -40,7 +39,7 @@ export interface TripPayment {
   reviewed_by?: string | null; slipUrl?: string | null
 }
 export interface TripRegistration extends Omit<TripRegistrationInput, 'travelers'> {
-  id: string; trip_id: string; parent_id: string; total_amount: number; status: 'submitted' | 'cancelled'
+  id: string; trip_id: string; parent_id: string; branch_id: string | null; total_amount: number; status: 'submitted' | 'cancelled'
   updated_by_name: string | null; created_at: string; updated_at: string
   travelers: TripTraveler[]; payments: TripPayment[]
 }

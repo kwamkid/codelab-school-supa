@@ -1,7 +1,7 @@
 // app/api/admin/vex/trips/[id]/route.ts
 // GET    → trip config + every registration (travellers, passports, payments with signed slip URLs)
 // PUT    → update trip config (hotels/room types/transfers synced by id)
-// DELETE → delete the trip and everything under it
+// DELETE → delete the trip and everything under it (super_admin only)
 
 import { NextResponse } from 'next/server'
 import { requireAdmin } from '@/lib/vex/api'
@@ -39,6 +39,7 @@ export async function PUT(request: Request, ctx: Ctx) {
 export async function DELETE(request: Request, ctx: Ctx) {
   const admin = await requireAdmin(request)
   if (!admin.ok) return NextResponse.json({ error: admin.error }, { status: admin.status })
+  if (admin.role !== 'super_admin') return NextResponse.json({ error: 'ลบทริปได้เฉพาะ Super Admin' }, { status: 403 })
   const { id } = await ctx.params
   try {
     await deleteTrip(id)

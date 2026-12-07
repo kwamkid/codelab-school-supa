@@ -4,9 +4,7 @@
 // Flow (owner 2026-12-08): สร้างฟอร์ม → คัดลอกลิงก์ → ส่งเข้าไลน์กรุ๊ป → ผู้ปกครองกรอก (LIFF)
 // → ระบบรวมให้ว่าใครเลือกอะไร โอนแล้วหรือยัง. หน้านี้ = รายการทริป + ปุ่มสร้างใหม่
 
-import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { toast } from 'sonner'
 import { Plane, Plus } from 'lucide-react'
 import { PageHeader } from '@/components/ui/page-header'
 import { Button } from '@/components/ui/button'
@@ -17,9 +15,8 @@ import { Pill } from '@/components/ui/pill'
 import { PageLoading } from '@/components/ui/loading'
 import { RoleGate } from '@/components/auth/role-gate'
 import { useAdminJson } from '@/hooks/useAdminJson'
-import { authFetch } from '@/lib/auth-fetch'
 import { bangkokParts, thaiDateLabel } from '@/lib/format'
-import { TripLinkButton } from '@/components/vex/trips/trip-link-button'
+import { TripRowActions } from '@/components/vex/trips/trip-row-actions'
 import type { Trip } from '@/lib/vex/trip-types'
 
 interface TripRow extends Trip {
@@ -30,7 +27,7 @@ interface TripRow extends Trip {
 
 const isClosed = (t: TripRow) => !t.is_open || new Date(t.deadline).getTime() < Date.now()
 
-const TRIP_COLUMNS: DataTableColumn<TripRow>[] = [
+const tripColumns = (reload: () => void): DataTableColumn<TripRow>[] => [
   { key: 'name', label: 'ชื่อทริป', alwaysVisible: true, defaultWidth: 220, render: (t) => <span className="font-medium text-gray-900">{t.name}</span> },
   { key: 'year', label: 'ปี', defaultWidth: 70, sortValue: (t) => t.date_start, render: (t) => <span className="num">{t.date_start ? +t.date_start.slice(0, 4) : '—'}</span> },
   { key: 'country', label: 'ประเทศ / เมือง', defaultWidth: 160, sortValue: (t) => t.country_code, render: (t) => <CountryLabel code={t.country_code} city={t.city} /> },
@@ -71,31 +68,12 @@ const TRIP_COLUMNS: DataTableColumn<TripRow>[] = [
     ),
   },
   { key: 'status', label: 'สถานะ', defaultWidth: 100, sortValue: (t) => (isClosed(t) ? 1 : 0), render: (t) => (isClosed(t) ? <Pill tone="gray">ปิดรับแล้ว</Pill> : <Pill tone="green">เปิดรับ</Pill>) },
-  { key: 'link', label: 'ลิงก์ฟอร์ม', alwaysVisible: true, stopPropagation: true, sortable: false, defaultWidth: 140, render: (t) => <TripLinkButton tripId={t.id} variant="outline" compact /> },
+  { key: 'link', label: '', alwaysVisible: true, stopPropagation: true, sortable: false, defaultWidth: 70, render: (t) => <TripRowActions trip={t} onDeleted={reload} /> },
 ]
 
 function TripsPage() {
   const router = useRouter()
-  const { data, loading } = useAdminJson<{ trips: TripRow[] }>('/api/admin/vex/trips')
-  const [creating, setCreating] = useState(false)
-
-  const create = async () => {
-    setCreating(true)
-    try {
-      const res = await authFetch('/api/admin/vex/trips', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name: 'ทริปแข่งต่างประเทศ (ใหม่)' }),
-      })
-      const json = await res.json()
-      if (!res.ok) throw new Error(json.error)
-      router.push(`/vexteam/trips/${json.id}?tab=settings`)
-    } catch (e: any) {
-      toast.error(e?.message || 'สร้างทริปไม่สำเร็จ')
-      setCreating(false)
-    }
-  }
-
+  const { data, loading, reload } = useAdminJson<{ trips: TripRow[] }>('/api/admin/vex/trips')
   if (loading && !data) return <PageLoading />
   const trips = data?.trips || []
 
@@ -107,7 +85,7 @@ function TripsPage() {
         icon={Plane}
         iconColor="text-red-500"
         action={
-          <Button onClick={create} disabled={creating}>
+          <Button onClick={() => router.push('/vexteam/trips/new')}>
             <Plus className="h-5 w-5 mr-1" /> สร้างทริปใหม่
           </Button>
         }
@@ -115,7 +93,7 @@ function TripsPage() {
 
       <DataTable
         storageKey="vex-trips"
-        columns={TRIP_COLUMNS}
+        columns={tripColumns(reload)}
         data={trips}
         getRowId={(t) => t.id}
         onRowClick={(t) => router.push(`/vexteam/trips/${t.id}`)}
