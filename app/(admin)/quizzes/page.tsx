@@ -5,12 +5,10 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { QRCodeSVG } from 'qrcode.react';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { SearchInput } from '@/components/ui/search-input';
-import {
-  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
-} from '@/components/ui/table';
+import { DataTable, type DataTableColumn } from '@/components/ui/data-table';
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
@@ -21,7 +19,6 @@ import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { SectionLoading } from '@/components/ui/loading';
 import { Plus, MoreHorizontal, Edit, Trash2, QrCode, Copy, BarChart3, FileText, FolderCog } from 'lucide-react';
 import { QuizIcon } from '@/components/quiz/quiz-icons';
 import { getQuizzes, deleteQuiz } from '@/lib/services/quiz';
@@ -79,7 +76,71 @@ export default function QuizzesPage() {
     return (q.title_th || q.title || '').toLowerCase().includes(s) || (q.categoryName || '').toLowerCase().includes(s);
   });
 
-  if (loading) return <SectionLoading />;
+  const columns: DataTableColumn<(typeof quizzes)[number]>[] = [
+    {
+      key: 'title', label: 'ข้อสอบ', alwaysVisible: true, defaultWidth: 260,
+      sortValue: (q) => q.title_th || q.title || '',
+      render: (q) => (
+        <div className="flex items-center gap-2">
+          <span className="w-9 h-9 rounded-lg bg-sky-50 text-sky-600 flex items-center justify-center shrink-0">
+            <QuizIcon name={q.icon} className="h-5 w-5" />
+          </span>
+          <div>
+            <div className="font-medium">{q.title_th || q.title}</div>
+            {!q.is_active && <Badge variant="secondary" className="text-sm">ปิดใช้งาน</Badge>}
+          </div>
+        </div>
+      ),
+    },
+    {
+      key: 'category', label: 'หมวด', defaultWidth: 150,
+      sortValue: (q) => q.categoryName || '',
+      render: (q) => q.categoryName || '-',
+    },
+    {
+      key: 'difficulty', label: 'ระดับ', defaultWidth: 110,
+      sortValue: (q) => q.difficulty || '',
+      render: (q) => <Badge variant="outline" className={DIFF_COLOR[q.difficulty] || ''}>{q.difficulty}</Badge>,
+    },
+    {
+      key: 'questionCount', label: 'คำถาม', align: 'center', defaultWidth: 90,
+      sortValue: (q) => Number(q.questionCount || 0),
+      render: (q) => q.questionCount,
+    },
+    {
+      key: 'created_at', label: 'สร้างเมื่อ', defaultWidth: 130,
+      sortValue: (q) => q.created_at || '',
+      render: (q) => <span className="text-gray-500">{q.created_at ? formatDate(new Date(q.created_at), 'short') : '-'}</span>,
+    },
+    {
+      key: 'actions', label: '', alwaysVisible: true, stopPropagation: true, sortable: false, align: 'right', defaultWidth: 70,
+      render: (q) => (
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="ghost" size="icon"><MoreHorizontal className="h-4 w-4" /></Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem onClick={() => router.push(`/quizzes/${q.id}/edit`)}>
+              <Edit className="h-4 w-4 mr-2" />แก้ไข
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => setQrQuiz(q)}>
+              <QrCode className="h-4 w-4 mr-2" />QR Code
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => copyLink(q.id)}>
+              <Copy className="h-4 w-4 mr-2" />คัดลอกลิงก์
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => router.push(`/quizzes/scores?quizId=${q.id}`)}>
+              <BarChart3 className="h-4 w-4 mr-2" />ดูคะแนน
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem className="text-red-600 focus:text-red-600" onClick={() => setDeleteTarget(q)}>
+              <Trash2 className="h-4 w-4 mr-2" />ลบ
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      ),
+    },
+  ];
 
   return (
     <div className="space-y-6">
@@ -109,69 +170,15 @@ export default function QuizzesPage() {
           <SearchInput placeholder="ค้นหาชื่อข้อสอบ/หมวด..." value={search} onChange={setSearch} className="max-w-sm" />
         </CardHeader>
         <CardContent>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>ข้อสอบ</TableHead>
-                <TableHead>หมวด</TableHead>
-                <TableHead>ระดับ</TableHead>
-                <TableHead className="text-center">คำถาม</TableHead>
-                <TableHead>สร้างเมื่อ</TableHead>
-                <TableHead></TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {filtered.map((q) => (
-                <TableRow key={q.id}>
-                  <TableCell>
-                    <div className="flex items-center gap-2">
-                      <span className="w-9 h-9 rounded-lg bg-sky-50 text-sky-600 flex items-center justify-center shrink-0">
-                        <QuizIcon name={q.icon} className="h-5 w-5" />
-                      </span>
-                      <div>
-                        <div className="font-medium">{q.title_th || q.title}</div>
-                        {!q.is_active && <Badge variant="secondary" className="text-xs">ปิดใช้งาน</Badge>}
-                      </div>
-                    </div>
-                  </TableCell>
-                  <TableCell>{q.categoryName || '-'}</TableCell>
-                  <TableCell>
-                    <Badge variant="outline" className={DIFF_COLOR[q.difficulty] || ''}>{q.difficulty}</Badge>
-                  </TableCell>
-                  <TableCell className="text-center">{q.questionCount}</TableCell>
-                  <TableCell className="text-gray-500">{q.created_at ? formatDate(new Date(q.created_at), 'short') : '-'}</TableCell>
-                  <TableCell>
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" size="icon"><MoreHorizontal className="h-4 w-4" /></Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        <DropdownMenuItem onClick={() => router.push(`/quizzes/${q.id}/edit`)}>
-                          <Edit className="h-4 w-4 mr-2" />แก้ไข
-                        </DropdownMenuItem>
-                        <DropdownMenuItem onClick={() => setQrQuiz(q)}>
-                          <QrCode className="h-4 w-4 mr-2" />QR Code
-                        </DropdownMenuItem>
-                        <DropdownMenuItem onClick={() => copyLink(q.id)}>
-                          <Copy className="h-4 w-4 mr-2" />คัดลอกลิงก์
-                        </DropdownMenuItem>
-                        <DropdownMenuItem onClick={() => router.push(`/quizzes/scores?quizId=${q.id}`)}>
-                          <BarChart3 className="h-4 w-4 mr-2" />ดูคะแนน
-                        </DropdownMenuItem>
-                        <DropdownMenuSeparator />
-                        <DropdownMenuItem className="text-red-600 focus:text-red-600" onClick={() => setDeleteTarget(q)}>
-                          <Trash2 className="h-4 w-4 mr-2" />ลบ
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  </TableCell>
-                </TableRow>
-              ))}
-              {filtered.length === 0 && (
-                <TableRow><TableCell colSpan={6} className="text-center py-8 text-gray-500">ยังไม่มีข้อสอบ — กด "สร้างข้อสอบ"</TableCell></TableRow>
-              )}
-            </TableBody>
-          </Table>
+          <DataTable
+            storageKey="quizzes-list"
+            columns={columns}
+            data={filtered}
+            getRowId={(q) => q.id}
+            loading={loading}
+            emptyIcon={FileText}
+            emptyMessage={search ? 'ไม่พบข้อสอบที่ค้นหา' : 'ยังไม่มีข้อสอบ — กด "สร้างข้อสอบ"'}
+          />
         </CardContent>
       </Card>
 
@@ -185,7 +192,7 @@ export default function QuizzesPage() {
                 <QRCodeSVG value={studentUrl(qrQuiz.id)} size={220} />
               </div>
             )}
-            <p className="text-xs text-gray-500 break-all text-center">{qrQuiz && studentUrl(qrQuiz.id)}</p>
+            <p className="text-sm text-gray-500 break-all text-center">{qrQuiz && studentUrl(qrQuiz.id)}</p>
             <Button variant="outline" className="w-full" onClick={() => qrQuiz && copyLink(qrQuiz.id)}>
               <Copy className="h-4 w-4 mr-2" />คัดลอกลิงก์
             </Button>

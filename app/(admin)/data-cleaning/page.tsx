@@ -12,14 +12,7 @@ import {
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
+import { DataTable, type DataTableColumn } from '@/components/ui/data-table';
 import {
   AlertTriangle,
   Trash2,
@@ -103,6 +96,107 @@ export default function DataCleaningPage() {
       });
     }
   };
+
+  // ============================================
+  // 📋 Table columns
+  // ============================================
+  const columns: DataTableColumn<OrphanedStudent>[] = [
+    {
+      key: 'student', label: 'ข้อมูลนักเรียน', alwaysVisible: true, defaultWidth: 250, sortValue: (s) => s.name,
+      render: (student) => (
+        <div className="flex items-start gap-3">
+          {student.profileImage ? (
+            <img
+              src={student.profileImage}
+              alt={student.name}
+              className="w-12 h-12 rounded-full object-cover flex-shrink-0"
+            />
+          ) : (
+            <div className="w-12 h-12 rounded-full bg-gray-200 flex items-center justify-center flex-shrink-0">
+              <User className="h-6 w-6 text-gray-500" />
+            </div>
+          )}
+          <div className="min-w-0">
+            <p className="font-medium truncate">{student.name}</p>
+            <p className="text-sm text-gray-600 truncate">{student.nickname || '-'}</p>
+          </div>
+        </div>
+      ),
+    },
+    {
+      key: 'genderAge', label: 'เพศ / อายุ', defaultWidth: 120, sortValue: (s) => calculateAge(s.birthdate),
+      render: (student) => (
+        <div className="space-y-1">
+          <Badge className={student.gender === 'M' ? 'bg-blue-100 text-blue-700' : 'bg-pink-100 text-pink-700'}>
+            {student.gender === 'M' ? 'ชาย' : 'หญิง'}
+          </Badge>
+          <p className="text-sm flex items-center gap-1">
+            <Cake className="h-3 w-3 text-gray-400" />
+            {calculateAge(student.birthdate)} ปี
+          </p>
+        </div>
+      ),
+    },
+    {
+      key: 'school', label: 'โรงเรียน', defaultWidth: 180, sortValue: (s) => s.schoolName,
+      render: (student) => student.schoolName ? (
+        <div>
+          <p className="text-sm font-medium flex items-center gap-1">
+            <School className="h-3 w-3 text-gray-400 flex-shrink-0" />
+            <span className="truncate">{student.schoolName}</span>
+          </p>
+          {student.gradeLevel && <p className="text-sm text-gray-500 truncate">{student.gradeLevel}</p>}
+        </div>
+      ) : (
+        <span className="text-gray-400">-</span>
+      ),
+    },
+    {
+      key: 'parentId', label: 'Parent ID', defaultWidth: 150, sortable: false,
+      render: (student) => (
+        <code className="text-sm bg-gray-100 px-2 py-1 rounded">{student.parentId.substring(0, 12)}...</code>
+      ),
+    },
+    {
+      key: 'status', label: 'สถานะ', align: 'center', defaultWidth: 140, sortValue: (s) => s.hasEnrollments,
+      render: (student) => student.hasEnrollments ? (
+        <Badge variant="destructive">
+          <XCircle className="h-3 w-3 mr-1" />
+          มี Enrollment
+        </Badge>
+      ) : (
+        <Badge variant="outline" className="text-green-600">
+          <CheckCircle className="h-3 w-3 mr-1" />
+          ลบได้
+        </Badge>
+      ),
+    },
+    {
+      key: 'allergies', label: 'ประวัติแพ้', align: 'center', defaultWidth: 120, sortValue: (s) => !!s.allergies,
+      render: (student) => student.allergies ? (
+        <Badge variant="destructive">
+          <AlertCircle className="h-3 w-3 mr-1" />
+          มี
+        </Badge>
+      ) : (
+        <span className="text-gray-400">-</span>
+      ),
+    },
+    {
+      key: 'actions', label: 'จัดการ', align: 'right', alwaysVisible: true, stopPropagation: true, sortable: false, defaultWidth: 100,
+      render: (student) => (
+        <Button
+          size="sm"
+          variant="ghost"
+          onClick={() => handleDeleteClick(student)}
+          disabled={!student.canDelete || deleteMutation.isPending}
+          className="text-red-600 hover:text-red-700 hover:bg-red-50"
+        >
+          <Trash2 className="h-4 w-4" />
+        </Button>
+      ),
+    },
+  ];
 
   // ============================================
   // 🎨 Loading State
@@ -217,138 +311,17 @@ export default function DataCleaningPage() {
           </p>
         </CardHeader>
         <CardContent className="p-0">
-          {loadingOrphaned ? (
-            <div className="p-8 text-center">
-              <Loader2 className="h-8 w-8 animate-spin mx-auto text-gray-400" />
-              <p className="text-sm text-gray-500 mt-2">กำลังโหลดข้อมูล...</p>
-            </div>
-          ) : orphanedStudents.length === 0 ? (
-            <div className="text-center py-12">
-              <CheckCircle className="h-12 w-12 text-green-500 mx-auto mb-4" />
-              <h3 className="text-lg font-medium text-gray-900 mb-2">
-                ไม่พบข้อมูลที่มีปัญหา
-              </h3>
-              <p className="text-gray-600">
-                ข้อมูลในระบบสะอาดดี ไม่มี orphaned students
-              </p>
-            </div>
-          ) : (
-            <div className="overflow-x-auto">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead className="w-[250px]">ข้อมูลนักเรียน</TableHead>
-                    <TableHead className="w-[120px]">เพศ / อายุ</TableHead>
-                    <TableHead className="w-[180px]">โรงเรียน</TableHead>
-                    <TableHead className="w-[150px]">Parent ID</TableHead>
-                    <TableHead className="text-center w-[120px]">สถานะ</TableHead>
-                    <TableHead className="text-center w-[120px]">ประวัติแพ้</TableHead>
-                    <TableHead className="text-right w-[100px]">จัดการ</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {orphanedStudents.map((student) => (
-                    <TableRow key={student.id} className="bg-orange-50">
-                      <TableCell>
-                        <div className="flex items-start gap-3">
-                          {student.profileImage ? (
-                            <img
-                              src={student.profileImage}
-                              alt={student.name}
-                              className="w-12 h-12 rounded-full object-cover flex-shrink-0"
-                            />
-                          ) : (
-                            <div className="w-12 h-12 rounded-full bg-gray-200 flex items-center justify-center flex-shrink-0">
-                              <User className="h-6 w-6 text-gray-500" />
-                            </div>
-                          )}
-                          <div className="min-w-0">
-                            <p className="font-medium truncate">{student.name}</p>
-                            <p className="text-sm text-gray-600 truncate">
-                              {student.nickname || '-'}
-                            </p>
-                          </div>
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <div className="space-y-1">
-                          <Badge
-                            className={
-                              student.gender === 'M'
-                                ? 'bg-blue-100 text-blue-700 text-xs'
-                                : 'bg-pink-100 text-pink-700 text-xs'
-                            }
-                          >
-                            {student.gender === 'M' ? 'ชาย' : 'หญิง'}
-                          </Badge>
-                          <p className="text-sm flex items-center gap-1">
-                            <Cake className="h-3 w-3 text-gray-400" />
-                            {calculateAge(student.birthdate)} ปี
-                          </p>
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        {student.schoolName ? (
-                          <div>
-                            <p className="text-sm font-medium flex items-center gap-1">
-                              <School className="h-3 w-3 text-gray-400 flex-shrink-0" />
-                              <span className="truncate">{student.schoolName}</span>
-                            </p>
-                            {student.gradeLevel && (
-                              <p className="text-xs text-gray-500 truncate">
-                                {student.gradeLevel}
-                              </p>
-                            )}
-                          </div>
-                        ) : (
-                          <span className="text-gray-400">-</span>
-                        )}
-                      </TableCell>
-                      <TableCell>
-                        <code className="text-xs bg-gray-100 px-2 py-1 rounded">
-                          {student.parentId.substring(0, 12)}...
-                        </code>
-                      </TableCell>
-                      <TableCell className="text-center">
-                        {student.hasEnrollments ? (
-                          <Badge variant="destructive" className="text-xs">
-                            <XCircle className="h-3 w-3 mr-1" />
-                            มี Enrollment
-                          </Badge>
-                        ) : (
-                          <Badge variant="outline" className="text-xs text-green-600">
-                            <CheckCircle className="h-3 w-3 mr-1" />
-                            ลบได้
-                          </Badge>
-                        )}
-                      </TableCell>
-                      <TableCell className="text-center">
-                        {student.allergies ? (
-                          <Badge variant="destructive" className="text-xs">
-                            <AlertCircle className="h-3 w-3 mr-1" />
-                            มี
-                          </Badge>
-                        ) : (
-                          <span className="text-gray-400">-</span>
-                        )}
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          onClick={() => handleDeleteClick(student)}
-                          disabled={!student.canDelete || deleteMutation.isPending}
-                          className="text-red-600 hover:text-red-700 hover:bg-red-50"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
-          )}
+          <DataTable
+            storageKey="data-cleaning-orphaned-students"
+            columns={columns}
+            data={orphanedStudents}
+            getRowId={(st) => st.id}
+            loading={loadingOrphaned}
+            rowClassName={() => 'bg-orange-50'}
+            emptyIcon={CheckCircle}
+            emptyMessage="ไม่พบข้อมูลที่มีปัญหา"
+            emptyDescription="ข้อมูลในระบบสะอาดดี ไม่มี orphaned students"
+          />
         </CardContent>
       </Card>
 

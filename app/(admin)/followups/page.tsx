@@ -22,8 +22,7 @@ import { Button } from '@/components/ui/button'
 import { FormSelect } from '@/components/ui/form-select'
 import { SearchInput } from '@/components/ui/search-input'
 import { StatusFilterTabs } from '@/components/ui/status-filter-tabs'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { EmptyState } from '@/components/ui/empty-state'
+import { DataTable, type DataTableColumn } from '@/components/ui/data-table'
 import { PageLoading } from '@/components/ui/loading'
 import { LoadingOverlay } from '@/components/ui/loading-overlay'
 import { Pill, type PillTone } from '@/components/ui/pill'
@@ -175,6 +174,117 @@ function Followups() {
 
   if (loading && !data) return <PageLoading />
 
+  type BranchRow = (typeof byBranch)[number]
+  const branchColumns: DataTableColumn<BranchRow>[] = [
+    { key: 'name', label: 'สาขา', alwaysVisible: true, defaultWidth: 180, sortValue: (b) => b.name,
+      render: (b) => <span className="font-medium">{b.name}</span> },
+    ...(['trial', 'at_risk', 'ending'] as Kind[]).map((k): DataTableColumn<BranchRow> => ({
+      key: k, label: `${KIND_META[k].label} (ยังไม่ติดต่อ/ทั้งหมด)`, align: 'right', defaultWidth: 260,
+      sortValue: (b) => b[k].pending,
+      render: (b) => (
+        <span className="num">
+          <span className={cn(b[k].pending && 'text-red-600 font-semibold')}>{b[k].pending}</span> / {b[k].total}
+        </span>
+      ),
+    })),
+  ]
+
+  const whenSort = (r: AnyRow) =>
+    kind === 'trial' ? (r as TrialRow).trialDate : kind === 'at_risk' ? (r as AtRiskRow).streak : (r as EndingRow).endDate
+  const statusRank: Record<RowStatus, number> = { pending: 0, no_answer: 1, contacted: 2, renewed: 3 }
+
+  const columns: DataTableColumn<AnyRow>[] = [
+    {
+      key: 'student', label: 'นักเรียน / ผู้ปกครอง', alwaysVisible: true, defaultWidth: 220, sortValue: (r) => nameOf(r),
+      render: (r) => (
+        <>
+          <div className="font-medium">{nameOf(r)}</div>
+          <div className="text-gray-500">
+            {r.parentName || '—'}
+            {r.parentPhone && <> · <a href={`tel:${r.parentPhone}`} className="num text-blue-600 hover:underline">{r.parentPhone}</a></>}
+          </div>
+          {kind === 'trial' && (r as TrialRow).existingCustomer && <Pill tone="indigo" className="mt-1">ลูกค้าเก่า</Pill>}
+        </>
+      ),
+    },
+    {
+      key: 'class', label: kind === 'trial' ? 'ทดลองเรียน' : 'คลาส', defaultWidth: 220, sortValue: (r) => r.subject,
+      render: (r) => (
+        <>
+          {kind === 'trial' ? (
+            <Link href={`/trial/${(r as TrialRow).bookingId}`} className="hover:underline">{r.subject}</Link>
+          ) : (
+            <Link href={`/classes/${(r as AtRiskRow).classId}`} className="hover:underline">{r.subject}</Link>
+          )}
+          <div className="text-gray-500">
+            {kind !== 'trial' && (r as AtRiskRow).classCode}
+            {r.teacher && `${kind !== 'trial' ? ' · ' : ''}ครู${r.teacher}`}
+          </div>
+          {isAllBranches && <div className="text-gray-500">{r.branchName}</div>}
+        </>
+      ),
+    },
+    {
+      key: 'when', label: kind === 'trial' ? 'เมื่อ' : kind === 'at_risk' ? 'ขาดติดกัน' : 'จบคลาส', defaultWidth: 170, sortValue: whenSort,
+      render: (r) => {
+        if (kind === 'trial') {
+          const x = r as TrialRow
+          return (
+            <div className="num">
+              <div>{thaiDateLabel(x.trialDate)}</div>
+              <div className="text-gray-500">{x.daysAgo} วันก่อน{x.trialCount > 1 && ` · มา ${x.trialCount} ครั้ง`}</div>
+            </div>
+          )
+        }
+        if (kind === 'at_risk') {
+          const x = r as AtRiskRow
+          return (
+            <div className="num">
+              <Pill tone={x.streak >= 3 ? 'red' : 'amber'}>{x.streak} ครั้ง</Pill>
+              <div className="text-gray-500 mt-1">มาล่าสุด {x.lastPresent ? thaiDateLabel(x.lastPresent) : 'ยังไม่เคยมา'}</div>
+            </div>
+          )
+        }
+        const x = r as EndingRow
+        return (
+          <div className="num">
+            <div>{thaiDateLabel(x.endDate)}</div>
+            <div className="text-gray-500">อีก {x.daysLeft} วัน · เหลือ {x.sessionsLeft} คาบ</div>
+          </div>
+        )
+      },
+    },
+    {
+      key: 'status', label: 'สถานะ', defaultWidth: 240, sortValue: (r) => statusRank[statusOf(kind, r)],
+      render: (r) => {
+        const st = statusOf(kind, r)
+        return (
+          <>
+            <Pill tone={STATUS_META[st].tone}>{STATUS_META[st].label}</Pill>
+            {st === 'renewed' && (r as EndingRow).renewedTo && (
+              <div className="mt-1">{(r as EndingRow).renewedTo!.subject} · เริ่ม {thaiDateLabel((r as EndingRow).renewedTo!.startDate)}</div>
+            )}
+            {r.followup?.reason && <div className="mt-1">{r.followup.reason}</div>}
+            {r.followup?.note && <div className="text-gray-500 line-clamp-2">{r.followup.note}</div>}
+            {r.followup && <div className="text-gray-500">{r.followup.by ? `${r.followup.by} · ` : ''}{dateTimeLabel(r.followup.at)}</div>}
+          </>
+        )
+      },
+    },
+    {
+      key: 'actions', label: '', alwaysVisible: true, stopPropagation: true, sortable: false, defaultWidth: 200,
+      render: (r) => {
+        const st = statusOf(kind, r)
+        if (st === 'renewed') return null
+        return (
+          <Button variant={st === 'pending' ? 'default' : 'outline'} onClick={() => setEditing({ kind, row: r })} className="whitespace-nowrap">
+            <PhoneCall className="h-4 w-4 mr-2" /> บันทึกการติดต่อ
+          </Button>
+        )
+      },
+    },
+  ]
+
   const switchKind = (k: Kind) => { setKind(k); setStatus('pending'); history.replaceState(null, '', `#${k}`) }
 
   return (
@@ -227,30 +337,13 @@ function Followups() {
         </div>
 
         {isAllBranches && byBranch.length > 1 && (
-          <div className="rounded-lg border overflow-x-auto">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>สาขา</TableHead>
-                  {(['trial', 'at_risk', 'ending'] as Kind[]).map((k) => (
-                    <TableHead key={k} className="text-right">{KIND_META[k].label} (ยังไม่ติดต่อ/ทั้งหมด)</TableHead>
-                  ))}
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {byBranch.map((b) => (
-                  <TableRow key={b.name}>
-                    <TableCell className="font-medium">{b.name}</TableCell>
-                    {(['trial', 'at_risk', 'ending'] as Kind[]).map((k) => (
-                      <TableCell key={k} className="num text-right">
-                        <span className={cn(b[k].pending && 'text-red-600 font-semibold')}>{b[k].pending}</span> / {b[k].total}
-                      </TableCell>
-                    ))}
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
+          <DataTable
+            storageKey="followups-by-branch"
+            columns={branchColumns}
+            data={byBranch}
+            getRowId={(b) => b.name}
+            hideFooter
+          />
         )}
 
         <h2 className="text-xl font-semibold text-gray-900 pt-1">{KIND_META[kind].label}</h2>
@@ -283,101 +376,15 @@ function Followups() {
           <SearchInput value={search} onChange={setSearch} placeholder="ค้นหาชื่อเด็ก ผู้ปกครอง เบอร์ หรือคอร์ส" className="w-full sm:w-[360px]" />
         </div>
 
-        {list.length === 0 ? (
-          <EmptyState
-            icon={KIND_META[kind].icon}
-            title={status === 'pending' ? 'ไม่มีรายชื่อที่ต้องติดต่อ' : 'ไม่มีรายการ'}
-            description={status === 'pending' ? 'ทุกคนในกลุ่มนี้ได้รับการติดต่อแล้ว' : undefined}
-          />
-        ) : (
-          <div className="rounded-lg border overflow-x-auto">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="min-w-[200px]">นักเรียน / ผู้ปกครอง</TableHead>
-                  <TableHead className="min-w-[200px]">{kind === 'trial' ? 'ทดลองเรียน' : 'คลาส'}</TableHead>
-                  <TableHead className="min-w-[150px]">{kind === 'trial' ? 'เมื่อ' : kind === 'at_risk' ? 'ขาดติดกัน' : 'จบคลาส'}</TableHead>
-                  <TableHead className="min-w-[220px]">สถานะ</TableHead>
-                  <TableHead className="w-[1%]" />
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {list.map((r) => {
-                  const st = statusOf(kind, r)
-                  return (
-                    <TableRow key={refIdOf(kind, r)}>
-                      <TableCell>
-                        <div className="font-medium">{nameOf(r)}</div>
-                        <div className="text-gray-500">
-                          {r.parentName || '—'}
-                          {r.parentPhone && <> · <a href={`tel:${r.parentPhone}`} className="num text-blue-600 hover:underline">{r.parentPhone}</a></>}
-                        </div>
-                        {kind === 'trial' && (r as TrialRow).existingCustomer && <Pill tone="indigo" className="mt-1">ลูกค้าเก่า</Pill>}
-                      </TableCell>
-                      <TableCell>
-                        {kind === 'trial' ? (
-                          <Link href={`/trial/${(r as TrialRow).bookingId}`} className="hover:underline">{r.subject}</Link>
-                        ) : (
-                          <Link href={`/classes/${(r as AtRiskRow).classId}`} className="hover:underline">{r.subject}</Link>
-                        )}
-                        <div className="text-gray-500">
-                          {kind !== 'trial' && (r as AtRiskRow).classCode}
-                          {r.teacher && `${kind !== 'trial' ? ' · ' : ''}ครู${r.teacher}`}
-                        </div>
-                        {isAllBranches && <div className="text-gray-500">{r.branchName}</div>}
-                      </TableCell>
-                      <TableCell className="num">
-                        {kind === 'trial' && (() => {
-                          const x = r as TrialRow
-                          return (
-                            <>
-                              <div>{thaiDateLabel(x.trialDate)}</div>
-                              <div className="text-gray-500">{x.daysAgo} วันก่อน{x.trialCount > 1 && ` · มา ${x.trialCount} ครั้ง`}</div>
-                            </>
-                          )
-                        })()}
-                        {kind === 'at_risk' && (() => {
-                          const x = r as AtRiskRow
-                          return (
-                            <>
-                              <Pill tone={x.streak >= 3 ? 'red' : 'amber'}>{x.streak} ครั้ง</Pill>
-                              <div className="text-gray-500 mt-1">มาล่าสุด {x.lastPresent ? thaiDateLabel(x.lastPresent) : 'ยังไม่เคยมา'}</div>
-                            </>
-                          )
-                        })()}
-                        {kind === 'ending' && (() => {
-                          const x = r as EndingRow
-                          return (
-                            <>
-                              <div>{thaiDateLabel(x.endDate)}</div>
-                              <div className="text-gray-500">อีก {x.daysLeft} วัน · เหลือ {x.sessionsLeft} คาบ</div>
-                            </>
-                          )
-                        })()}
-                      </TableCell>
-                      <TableCell>
-                        <Pill tone={STATUS_META[st].tone}>{STATUS_META[st].label}</Pill>
-                        {st === 'renewed' && (r as EndingRow).renewedTo && (
-                          <div className="mt-1">{(r as EndingRow).renewedTo!.subject} · เริ่ม {thaiDateLabel((r as EndingRow).renewedTo!.startDate)}</div>
-                        )}
-                        {r.followup?.reason && <div className="mt-1">{r.followup.reason}</div>}
-                        {r.followup?.note && <div className="text-gray-500 line-clamp-2">{r.followup.note}</div>}
-                        {r.followup && <div className="text-gray-500">{r.followup.by ? `${r.followup.by} · ` : ''}{dateTimeLabel(r.followup.at)}</div>}
-                      </TableCell>
-                      <TableCell>
-                        {st !== 'renewed' && (
-                          <Button variant={st === 'pending' ? 'default' : 'outline'} onClick={() => setEditing({ kind, row: r })} className="whitespace-nowrap">
-                            <PhoneCall className="h-4 w-4 mr-2" /> บันทึกการติดต่อ
-                          </Button>
-                        )}
-                      </TableCell>
-                    </TableRow>
-                  )
-                })}
-              </TableBody>
-            </Table>
-          </div>
-        )}
+        <DataTable
+          storageKey={`followups-${kind}`}
+          columns={columns}
+          data={list}
+          getRowId={(r) => refIdOf(kind, r)}
+          emptyIcon={KIND_META[kind].icon}
+          emptyMessage={status === 'pending' ? 'ไม่มีรายชื่อที่ต้องติดต่อ' : 'ไม่มีรายการ'}
+          emptyDescription={status === 'pending' ? 'ทุกคนในกลุ่มนี้ได้รับการติดต่อแล้ว' : undefined}
+        />
       </div>
 
       <FollowupDialog target={editing} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); reload() }} />

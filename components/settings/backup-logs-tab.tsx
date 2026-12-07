@@ -5,18 +5,10 @@ import { authFetch } from '@/lib/auth-fetch';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
+import { DataTable, type DataTableColumn } from '@/components/ui/data-table';
 import { Database, Download, Loader2, RefreshCw, CheckCircle, XCircle, HardDrive, RotateCcw } from 'lucide-react';
 import { toast } from 'sonner';
 import RestoreDialog from './restore-dialog';
-import { SectionLoading } from '@/components/ui/loading';
 
 interface BackupLog {
   id: string;
@@ -115,6 +107,97 @@ export default function BackupLogsTab() {
 
   const lastSuccess = logs.find(l => l.status === 'success');
 
+  const columns: DataTableColumn<BackupLog>[] = [
+    {
+      key: 'created_at',
+      label: 'วันที่',
+      alwaysVisible: true,
+      defaultWidth: 180,
+      cellClassName: 'whitespace-nowrap',
+      sortValue: (log) => log.created_at,
+      render: (log) => formatDate(log.created_at),
+    },
+    {
+      key: 'file_name',
+      label: 'ไฟล์',
+      defaultWidth: 260,
+      sortValue: (log) => log.file_name,
+      render: (log) => (
+        <code className="text-sm bg-gray-100 px-2 py-1 rounded">{log.file_name}</code>
+      ),
+    },
+    {
+      key: 'status',
+      label: 'สถานะ',
+      defaultWidth: 130,
+      sortValue: (log) => log.status,
+      render: (log) =>
+        log.status === 'success' ? (
+          <Badge className="bg-green-100 text-green-700">
+            <CheckCircle className="h-3 w-3 mr-1" />
+            สำเร็จ
+          </Badge>
+        ) : log.status === 'restored' ? (
+          <Badge className="bg-purple-100 text-purple-700">
+            <RotateCcw className="h-3 w-3 mr-1" />
+            Restored
+          </Badge>
+        ) : (
+          <Badge className="bg-red-100 text-red-700">
+            <XCircle className="h-3 w-3 mr-1" />
+            ล้มเหลว
+          </Badge>
+        ),
+    },
+    {
+      key: 'tables_count',
+      label: 'ตาราง',
+      align: 'right',
+      defaultWidth: 90,
+      sortValue: (log) => log.tables_count,
+      render: (log) => log.tables_count,
+    },
+    {
+      key: 'total_rows',
+      label: 'Rows',
+      align: 'right',
+      defaultWidth: 110,
+      sortValue: (log) => log.total_rows,
+      render: (log) => log.total_rows?.toLocaleString(),
+    },
+    {
+      key: 'file_size_bytes',
+      label: 'ขนาด',
+      align: 'right',
+      defaultWidth: 100,
+      sortValue: (log) => log.file_size_bytes,
+      render: (log) => formatBytes(log.file_size_bytes),
+    },
+    {
+      key: 'duration_ms',
+      label: 'ใช้เวลา',
+      align: 'right',
+      defaultWidth: 100,
+      sortValue: (log) => log.duration_ms,
+      render: (log) => formatDuration(log.duration_ms),
+    },
+    {
+      key: 'restore',
+      label: 'Restore',
+      align: 'center',
+      defaultWidth: 130,
+      sortable: false,
+      stopPropagation: true,
+      render: (log) =>
+        log.status === 'success' ? (
+          <Button variant="outline" size="sm" onClick={() => openRestoreDialog(log.file_name)}>
+            <RotateCcw className="h-3 w-3 mr-1" />
+            Restore
+          </Button>
+        ) : null,
+    },
+  ];
+
   return (
     <div className="space-y-6">
       {/* สรุป */}
@@ -198,76 +281,14 @@ export default function BackupLogsTab() {
           <CardTitle>ประวัติ Backup</CardTitle>
         </CardHeader>
         <CardContent>
-          {loading ? (
-            <SectionLoading />
-          ) : logs.length === 0 ? (
-            <div className="text-center py-8 text-gray-500">
-              ยังไม่มีประวัติ Backup
-            </div>
-          ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>วันที่</TableHead>
-                  <TableHead>ไฟล์</TableHead>
-                  <TableHead>สถานะ</TableHead>
-                  <TableHead className="text-right">ตาราง</TableHead>
-                  <TableHead className="text-right">Rows</TableHead>
-                  <TableHead className="text-right">ขนาด</TableHead>
-                  <TableHead className="text-right">ใช้เวลา</TableHead>
-                  <TableHead className="text-center">Restore</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {logs.map((log) => (
-                  <TableRow key={log.id}>
-                    <TableCell className="whitespace-nowrap">
-                      {formatDate(log.created_at)}
-                    </TableCell>
-                    <TableCell>
-                      <code className="text-xs bg-gray-100 px-2 py-1 rounded">
-                        {log.file_name}
-                      </code>
-                    </TableCell>
-                    <TableCell>
-                      {log.status === 'success' ? (
-                        <Badge className="bg-green-100 text-green-700">
-                          <CheckCircle className="h-3 w-3 mr-1" />
-                          สำเร็จ
-                        </Badge>
-                      ) : log.status === 'restored' ? (
-                        <Badge className="bg-purple-100 text-purple-700">
-                          <RotateCcw className="h-3 w-3 mr-1" />
-                          Restored
-                        </Badge>
-                      ) : (
-                        <Badge className="bg-red-100 text-red-700">
-                          <XCircle className="h-3 w-3 mr-1" />
-                          ล้มเหลว
-                        </Badge>
-                      )}
-                    </TableCell>
-                    <TableCell className="text-right">{log.tables_count}</TableCell>
-                    <TableCell className="text-right">{log.total_rows?.toLocaleString()}</TableCell>
-                    <TableCell className="text-right">{formatBytes(log.file_size_bytes)}</TableCell>
-                    <TableCell className="text-right">{formatDuration(log.duration_ms)}</TableCell>
-                    <TableCell className="text-center">
-                      {log.status === 'success' && (
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => openRestoreDialog(log.file_name)}
-                        >
-                          <RotateCcw className="h-3 w-3 mr-1" />
-                          Restore
-                        </Button>
-                      )}
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          )}
+          <DataTable
+            storageKey="settings-backup-logs"
+            columns={columns}
+            data={logs}
+            getRowId={(log) => log.id}
+            loading={loading}
+            emptyMessage="ยังไม่มีประวัติ Backup"
+          />
         </CardContent>
       </Card>
 

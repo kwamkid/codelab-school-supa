@@ -8,9 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { SearchInput } from '@/components/ui/search-input';
 import { FormSelect } from '@/components/ui/form-select';
-import {
-  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
-} from '@/components/ui/table';
+import { DataTable, type DataTableColumn } from '@/components/ui/data-table';
 import { SectionLoading } from '@/components/ui/loading';
 import { ArrowLeft, Download, Users, Trophy, Target, BarChart3 } from 'lucide-react';
 import { QuizIcon } from '@/components/quiz/quiz-icons';
@@ -140,6 +138,90 @@ function ScoresInner() {
     URL.revokeObjectURL(url);
   };
 
+  const studentCell = (name: string, code?: string) => (
+    <div>
+      <div className="font-medium">{name}</div>
+      {code && <div className="font-mono text-sm text-red-600">{code}</div>}
+    </div>
+  );
+
+  type RosterRow = (typeof rosterRows)[number];
+  const rosterColumns: DataTableColumn<RosterRow>[] = [
+    {
+      key: 'student', label: 'นักเรียน', alwaysVisible: true, defaultWidth: 200,
+      sortValue: (r) => r.student.name || '',
+      render: (r) => studentCell(r.student.name, r.student.student_code),
+    },
+    {
+      key: 'school', label: 'โรงเรียน', defaultWidth: 180,
+      sortValue: (r) => r.student.school_name || '',
+      render: (r) => <span className="text-gray-600">{r.student.school_name || '-'}</span>,
+    },
+    {
+      key: 'count', label: 'ทำแล้ว', align: 'center', defaultWidth: 100,
+      sortValue: (r) => r.count,
+      render: (r) => (r.count > 0 ? `${r.count} ครั้ง` : <span className="text-gray-400">ยังไม่ทำ</span>),
+    },
+    {
+      key: 'best', label: 'สูงสุด', align: 'center', defaultWidth: 100,
+      sortValue: (r) => r.best,
+      render: (r) => (r.best != null ? <Badge variant="outline" className={pctColor(r.best)}>{r.best}%</Badge> : '-'),
+    },
+    {
+      key: 'avg', label: 'เฉลี่ย', align: 'center', defaultWidth: 100,
+      sortValue: (r) => r.avg,
+      render: (r) => (r.avg != null ? `${r.avg}%` : '-'),
+    },
+    {
+      key: 'last', label: 'ล่าสุด', defaultWidth: 130,
+      sortValue: (r) => r.last || '',
+      render: (r) => <span className="text-gray-500">{r.last ? formatDate(new Date(r.last), 'short') : '-'}</span>,
+    },
+  ];
+
+  const attemptColumns: DataTableColumn<(typeof results)[number]>[] = [
+    {
+      key: 'student', label: 'นักเรียน', alwaysVisible: true, defaultWidth: 200,
+      sortValue: (r) => r.student_name || '',
+      render: (r) => studentCell(r.student_name, r.student_code),
+    },
+    {
+      key: 'branch', label: 'สาขา', defaultWidth: 130,
+      sortValue: (r) => r.branch_name || '',
+      render: (r) => <span className="text-gray-600">{r.branch_name || '-'}</span>,
+    },
+    {
+      key: 'school', label: 'โรงเรียน', defaultWidth: 170,
+      sortValue: (r) => r.school_name || '',
+      render: (r) => <span className="text-gray-600">{r.school_name || '-'}</span>,
+    },
+    {
+      key: 'quiz', label: 'ข้อสอบ', defaultWidth: 200,
+      sortValue: (r) => r.quiz_title_th || r.quiz_title || '',
+      render: (r) => <span className="inline-flex items-center gap-1.5"><QuizIcon name={r.emoji} className="h-4 w-4 text-gray-400" />{r.quiz_title_th || r.quiz_title}</span>,
+    },
+    {
+      key: 'score', label: 'คะแนน', align: 'center', defaultWidth: 110,
+      sortValue: (r) => Number(r.percentage || 0),
+      render: (r) => (
+        <div>
+          <Badge variant="outline" className={pctColor(Number(r.percentage))}>{r.percentage}%</Badge>
+          <div className="text-sm text-gray-500 mt-0.5">{r.score}/{r.max_score}</div>
+        </div>
+      ),
+    },
+    {
+      key: 'time', label: 'เวลา', align: 'center', defaultWidth: 100,
+      sortValue: (r) => Number(r.total_time || 0),
+      render: (r) => <span className="text-gray-600">{formatTime(r.total_time || 0)}</span>,
+    },
+    {
+      key: 'created_at', label: 'วันที่', defaultWidth: 130,
+      sortValue: (r) => r.created_at || '',
+      render: (r) => <span className="text-gray-500">{r.created_at ? formatDate(new Date(r.created_at), 'short') : '-'}</span>,
+    },
+  ];
+
   const classOptions = [{ value: 'all', label: 'ทุกคลาส' }, ...classes.map((c) => ({ value: c.id, label: c.code ? `${c.name} (${c.code})` : c.name }))];
   const quizOptions = [{ value: 'all', label: 'ทุกข้อสอบ' }, ...quizzes.map((q) => ({ value: q.id, label: q.title_th || q.title }))];
   const branchOptions = [{ value: 'all', label: 'ทุกสาขา' }, ...branches.map((b) => ({ value: b.id, label: b.name }))];
@@ -177,75 +259,29 @@ function ScoresInner() {
 
       <Card>
         <CardContent className="pt-6">
-          {loading || rosterLoading ? <SectionLoading /> : classMode ? (
+          {classMode ? (
             /* CLASS ROSTER VIEW */
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>นักเรียน</TableHead>
-                  <TableHead>โรงเรียน</TableHead>
-                  <TableHead className="text-center">ทำแล้ว</TableHead>
-                  <TableHead className="text-center">สูงสุด</TableHead>
-                  <TableHead className="text-center">เฉลี่ย</TableHead>
-                  <TableHead>ล่าสุด</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {rosterRows.map((r) => (
-                  <TableRow key={r.student.id} className={r.count === 0 ? 'opacity-60' : ''}>
-                    <TableCell>
-                      <div className="font-medium">{r.student.name}</div>
-                      {r.student.student_code && <div className="font-mono text-xs text-red-600">{r.student.student_code}</div>}
-                    </TableCell>
-                    <TableCell className="text-gray-600">{r.student.school_name || '-'}</TableCell>
-                    <TableCell className="text-center">{r.count > 0 ? `${r.count} ครั้ง` : <span className="text-gray-400">ยังไม่ทำ</span>}</TableCell>
-                    <TableCell className="text-center">{r.best != null ? <Badge variant="outline" className={pctColor(r.best)}>{r.best}%</Badge> : '-'}</TableCell>
-                    <TableCell className="text-center">{r.avg != null ? `${r.avg}%` : '-'}</TableCell>
-                    <TableCell className="text-gray-500">{r.last ? formatDate(new Date(r.last), 'short') : '-'}</TableCell>
-                  </TableRow>
-                ))}
-                {rosterRows.length === 0 && (
-                  <TableRow><TableCell colSpan={6} className="text-center py-8 text-gray-500">ไม่มีนักเรียนในคลาสนี้</TableCell></TableRow>
-                )}
-              </TableBody>
-            </Table>
+            <DataTable
+              storageKey="quiz-scores-roster"
+              columns={rosterColumns}
+              data={rosterRows}
+              getRowId={(r) => r.student.id}
+              loading={loading || rosterLoading}
+              rowClassName={(r) => (r.count === 0 ? 'opacity-60' : '')}
+              emptyIcon={Users}
+              emptyMessage="ไม่มีนักเรียนในคลาสนี้"
+            />
           ) : (
             /* ATTEMPTS VIEW */
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>นักเรียน</TableHead>
-                  <TableHead>สาขา</TableHead>
-                  <TableHead>โรงเรียน</TableHead>
-                  <TableHead>ข้อสอบ</TableHead>
-                  <TableHead className="text-center">คะแนน</TableHead>
-                  <TableHead className="text-center">เวลา</TableHead>
-                  <TableHead>วันที่</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {filteredAttempts.map((r) => (
-                  <TableRow key={r.id}>
-                    <TableCell>
-                      <div className="font-medium">{r.student_name}</div>
-                      {r.student_code && <div className="font-mono text-xs text-red-600">{r.student_code}</div>}
-                    </TableCell>
-                    <TableCell className="text-gray-600">{r.branch_name || '-'}</TableCell>
-                    <TableCell className="text-gray-600">{r.school_name || '-'}</TableCell>
-                    <TableCell><span className="inline-flex items-center gap-1.5"><QuizIcon name={r.emoji} className="h-4 w-4 text-gray-400" />{r.quiz_title_th || r.quiz_title}</span></TableCell>
-                    <TableCell className="text-center">
-                      <Badge variant="outline" className={pctColor(Number(r.percentage))}>{r.percentage}%</Badge>
-                      <div className="text-xs text-gray-500 mt-0.5">{r.score}/{r.max_score}</div>
-                    </TableCell>
-                    <TableCell className="text-center text-gray-600">{formatTime(r.total_time || 0)}</TableCell>
-                    <TableCell className="text-gray-500">{r.created_at ? formatDate(new Date(r.created_at), 'short') : '-'}</TableCell>
-                  </TableRow>
-                ))}
-                {filteredAttempts.length === 0 && (
-                  <TableRow><TableCell colSpan={7} className="text-center py-8 text-gray-500">ยังไม่มีคะแนน</TableCell></TableRow>
-                )}
-              </TableBody>
-            </Table>
+            <DataTable
+              storageKey="quiz-scores-attempts"
+              columns={attemptColumns}
+              data={filteredAttempts}
+              getRowId={(r) => r.id}
+              loading={loading}
+              emptyIcon={BarChart3}
+              emptyMessage="ยังไม่มีคะแนน"
+            />
           )}
         </CardContent>
       </Card>

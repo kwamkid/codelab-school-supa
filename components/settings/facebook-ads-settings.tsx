@@ -8,14 +8,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Badge } from '@/components/ui/badge'
 import { FormSelect } from '@/components/ui/form-select'
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table'
+import { DataTable, type DataTableColumn } from '@/components/ui/data-table'
 import {
   Dialog,
   DialogContent,
@@ -24,7 +17,7 @@ import {
   DialogDescription,
   DialogFooter,
 } from '@/components/ui/dialog'
-import { Pagination, usePagination } from '@/components/ui/pagination'
+import { usePagination } from '@/components/ui/pagination'
 import {
   Save,
   Loader2,
@@ -101,6 +94,68 @@ const STATUS_BADGE: Record<string, { label: string; variant: 'default' | 'second
   partial: { label: 'บางส่วน', variant: 'secondary' },
 }
 
+const LOG_COLUMNS: DataTableColumn<LogEntry>[] = [
+  {
+    key: 'created_at',
+    label: 'เวลา',
+    alwaysVisible: true,
+    defaultWidth: 140,
+    cellClassName: 'whitespace-nowrap',
+    render: (log) =>
+      new Date(log.created_at).toLocaleString('th-TH', {
+        day: '2-digit',
+        month: 'short',
+        hour: '2-digit',
+        minute: '2-digit',
+      }),
+  },
+  {
+    key: 'event_type',
+    label: 'ประเภท',
+    defaultWidth: 150,
+    render: (log) => EVENT_TYPE_LABELS[log.event_type] || log.event_type,
+  },
+  {
+    key: 'fb_event_name',
+    label: 'FB Event',
+    defaultWidth: 170,
+    cellClassName: 'font-mono',
+    render: (log) => log.fb_event_name,
+  },
+  {
+    key: 'fb_status',
+    label: 'CAPI',
+    defaultWidth: 130,
+    render: (log) => (
+      <Badge variant={STATUS_BADGE[log.fb_status]?.variant || 'outline'}>
+        {STATUS_BADGE[log.fb_status]?.label || log.fb_status}
+      </Badge>
+    ),
+  },
+  {
+    key: 'audience_status',
+    label: 'Audience',
+    defaultWidth: 130,
+    render: (log) => (
+      <Badge variant={STATUS_BADGE[log.audience_status]?.variant || 'outline'}>
+        {STATUS_BADGE[log.audience_status]?.label || log.audience_status}
+      </Badge>
+    ),
+  },
+  {
+    key: 'is_resend',
+    label: 'Re-send',
+    defaultWidth: 120,
+    render: (log) =>
+      log.is_resend ? (
+        <Badge variant="outline">
+          <Send className="w-3 h-3 mr-1" />
+          re-sent
+        </Badge>
+      ) : null,
+  },
+]
+
 export default function FacebookAdsSettingsComponent() {
   const { user } = useAuth()
   const [loading, setLoading] = useState(true)
@@ -148,8 +203,6 @@ export default function FacebookAdsSettingsComponent() {
     pageSize: logPageSize,
     handlePageChange: handleLogPageChange,
     handlePageSizeChange: handleLogPageSizeChange,
-    resetPagination: resetLogPagination,
-    totalPages: logTotalPages,
   } = usePagination(10)
 
   // Load settings on mount
@@ -406,6 +459,42 @@ export default function FacebookAdsSettingsComponent() {
   }
 
   if (!settings) return null
+
+  const audienceColumns: DataTableColumn<FBAudience>[] = [
+    {
+      key: 'name',
+      label: 'ชื่อ',
+      alwaysVisible: true,
+      defaultWidth: 240,
+      sortValue: (aud) => aud.name,
+      render: (aud) => (
+        <div>
+          <p className="text-sm font-medium">{aud.name}</p>
+          <p className="text-sm text-muted-foreground font-mono">{aud.id}</p>
+        </div>
+      ),
+    },
+    {
+      key: 'approximate_count',
+      label: 'ขนาด',
+      align: 'right',
+      defaultWidth: 110,
+      sortValue: (aud) => aud.approximate_count,
+      render: (aud) => aud.approximate_count.toLocaleString(),
+    },
+    {
+      key: 'select',
+      label: '',
+      defaultWidth: 90,
+      sortable: false,
+      stopPropagation: true,
+      render: (aud) => (
+        <Button size="sm" variant="outline" onClick={() => selectAudience(aud.id)}>
+          เลือก
+        </Button>
+      ),
+    },
+  ]
 
   return (
     <div className="space-y-6">
@@ -691,40 +780,14 @@ export default function FacebookAdsSettingsComponent() {
                 <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
               </div>
             ) : audiences.length > 0 ? (
-              <div className="max-h-[300px] overflow-y-auto border rounded-lg">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>ชื่อ</TableHead>
-                      <TableHead className="text-right">ขนาด</TableHead>
-                      <TableHead className="w-[80px]"></TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {audiences.map((aud) => (
-                      <TableRow key={aud.id}>
-                        <TableCell>
-                          <div>
-                            <p className="text-sm font-medium">{aud.name}</p>
-                            <p className="text-xs text-muted-foreground font-mono">{aud.id}</p>
-                          </div>
-                        </TableCell>
-                        <TableCell className="text-right text-sm">
-                          {aud.approximate_count.toLocaleString()}
-                        </TableCell>
-                        <TableCell>
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() => selectAudience(aud.id)}
-                          >
-                            เลือก
-                          </Button>
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
+              <div className="max-h-[300px] overflow-y-auto">
+                <DataTable
+                  storageKey="settings-fb-audiences"
+                  columns={audienceColumns}
+                  data={audiences}
+                  getRowId={(aud) => aud.id}
+                  hideFooter
+                />
               </div>
             ) : (
               <p className="text-sm text-muted-foreground text-center py-8">
@@ -979,92 +1042,22 @@ export default function FacebookAdsSettingsComponent() {
           </div>
 
           {/* Logs Table */}
-          {logsLoading ? (
-            <div className="flex items-center justify-center py-8">
-              <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
-            </div>
-          ) : logs.length > 0 ? (
-            <>
-              <div className="border rounded-lg overflow-x-auto">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>เวลา</TableHead>
-                      <TableHead>ประเภท</TableHead>
-                      <TableHead>FB Event</TableHead>
-                      <TableHead>CAPI</TableHead>
-                      <TableHead>Audience</TableHead>
-                      <TableHead>Re-send</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {logs.map((log) => (
-                      <TableRow key={log.id}>
-                        <TableCell className="text-xs whitespace-nowrap">
-                          {new Date(log.created_at).toLocaleString('th-TH', {
-                            day: '2-digit',
-                            month: 'short',
-                            hour: '2-digit',
-                            minute: '2-digit',
-                          })}
-                        </TableCell>
-                        <TableCell className="text-sm">
-                          {EVENT_TYPE_LABELS[log.event_type] || log.event_type}
-                        </TableCell>
-                        <TableCell className="text-xs font-mono">
-                          {log.fb_event_name}
-                        </TableCell>
-                        <TableCell>
-                          <Badge
-                            variant={
-                              STATUS_BADGE[log.fb_status]?.variant || 'outline'
-                            }
-                            className="text-xs"
-                          >
-                            {STATUS_BADGE[log.fb_status]?.label || log.fb_status}
-                          </Badge>
-                        </TableCell>
-                        <TableCell>
-                          <Badge
-                            variant={
-                              STATUS_BADGE[log.audience_status]?.variant ||
-                              'outline'
-                            }
-                            className="text-xs"
-                          >
-                            {STATUS_BADGE[log.audience_status]?.label ||
-                              log.audience_status}
-                          </Badge>
-                        </TableCell>
-                        <TableCell>
-                          {log.is_resend && (
-                            <Badge variant="outline" className="text-xs">
-                              <Send className="w-3 h-3 mr-1" />
-                              re-sent
-                            </Badge>
-                          )}
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </div>
-
-              <Pagination
-                currentPage={logPage}
-                totalPages={logTotalPages(logTotal)}
-                pageSize={logPageSize}
-                totalItems={logTotal}
-                onPageChange={handleLogPageChange}
-                onPageSizeChange={handleLogPageSizeChange}
-                pageSizeOptions={[10, 20, 50]}
-              />
-            </>
-          ) : (
-            <p className="text-sm text-muted-foreground text-center py-8">
-              ยังไม่มีประวัติการส่ง conversion events
-            </p>
-          )}
+          <DataTable
+            storageKey="settings-fb-conversion-logs"
+            columns={LOG_COLUMNS}
+            data={logs}
+            getRowId={(log) => log.id}
+            loading={logsLoading}
+            emptyMessage="ยังไม่มีประวัติการส่ง conversion events"
+            pageSizeOptions={[10, 20, 50]}
+            serverPaging={{
+              page: logPage,
+              pageSize: logPageSize,
+              totalRecords: logTotal,
+              onPageChange: handleLogPageChange,
+              onPageSizeChange: handleLogPageSizeChange,
+            }}
+          />
         </CardContent>
       </Card>
     </div>
