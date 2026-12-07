@@ -9,6 +9,7 @@
 
 import { createServiceClient } from '../server';
 import { vexDb } from '@/lib/vex/supabase';
+import { currentSeason } from '@/lib/vex/seasons';
 import { getViewerContext, type ViewerContext } from './liff-data';
 
 export interface TeamMemberView {
@@ -44,11 +45,15 @@ async function resolveFamilyKids(supabase: any, viewer: ViewerContext) {
   const studentIds = (students || []).map((s: any) => s.id);
   if (studentIds.length === 0) return { students: [], kids: [] };
 
+  // current season only (owner 2026-12-08): a team number is reused next season, and parents
+  // never see seasons — once a season ends the old team just drops out of the portal.
   const db = vexDb();
+  const season = await currentSeason();
   const { data: kids } = await db
     .from('kids')
-    .select('id, team_id, nickname, full_name, student_id')
-    .in('student_id', studentIds);
+    .select('id, team_id, nickname, full_name, student_id, teams!inner(season)')
+    .in('student_id', studentIds)
+    .eq('teams.season', season);
 
   return { students: students || [], kids: kids || [] };
 }
@@ -114,7 +119,7 @@ export async function getTeamData(lineUserId: string) {
   const eventIds: string[] = Array.from(new Set(levelRows.map((r: any) => r.event_id)));
   const [eventRes, attendanceRes] = await Promise.all([
     eventIds.length
-      ? db.from('events').select('*').in('id', eventIds).order('date_start', { ascending: true })
+      ? db.from('events').select('*').in('id', eventIds).eq('season', await currentSeason()).order('date_start', { ascending: true })
       : Promise.resolve({ data: [] as any[] }),
     db.from('attendance').select('*').in('kid_id', kids.map((k: any) => k.id)),
   ]);

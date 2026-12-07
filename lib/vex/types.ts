@@ -52,6 +52,8 @@ export interface Team {
   slug: string
   event_token: string | null
   practice_token: string | null
+  /** VEX season code ('2026-2027') — a team number is valid for one season */
+  season: string
   created_at: string
 }
 

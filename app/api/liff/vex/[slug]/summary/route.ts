@@ -85,6 +85,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ slu
         .from('events')
         .select('*')
         .in('id', eventIds)
+        .eq('season', team.season) // only this team's season (team numbers repeat across seasons)
         .order('sort_order', { ascending: true })
         .order('date_start', { ascending: true, nullsFirst: false })
       events = evRows || []

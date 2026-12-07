@@ -17,3 +17,19 @@ export async function listSeasons(): Promise<VexSeason[]> {
   if (error) throw new Error(error.message)
   return ((data || []) as any[]).map((r) => ({ ...r, current: r.code === cur }))
 }
+
+/** vex.current_season() — the season of Bangkok today. */
+export async function currentSeason(): Promise<string | null> {
+  const { data } = await vexDb().rpc('current_season')
+  return (data as string) || null
+}
+
+/**
+ * `?season=` of an admin list: missing/'' → current season · 'all' → null (no filter) · '2026-2027' → that code.
+ */
+export async function seasonFromQuery(url: URL): Promise<string | null> {
+  const q = url.searchParams.get('season')
+  if (q === 'all') return null
+  if (q && /^\d{4}-\d{4}$/.test(q)) return q
+  return currentSeason()
+}

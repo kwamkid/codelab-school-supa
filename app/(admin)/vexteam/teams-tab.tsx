@@ -29,7 +29,7 @@ import { Tooltip } from '@/components/ui/tooltip'
 import { LEVELS, type Level } from '@/lib/vex/types'
 import { LevelBadge } from '@/components/vex/level-badge'
 import { SearchInput } from '@/components/ui/search-input'
-import { FormSelect } from '@/components/ui/form-select'
+import { SeasonSelect, currentSeasonCode, type SeasonOption } from '@/components/vex/season-select'
 import { Pill } from '@/components/ui/pill'
 import { useBranch } from '@/contexts/BranchContext'
 import { useAuth } from '@/hooks/useAuth'
@@ -131,7 +131,7 @@ export function TeamsTab() {
   const [search, setSearch] = useState('')
   const [levelFilter, setLevelFilter] = useState<Level | 'all'>('all')
   // a team number is valid for one season → show the current season's teams by default
-  const [seasons, setSeasons] = useState<{ code: string; name: string; current: boolean }[]>([])
+  const [seasons, setSeasons] = useState<SeasonOption[]>([])
   const [season, setSeason] = useState('')
 
   // Per-card actions
@@ -142,12 +142,12 @@ export function TeamsTab() {
   const [busy, setBusy] = useState(false)
 
   const loadTeams = useCallback(async () => {
-    const res = await authFetch('/api/admin/vex/teams')
+    const res = await authFetch('/api/admin/vex/teams?season=all')
     const data = await res.json()
     if (res.ok) {
       setTeams(data.teams || [])
       setSeasons(data.seasons || [])
-      setSeason((cur) => cur || (data.seasons || []).find((s: any) => s.current)?.code || '')
+      setSeason((cur) => cur || currentSeasonCode(data.seasons || []))
     }
     else toast.error(data.error || 'โหลดทีมไม่สำเร็จ')
     setLoading(false)
@@ -229,12 +229,7 @@ export function TeamsTab() {
           className="w-full sm:max-w-sm"
         />
         <div className="flex items-center gap-2">
-          <FormSelect
-            value={season}
-            onValueChange={setSeason}
-            options={seasons.map((s) => ({ value: s.code, label: `ซีซั่น ${s.code}${s.current ? ' (ปัจจุบัน)' : ''}` }))}
-            className="w-56"
-          />
+          <SeasonSelect seasons={seasons} value={season} onChange={setSeason} />
           {/* รวมลิงก์ Notebook ทุกทีมไว้ copy ตอนกรอกฟอร์มส่ง (ครูก็เปิดดูได้) */}
           <Button asChild variant="outline">
             <Link href="/vexteam/notebooks">

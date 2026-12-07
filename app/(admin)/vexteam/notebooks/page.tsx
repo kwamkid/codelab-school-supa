@@ -23,6 +23,7 @@ import { useBranch } from '@/contexts/BranchContext'
 import { useAuth } from '@/hooks/useAuth'
 import { LEVELS, type Level } from '@/lib/vex/types'
 import { cn } from '@/lib/utils'
+import { SeasonSelect, currentSeasonCode, type SeasonOption } from '@/components/vex/season-select'
 import { BookOpen, Copy, ExternalLink, FileCheck2, Check, Loader2, Pencil, X } from 'lucide-react'
 
 interface TeamRow {
@@ -189,22 +190,26 @@ export default function VexNotebooksPage() {
   const [statusFilter, setStatusFilter] = useState<'all' | 'submitted' | 'pending'>('all')
   const [levelFilter, setLevelFilter] = useState<Level | 'all'>('all')
   const [savingId, setSavingId] = useState<string | null>(null)
+  const [seasons, setSeasons] = useState<SeasonOption[]>([])
+  const [season, setSeason] = useState('') // '' = current (server default)
 
   const load = useCallback(async () => {
     try {
-      const res = await authFetch('/api/admin/vex/teams')
+      const res = await authFetch(`/api/admin/vex/teams${season ? `?season=${season}` : ''}`)
       const data = await res.json()
       if (!res.ok) {
         toast.error(data.error || 'โหลดทีมไม่สำเร็จ')
         return
       }
       setTeams(data.teams || [])
+      setSeasons(data.seasons || [])
+      if (!season) setSeason(currentSeasonCode(data.seasons || []))
     } catch {
       toast.error('เกิดข้อผิดพลาด')
     } finally {
       setLoading(false)
     }
-  }, [])
+  }, [season])
 
   useEffect(() => {
     load()
@@ -361,6 +366,7 @@ export default function VexNotebooksPage() {
             placeholder="ค้นหาหมายเลข/ชื่อทีม"
             className="w-full sm:max-w-sm"
           />
+          <SeasonSelect seasons={seasons} value={season} onChange={setSeason} />
           <div className="flex flex-wrap gap-2">
             <button
               type="button"

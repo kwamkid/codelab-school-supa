@@ -8,6 +8,7 @@ import { vexDb } from '@/lib/vex/supabase'
 import { requireAdmin, requireViewer } from '@/lib/vex/api'
 import { logAudit } from '@/lib/vex/audit'
 import { LEVELS, type Level } from '@/lib/vex/types'
+import { listSeasons, seasonFromQuery } from '@/lib/vex/seasons'
 
 export const dynamic = 'force-dynamic'
 
@@ -32,11 +33,15 @@ export async function GET(request: Request) {
 
   const db = vexDb()
   try {
-    const { data: events, error } = await db
+    // ?season= : default = current season · 'all' = every season (season is set from date_start by a DB trigger)
+    const season = await seasonFromQuery(url)
+    let q = db
       .from('events')
       .select('*')
       .order('sort_order', { ascending: true })
       .order('date_start', { ascending: true, nullsFirst: false })
+    if (season) q = q.eq('season', season)
+    const { data: events, error } = await q
     if (error) throw new Error(error.message)
 
     const { data: eventLevels } = await db.from('event_levels').select('*')
@@ -52,7 +57,7 @@ export async function GET(request: Request) {
       result = result.filter((e: any) => e.levels.includes(levelFilter))
     }
 
-    return NextResponse.json({ events: result })
+    return NextResponse.json({ events: result, seasons: await listSeasons() })
   } catch (e) {
     const message = e instanceof Error ? e.message : 'Server error'
     return NextResponse.json({ error: message }, { status: 500 })

@@ -8,6 +8,7 @@ import { vexDb } from '@/lib/vex/supabase'
 import { requireViewer } from '@/lib/vex/api'
 import { restSelect } from '@/lib/supabase/rest'
 import type { Level } from '@/lib/vex/types'
+import { seasonFromQuery } from '@/lib/vex/seasons'
 
 export const dynamic = 'force-dynamic'
 
@@ -17,14 +18,15 @@ export async function GET(request: Request) {
 
   try {
     const db = vexDb()
+    // one season per matrix (team numbers repeat across seasons) — default = current
+    const season = await seasonFromQuery(new URL(request.url))
+    const evQ = db.from('events').select('id, name, date_start, date_end, place, has_world_spot').order('date_start', { ascending: true, nullsFirst: false })
+    const tmQ = db.from('teams').select('id, team_number, name, level, branch_id').order('team_number', { ascending: true })
 
     const [eventsRes, eventLevelsRes, teamsRes, kidsRes, attRes] = await Promise.all([
-      db
-        .from('events')
-        .select('id, name, date_start, date_end, place, has_world_spot')
-        .order('date_start', { ascending: true, nullsFirst: false }),
+      season ? evQ.eq('season', season) : evQ,
       db.from('event_levels').select('event_id, level'),
-      db.from('teams').select('id, team_number, name, level, branch_id').order('team_number', { ascending: true }),
+      season ? tmQ.eq('season', season) : tmQ,
       db.from('kids').select('id, team_id, nickname, full_name, student_id').order('created_at', { ascending: true }),
       db.from('attendance').select('event_id, kid_id, status, updated_at'),
     ])

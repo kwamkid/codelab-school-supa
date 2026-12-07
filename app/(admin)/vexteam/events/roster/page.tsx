@@ -82,7 +82,9 @@ function RosterContent() {
   useEffect(() => {
     ;(async () => {
       try {
-        const res = await authFetch('/api/admin/vex/events/roster')
+        // one season per matrix — ?season= from the events list, else the current season
+        const season = searchParams.get('season')
+        const res = await authFetch(`/api/admin/vex/events/roster${season ? `?season=${encodeURIComponent(season)}` : ''}`)
         const data = await res.json()
         if (!res.ok) {
           toast.error(data.error || 'โหลดรายชื่อไม่สำเร็จ')

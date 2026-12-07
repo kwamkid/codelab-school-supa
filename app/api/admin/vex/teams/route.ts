@@ -11,7 +11,7 @@ import { newTeamToken, linkSlug } from '@/lib/vex/tokens'
 import { logAudit } from '@/lib/vex/audit'
 import { LEVELS } from '@/lib/vex/types'
 import { restSelect } from '@/lib/supabase/rest'
-import { listSeasons } from '@/lib/vex/seasons'
+import { listSeasons, seasonFromQuery } from '@/lib/vex/seasons'
 
 export const dynamic = 'force-dynamic'
 
@@ -36,10 +36,11 @@ export async function GET(request: Request) {
 
   try {
     const db = vexDb()
-    const { data, error } = await db
-      .from('teams')
-      .select('*')
-      .order('created_at', { ascending: false })
+    // ?season= : default = current season (practices/EN/add-practice see only this season) · 'all' = every season
+    const season = await seasonFromQuery(new URL(request.url))
+    let q = db.from('teams').select('*').order('created_at', { ascending: false })
+    if (season) q = q.eq('season', season)
+    const { data, error } = await q
     if (error) throw new Error(error.message)
     const teamRows = data || []
 

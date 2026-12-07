@@ -34,6 +34,7 @@ import {
 } from '@/lib/vex/event-timeline'
 import { CreateEventForm, type EditableEvent } from './create-event-form'
 import { useAuth } from '@/hooks/useAuth'
+import { SeasonSelect, currentSeasonCode, type SeasonOption } from '@/components/vex/season-select'
 
 interface EventRow {
   id: string
@@ -52,6 +53,8 @@ export function EventsTab() {
   const [events, setEvents] = useState<EventRow[]>([])
   const [loading, setLoading] = useState(true)
   const [programFilter, setProgramFilter] = useState<Program | 'all'>('all')
+  const [seasons, setSeasons] = useState<SeasonOption[]>([])
+  const [season, setSeason] = useState('') // '' = current (server default)
 
   const [editEvent, setEditEvent] = useState<EditableEvent | null>(null)
   const [editOpen, setEditOpen] = useState(false)
@@ -62,12 +65,15 @@ export function EventsTab() {
   const today = useMemo(() => localTodayStr(), [])
 
   const loadEvents = useCallback(async () => {
-    const res = await authFetch('/api/admin/vex/events')
+    const res = await authFetch(`/api/admin/vex/events${season ? `?season=${season}` : ''}`)
     const data = await res.json()
-    if (res.ok) setEvents(data.events || [])
-    else toast.error(data.error || 'โหลดกิจกรรมไม่สำเร็จ')
+    if (res.ok) {
+      setEvents(data.events || [])
+      setSeasons(data.seasons || [])
+      if (!season) setSeason(currentSeasonCode(data.seasons || []))
+    } else toast.error(data.error || 'โหลดกิจกรรมไม่สำเร็จ')
     setLoading(false)
-  }, [])
+  }, [season])
 
   useEffect(() => {
     loadEvents()
@@ -140,7 +146,7 @@ export function EventsTab() {
               variant="outline"
               size="sm"
               className="h-8 gap-1 text-gray-600"
-              onClick={() => router.push(`/vexteam/events/roster?event=${ev.id}`)}
+              onClick={() => router.push(`/vexteam/events/roster?event=${ev.id}${season ? `&season=${season}` : ''}`)}
             >
               <Users className="h-4 w-4" />
               รายชื่อ
@@ -186,7 +192,8 @@ export function EventsTab() {
   return (
     <div className="space-y-4">
       <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:justify-between">
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <SeasonSelect seasons={seasons} value={season} onChange={setSeason} />
           <button
             type="button"
             onClick={() => setProgramFilter('all')}
