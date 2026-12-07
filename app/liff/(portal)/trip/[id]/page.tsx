@@ -375,7 +375,7 @@ export default function TripFormPage() {
 
         {trip.meal_count > 0 && (
           <Section icon={Utensils} title="อาหารในงาน">
-            <p className="text-gray-600">{trip.meal_count} มื้อ × {formatBaht(trip.meal_price)} ต่อเด็ก 1 คน (ผู้ปกครองทานเอง)</p>
+            <p className="text-gray-600">รวม {trip.meal_count} มื้อตลอดงาน × {formatBaht(trip.meal_price)} ต่อเด็ก 1 คน (ผู้ปกครองทานเอง)</p>
             <RadioGroup value={meals} onValueChange={(v) => setMeals(v as any)} disabled={locked} className="gap-3">
               <label className="flex items-center gap-3"><RadioGroupItem value="yes" />รับอาหาร ({formatBaht(trip.meal_count * trip.meal_price * Math.max(1, kidIds.length))})</label>
               <label className="flex items-center gap-3"><RadioGroupItem value="no" />ไม่รับ</label>

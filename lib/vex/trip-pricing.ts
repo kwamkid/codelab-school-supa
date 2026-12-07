@@ -53,7 +53,7 @@ export function priceTrip(cfg: TripPriceConfig, input: TripPriceInput): { lines:
 
   if (input.want_meals && kids > 0 && n(cfg.meal_count) > 0) {
     const amount = n(cfg.meal_count) * n(cfg.meal_price) * kids
-    lines.push({ key: 'meals', label: 'อาหารในงาน (เด็ก)', detail: `${cfg.meal_count} มื้อ × ${n(cfg.meal_price).toLocaleString('th-TH')} × ${kids} คน`, amount })
+    lines.push({ key: 'meals', label: 'อาหารในงาน (เด็ก)', detail: `รวม ${cfg.meal_count} มื้อ × ${n(cfg.meal_price).toLocaleString('th-TH')} × ${kids} คน`, amount })
   }
 
   const room = input.room_type_id ? cfg.roomTypes.find((r) => r.id === input.room_type_id) : null

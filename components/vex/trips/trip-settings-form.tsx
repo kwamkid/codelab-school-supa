@@ -147,7 +147,7 @@ export function TripSettingsForm({ trip, onSaved }: { trip: TripConfig; onSaved:
           <Field label="ค่าครูผู้ดูแล (ต่อเด็ก 1 คน)">
             <NumberInput value={f.coach_fee_per_kid} onValueChange={(v) => set({ coach_fee_per_kid: v || 0 })} suffix="฿" />
           </Field>
-          <Field label="อาหารในงาน — จำนวนมื้อ" hint="ผู้ปกครองเลือกเอา/ไม่เอาทั้งชุด คิดเฉพาะเด็ก">
+          <Field label="อาหารในงาน — จำนวนมื้อทั้งหมด" hint="รวมทุกวันของงาน (ไม่ใช่ต่อวัน) · ผู้ปกครองเลือกเอา/ไม่เอาทั้งชุด คิดเฉพาะเด็ก">
             <NumberInput value={f.meal_count} onValueChange={(v) => set({ meal_count: v || 0 })} suffix="มื้อ" />
           </Field>
           <Field label="ราคาต่อมื้อ">
