@@ -5,16 +5,8 @@ import { useAuth } from '@/hooks/useAuth';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { SearchInput } from '@/components/ui/search-input';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
-import { SortableTableHead, useSortableTable } from '@/components/ui/sortable-table-head';
+import { Card, CardContent, CardHeader } from '@/components/ui/card';
+import { DataTable, type DataTableColumn } from '@/components/ui/data-table';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import {
@@ -198,17 +190,6 @@ export default function UsersPage() {
     );
   });
 
-  // Column sorting (shared)
-  const { sort, toggle: toggleSort, sortRows } = useSortableTable();
-  const roleRank: Record<string, number> = { super_admin: 0, branch_admin: 1, teacher: 2 };
-  const sortedUsers = sortRows(filteredUsers, (user, key) => {
-    switch (key) {
-      case 'role': return roleRank[user.role] ?? 99;
-      case 'lastLogin': return user.lastLoginAt ? user.lastLoginAt.getTime() : null; // null → ยังไม่เคยเข้าใช้ ไปท้ายสุด
-      default: return null;
-    }
-  });
-
   // Get role display
   const getRoleDisplay = (role: string) => {
     const roleMap = {
@@ -256,6 +237,143 @@ export default function UsersPage() {
     
     return branchNames.join(', ');
   };
+
+  const roleRank: Record<string, number> = { super_admin: 0, branch_admin: 1, teacher: 2 };
+
+  const columns: DataTableColumn<AdminUser>[] = [
+    {
+      key: 'user', label: 'ผู้ใช้งาน', alwaysVisible: true, defaultWidth: 260,
+      sortValue: (user) => user.displayName,
+      render: (user) => (
+        <div className="flex items-center gap-3 min-w-0">
+          <Avatar className="h-9 w-9 shrink-0 ring-1 ring-gray-200">
+            {user.avatarUrl ? (
+              <AvatarImage src={user.avatarUrl} alt={user.displayName} />
+            ) : null}
+            <AvatarFallback className="bg-gray-100 text-gray-600 text-sm font-semibold">
+              {(user.displayName || user.email).trim().slice(0, 2).toUpperCase()}
+            </AvatarFallback>
+          </Avatar>
+          <div className="min-w-0">
+            <div className="font-medium truncate">
+              {user.displayName}
+              {user.nickname && (
+                <span className="text-gray-500 font-normal"> ({user.nickname})</span>
+              )}
+            </div>
+            <div className="text-gray-500 truncate">{user.email}</div>
+          </div>
+        </div>
+      ),
+    },
+    {
+      key: 'role', label: 'Role', defaultWidth: 150,
+      sortValue: (user) => roleRank[user.role] ?? 99,
+      render: (user) => (
+        <Badge variant="outline" className={getRoleBadgeClass(user.role)}>
+          <span className="flex items-center gap-1">
+            {getRoleIcon(user.role)}
+            {getRoleDisplay(user.role)}
+          </span>
+        </Badge>
+      ),
+    },
+    {
+      key: 'branches', label: 'สาขา', defaultWidth: 180,
+      sortValue: (user) => getBranchNames(user.branchIds),
+      render: (user) => <div>{getBranchNames(user.branchIds)}</div>,
+    },
+    {
+      key: 'status', label: 'สถานะ', defaultWidth: 100,
+      sortValue: (user) => (user.isActive ? 0 : 1),
+      render: (user) => (
+        <Badge variant={user.isActive ? 'default' : 'secondary'}>
+          {user.isActive ? (
+            <>
+              <CheckCircle className="h-3 w-3 mr-1" />
+              ใช้งาน
+            </>
+          ) : (
+            <>
+              <Ban className="h-3 w-3 mr-1" />
+              ระงับ
+            </>
+          )}
+        </Badge>
+      ),
+    },
+    {
+      key: 'lastLogin', label: 'เข้าใช้งานล่าสุด', defaultWidth: 140,
+      // null → ยังไม่เคยเข้าใช้ ไปท้ายสุด
+      sortValue: (user) => (user.lastLoginAt ? user.lastLoginAt.getTime() : null),
+      render: (user) => (
+        <div className="text-gray-500">
+          {user.lastLoginAt ? formatDate(user.lastLoginAt, 'short') : 'ยังไม่เคยเข้าใช้'}
+        </div>
+      ),
+    },
+    {
+      key: 'actions', label: 'จัดการ', alwaysVisible: true, sortable: false, stopPropagation: true,
+      align: 'right', defaultWidth: 70,
+      render: (user) => (
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="ghost" size="icon">
+              <MoreHorizontal className="h-4 w-4" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuLabel>จัดการ</DropdownMenuLabel>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem
+              onClick={() => {
+                setEditingUser(user);
+                setShowCreateDialog(true);
+              }}
+              disabled={user.id === adminUser?.id}
+            >
+              <Edit className="h-4 w-4 mr-2" />
+              แก้ไขข้อมูล
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              onClick={() => setResetPasswordUser(user)}
+            >
+              <Key className="h-4 w-4 mr-2" />
+              รีเซ็ตรหัสผ่าน
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem
+              onClick={() => setToggleUserTarget(user)}
+              disabled={user.id === adminUser?.id}
+              className={user.isActive ? 'text-orange-600' : ''}
+            >
+              {user.isActive ? (
+                <>
+                  <Ban className="h-4 w-4 mr-2" />
+                  ระงับการใช้งาน
+                </>
+              ) : (
+                <>
+                  <CheckCircle className="h-4 w-4 mr-2" />
+                  เปิดใช้งาน
+                </>
+              )}
+            </DropdownMenuItem>
+
+            {/* Delete button - ไม่สามารถลบ super admin */}
+            <DropdownMenuItem
+              onClick={() => handleDelete(user)}
+              disabled={user.id === adminUser?.id || user.role === 'super_admin'}
+              className="text-red-600 focus:text-red-600"
+            >
+              <Trash2 className="h-4 w-4 mr-2" />
+              ลบผู้ใช้งาน
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      ),
+    },
+  ];
 
   // Show loading while checking auth
   if (authLoading) {
@@ -437,143 +555,15 @@ export default function UsersPage() {
           </div>
         </CardHeader>
         <CardContent>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>ผู้ใช้งาน</TableHead>
-                <SortableTableHead sortKey="role" currentSort={sort} onSort={toggleSort}>Role</SortableTableHead>
-                <TableHead>สาขา</TableHead>
-                <TableHead>สถานะ</TableHead>
-                <SortableTableHead sortKey="lastLogin" currentSort={sort} onSort={toggleSort}>เข้าใช้งานล่าสุด</SortableTableHead>
-                <TableHead></TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {sortedUsers.map((user) => (
-                <TableRow key={user.id} className={!user.isActive ? 'bg-gray-50' : ''}>
-                  <TableCell>
-                    <div className="flex items-center gap-3 min-w-0">
-                      <Avatar className="h-9 w-9 shrink-0 ring-1 ring-gray-200">
-                        {user.avatarUrl ? (
-                          <AvatarImage src={user.avatarUrl} alt={user.displayName} />
-                        ) : null}
-                        <AvatarFallback className="bg-gray-100 text-gray-600 text-xs font-semibold">
-                          {(user.displayName || user.email).trim().slice(0, 2).toUpperCase()}
-                        </AvatarFallback>
-                      </Avatar>
-                      <div className="min-w-0">
-                        <div className="font-medium truncate">
-                          {user.displayName}
-                          {user.nickname && (
-                            <span className="text-gray-500 font-normal"> ({user.nickname})</span>
-                          )}
-                        </div>
-                        <div className="text-gray-500 truncate">{user.email}</div>
-                      </div>
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    <Badge variant="outline" className={getRoleBadgeClass(user.role)}>
-                      <span className="flex items-center gap-1">
-                        {getRoleIcon(user.role)}
-                        {getRoleDisplay(user.role)}
-                      </span>
-                    </Badge>
-                  </TableCell>
-                  <TableCell>
-                    <div>
-                      {getBranchNames(user.branchIds)}
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    <Badge variant={user.isActive ? 'default' : 'secondary'}>
-                      {user.isActive ? (
-                        <>
-                          <CheckCircle className="h-3 w-3 mr-1" />
-                          ใช้งาน
-                        </>
-                      ) : (
-                        <>
-                          <Ban className="h-3 w-3 mr-1" />
-                          ระงับ
-                        </>
-                      )}
-                    </Badge>
-                  </TableCell>
-                  <TableCell>
-                    <div className="text-gray-500">
-                      {user.lastLoginAt ? formatDate(user.lastLoginAt, 'short') : 'ยังไม่เคยเข้าใช้'}
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" size="icon">
-                          <MoreHorizontal className="h-4 w-4" />
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        <DropdownMenuLabel>จัดการ</DropdownMenuLabel>
-                        <DropdownMenuSeparator />
-                        <DropdownMenuItem 
-                          onClick={() => {
-                            setEditingUser(user);
-                            setShowCreateDialog(true);
-                          }}
-                          disabled={user.id === adminUser?.id}
-                        >
-                          <Edit className="h-4 w-4 mr-2" />
-                          แก้ไขข้อมูล
-                        </DropdownMenuItem>
-                        <DropdownMenuItem
-                          onClick={() => setResetPasswordUser(user)}
-                        >
-                          <Key className="h-4 w-4 mr-2" />
-                          รีเซ็ตรหัสผ่าน
-                        </DropdownMenuItem>
-                        <DropdownMenuSeparator />
-                        <DropdownMenuItem
-                          onClick={() => setToggleUserTarget(user)}
-                          disabled={user.id === adminUser?.id}
-                          className={user.isActive ? 'text-orange-600' : ''}
-                        >
-                          {user.isActive ? (
-                            <>
-                              <Ban className="h-4 w-4 mr-2" />
-                              ระงับการใช้งาน
-                            </>
-                          ) : (
-                            <>
-                              <CheckCircle className="h-4 w-4 mr-2" />
-                              เปิดใช้งาน
-                            </>
-                          )}
-                        </DropdownMenuItem>
-                        
-                        {/* Delete button - ไม่สามารถลบ super admin */}
-                        <DropdownMenuItem 
-                          onClick={() => handleDelete(user)}
-                          disabled={user.id === adminUser?.id || user.role === 'super_admin'}
-                          className="text-red-600 focus:text-red-600"
-                        >
-                          <Trash2 className="h-4 w-4 mr-2" />
-                          ลบผู้ใช้งาน
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  </TableCell>
-                </TableRow>
-              ))}
-              
-              {filteredUsers.length === 0 && (
-                <TableRow>
-                  <TableCell colSpan={6} className="text-center py-8 text-gray-500">
-                    {searchTerm ? 'ไม่พบผู้ใช้งานที่ค้นหา' : 'ยังไม่มีผู้ใช้งาน'}
-                  </TableCell>
-                </TableRow>
-              )}
-            </TableBody>
-          </Table>
+          <DataTable
+            storageKey="users"
+            columns={columns}
+            data={filteredUsers}
+            getRowId={(user) => user.id}
+            rowClassName={(user) => (!user.isActive ? 'bg-gray-50' : '')}
+            emptyIcon={Users}
+            emptyMessage={searchTerm ? 'ไม่พบผู้ใช้งานที่ค้นหา' : 'ยังไม่มีผู้ใช้งาน'}
+          />
         </CardContent>
       </Card>
 

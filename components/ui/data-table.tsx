@@ -259,6 +259,9 @@ export function DataTable<T>({
   const [clientPage, setClientPage] = useState(1)
   const [clientSize, setClientSize] = useState(clientPageSize ?? 0)
   const clientPaged = !serverPaging && !!clientPageSize
+  // a filter changed the row set → back to page 1 (staying on page 3 of a new result reads as "nothing found")
+  const rowCount = dataProp.length
+  useEffect(() => { setClientPage(1) }, [rowCount])
   const holdsAllRows = !serverPaging
   const totalRecords = serverPaging ? serverPaging.totalRecords : dataProp.length
   const pageSize = serverPaging ? serverPaging.pageSize : clientPaged ? clientSize : Math.max(1, dataProp.length)

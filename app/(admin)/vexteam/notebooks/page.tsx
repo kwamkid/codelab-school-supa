@@ -14,10 +14,8 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { SearchInput } from '@/components/ui/search-input'
 import { StatusFilterTabs, type StatusFilterTab } from '@/components/ui/status-filter-tabs'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { SortableTableHead, useSortableTable } from '@/components/ui/sortable-table-head'
+import { DataTable, type DataTableColumn } from '@/components/ui/data-table'
 import { PageLoading } from '@/components/ui/loading'
-import { EmptyState } from '@/components/ui/empty-state'
 import { Tooltip } from '@/components/ui/tooltip'
 import { TeacherBadge } from '@/components/ui/teacher-badge'
 import { LevelBadge } from '@/components/vex/level-badge'
@@ -191,8 +189,6 @@ export default function VexNotebooksPage() {
   const [statusFilter, setStatusFilter] = useState<'all' | 'submitted' | 'pending'>('all')
   const [levelFilter, setLevelFilter] = useState<Level | 'all'>('all')
   const [savingId, setSavingId] = useState<string | null>(null)
-  // เรียงได้ตามเลขทีม/ชื่อทีม (ค่าเริ่มต้น = เรียงตามระดับ→เลขทีม)
-  const { sort, toggle: toggleSort, sortRows } = useSortableTable()
 
   const load = useCallback(async () => {
     try {
@@ -255,20 +251,87 @@ export default function VexNotebooksPage() {
     [scoped]
   )
 
-  const rows = useMemo(() => {
-    const byStatus =
+  // ลำดับเริ่มต้น = ระดับ→เลขทีม (จาก scoped) — กดหัวคอลัมน์เพื่อเรียงอื่น
+  const rows = useMemo(
+    () =>
       statusFilter === 'submitted'
         ? scoped.filter((t) => !!t.notebook_submit_url)
         : statusFilter === 'pending'
           ? scoped.filter((t) => !t.notebook_submit_url)
-          : scoped
-    return sortRows(byStatus, (t, key) => {
-      if (key === 'team') return t.team_number
-      if (key === 'name') return t.name || ''
-      if (key === 'members') return t.kids?.length ?? 0
-      return ''
-    })
-  }, [scoped, statusFilter, sortRows])
+          : scoped,
+    [scoped, statusFilter]
+  )
+
+  const columns: DataTableColumn<TeamRow>[] = [
+    {
+      key: 'team', label: 'เลขทีม', alwaysVisible: true, defaultWidth: 150, sortValue: (t) => t.team_number,
+      render: (t) => (
+        // เลขทีมบรรทัดบน / ระดับ+สาขาบรรทัดล่าง — กันโลโก้ VEX ชนตัวเลข
+        <div className="flex flex-col gap-1">
+          <span className="text-xl font-bold leading-none">{t.team_number}</span>
+          <span className="flex items-center gap-2 text-sm text-gray-400">
+            <LevelBadge level={t.level} logoHeight={15} className="border-0 bg-transparent px-0 py-0" />
+            {!selectedBranchId && t.branchName}
+          </span>
+        </div>
+      ),
+    },
+    {
+      key: 'name', label: 'ชื่อทีม', defaultWidth: 150, sortValue: (t) => t.name || '',
+      render: (t) => (t.name ? <span className="text-lg font-semibold">{t.name}</span> : <span className="text-base text-gray-400">—</span>),
+    },
+    {
+      key: 'members', label: 'สมาชิกทีม', defaultWidth: 200, sortValue: (t) => t.kids?.length ?? 0, cellClassName: 'whitespace-normal',
+      render: (t) =>
+        t.kids?.length ? (
+          <div className="text-base">
+            <span className="text-gray-400">{t.kids.length} คน</span>{' '}
+            <span className="text-gray-700">{t.kids.map((k) => k.nickname).join(', ')}</span>
+          </div>
+        ) : (
+          <span className="text-base text-gray-400">ยังไม่มีสมาชิก</span>
+        ),
+    },
+    {
+      key: 'coach', label: 'ครูผู้ดูแล', defaultWidth: 130, sortValue: (t) => t.coachName,
+      render: (t) =>
+        t.coachName ? (
+          <TeacherBadge name={t.coachName} imageUrl={t.coachImage} size="md" />
+        ) : (
+          <span className="text-base text-amber-600">ยังไม่ระบุ</span>
+        ),
+    },
+    {
+      key: 'notebook_url', label: 'ฉบับกำลังทำ', labelIcon: <BookOpen className="h-4 w-4 text-blue-600" />,
+      defaultWidth: 220, stopPropagation: true, sortValue: (t) => t.notebook_url,
+      render: (t) => (
+        <LinkCell
+          url={t.notebook_url}
+          placeholder="ลิงก์ Canva / Slides"
+          emptyText="ยังไม่มี"
+          color="text-blue-600"
+          canManage={canManage}
+          saving={savingId === t.id}
+          onSave={(v) => saveLink(t, 'notebook_url', v)}
+        />
+      ),
+    },
+    {
+      key: 'notebook_submit_url', label: 'ฉบับส่ง (PDF)', labelIcon: <FileCheck2 className="h-4 w-4 text-green-700" />,
+      alwaysVisible: true, defaultWidth: 220, stopPropagation: true, sortValue: (t) => t.notebook_submit_url,
+      render: (t) => (
+        <LinkCell
+          url={t.notebook_submit_url}
+          placeholder="ลิงก์ PDF บน Google Drive"
+          emptyText="ยังไม่ส่ง"
+          color="text-green-700"
+          canManage={canManage}
+          saving={savingId === t.id}
+          onSave={(v) => saveLink(t, 'notebook_submit_url', v)}
+        />
+      ),
+    },
+  ]
 
   const tabs: StatusFilterTab[] = [
     { value: 'pending', label: 'ยังไม่ส่ง PDF', count: counts.pending, activeBg: 'bg-amber-500', inactiveBg: 'bg-amber-50', inactiveLabel: 'text-amber-700', inactiveCount: 'text-amber-700', always: true },
@@ -325,100 +388,16 @@ export default function VexNotebooksPage() {
           </div>
         </div>
 
-        {rows.length === 0 ? (
-          <EmptyState icon={BookOpen} title="ไม่พบทีม" description="ลองเปลี่ยนตัวกรองหรือคำค้นหา" />
-        ) : (
-          <div className="rounded-lg border overflow-x-auto">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <SortableTableHead sortKey="team" currentSort={sort} onSort={toggleSort} className="w-[150px] text-base">
-                    เลขทีม
-                  </SortableTableHead>
-                  <SortableTableHead sortKey="name" currentSort={sort} onSort={toggleSort} className="w-[150px] text-base">
-                    ชื่อทีม
-                  </SortableTableHead>
-                  <SortableTableHead sortKey="members" currentSort={sort} onSort={toggleSort} className="w-[200px] text-base">
-                    สมาชิกทีม
-                  </SortableTableHead>
-                  <TableHead className="w-[130px] text-base">ครูผู้ดูแล</TableHead>
-                  <TableHead className="min-w-[190px] text-base">
-                    <span className="inline-flex items-center gap-1 text-blue-600">
-                      <BookOpen className="h-4 w-4" /> ฉบับกำลังทำ
-                    </span>
-                  </TableHead>
-                  <TableHead className="min-w-[190px] text-base">
-                    <span className="inline-flex items-center gap-1 text-green-700">
-                      <FileCheck2 className="h-4 w-4" /> ฉบับส่ง (PDF)
-                    </span>
-                  </TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {rows.map((t) => (
-                  <TableRow key={t.id} className={cn(!t.notebook_submit_url && 'bg-amber-50/40')}>
-                    <TableCell>
-                      {/* เลขทีมบรรทัดบน / ระดับ+สาขาบรรทัดล่าง — กันโลโก้ VEX ชนตัวเลข */}
-                      <div className="flex flex-col gap-1">
-                        <span className="text-xl font-bold leading-none">{t.team_number}</span>
-                        <span className="flex items-center gap-2 text-sm text-gray-400">
-                          <LevelBadge level={t.level} logoHeight={15} className="border-0 bg-transparent px-0 py-0" />
-                          {!selectedBranchId && t.branchName}
-                        </span>
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      {t.name ? (
-                        <span className="text-lg font-semibold">{t.name}</span>
-                      ) : (
-                        <span className="text-base text-gray-400">—</span>
-                      )}
-                    </TableCell>
-                    <TableCell className="whitespace-normal">
-                      {t.kids?.length ? (
-                        <div className="text-base">
-                          <span className="text-gray-400">{t.kids.length} คน</span>{' '}
-                          <span className="text-gray-700">{t.kids.map((k) => k.nickname).join(', ')}</span>
-                        </div>
-                      ) : (
-                        <span className="text-base text-gray-400">ยังไม่มีสมาชิก</span>
-                      )}
-                    </TableCell>
-                    <TableCell>
-                      {t.coachName ? (
-                        <TeacherBadge name={t.coachName} imageUrl={t.coachImage} size="md" />
-                      ) : (
-                        <span className="text-base text-amber-600">ยังไม่ระบุ</span>
-                      )}
-                    </TableCell>
-                    <TableCell>
-                      <LinkCell
-                        url={t.notebook_url}
-                        placeholder="ลิงก์ Canva / Slides"
-                        emptyText="ยังไม่มี"
-                        color="text-blue-600"
-                        canManage={canManage}
-                        saving={savingId === t.id}
-                        onSave={(v) => saveLink(t, 'notebook_url', v)}
-                      />
-                    </TableCell>
-                    <TableCell>
-                      <LinkCell
-                        url={t.notebook_submit_url}
-                        placeholder="ลิงก์ PDF บน Google Drive"
-                        emptyText="ยังไม่ส่ง"
-                        color="text-green-700"
-                        canManage={canManage}
-                        saving={savingId === t.id}
-                        onSave={(v) => saveLink(t, 'notebook_submit_url', v)}
-                      />
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
-        )}
+        <DataTable
+          storageKey="vex-notebooks"
+          columns={columns}
+          data={rows}
+          getRowId={(t) => t.id}
+          rowClassName={(t) => cn(!t.notebook_submit_url && 'bg-amber-50/40')}
+          emptyIcon={BookOpen}
+          emptyMessage="ไม่พบทีม"
+          emptyDescription="ลองเปลี่ยนตัวกรองหรือคำค้นหา"
+        />
       </div>
     </div>
   )

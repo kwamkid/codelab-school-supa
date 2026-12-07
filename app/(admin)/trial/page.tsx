@@ -4,18 +4,11 @@
 
 import { useState, useMemo } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { ParentBadge } from '@/components/ui/parent-badge';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
+import { DataTable, type DataTableColumn } from '@/components/ui/data-table';
+import { Tooltip } from '@/components/ui/tooltip';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -26,7 +19,6 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { Pagination, usePagination } from '@/components/ui/pagination';
 import {
   TestTube,
   Plus,
@@ -46,7 +38,6 @@ import { CancelBookingDialog } from '@/components/trial/cancel-booking-dialog';
 import { ContactNoteDialog } from '@/components/trial/contact-note-dialog';
 import { BookingActionButtons } from '@/components/trial/booking-action-buttons';
 import { useRouter } from 'next/navigation';
-import Link from 'next/link';
 import { TrialBooking } from '@/types/models';
 import {
   getTrialBookings,
@@ -62,7 +53,6 @@ import { toast } from 'sonner';
 import { useBranch } from '@/contexts/BranchContext';
 import { PermissionGuard } from '@/components/auth/permission-guard';
 import { SearchInput } from '@/components/ui/search-input';
-import { EmptyState } from '@/components/ui/empty-state';
 import { SectionLoading } from '@/components/ui/loading';
 import { StatusFilterTabs } from '@/components/ui/status-filter-tabs';
 import TrialSessionDialog from '@/components/trial/trial-session-dialog';
@@ -84,6 +74,16 @@ const sourceConfig = {
   walkin: { label: 'Walk-in', color: 'bg-green-100 text-green-700' },
   phone: { label: 'โทรศัพท์', color: 'bg-purple-100 text-purple-700' }
 };
+
+/** createdAt arrives as Date, ISO string or an old Firestore-style timestamp */
+function toDate(value: unknown): Date | null {
+  if (value instanceof Date) return value;
+  if (typeof value === 'string') return new Date(value);
+  const v = value as { toDate?: () => Date; seconds?: number } | null | undefined;
+  return v?.toDate ? v.toDate()
+    : v?.seconds ? new Date(v.seconds * 1000)
+    : null;
+}
 
 // Cache key constants
 const QUERY_KEYS = {
@@ -114,17 +114,6 @@ export default function TrialBookingsPage() {
   const [attendedDialogOpen, setAttendedDialogOpen] = useState(false);
   const [bookingToMarkAttended, setBookingToMarkAttended] = useState<TrialBooking | null>(null);
   
-  // ใช้ usePagination hook
-  const {
-    currentPage,
-    pageSize,
-    handlePageChange,
-    handlePageSizeChange,
-    resetPagination,
-    getPaginatedData,
-    totalPages,
-  } = usePagination(20);
-
   // Optimized queries with React Query
   const { data: bookings = [], isLoading: loadingBookings } = useQuery({
     queryKey: QUERY_KEYS.trialBookings(selectedBranchId),
@@ -207,15 +196,6 @@ export default function TrialBookingsPage() {
 
     return filtered;
   }, [bookings, searchTerm, selectedStatus]);
-
-  // Get paginated data
-  const paginatedBookings = getPaginatedData(filteredBookings);
-  const calculatedTotalPages = totalPages(filteredBookings.length);
-
-  // Reset pagination when filters change
-  useMemo(() => {
-    resetPagination();
-  }, [searchTerm, selectedStatus, selectedBranchId, resetPagination]);
 
   // Status counts with memoization
   const statusCounts = useMemo(() => {
@@ -365,6 +345,193 @@ export default function TrialBookingsPage() {
     window.dispatchEvent(new CustomEvent('trial-booking-changed'));
   };
 
+  const subjectBadge = (subjectId: string) => {
+    const subject = subjectsMap.get(subjectId);
+    return subject ? (
+      <Badge
+        key={subjectId}
+        className="text-sm h-5 px-1.5 truncate max-w-full"
+        style={{
+          backgroundColor: `${subject.color}20`,
+          color: subject.color,
+          borderColor: subject.color
+        }}
+      >
+        {subject.name}
+      </Badge>
+    ) : null;
+  };
+
+  const createdDateLabel = (booking: TrialBooking) => {
+    const d = toDate(booking.createdAt);
+    return d ? `${getShortDayName(d.getDay())} ${formatDate(booking.createdAt)}` : formatDate(booking.createdAt);
+  };
+
+  const bookingActions = (booking: TrialBooking) => (
+    <BookingActionButtons
+      booking={booking}
+      onContact={handleContactClick}
+      onSchedule={handleScheduleClick}
+      onMarkAttended={handleMarkAttendedClick}
+      onCancel={handleCancelClick}
+      onDelete={handleDeleteClick}
+    />
+  );
+
+  const bookingColumns: DataTableColumn<TrialBooking>[] = [
+    {
+      key: 'createdAt', label: 'วันที่', defaultWidth: 110,
+      sortValue: (b) => toDate(b.createdAt),
+      render: (b) => (
+        <div className="whitespace-nowrap text-gray-600">
+          <div>{createdDateLabel(b)}</div>
+          <div className="text-sm text-gray-400">{formatDate(b.createdAt, 'time')}</div>
+        </div>
+      ),
+    },
+    {
+      key: 'source', label: 'ช่องทาง', defaultWidth: 90,
+      sortValue: (b) => sourceConfig[b.source]?.label,
+      render: (b) => getSourceBadge(b.source),
+    },
+    ...(isAllBranches ? [{
+      key: 'branch', label: 'สาขา', defaultWidth: 110,
+      sortValue: (b: TrialBooking) => (b.branchId ? branchesMap.get(b.branchId)?.name || b.branchId : null),
+      render: (b: TrialBooking) => getBranchBadge(b.branchId),
+    }] : []),
+    {
+      key: 'parent', label: 'ผู้ปกครอง', alwaysVisible: true, defaultWidth: 160,
+      sortValue: (b) => b.parentName,
+      render: (b) => (
+        <div className="min-w-0">
+          <ParentBadge name={b.parentName} size="sm" />
+          <div className="text-sm text-gray-600 flex items-center gap-1 mt-1">
+            <Phone className="h-3 w-3 shrink-0" />
+            <span className="truncate">{b.parentPhone}</span>
+          </div>
+        </div>
+      ),
+    },
+    {
+      key: 'students', label: 'นักเรียน', defaultWidth: 180,
+      sortValue: (b) => b.students[0]?.name,
+      render: (b) => (
+        <div className="space-y-2 min-w-0">
+          {b.students.map((student, idx) => (
+            <div key={idx} className="min-w-0">
+              <div className="font-medium truncate">{student.name}</div>
+              <div className="space-y-0.5">
+                {student.birthdate && (
+                  <div className="text-sm text-gray-600 flex items-center gap-1">
+                    <Baby className="h-3 w-3 shrink-0" />
+                    <span className="truncate">{calculateAge(student.birthdate)} ปี</span>
+                  </div>
+                )}
+                {student.schoolName && (
+                  <Tooltip label={`${student.schoolName}${student.gradeLevel ? ` (${student.gradeLevel})` : ''}`}>
+                    <div className="text-sm text-gray-600 truncate">
+                      {student.schoolName}
+                      {student.gradeLevel && ` (${student.gradeLevel})`}
+                    </div>
+                  </Tooltip>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+      ),
+    },
+    {
+      key: 'subjects', label: 'วิชา', defaultWidth: 150,
+      sortValue: (b) => {
+        const firstId = b.students.flatMap((s) => s.subjectInterests)[0];
+        return firstId ? subjectsMap.get(firstId)?.name : null;
+      },
+      render: (b) => (
+        <div className="space-y-1 min-w-0">
+          {b.students.map((student, idx) => (
+            <div key={idx} className="flex flex-wrap gap-1">
+              {student.subjectInterests.map((subjectId) => {
+                const subject = subjectsMap.get(subjectId);
+                return subject ? (
+                  <Tooltip key={subjectId} label={subject.name}>
+                    <span className="inline-flex max-w-full">{subjectBadge(subjectId)}</span>
+                  </Tooltip>
+                ) : null;
+              })}
+            </div>
+          ))}
+        </div>
+      ),
+    },
+    {
+      key: 'status', label: 'สถานะ', defaultWidth: 120,
+      sortValue: (b) => statusConfig[b.status]?.label,
+      render: (b) => getStatusBadge(b.status),
+    },
+    {
+      key: 'actions', label: 'จัดการ', align: 'right', alwaysVisible: true, stopPropagation: true, sortable: false, defaultWidth: 170,
+      render: (b) => bookingActions(b),
+    },
+  ];
+
+  // Phone card — keeps the old hand-made card (status/source/date, students + subject badges, action buttons)
+  const renderBookingCard = (booking: TrialBooking) => (
+    <div className="space-y-3">
+      {/* Top row: Status + Source + Date */}
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          {getStatusBadge(booking.status)}
+          {getSourceBadge(booking.source)}
+        </div>
+        <div className="text-sm text-gray-500 flex items-center gap-1">
+          <Calendar className="h-3.5 w-3.5" />
+          <span>{createdDateLabel(booking)}</span>
+        </div>
+      </div>
+
+      {/* Branch badge (only in all branches mode) */}
+      {isAllBranches && (
+        <div>{getBranchBadge(booking.branchId)}</div>
+      )}
+
+      {/* Parent info */}
+      <div>
+        <ParentBadge name={booking.parentName} size="sm" />
+        <div className="text-sm text-gray-600 flex items-center gap-1 mt-0.5">
+          <Phone className="h-3.5 w-3.5 shrink-0" />
+          <span>{booking.parentPhone}</span>
+        </div>
+      </div>
+
+      {/* Students */}
+      <div className="space-y-2">
+        {booking.students.map((student, idx) => (
+          <div key={idx} className="bg-gray-50 rounded-lg px-3 py-2">
+            <div className="flex items-center gap-2">
+              <span className="text-base font-medium text-gray-800">{student.name}</span>
+              {student.birthdate && (
+                <span className="text-sm text-gray-500 flex items-center gap-0.5">
+                  <Baby className="h-3 w-3" />
+                  {calculateAge(student.birthdate)} ปี
+                </span>
+              )}
+            </div>
+            {/* Subject interest badges */}
+            {student.subjectInterests.length > 0 && (
+              <div className="flex flex-wrap gap-1 mt-1.5">
+                {student.subjectInterests.map((subjectId) => subjectBadge(subjectId))}
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+
+      {/* Primary action button (stops propagation itself) */}
+      {bookingActions(booking)}
+    </div>
+  );
+
   // Loading state
   const isLoading = loadingBookings || loadingStats;
 
@@ -430,258 +597,17 @@ export default function TrialBookingsPage() {
           showBranch={isAllBranches}
         />
       ) : (
-      <>
-      {/* Mobile Card View */}
-      <div className="md:hidden space-y-3">
-        {filteredBookings.length === 0 ? (
-          <Card>
-            <CardContent className="p-0">
-              <EmptyState
-                icon={TestTube}
-                title={searchTerm ? 'ไม่พบข้อมูลที่ค้นหา' : 'ยังไม่มีการจองทดลองเรียน'}
-              />
-            </CardContent>
-          </Card>
-        ) : (
-          <>
-            {paginatedBookings.map((booking) => {
-              const createdDate = booking.createdAt instanceof Date ? booking.createdAt
-                : typeof booking.createdAt === 'string' ? new Date(booking.createdAt)
-                : (booking.createdAt as any)?.toDate ? (booking.createdAt as any).toDate()
-                : (booking.createdAt as any)?.seconds ? new Date((booking.createdAt as any).seconds * 1000)
-                : null;
-              return (
-                <Link key={booking.id} href={`/trial/${booking.id}`}>
-                  <div className="border rounded-xl p-4 bg-white hover:shadow-md transition-shadow space-y-3">
-                    {/* Top row: Status + Source + Date */}
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        {getStatusBadge(booking.status)}
-                        {getSourceBadge(booking.source)}
-                      </div>
-                      <div className="text-sm text-gray-500 flex items-center gap-1">
-                        <Calendar className="h-3.5 w-3.5" />
-                        <span>{createdDate ? `${getShortDayName(createdDate.getDay())} ${formatDate(booking.createdAt)}` : formatDate(booking.createdAt)}</span>
-                      </div>
-                    </div>
-
-                    {/* Branch badge (only in all branches mode) */}
-                    {isAllBranches && (
-                      <div>{getBranchBadge(booking.branchId)}</div>
-                    )}
-
-                    {/* Parent info */}
-                    <div>
-                      <ParentBadge name={booking.parentName} size="sm" />
-                      <div className="text-sm text-gray-600 flex items-center gap-1 mt-0.5">
-                        <Phone className="h-3.5 w-3.5 shrink-0" />
-                        <span>{booking.parentPhone}</span>
-                      </div>
-                    </div>
-
-                    {/* Students */}
-                    <div className="space-y-2">
-                      {booking.students.map((student, idx) => (
-                        <div key={idx} className="bg-gray-50 rounded-lg px-3 py-2">
-                          <div className="flex items-center gap-2">
-                            <span className="text-base font-medium text-gray-800">{student.name}</span>
-                            {student.birthdate && (
-                              <span className="text-sm text-gray-500 flex items-center gap-0.5">
-                                <Baby className="h-3 w-3" />
-                                {calculateAge(student.birthdate)} ปี
-                              </span>
-                            )}
-                          </div>
-                          {/* Subject interest badges */}
-                          {student.subjectInterests.length > 0 && (
-                            <div className="flex flex-wrap gap-1 mt-1.5">
-                              {student.subjectInterests.map(subjectId => {
-                                const subject = subjectsMap.get(subjectId);
-                                return subject ? (
-                                  <Badge
-                                    key={subjectId}
-                                    className="text-xs h-5 px-1.5"
-                                    style={{
-                                      backgroundColor: `${subject.color}20`,
-                                      color: subject.color,
-                                      borderColor: subject.color
-                                    }}
-                                  >
-                                    {subject.name}
-                                  </Badge>
-                                ) : null;
-                              })}
-                            </div>
-                          )}
-                        </div>
-                      ))}
-                    </div>
-
-                    {/* Primary action button */}
-                    <BookingActionButtons
-                      booking={booking}
-                      onContact={handleContactClick}
-                      onSchedule={handleScheduleClick}
-                      onMarkAttended={handleMarkAttendedClick}
-                      onCancel={handleCancelClick}
-                      onDelete={handleDeleteClick}
-                    />
-                  </div>
-                </Link>
-              );
-            })}
-
-            {/* Pagination Component */}
-            <Pagination
-              currentPage={currentPage}
-              totalPages={calculatedTotalPages}
-              pageSize={pageSize}
-              totalItems={filteredBookings.length}
-              onPageChange={handlePageChange}
-              onPageSizeChange={handlePageSizeChange}
-            />
-          </>
-        )}
-      </div>
-
-      {/* Desktop Table */}
-      <Card className="hidden md:block">
-        <CardContent className="p-0">
-          {filteredBookings.length === 0 ? (
-            <EmptyState
-              icon={TestTube}
-              title={searchTerm ? 'ไม่พบข้อมูลที่ค้นหา' : 'ยังไม่มีการจองทดลองเรียน'}
-            />
-          ) : (
-            <>
-              <div className="overflow-x-auto">
-                <Table className="table-fixed w-full">
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead className="w-[100px]">วันที่</TableHead>
-                      <TableHead className="w-[68px]">ช่องทาง</TableHead>
-                      {isAllBranches && <TableHead className="w-[90px] pl-3">สาขา</TableHead>}
-                      <TableHead className="w-[14%] pl-3">ผู้ปกครอง</TableHead>
-                      <TableHead className="w-[16%]">นักเรียน</TableHead>
-                      <TableHead className="w-[13%]">วิชา</TableHead>
-                      <TableHead className="w-[95px]">สถานะ</TableHead>
-                      <TableHead className="w-[150px] text-right pr-4">จัดการ</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {paginatedBookings.map((booking) => (
-                      <TableRow key={booking.id} className="cursor-pointer hover:bg-gray-50" onClick={() => router.push(`/trial/${booking.id}`)}>
-                        <TableCell className="text-sm text-gray-600">
-                          <div className="whitespace-nowrap">
-                            <div>{(() => {
-                              const d = booking.createdAt instanceof Date ? booking.createdAt
-                                : typeof booking.createdAt === 'string' ? new Date(booking.createdAt)
-                                : (booking.createdAt as any)?.toDate ? (booking.createdAt as any).toDate()
-                                : (booking.createdAt as any)?.seconds ? new Date((booking.createdAt as any).seconds * 1000)
-                                : null;
-                              return d ? `${getShortDayName(d.getDay())} ${formatDate(booking.createdAt)}` : formatDate(booking.createdAt);
-                            })()}</div>
-                            <div className="text-xs text-gray-400">{formatDate(booking.createdAt, 'time')}</div>
-                          </div>
-                        </TableCell>
-                        <TableCell>
-                          {getSourceBadge(booking.source)}
-                        </TableCell>
-                        {isAllBranches && (
-                          <TableCell className="pl-3">
-                            {getBranchBadge(booking.branchId)}
-                          </TableCell>
-                        )}
-                        <TableCell className="pl-3">
-                          <div className="min-w-0">
-                            <ParentBadge name={booking.parentName} size="sm" />
-                            <div className="text-xs text-gray-600 flex items-center gap-1 mt-1">
-                              <Phone className="h-3 w-3 shrink-0" />
-                              <span className="truncate">{booking.parentPhone}</span>
-                            </div>
-                          </div>
-                        </TableCell>
-                        <TableCell>
-                          <div className="space-y-2 min-w-0">
-                            {booking.students.map((student, idx) => (
-                              <div key={idx} className="min-w-0">
-                                <div className="font-medium truncate">{student.name}</div>
-                                <div className="space-y-0.5">
-                                  {student.birthdate && (
-                                    <div className="text-xs text-gray-600 flex items-center gap-1">
-                                      <Baby className="h-3 w-3 shrink-0" />
-                                      <span className="truncate">{calculateAge(student.birthdate)} ปี</span>
-                                    </div>
-                                  )}
-                                  {student.schoolName && (
-                                    <div className="text-xs text-gray-600 truncate" title={`${student.schoolName}${student.gradeLevel ? ` (${student.gradeLevel})` : ''}`}>
-                                      {student.schoolName}
-                                      {student.gradeLevel && ` (${student.gradeLevel})`}
-                                    </div>
-                                  )}
-                                </div>
-                              </div>
-                            ))}
-                          </div>
-                        </TableCell>
-                        <TableCell>
-                          <div className="space-y-1 min-w-0">
-                            {booking.students.map((student, idx) => (
-                              <div key={idx} className="flex flex-wrap gap-1">
-                                {student.subjectInterests.map(subjectId => {
-                                  const subject = subjectsMap.get(subjectId);
-                                  return subject ? (
-                                    <Badge
-                                      key={subjectId}
-                                      className="text-[11px] h-5 px-1.5 truncate max-w-full"
-                                      style={{
-                                        backgroundColor: `${subject.color}20`,
-                                        color: subject.color,
-                                        borderColor: subject.color
-                                      }}
-                                      title={subject.name}
-                                    >
-                                      {subject.name}
-                                    </Badge>
-                                  ) : null;
-                                })}
-                              </div>
-                            ))}
-                          </div>
-                        </TableCell>
-                        <TableCell>
-                          {getStatusBadge(booking.status)}
-                        </TableCell>
-                        <TableCell className="text-right pr-4">
-                          <BookingActionButtons
-                            booking={booking}
-                            onContact={handleContactClick}
-                            onSchedule={handleScheduleClick}
-                            onMarkAttended={handleMarkAttendedClick}
-                            onCancel={handleCancelClick}
-                            onDelete={handleDeleteClick}
-                          />
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </div>
-
-              {/* Pagination Component */}
-              <Pagination
-                currentPage={currentPage}
-                totalPages={calculatedTotalPages}
-                pageSize={pageSize}
-                totalItems={filteredBookings.length}
-                onPageChange={handlePageChange}
-                onPageSizeChange={handlePageSizeChange}
-              />
-            </>
-          )}
-        </CardContent>
-      </Card>
-      </>
+        <DataTable
+          storageKey="trial-bookings"
+          columns={bookingColumns}
+          data={filteredBookings}
+          getRowId={(b) => b.id}
+          onRowClick={(b) => router.push(`/trial/${b.id}`)}
+          pageSize={20}
+          mobileCardRender={renderBookingCard}
+          emptyIcon={TestTube}
+          emptyMessage={searchTerm ? 'ไม่พบข้อมูลที่ค้นหา' : 'ยังไม่มีการจองทดลองเรียน'}
+        />
       )}
 
       {/* Delete Confirmation Dialog */}

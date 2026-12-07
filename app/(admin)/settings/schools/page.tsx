@@ -7,9 +7,7 @@ import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { SearchInput } from '@/components/ui/search-input';
-import {
-  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
-} from '@/components/ui/table';
+import { DataTable, type DataTableColumn } from '@/components/ui/data-table';
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from '@/components/ui/dialog';
@@ -78,6 +76,34 @@ export default function SchoolsSettingsPage() {
     return [s.name, s.name_en, s.abbreviation, ...(s.aliases || [])].some((v) => (v || '').toLowerCase().includes(q));
   });
 
+  const columns: DataTableColumn<School>[] = [
+    { key: 'name', label: 'ชื่อหลัก (ที่แสดง)', alwaysVisible: true, defaultWidth: 260, render: (s) => <span className="font-medium">{s.name}</span> },
+    { key: 'name_en', label: 'อังกฤษ', defaultWidth: 220, render: (s) => <span className="text-gray-600">{s.name_en || '-'}</span> },
+    {
+      key: 'abbreviation', label: 'ตัวย่อ', defaultWidth: 100,
+      render: (s) => (s.abbreviation ? <Badge variant="secondary">{s.abbreviation}</Badge> : '-'),
+    },
+    {
+      key: 'aliases', label: 'ชื่อรอง (alias)', defaultWidth: 260, grow: true,
+      sortValue: (s) => (s.aliases || []).join(', '),
+      render: (s) => (
+        <div className="flex flex-wrap gap-1">
+          {(s.aliases || []).map((a, i) => <Badge key={i} variant="outline">{a}</Badge>)}
+          {(!s.aliases || s.aliases.length === 0) && '-'}
+        </div>
+      ),
+    },
+    {
+      key: 'actions', label: 'จัดการ', alwaysVisible: true, align: 'right', defaultWidth: 110, sortable: false, stopPropagation: true,
+      render: (s) => (
+        <div className="flex justify-end gap-1">
+          <Button variant="ghost" size="icon" onClick={() => openEdit(s)}><Edit className="h-4 w-4" /></Button>
+          <Button variant="ghost" size="icon" className="text-red-500" onClick={() => setDeleteTarget(s)}><Trash2 className="h-4 w-4" /></Button>
+        </div>
+      ),
+    },
+  ];
+
   if (loading) return <SectionLoading />;
 
   return (
@@ -97,41 +123,14 @@ export default function SchoolsSettingsPage() {
           <SearchInput placeholder="ค้นหาชื่อ / ตัวย่อ / alias..." value={search} onChange={setSearch} className="max-w-sm" />
         </CardHeader>
         <CardContent>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>ชื่อหลัก (ที่แสดง)</TableHead>
-                <TableHead>อังกฤษ</TableHead>
-                <TableHead>ตัวย่อ</TableHead>
-                <TableHead>ชื่อรอง (alias)</TableHead>
-                <TableHead></TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {filtered.map((s) => (
-                <TableRow key={s.id}>
-                  <TableCell className="font-medium">{s.name}</TableCell>
-                  <TableCell className="text-gray-600">{s.name_en || '-'}</TableCell>
-                  <TableCell>{s.abbreviation ? <Badge variant="secondary">{s.abbreviation}</Badge> : '-'}</TableCell>
-                  <TableCell>
-                    <div className="flex flex-wrap gap-1">
-                      {(s.aliases || []).map((a, i) => <Badge key={i} variant="outline" className="text-xs">{a}</Badge>)}
-                      {(!s.aliases || s.aliases.length === 0) && '-'}
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    <div className="flex justify-end gap-1">
-                      <Button variant="ghost" size="icon" onClick={() => openEdit(s)}><Edit className="h-4 w-4" /></Button>
-                      <Button variant="ghost" size="icon" className="text-red-500" onClick={() => setDeleteTarget(s)}><Trash2 className="h-4 w-4" /></Button>
-                    </div>
-                  </TableCell>
-                </TableRow>
-              ))}
-              {filtered.length === 0 && (
-                <TableRow><TableCell colSpan={5} className="text-center py-8 text-gray-500">ไม่พบโรงเรียน</TableCell></TableRow>
-              )}
-            </TableBody>
-          </Table>
+          <DataTable
+            storageKey="settings-schools"
+            columns={columns}
+            data={filtered}
+            getRowId={(s) => s.id}
+            emptyIcon={SchoolIcon}
+            emptyMessage="ไม่พบโรงเรียน"
+          />
         </CardContent>
       </Card>
 

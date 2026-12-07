@@ -6,14 +6,7 @@ import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
+import { DataTable, type DataTableColumn } from '@/components/ui/data-table';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -218,6 +211,139 @@ export default function SubjectMaterialsPage() {
   const inactiveMaterials = materials.filter(m => !m.isActive);
   const totalDuration = materials.reduce((sum, m) => sum + m.duration, 0);
 
+  const activeColumns: DataTableColumn<TeachingMaterial>[] = [
+    {
+      key: 'sessionNumber', label: 'ครั้งที่', alwaysVisible: true, defaultWidth: 80,
+      sortable: false, // order is set with the ↑↓ buttons — header sorting would fight them
+      render: (m) => (
+        <Badge variant="default" className="text-lg font-bold bg-blue-500 hover:bg-blue-600">
+          {m.sessionNumber}
+        </Badge>
+      ),
+    },
+    {
+      key: 'title', label: 'ชื่อบทเรียน', alwaysVisible: true, defaultWidth: 320, grow: true,
+      sortable: false,
+      render: (m) => (
+        <div>
+          <p className="font-semibold">{m.title}</p>
+          {m.description && (
+            <p className="text-sm text-gray-600 line-clamp-1 mt-1">{m.description}</p>
+          )}
+        </div>
+      ),
+    },
+    {
+      key: 'tags', label: 'แท็ก', defaultWidth: 200, sortable: false, hideMobile: true,
+      render: (m) =>
+        m.tags && m.tags.length > 0 ? (
+          <div className="flex flex-wrap gap-1">
+            {m.tags.slice(0, 3).map((tag) => (
+              <Badge key={tag} variant="outline">{tag}</Badge>
+            ))}
+            {m.tags.length > 3 && (
+              <span className="text-sm text-gray-500">+{m.tags.length - 3}</span>
+            )}
+          </div>
+        ) : null,
+    },
+    {
+      key: 'reorder', label: 'จัดลำดับ', align: 'center', defaultWidth: 160, sortable: false, stopPropagation: true,
+      render: (m) => {
+        const index = activeMaterials.indexOf(m);
+        return (
+          <div className="flex items-center justify-center gap-1">
+            <Tooltip label="เลื่อนขึ้น"><Button
+              variant="ghost"
+              size="sm"
+              onClick={() => handleMoveUp(index)}
+              disabled={index === 0 || reordering}
+            >
+              <ArrowUp className="h-4 w-4" />
+            </Button></Tooltip>
+
+            <Tooltip label="เลื่อนลง"><Button
+              variant="ghost"
+              size="sm"
+              onClick={() => handleMoveDown(index)}
+              disabled={index === activeMaterials.length - 1 || reordering}
+            >
+              <ArrowDown className="h-4 w-4" />
+            </Button></Tooltip>
+          </div>
+        );
+      },
+    },
+    {
+      key: 'actions', label: 'การดำเนินการ', alwaysVisible: true, align: 'center', defaultWidth: 120, sortable: false, stopPropagation: true,
+      render: (m) => (
+        <div className="flex items-center justify-center gap-1">
+          <Tooltip label="ดูตัวอย่าง"><Button
+            variant="ghost"
+            size="sm"
+            onClick={() => setPreviewMaterial(m)}
+          >
+            <Play className="h-4 w-4" />
+          </Button></Tooltip>
+
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" size="icon">
+                <MoreHorizontal className="h-4 w-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem
+                onClick={() => router.push(`/teaching-materials/${subjectId}/${m.id}/edit`)}
+              >
+                <Edit className="h-4 w-4 mr-2" />
+                แก้ไข
+              </DropdownMenuItem>
+
+              <DropdownMenuItem onClick={() => handleDuplicate(m.id)}>
+                <Copy className="h-4 w-4 mr-2" />
+                คัดลอก
+              </DropdownMenuItem>
+
+              <DropdownMenuItem
+                onClick={() => {
+                  setMaterialToDelete(m);
+                  setDeleteDialogOpen(true);
+                }}
+                className="text-red-600"
+              >
+                <Trash2 className="h-4 w-4 mr-2" />
+                ลบ
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+      ),
+    },
+  ];
+
+  const inactiveColumns: DataTableColumn<TeachingMaterial>[] = [
+    {
+      key: 'sessionNumber', label: 'ครั้งที่', alwaysVisible: true, defaultWidth: 80,
+      sortValue: (m) => m.sessionNumber,
+      render: (m) => <Badge variant="secondary">{m.sessionNumber}</Badge>,
+    },
+    { key: 'title', label: 'ชื่อบทเรียน', alwaysVisible: true, defaultWidth: 400, grow: true, render: (m) => m.title },
+    {
+      key: 'actions', label: 'การดำเนินการ', alwaysVisible: true, align: 'right', defaultWidth: 120, sortable: false, stopPropagation: true,
+      render: (m) => (
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => router.push(`/teaching-materials/${subjectId}/${m.id}/edit`)}
+        >
+          <Edit className="h-4 w-4 mr-2" />
+          แก้ไข
+        </Button>
+      ),
+    },
+  ];
+
   return (
     <div className="space-y-6">
       {/* Header */}
@@ -307,123 +433,15 @@ export default function SubjectMaterialsPage() {
                   บทเรียนที่ใช้งาน ({activeMaterials.length})
                 </CardTitle>
               </CardHeader>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead className="w-20">ครั้งที่</TableHead>
-                    <TableHead>ชื่อบทเรียน</TableHead>
-                    <TableHead>แท็ก</TableHead>
-                    <TableHead className="text-center w-40">จัดลำดับ</TableHead>
-                    <TableHead className="text-center w-24">การดำเนินการ</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {activeMaterials.map((material, index) => (
-                    <TableRow key={material.id}>
-                      <TableCell>
-                        <Badge 
-                          variant="default" 
-                          className="text-lg font-bold bg-blue-500 hover:bg-blue-600"
-                        >
-                          {material.sessionNumber}
-                        </Badge>
-                      </TableCell>
-                      <TableCell>
-                        <div>
-                          <p className="font-semibold">{material.title}</p>
-                          {material.description && (
-                            <p className="text-sm text-gray-600 line-clamp-1 mt-1">
-                              {material.description}
-                            </p>
-                          )}
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        {material.tags && material.tags.length > 0 && (
-                          <div className="flex flex-wrap gap-1">
-                            {material.tags.slice(0, 3).map(tag => (
-                              <Badge key={tag} variant="outline" className="text-xs">
-                                {tag}
-                              </Badge>
-                            ))}
-                            {material.tags.length > 3 && (
-                              <span className="text-xs text-gray-500">
-                                +{material.tags.length - 3}
-                              </span>
-                            )}
-                          </div>
-                        )}
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex items-center justify-center gap-1">
-                          <Tooltip label="เลื่อนขึ้น"><Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => handleMoveUp(index)}
-                            disabled={index === 0 || reordering}
-                          >
-                            <ArrowUp className="h-4 w-4" />
-                          </Button></Tooltip>
-                          
-                          <Tooltip label="เลื่อนลง"><Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => handleMoveDown(index)}
-                            disabled={index === activeMaterials.length - 1 || reordering}
-                          >
-                            <ArrowDown className="h-4 w-4" />
-                          </Button></Tooltip>
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex items-center justify-center gap-1">
-                          <Tooltip label="ดูตัวอย่าง"><Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => setPreviewMaterial(material)}
-                          >
-                            <Play className="h-4 w-4" />
-                          </Button></Tooltip>
-                          
-                          <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                              <Button variant="ghost" size="icon">
-                                <MoreHorizontal className="h-4 w-4" />
-                              </Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end">
-                              <DropdownMenuItem
-                                onClick={() => router.push(`/teaching-materials/${subjectId}/${material.id}/edit`)}
-                              >
-                                <Edit className="h-4 w-4 mr-2" />
-                                แก้ไข
-                              </DropdownMenuItem>
-                              
-                              <DropdownMenuItem
-                                onClick={() => handleDuplicate(material.id)}
-                              >
-                                <Copy className="h-4 w-4 mr-2" />
-                                คัดลอก
-                              </DropdownMenuItem>
-                              
-                              <DropdownMenuItem
-                                onClick={() => {
-                                  setMaterialToDelete(material);
-                                  setDeleteDialogOpen(true);
-                                }}
-                                className="text-red-600"
-                              >
-                                <Trash2 className="h-4 w-4 mr-2" />
-                                ลบ
-                              </DropdownMenuItem>
-                            </DropdownMenuContent>
-                          </DropdownMenu>
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+              <CardContent>
+                <DataTable
+                  storageKey="teaching-materials"
+                  columns={activeColumns}
+                  data={activeMaterials}
+                  getRowId={(m) => m.id}
+                  hideFooter
+                />
+              </CardContent>
             </Card>
           )}
 
@@ -436,30 +454,16 @@ export default function SubjectMaterialsPage() {
                   บทเรียนที่ไม่ใช้งาน ({inactiveMaterials.length})
                 </CardTitle>
               </CardHeader>
-              <Table>
-                <TableBody>
-                  {inactiveMaterials.map((material) => (
-                    <TableRow key={material.id} className="opacity-60">
-                      <TableCell className="w-20">
-                        <Badge variant="secondary">
-                          {material.sessionNumber}
-                        </Badge>
-                      </TableCell>
-                      <TableCell>{material.title}</TableCell>
-                      <TableCell className="text-right">
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => router.push(`/teaching-materials/${subjectId}/${material.id}/edit`)}
-                        >
-                          <Edit className="h-4 w-4 mr-2" />
-                          แก้ไข
-                        </Button>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+              <CardContent>
+                <DataTable
+                  storageKey="teaching-materials-inactive"
+                  columns={inactiveColumns}
+                  data={inactiveMaterials}
+                  getRowId={(m) => m.id}
+                  rowClassName={() => 'opacity-60'}
+                  hideFooter
+                />
+              </CardContent>
             </Card>
           )}
         </>
