@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Class } from '@/types/models';
@@ -35,19 +35,10 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { SearchInput } from '@/components/ui/search-input';
 import { FormSelect } from '@/components/ui/form-select';
 import { StatusFilterTabs } from '@/components/ui/status-filter-tabs';
-import { SortableTableHead, useSortableTable } from '@/components/ui/sortable-table-head';
-import { EmptyState } from '@/components/ui/empty-state';
+import { DataTable, type DataTableColumn } from '@/components/ui/data-table';
 import { SectionLoading, InlineLoading } from '@/components/ui/loading';
 import {
   DropdownMenu,
@@ -59,7 +50,6 @@ import { useBranch } from '@/contexts/BranchContext';
 import { ActionButton } from '@/components/ui/action-button';
 import { PermissionGuard } from '@/components/auth/permission-guard';
 import { useAuth } from '@/hooks/useAuth';
-import { Pagination, usePagination } from '@/components/ui/pagination';
 import { Tooltip } from '@/components/ui/tooltip';
 
 const statusColors = {
@@ -98,22 +88,6 @@ export default function ClassesPage() {
   const [selectedTeacher, setSelectedTeacher] = useState<string>('all');
   // extra: 'all' | 'notFull' (ยังไม่เต็ม) | 'openingSoon' (ใกล้เปิด)
   const [selectedAvailability, setSelectedAvailability] = useState<string>('all');
-
-  // Column sorting (shared)
-  const { sort, toggle: toggleSort, sortRows } = useSortableTable();
-
-  // ============================================
-  // 🎯 Pagination Hook
-  // ============================================
-  const {
-    currentPage,
-    pageSize,
-    handlePageChange,
-    handlePageSizeChange,
-    resetPagination,
-    getPaginatedData,
-    totalPages: calculateTotalPages
-  } = usePagination(20);
 
   // ============================================
   // 🎯 Query 1: Classes (Load First)
@@ -204,32 +178,6 @@ export default function ClassesPage() {
     });
   }, [classes, selectedBranchId, searchTerm, selectedStatus, selectedSubject, selectedTeacher, selectedAvailability]);
 
-  // ============================================
-  // 🎯 Paginated Classes
-  // ============================================
-  // Apply column sort, then paginate
-  const sortedClasses = useMemo(() => {
-    return sortRows(filteredClasses, (cls, key) => {
-      switch (key) {
-        case 'subject': return getSubjectName(cls.subjectId);
-        case 'teacher': return getTeacherName(cls.teacherId);
-        case 'seats': return cls.maxStudents > 0 ? cls.enrolledCount / cls.maxStudents : 0;
-        case 'progress': return cls.totalSessions > 0 ? (classStats[cls.id] || 0) / cls.totalSessions : 0;
-        case 'price': return cls.pricing.totalPrice;
-        default: return null;
-      }
-    });
-  }, [filteredClasses, sortRows, getSubjectName, getTeacherName, classStats]);
-
-  const paginatedClasses = useMemo(() => {
-    return getPaginatedData(sortedClasses);
-  }, [sortedClasses, getPaginatedData]);
-
-  // Calculate total pages
-  const totalPages = useMemo(() => {
-    return calculateTotalPages(filteredClasses.length);
-  }, [filteredClasses.length, calculateTotalPages]);
-
   // Classes scoped to the selected branch — basis for stats so the status-tab
   // counts match the rows actually shown (not inflated by other branches).
   const branchClasses = useMemo(
@@ -265,13 +213,6 @@ export default function ClassesPage() {
       .filter(Boolean)
       .sort((a, b) => (a!.nickname || a!.name).localeCompare(b!.nickname || b!.name, 'th')) as NonNullable<ReturnType<typeof teachersMap.get>>[];
   }, [classes, teachersMap]);
-
-  // ============================================
-  // 🎯 Reset Pagination on Filter Change
-  // ============================================
-  useEffect(() => {
-    resetPagination();
-  }, [selectedBranchId, selectedStatus, selectedSubject, selectedTeacher, selectedAvailability, searchTerm, sort, resetPagination]);
 
   const handleDeleteClass = async (classId: string, className: string) => {
     setDeletingId(classId);
@@ -316,6 +257,222 @@ export default function ClassesPage() {
       setUpdatingStatus(false);
     }
   };
+
+  // ============================================
+  // 🎯 Table columns (central DataTable — sorts + pages on the client)
+  // ============================================
+  const seatInfo = (cls: Class) => {
+    // Seat fill: green < 80%, amber 80–99%, red full
+    const ratio = cls.maxStudents > 0 ? cls.enrolledCount / cls.maxStudents : 0;
+    const full = cls.enrolledCount >= cls.maxStudents;
+    return {
+      ratio,
+      full,
+      color: full ? 'bg-red-500' : ratio >= 0.8 ? 'bg-amber-500' : 'bg-green-500',
+      text: full ? 'text-red-600' : ratio >= 0.8 ? 'text-amber-600' : 'text-gray-900',
+    };
+  };
+
+  const columns: DataTableColumn<Class>[] = [
+    {
+      key: 'subject',
+      label: 'คลาส',
+      alwaysVisible: true,
+      defaultWidth: 220,
+      sortValue: (cls) => getSubjectName(cls.subjectId),
+      render: (cls) => (
+        <div className="flex items-center gap-2">
+          <div
+            className="w-3 h-3 rounded-full flex-shrink-0"
+            style={{ backgroundColor: getSubjectColor(cls.subjectId) }}
+          />
+          <div className="min-w-0">
+            <Tooltip label={cls.name}><div className="font-medium truncate">{cls.name}</div></Tooltip>
+            <Tooltip label={cls.code}><div className="text-sm text-gray-500 truncate">{cls.code}</div></Tooltip>
+          </div>
+        </div>
+      ),
+    },
+    ...(isAllBranches ? [{
+      key: 'branch',
+      label: 'สาขา',
+      defaultWidth: 80,
+      sortValue: (cls: Class) => getBranchName(cls.branchId),
+      render: (cls: Class) => (loadingLookup ? <InlineLoading /> : <div className="text-sm">{getBranchName(cls.branchId)}</div>),
+    }] : []),
+    {
+      key: 'teacher',
+      label: 'ครูผู้สอน',
+      defaultWidth: 130,
+      sortValue: (cls) => getTeacherName(cls.teacherId),
+      render: (cls) => (loadingLookup ? (
+        <InlineLoading />
+      ) : (
+        <TeacherBadge name={getTeacherName(cls.teacherId)} imageUrl={getTeacher(cls.teacherId)?.profileImage} size="md" />
+      )),
+    },
+    {
+      key: 'schedule',
+      label: 'วัน/เวลา',
+      defaultWidth: 110,
+      sortable: false,
+      render: (cls) => (
+        <>
+          <div className="leading-tight">{cls.daysOfWeek.map(d => getDayName(d)).join(', ')}</div>
+          <div className="text-sm text-gray-500">{cls.startTime?.substring(0, 5)}-{cls.endTime?.substring(0, 5)}</div>
+        </>
+      ),
+    },
+    {
+      key: 'seats',
+      label: 'ที่นั่ง',
+      defaultWidth: 120,
+      sortValue: (cls) => (cls.maxStudents > 0 ? cls.enrolledCount / cls.maxStudents : 0),
+      render: (cls) => {
+        const seat = seatInfo(cls);
+        return (
+          <>
+            <div className="flex items-center justify-between text-sm mb-1">
+              <span className={`font-medium ${seat.text}`}>{cls.enrolledCount}/{cls.maxStudents}</span>
+              {seat.full ? (
+                <span className="text-red-600 font-medium">เต็ม</span>
+              ) : (
+                <span className="text-gray-400">ว่าง {cls.maxStudents - cls.enrolledCount}</span>
+              )}
+            </div>
+            <div className="h-1.5 w-full rounded-full bg-gray-100 overflow-hidden">
+              <div
+                className={`h-full rounded-full ${seat.color}`}
+                style={{ width: `${Math.min(100, Math.round(seat.ratio * 100))}%` }}
+              />
+            </div>
+          </>
+        );
+      },
+    },
+    {
+      key: 'progress',
+      label: 'ความคืบหน้า',
+      defaultWidth: 140,
+      sortValue: (cls) => (cls.totalSessions > 0 ? (classStats[cls.id] || 0) / cls.totalSessions : 0),
+      render: (cls) => {
+        // Progress: completed sessions / total
+        const done = classStats[cls.id] || 0;
+        const total = cls.totalSessions || 0;
+        const progressPct = total > 0 ? Math.min(100, Math.round((done / total) * 100)) : 0;
+        return (
+          <>
+            <div className="flex items-center justify-between text-sm mb-1">
+              <span className="text-gray-700">
+                {done > 0 ? <span className="text-blue-600 font-medium">{done}/{total}</span> : <span>{total}</span>} ครั้ง
+              </span>
+              <span className="text-gray-400">{formatDate(cls.endDate, 'short')}</span>
+            </div>
+            <div className="h-1.5 w-full rounded-full bg-gray-100 overflow-hidden">
+              <div className="h-full rounded-full bg-blue-500" style={{ width: `${progressPct}%` }} />
+            </div>
+          </>
+        );
+      },
+    },
+    {
+      key: 'price',
+      label: 'ราคา',
+      align: 'right',
+      defaultWidth: 90,
+      cellClassName: 'font-medium text-green-600',
+      sortValue: (cls) => cls.pricing.totalPrice,
+      render: (cls) => formatCurrency(cls.pricing.totalPrice),
+    },
+    {
+      key: 'status',
+      label: 'สถานะ',
+      align: 'center',
+      defaultWidth: 100,
+      sortable: false,
+      render: (cls) => (
+        <Badge
+          className={`${statusColors[cls.status as keyof typeof statusColors] || 'bg-gray-100 text-gray-700'}`}
+          variant={!cls.status ? 'destructive' : 'default'}
+        >
+          {statusLabels[cls.status as keyof typeof statusLabels] || 'ไม่ระบุ'}
+        </Badge>
+      ),
+    },
+    {
+      key: 'actions',
+      label: '',
+      align: 'center',
+      defaultWidth: 56,
+      sortable: false,
+      resizable: false,
+      alwaysVisible: true,
+      stopPropagation: true,
+      render: (cls) => {
+        const isDeletable = cls.enrolledCount <= 0 || cls.status === 'cancelled';
+        return (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" size="icon">
+                <span className="sr-only">เปิดเมนู</span>
+                <MoreHorizontal className="h-4 w-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
+              <DropdownMenuItem asChild>
+                <Link href={`/classes/${cls.id}`}>
+                  <Eye className="mr-2 h-4 w-4" />
+                  ดูรายละเอียด
+                </Link>
+              </DropdownMenuItem>
+              <PermissionGuard requiredRole={['super_admin', 'branch_admin']}>
+                <DropdownMenuItem asChild>
+                  <Link href={`/classes/${cls.id}/edit`}>
+                    <Edit className="mr-2 h-4 w-4" />
+                    แก้ไข
+                  </Link>
+                </DropdownMenuItem>
+              </PermissionGuard>
+              {isDeletable && (
+                <PermissionGuard requiredRole={['super_admin', 'branch_admin']}>
+                  <AlertDialog>
+                    <AlertDialogTrigger asChild>
+                      <DropdownMenuItem
+                        onSelect={(e) => e.preventDefault()}
+                        className="text-red-600"
+                      >
+                        <Trash2 className="mr-2 h-4 w-4" />
+                        ลบคลาส
+                      </DropdownMenuItem>
+                    </AlertDialogTrigger>
+                    <AlertDialogContent>
+                      <AlertDialogHeader>
+                        <AlertDialogTitle>ยืนยันการลบคลาส</AlertDialogTitle>
+                        <AlertDialogDescription>
+                          คุณแน่ใจหรือไม่ที่จะลบคลาส &quot;{cls.name}&quot;?
+                          การกระทำนี้ไม่สามารถยกเลิกได้
+                        </AlertDialogDescription>
+                      </AlertDialogHeader>
+                      <AlertDialogFooter>
+                        <AlertDialogCancel>ยกเลิก</AlertDialogCancel>
+                        <AlertDialogAction
+                          onClick={() => handleDeleteClass(cls.id, cls.name)}
+                          disabled={deletingId === cls.id}
+                          className="bg-red-500 hover:bg-red-600"
+                        >
+                          {deletingId === cls.id ? 'กำลังลบ...' : 'ลบคลาส'}
+                        </AlertDialogAction>
+                      </AlertDialogFooter>
+                    </AlertDialogContent>
+                  </AlertDialog>
+                </PermissionGuard>
+              )}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        );
+      },
+    },
+  ];
 
   // ============================================
   // 🎨 Loading States (Progressive)
@@ -457,232 +614,28 @@ export default function ClassesPage() {
       {/* Classes Table */}
       <Card>
         <CardContent className="p-0">
-          {filteredClasses.length === 0 ? (
-            <EmptyState
-              icon={Calendar}
-              title={classes.length === 0 ? 'ยังไม่มีคลาสเรียน' : 'ไม่พบคลาสที่ตรงกับเงื่อนไข'}
-              description={classes.length === 0 ? 'เริ่มต้นด้วยการสร้างคลาสแรก' : 'ลองปรับเงื่อนไขการค้นหาใหม่'}
-              action={classes.length === 0 ? (
-                <PermissionGuard requiredRole={['super_admin', 'branch_admin']}>
-                  <Link href="/classes/new">
-                    <ActionButton action="create" className="bg-red-500 hover:bg-red-600">
-                      <Plus className="h-4 w-4 mr-2" />
-                      สร้างคลาสใหม่
-                    </ActionButton>
-                  </Link>
-                </PermissionGuard>
-              ) : undefined}
-            />
-          ) : (
-            <>
-              <div className="overflow-x-auto">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <SortableTableHead sortKey="subject" currentSort={sort} onSort={toggleSort} className="w-[220px]">คลาส</SortableTableHead>
-                      {isAllBranches && <TableHead className="w-[80px]">สาขา</TableHead>}
-                      <SortableTableHead sortKey="teacher" currentSort={sort} onSort={toggleSort} className="w-[130px]">ครูผู้สอน</SortableTableHead>
-                      <TableHead className="w-[110px]">วัน/เวลา</TableHead>
-                      <SortableTableHead sortKey="seats" currentSort={sort} onSort={toggleSort} className="w-[120px]">ที่นั่ง</SortableTableHead>
-                      <SortableTableHead sortKey="progress" currentSort={sort} onSort={toggleSort} className="w-[140px]">ความคืบหน้า</SortableTableHead>
-                      <SortableTableHead sortKey="price" currentSort={sort} onSort={toggleSort} className="text-right w-[90px]">ราคา</SortableTableHead>
-                      <TableHead className="text-center w-[100px]">สถานะ</TableHead>
-                      <TableHead className="text-center w-[40px]"></TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {paginatedClasses.map((cls) => {
-                      const isDeletable = cls.enrolledCount <= 0 || cls.status === 'cancelled';
-                      const teacher = getTeacher(cls.teacherId);
-                      const teacherName = getTeacherName(cls.teacherId);
-
-                      // Seat fill: green < 80%, amber 80–99%, red full
-                      const seatRatio = cls.maxStudents > 0 ? cls.enrolledCount / cls.maxStudents : 0;
-                      const seatFull = cls.enrolledCount >= cls.maxStudents;
-                      const seatColor = seatFull
-                        ? 'bg-red-500'
-                        : seatRatio >= 0.8
-                        ? 'bg-amber-500'
-                        : 'bg-green-500';
-                      const seatText = seatFull
-                        ? 'text-red-600'
-                        : seatRatio >= 0.8
-                        ? 'text-amber-600'
-                        : 'text-gray-900';
-
-                      // Progress: completed sessions / total
-                      const done = classStats[cls.id] || 0;
-                      const total = cls.totalSessions || 0;
-                      const progressPct = total > 0 ? Math.min(100, Math.round((done / total) * 100)) : 0;
-
-                      return (
-                        <TableRow
-                          key={cls.id}
-                          className="cursor-pointer"
-                          onClick={() => router.push(`/classes/${cls.id}`)}
-                        >
-                          {/* คลาส: ชื่อคลาส (title) + รหัสคลาส (subtitle) */}
-                          <TableCell className="align-middle">
-                            <div className="flex items-center gap-2">
-                              <div
-                                className="w-3 h-3 rounded-full flex-shrink-0"
-                                style={{ backgroundColor: getSubjectColor(cls.subjectId) }}
-                              />
-                              <div className="min-w-0">
-                                <Tooltip label={cls.name}><div className="font-medium truncate">
-                                  {cls.name}
-                                </div></Tooltip>
-                                <Tooltip label={cls.code}><div className="text-xs text-gray-500 truncate">{cls.code}</div></Tooltip>
-                              </div>
-                            </div>
-                          </TableCell>
-                          {isAllBranches && (
-                            <TableCell className="align-middle">
-                              {loadingLookup ? <InlineLoading /> : <div className="text-xs">{getBranchName(cls.branchId)}</div>}
-                            </TableCell>
-                          )}
-                          {/* ครูผู้สอน */}
-                          <TableCell className="align-middle">
-                            {loadingLookup ? (
-                              <InlineLoading />
-                            ) : (
-                              <TeacherBadge name={teacherName} imageUrl={teacher?.profileImage} size="md" />
-                            )}
-                          </TableCell>
-                          {/* วัน/เวลา */}
-                          <TableCell className="align-middle">
-                            <div className="leading-tight">{cls.daysOfWeek.map(d => getDayName(d)).join(', ')}</div>
-                            <div className="text-xs text-gray-500">{cls.startTime?.substring(0, 5)}-{cls.endTime?.substring(0, 5)}</div>
-                          </TableCell>
-                          {/* ที่นั่ง: progress bar + เต็ม/ว่าง */}
-                          <TableCell className="align-middle">
-                            <div className="flex items-center justify-between text-xs mb-1">
-                              <span className={`font-medium ${seatText}`}>{cls.enrolledCount}/{cls.maxStudents}</span>
-                              {seatFull ? (
-                                <span className="text-red-600 font-medium">เต็ม</span>
-                              ) : (
-                                <span className="text-gray-400">ว่าง {cls.maxStudents - cls.enrolledCount}</span>
-                              )}
-                            </div>
-                            <div className="h-1.5 w-full rounded-full bg-gray-100 overflow-hidden">
-                              <div
-                                className={`h-full rounded-full ${seatColor}`}
-                                style={{ width: `${Math.min(100, Math.round(seatRatio * 100))}%` }}
-                              />
-                            </div>
-                          </TableCell>
-                          {/* ความคืบหน้า: sessions progress */}
-                          <TableCell className="align-middle">
-                            <div className="flex items-center justify-between text-xs mb-1">
-                              <span className="text-gray-700">
-                                {done > 0 ? <span className="text-blue-600 font-medium">{done}/{total}</span> : <span>{total}</span>} ครั้ง
-                              </span>
-                              <span className="text-gray-400">{formatDate(cls.endDate, 'short')}</span>
-                            </div>
-                            <div className="h-1.5 w-full rounded-full bg-gray-100 overflow-hidden">
-                              <div
-                                className="h-full rounded-full bg-blue-500"
-                                style={{ width: `${progressPct}%` }}
-                              />
-                            </div>
-                          </TableCell>
-                          {/* ราคา */}
-                          <TableCell className="text-right font-medium text-green-600 align-middle">
-                            {formatCurrency(cls.pricing.totalPrice)}
-                          </TableCell>
-                          <TableCell className="text-center align-middle">
-                            <Badge
-                              className={`${statusColors[cls.status as keyof typeof statusColors] || 'bg-gray-100 text-gray-700'}`}
-                              variant={!cls.status ? 'destructive' : 'default'}
-                            >
-                              {statusLabels[cls.status as keyof typeof statusLabels] || 'ไม่ระบุ'}
-                            </Badge>
-                          </TableCell>
-                          <TableCell
-                            className="text-center align-middle"
-                            onClick={(e) => e.stopPropagation()}
-                          >
-                            <DropdownMenu>
-                              <DropdownMenuTrigger asChild>
-                                <Button variant="ghost" className="h-8 w-8 p-0">
-                                  <span className="sr-only">เปิดเมนู</span>
-                                  <MoreHorizontal className="h-4 w-4" />
-                                </Button>
-                              </DropdownMenuTrigger>
-                              <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
-                                <DropdownMenuItem asChild>
-                                  <Link href={`/classes/${cls.id}`}>
-                                    <Eye className="mr-2 h-4 w-4" />
-                                    ดูรายละเอียด
-                                  </Link>
-                                </DropdownMenuItem>
-                                <PermissionGuard requiredRole={['super_admin', 'branch_admin']}>
-                                  <DropdownMenuItem asChild>
-                                    <Link href={`/classes/${cls.id}/edit`}>
-                                      <Edit className="mr-2 h-4 w-4" />
-                                      แก้ไข
-                                    </Link>
-                                  </DropdownMenuItem>
-                                </PermissionGuard>
-                                {isDeletable && (
-                                  <PermissionGuard requiredRole={['super_admin', 'branch_admin']}>
-                                    <AlertDialog>
-                                      <AlertDialogTrigger asChild>
-                                        <DropdownMenuItem 
-                                          onSelect={(e) => e.preventDefault()}
-                                          className="text-red-600"
-                                        >
-                                          <Trash2 className="mr-2 h-4 w-4" />
-                                          ลบคลาส
-                                        </DropdownMenuItem>
-                                      </AlertDialogTrigger>
-                                      <AlertDialogContent>
-                                        <AlertDialogHeader>
-                                          <AlertDialogTitle>ยืนยันการลบคลาส</AlertDialogTitle>
-                                          <AlertDialogDescription>
-                                            คุณแน่ใจหรือไม่ที่จะลบคลาส &quot;{cls.name}&quot;? 
-                                            การกระทำนี้ไม่สามารถยกเลิกได้
-                                          </AlertDialogDescription>
-                                        </AlertDialogHeader>
-                                        <AlertDialogFooter>
-                                          <AlertDialogCancel>ยกเลิก</AlertDialogCancel>
-                                          <AlertDialogAction 
-                                            onClick={() => handleDeleteClass(cls.id, cls.name)}
-                                            disabled={deletingId === cls.id}
-                                            className="bg-red-500 hover:bg-red-600"
-                                          >
-                                            {deletingId === cls.id ? 'กำลังลบ...' : 'ลบคลาส'}
-                                          </AlertDialogAction>
-                                        </AlertDialogFooter>
-                                      </AlertDialogContent>
-                                    </AlertDialog>
-                                  </PermissionGuard>
-                                )}
-                              </DropdownMenuContent>
-                            </DropdownMenu>
-                          </TableCell>
-                        </TableRow>
-                      );
-                    })}
-                  </TableBody>
-                </Table>
-              </div>
-
-              {/* Pagination Component */}
-              {filteredClasses.length > 0 && (
-                <Pagination
-                  currentPage={currentPage}
-                  totalPages={totalPages}
-                  pageSize={pageSize}
-                  totalItems={filteredClasses.length}
-                  onPageChange={handlePageChange}
-                  onPageSizeChange={handlePageSizeChange}
-                  pageSizeOptions={[10, 20, 50, 100]}
-                  showFirstLastButtons={false}
-                />
-              )}
-            </>
-          )}
+          <DataTable
+            storageKey={isAllBranches ? "classes-list-all" : "classes-list"}
+            columns={columns}
+            data={filteredClasses}
+            getRowId={(cls) => cls.id}
+            onRowClick={(cls) => router.push(`/classes/${cls.id}`)}
+            pageSize={20}
+            pageSizeOptions={[10, 20, 50, 100]}
+            emptyIcon={Calendar}
+            emptyMessage={classes.length === 0 ? 'ยังไม่มีคลาสเรียน' : 'ไม่พบคลาสที่ตรงกับเงื่อนไข'}
+            emptyDescription={classes.length === 0 ? 'เริ่มต้นด้วยการสร้างคลาสแรก' : 'ลองปรับเงื่อนไขการค้นหาใหม่'}
+            emptyAction={classes.length === 0 ? (
+              <PermissionGuard requiredRole={['super_admin', 'branch_admin']}>
+                <Link href="/classes/new">
+                  <ActionButton action="create" className="bg-red-500 hover:bg-red-600">
+                    <Plus className="h-4 w-4 mr-2" />
+                    สร้างคลาสใหม่
+                  </ActionButton>
+                </Link>
+              </PermissionGuard>
+            ) : undefined}
+          />
         </CardContent>
       </Card>
     </div>

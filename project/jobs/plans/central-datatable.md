@@ -44,5 +44,5 @@ enrollments payment-review-step.
 - [x] Batch 2 (2026-12-08): all reports (business + executive-classes, summary, teacher-monthly, usage, payment-gaps, students, enrollment, trial, notification-logs). Added to DataTable: column `footer` (totals row; phone = last "รวม" card), `cellStyle`/`footerStyle` (heatmap); `rateColumn()` in rate-cell.tsx. Known: students CSV + teacher-monthly CSV export in the default order, not the on-screen header sort.
 - [x] Batch 3 (2026-12-08): quizzes, quizzes/scores (roster + attempts tables), followups (by-branch + per-kind list, storageKey `followups-<kind>`), data-cleaning, settings/backup (backup-logs-tab), settings/facebook (audience picker hideFooter + conversion logs serverPaging). Checked desktop 1400 + phone 390, no overflow.
 - [ ] reports/chat-funnel — still untracked by the chat session; migrate after it is committed
-- [ ] Not in the plan, still on SortableTableHead: parents/page.tsx, classes/page.tsx (owner to decide)
-- [ ] Afterwards: delete `components/ui/sortable-table-head.tsx` once nothing imports it
+- [x] parents (storageKey `parents-list`, children panel via renderExpanded) + classes (`classes-list` / `classes-list-all` — the branch column only exists in all-branches mode, so each mode keeps its own saved layout) (2026-12-08)
+- [x] Deleted `components/ui/sortable-table-head.tsx` (2026-12-08, no importers left)

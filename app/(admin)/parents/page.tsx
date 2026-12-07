@@ -1,8 +1,8 @@
 'use client';
 
-import { useEffect, useState, useMemo, Fragment } from 'react';
+import { useState, useMemo } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import type { Parent, Student, Enrollment } from '@/types/models';
+import type { Parent, Student } from '@/types/models';
 import { getParentsWithStudentsAndEnrollments, deleteParent, deleteStudent } from '@/lib/services/parents';
 import { getActiveBranches } from '@/lib/services/branches';
 import { getClasses } from '@/lib/services/classes';
@@ -11,9 +11,7 @@ import { Button } from '@/components/ui/button';
 import { ParentViewDialog } from '@/components/parents/parent-view-dialog';
 import { SearchInput } from '@/components/ui/search-input';
 import { FormSelect } from '@/components/ui/form-select';
-import { SortableTableHead, useSortableTable } from '@/components/ui/sortable-table-head';
-import { EmptyState } from '@/components/ui/empty-state';
-import { Pagination, usePagination } from '@/components/ui/pagination';
+import { DataTable, type DataTableColumn } from '@/components/ui/data-table';
 import { cn } from '@/lib/utils';
 import {
   Plus,
@@ -22,8 +20,6 @@ import {
   Mail,
   Eye,
   Edit,
-  ChevronDown,
-  ChevronUp,
   User,
   Cake,
   School,
@@ -40,14 +36,6 @@ import { Tooltip } from '@/components/ui/tooltip';
 import { authFetch } from '@/lib/auth-fetch';
 import Link from 'next/link';
 import { Badge } from "@/components/ui/badge";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { formatDate, calculateAge } from '@/lib/utils';
 import { PermissionGuard, usePermissions } from '@/components/auth/permission-guard';
 import { useAuth } from '@/hooks/useAuth';
@@ -95,24 +83,10 @@ export default function ParentsPage() {
   const [filterBranch, setFilterBranch] = useState<string>('all');
   const [expandedRows, setExpandedRows] = useState<Set<string>>(new Set());
   const [viewParentId, setViewParentId] = useState<string | null>(null);
-  const { sort, toggle: toggleSort, sortRows } = useSortableTable();
   const [scanning, setScanning] = useState(false);
   const [deletingParentId, setDeletingParentId] = useState<string | null>(null);
   const [deletingStudentId, setDeletingStudentId] = useState<string | null>(null);
   const queryClient = useQueryClient();
-
-  // ============================================
-  // 🎯 Pagination Hook
-  // ============================================
-  const {
-    currentPage,
-    pageSize,
-    handlePageChange,
-    handlePageSizeChange,
-    resetPagination,
-    getPaginatedData,
-    totalPages,
-  } = usePagination(20);
 
   // ============================================
   // 🎯 Query 1: Parents with Students & Enrollments (Single Query)
@@ -220,11 +194,6 @@ export default function ParentsPage() {
     });
   }, [parentsRaw, classesMap]);
 
-  // Reset page when filters change
-  useEffect(() => {
-    resetPagination();
-  }, [searchTerm, filterBranch, filterStatus, sort, resetPagination]);
-
   // Filter parents
   const scopedParents = useMemo(() => {
     let filtered = [...allParentsData];
@@ -286,22 +255,6 @@ export default function ParentsPage() {
     });
   }, [scopedParents, filterStatus]);
 
-  // Apply column sort, then paginate
-  const sortedParents = useMemo(() => {
-    return sortRows(filteredParents, (parent, key) => {
-      switch (key) {
-        case 'name': return parent.displayName;
-        case 'children': return parent.activeStudentCount || 0;
-        case 'created': return parent.createdAt ? new Date(parent.createdAt).getTime() : null;
-        default: return null;
-      }
-    });
-  }, [filteredParents, sortRows]);
-
-  // Paginated data
-  const paginatedParents = getPaginatedData(sortedParents);
-  const calculatedTotalPages = totalPages(filteredParents.length);
-
   // Toggle row expansion
   const toggleRow = (parentId: string) => {
     const newExpanded = new Set(expandedRows);
@@ -345,6 +298,372 @@ export default function ParentsPage() {
       setDeletingStudentId(null);
     }
   };
+
+  // ============================================
+  // 📋 Table columns (central DataTable)
+  // ============================================
+  const columns: DataTableColumn<ParentWithInfo>[] = [
+    {
+      key: 'name',
+      label: 'ชื่อผู้ปกครอง',
+      alwaysVisible: true,
+      defaultWidth: 240,
+      sortValue: (parent) => parent.displayName,
+      render: (parent) => (
+        <div className="flex items-center gap-3">
+          <ParentBadge
+            name={parent.displayName}
+            imageUrl={parent.pictureUrl}
+            size="lg"
+          />
+          <div>
+            {parent.enrollmentStatus === 'active' ? (
+              <Badge className="bg-green-100 text-green-700">กำลังเรียน</Badge>
+            ) : parent.enrollmentStatus === 'completed' || parent.enrollmentStatus === 'mixed' ? (
+              <Badge className="bg-orange-100 text-orange-700">จบคอร์สแล้ว</Badge>
+            ) : (
+              <Badge variant="secondary">ยังไม่ลงคอร์ส</Badge>
+            )}
+          </div>
+        </div>
+      ),
+    },
+    {
+      key: 'contact',
+      label: 'ติดต่อ',
+      defaultWidth: 200,
+      sortable: false,
+      render: (parent) => (
+        <div className="space-y-1">
+          {parent.phone && (
+            <div className="flex items-center gap-1">
+              <Phone className="h-3 w-3" />
+              {parent.phone}
+            </div>
+          )}
+          {parent.email && (
+            <div className="flex items-center gap-1">
+              <Mail className="h-3 w-3" />
+              <Tooltip label={parent.email}><span className="truncate max-w-[150px]">
+                {parent.email}
+              </span></Tooltip>
+            </div>
+          )}
+        </div>
+      ),
+    },
+    {
+      key: 'children',
+      label: 'จำนวนลูก',
+      align: 'center',
+      defaultWidth: 110,
+      sortValue: (parent) => parent.activeStudentCount || 0,
+      render: (parent) => (
+        <div className="space-y-1">
+          <Badge variant="secondary">
+            {parent.activeStudentCount || 0} คน
+          </Badge>
+          {parent.students && parent.students.length !== parent.activeStudentCount && (
+            <div className="text-gray-500">
+              (ทั้งหมด {parent.students.length})
+            </div>
+          )}
+        </div>
+      ),
+    },
+    {
+      key: 'line',
+      label: 'LINE',
+      align: 'center',
+      defaultWidth: 90,
+      sortable: false,
+      render: (parent) => parent.lineUserId && parent.lineFriendState === 'not_friend' ? (
+        // ผูก LINE แล้วก็จริง แต่ไม่ได้แอด OA → push ไม่ถึง ต้องเห็นชัด
+        <Tooltip label="ผูก LINE แล้ว แต่ยังไม่ได้เพิ่ม LINE ทางการเป็นเพื่อน — ระบบส่งแจ้งเตือนไม่ถึง">
+          <span className="inline-flex flex-col items-center gap-0.5">
+            <LineIcon connected className="h-5 w-5" />
+            <span className="text-sm font-medium text-red-600 whitespace-nowrap">
+              ยังไม่แอด
+            </span>
+          </span>
+        </Tooltip>
+      ) : (
+        <LineIcon
+          connected={!!parent.lineUserId}
+          className="h-5 w-5 mx-auto"
+          aria-label={parent.lineUserId ? 'เชื่อมต่อ LINE แล้ว' : 'ยังไม่เชื่อมต่อ LINE'}
+        />
+      ),
+    },
+    {
+      key: 'preferredBranch',
+      label: 'สาขาที่สะดวก',
+      defaultWidth: 150,
+      sortable: false,
+      render: (parent) => loadingBranches ? (
+        <InlineLoading />
+      ) : parent.preferredBranchId ? (
+        <Badge variant="outline">
+          {getBranchName(parent.preferredBranchId)}
+        </Badge>
+      ) : (
+        <span className="text-gray-400">-</span>
+      ),
+    },
+    {
+      key: 'enrolledBranches',
+      label: 'สาขาที่เรียน',
+      defaultWidth: 200,
+      sortable: false,
+      render: (parent) => (
+        <div className="flex flex-wrap gap-1 max-w-[200px]">
+          {loadingBranches ? (
+            <InlineLoading />
+          ) : (() => {
+            const enrolledBranches = new Set<string>();
+            parent.students?.forEach(student => {
+              student.enrollments?.forEach(enrollment => {
+                enrolledBranches.add(enrollment.branchId);
+              });
+            });
+
+            return enrolledBranches.size > 0 ? (
+              Array.from(enrolledBranches).map(branchId => (
+                <Badge key={branchId} variant="outline">
+                  {getBranchName(branchId)}
+                </Badge>
+              ))
+            ) : (
+              <span className="text-gray-400">ยังไม่ลงคอร์ส</span>
+            );
+          })()}
+        </div>
+      ),
+    },
+    {
+      key: 'created',
+      label: 'วันที่ลงทะเบียน',
+      defaultWidth: 140,
+      sortValue: (parent) => parent.createdAt ? new Date(parent.createdAt).getTime() : null,
+      render: (parent) => formatDate(parent.createdAt),
+    },
+    {
+      key: 'actions',
+      label: 'จัดการ',
+      align: 'right',
+      defaultWidth: 150,
+      sortable: false,
+      stopPropagation: true,
+      render: (parent) => (
+        <div className="flex justify-end gap-2">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => setViewParentId(parent.id)}
+          >
+            <Eye className="h-4 w-4" />
+          </Button>
+          <PermissionGuard requiredRole={['super_admin', 'branch_admin']}>
+            <Link href={`/parents/${parent.id}`}>
+              <Button variant="ghost" size="sm">
+                <Edit className="h-4 w-4" />
+              </Button>
+            </Link>
+          </PermissionGuard>
+          {isSuperAdmin && (
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="text-red-500 hover:text-red-700 hover:bg-red-50"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent onClick={(e) => e.stopPropagation()}>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>ยืนยันการลบผู้ปกครอง</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    คุณต้องการลบ <strong>{parent.displayName}</strong> ใช่หรือไม่?
+                    <br /><br />
+                    <span className="text-red-500">
+                      หมายเหตุ: ต้องลบข้อมูลนักเรียนทั้งหมดก่อนจึงจะลบผู้ปกครองได้
+                    </span>
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>ยกเลิก</AlertDialogCancel>
+                  <AlertDialogAction
+                    onClick={() => handleDeleteParent(parent)}
+                    className="bg-red-500 hover:bg-red-600"
+                    disabled={deletingParentId === parent.id}
+                  >
+                    {deletingParentId === parent.id ? (
+                      <>
+                        <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                        กำลังลบ...
+                      </>
+                    ) : (
+                      'ลบผู้ปกครอง'
+                    )}
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          )}
+        </div>
+      ),
+    },
+  ];
+
+  // Expandable panel: children of the parent
+  const renderStudents = (parent: ParentWithInfo) => (
+    <div className="bg-orange-50/70 dark:bg-orange-950/20 border-l-4 border-l-primary/60 rounded-md px-4 py-4 md:pl-12">
+      <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <h4 className="font-medium text-gray-700 flex items-center gap-1.5">
+          <CornerDownRight className="h-4 w-4 text-gray-400" />
+          ลูกของ {parent.displayName} ({parent.students.length} คน)
+        </h4>
+        <Link href={`/parents/${parent.id}/students/new?returnTo=/parents`}>
+          <Button size="sm" variant="outline">
+            <Plus className="h-4 w-4 mr-2" />
+            เพิ่มนักเรียน
+          </Button>
+        </Link>
+      </div>
+      <div className="space-y-2">
+        {parent.students.map((student) => (
+          <div key={student.id} className="flex flex-col sm:flex-row sm:items-start gap-2 sm:gap-4 p-3 bg-white dark:bg-card rounded-lg border">
+            {/* ซ้าย: ข้อมูลนักเรียน (ความกว้างคงที่บนจอใหญ่) */}
+            <div className="sm:w-80 sm:shrink-0">
+              <p className="font-medium">{student.name}</p>
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-gray-600">
+                <span>{student.nickname || '-'}</span>
+                <Badge
+                  className={student.gender === 'M'
+                    ? 'bg-blue-100 text-blue-700'
+                    : 'bg-pink-100 text-pink-700'
+                  }
+                >
+                  {student.gender === 'M' ? 'ชาย' : 'หญิง'}
+                </Badge>
+                <span className="flex items-center gap-1">
+                  <Cake className="h-3 w-3" />
+                  {calculateAge(student.birthdate)} ปี
+                </span>
+                {student.schoolName && (
+                  <span className="flex items-center gap-1">
+                    <School className="h-3 w-3" />
+                    {student.schoolName}
+                  </span>
+                )}
+              </div>
+            </div>
+
+            {/* กลาง: สถานะ + สาขา + ชื่อคลาส — ใช้พื้นที่ที่เหลือทั้งหมด ตัดบรรทัดได้ */}
+            <div className="flex-1 min-w-0">
+              <div className="flex flex-wrap items-center gap-1.5">
+                {student.enrollmentStatus === 'active' ? (
+                  <Badge className="bg-green-100 text-green-700">
+                    <GraduationCap className="h-3 w-3 mr-1" />
+                    กำลังเรียน
+                  </Badge>
+                ) : student.enrollmentStatus === 'completed' ? (
+                  <Badge className="bg-orange-100 text-orange-700">
+                    จบคอร์สแล้ว
+                  </Badge>
+                ) : (
+                  <Badge variant="secondary">
+                    ยังไม่ลงคอร์ส
+                  </Badge>
+                )}
+                {loadingBranches ? (
+                  <InlineLoading />
+                ) : (() => {
+                  const studentBranches = new Set<string>();
+                  student.enrollments?.forEach(enrollment => {
+                    studentBranches.add(enrollment.branchId);
+                  });
+
+                  return studentBranches.size > 0 ? (
+                    Array.from(studentBranches).map(branchId => (
+                      <Badge key={branchId} variant="outline">
+                        {getBranchName(branchId)}
+                      </Badge>
+                    ))
+                  ) : null;
+                })()}
+                {!student.isActive && (
+                  <Badge variant="destructive">ไม่ใช้งาน</Badge>
+                )}
+              </div>
+              {student.enrollmentStatus === 'active' &&
+                student.enrollments && student.enrollments.length > 0 && !loadingClasses && (
+                <div className="text-gray-600 mt-1 break-words">
+                  {student.enrollments
+                    .filter(e => e.status === 'active')
+                    .map(e => getClassInfo(e.classId)?.name || e.classId)
+                    .join(', ')}
+                </div>
+              )}
+            </div>
+
+            {/* ขวา: ปุ่มแก้ไข/ลบ */}
+            <div className="flex items-center shrink-0">
+              <Link href={`/parents/${parent.id}/students/${student.id}/edit`}>
+                <Button size="sm" variant="ghost">
+                  <Edit className="h-4 w-4" />
+                </Button>
+              </Link>
+              {isSuperAdmin && (
+                <AlertDialog>
+                  <AlertDialogTrigger asChild>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      className="text-red-500 hover:text-red-700 hover:bg-red-50"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  </AlertDialogTrigger>
+                  <AlertDialogContent>
+                    <AlertDialogHeader>
+                      <AlertDialogTitle>ยืนยันการลบนักเรียน</AlertDialogTitle>
+                      <AlertDialogDescription>
+                        คุณต้องการลบ <strong>{student.nickname || student.name}</strong> ใช่หรือไม่?
+                        <br /><br />
+                        <span className="text-red-500">
+                          หมายเหตุ: ไม่สามารถลบนักเรียนที่มีประวัติการลงทะเบียนเรียนได้
+                        </span>
+                      </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                      <AlertDialogCancel>ยกเลิก</AlertDialogCancel>
+                      <AlertDialogAction
+                        onClick={() => handleDeleteStudent(parent.id, student)}
+                        className="bg-red-500 hover:bg-red-600"
+                        disabled={deletingStudentId === student.id}
+                      >
+                        {deletingStudentId === student.id ? (
+                          <>
+                            <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                            กำลังลบ...
+                          </>
+                        ) : (
+                          'ลบนักเรียน'
+                        )}
+                      </AlertDialogAction>
+                    </AlertDialogFooter>
+                  </AlertDialogContent>
+                </AlertDialog>
+              )}
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
 
   // ============================================
   // 🎨 Loading States (Progressive)
@@ -480,399 +799,34 @@ export default function ParentsPage() {
           </div>
         </CardHeader>
         <CardContent className="p-0">
-          {paginatedParents.length === 0 ? (
-            <EmptyState
-              icon={Users}
-              title={searchTerm ? 'ไม่พบข้อมูลที่ค้นหา' :
-                filterBranch !== 'all' ? 'ไม่มีผู้ปกครองในสาขานี้' : 'ยังไม่มีผู้ปกครอง'}
-              description={searchTerm ? 'ลองค้นหาด้วยคำค้นอื่น' :
-                filterBranch !== 'all' ? 'ไม่มีผู้ปกครองที่เรียนหรือสนใจสาขานี้' : 'เริ่มต้นด้วยการเพิ่มผู้ปกครองคนแรก'}
-              action={!searchTerm && filterBranch === 'all' ? (
-                <PermissionGuard requiredRole={['super_admin', 'branch_admin']}>
-                  <Link href="/parents/new">
-                    <ActionButton action="create" className="bg-red-500 hover:bg-red-600">
-                      <Plus className="h-4 w-4 mr-2" />
-                      เพิ่มผู้ปกครองใหม่
-                    </ActionButton>
-                  </Link>
-                </PermissionGuard>
-              ) : undefined}
-            />
-          ) : (
-            <>
-              <div className="overflow-x-auto">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead className="w-[40px]"></TableHead>
-                      <SortableTableHead sortKey="name" currentSort={sort} onSort={toggleSort}>ชื่อผู้ปกครอง</SortableTableHead>
-                      <TableHead>ติดต่อ</TableHead>
-                      <SortableTableHead sortKey="children" currentSort={sort} onSort={toggleSort} className="text-center">จำนวนลูก</SortableTableHead>
-                      <TableHead className="text-center">LINE</TableHead>
-                      <TableHead>สาขาที่สะดวก</TableHead>
-                      <TableHead>สาขาที่เรียน</TableHead>
-                      <SortableTableHead sortKey="created" currentSort={sort} onSort={toggleSort}>วันที่ลงทะเบียน</SortableTableHead>
-                      <TableHead className="text-right">จัดการ</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {paginatedParents.map((parent) => (
-                      <Fragment key={parent.id}>
-                        <TableRow className="cursor-pointer hover:bg-gray-50 h-16" onClick={() => toggleRow(parent.id)}>
-                          <TableCell>
-                            <Button variant="ghost" size="sm" className="p-0 h-6 w-6">
-                              {expandedRows.has(parent.id) ? 
-                                <ChevronUp className="h-4 w-4" /> : 
-                                <ChevronDown className="h-4 w-4" />
-                              }
-                            </Button>
-                          </TableCell>
-                          <TableCell>
-                            <div className="flex items-center gap-3">
-                              <ParentBadge
-                                name={parent.displayName}
-                                imageUrl={parent.pictureUrl}
-                                size="lg"
-                              />
-                              <div>
-                                {parent.enrollmentStatus === 'active' ? (
-                                  <Badge className="bg-green-100 text-green-700 text-xs">กำลังเรียน</Badge>
-                                ) : parent.enrollmentStatus === 'completed' || parent.enrollmentStatus === 'mixed' ? (
-                                  <Badge className="bg-orange-100 text-orange-700 text-xs">จบคอร์สแล้ว</Badge>
-                                ) : (
-                                  <Badge variant="secondary" className="text-xs">ยังไม่ลงคอร์ส</Badge>
-                                )}
-                              </div>
-                            </div>
-                          </TableCell>
-                          <TableCell>
-                            <div className="space-y-1">
-                              {parent.phone && (
-                                <div className="flex items-center gap-1">
-                                  <Phone className="h-3 w-3" />
-                                  {parent.phone}
-                                </div>
-                              )}
-                              {parent.email && (
-                                <div className="flex items-center gap-1">
-                                  <Mail className="h-3 w-3" />
-                                  <Tooltip label={parent.email}><span className="truncate max-w-[150px]">
-                                    {parent.email}
-                                  </span></Tooltip>
-                                </div>
-                              )}
-                            </div>
-                          </TableCell>
-                          <TableCell className="text-center">
-                            <div className="space-y-1">
-                              <Badge variant="secondary">
-                                {parent.activeStudentCount || 0} คน
-                              </Badge>
-                              {parent.students && parent.students.length !== parent.activeStudentCount && (
-                                <div className="text-gray-500">
-                                  (ทั้งหมด {parent.students.length})
-                                </div>
-                              )}
-                            </div>
-                          </TableCell>
-                          <TableCell className="text-center">
-                            {parent.lineUserId && parent.lineFriendState === 'not_friend' ? (
-                              // ผูก LINE แล้วก็จริง แต่ไม่ได้แอด OA → push ไม่ถึง ต้องเห็นชัด
-                              <Tooltip label="ผูก LINE แล้ว แต่ยังไม่ได้เพิ่ม LINE ทางการเป็นเพื่อน — ระบบส่งแจ้งเตือนไม่ถึง">
-                                <span className="inline-flex flex-col items-center gap-0.5">
-                                  <LineIcon connected className="h-5 w-5" />
-                                  <span className="text-xs font-medium text-red-600 whitespace-nowrap">
-                                    ยังไม่แอด
-                                  </span>
-                                </span>
-                              </Tooltip>
-                            ) : (
-                              <LineIcon
-                                connected={!!parent.lineUserId}
-                                className="h-5 w-5 mx-auto"
-                                aria-label={parent.lineUserId ? 'เชื่อมต่อ LINE แล้ว' : 'ยังไม่เชื่อมต่อ LINE'}
-                              />
-                            )}
-                          </TableCell>
-                          <TableCell>
-                            {loadingBranches ? (
-                              <InlineLoading />
-                            ) : parent.preferredBranchId ? (
-                              <Badge variant="outline">
-                                {getBranchName(parent.preferredBranchId)}
-                              </Badge>
-                            ) : (
-                              <span className="text-gray-400">-</span>
-                            )}
-                          </TableCell>
-                          <TableCell>
-                            <div className="flex flex-wrap gap-1 max-w-[200px]">
-                              {loadingBranches ? (
-                                <InlineLoading />
-                              ) : (() => {
-                                const enrolledBranches = new Set<string>();
-                                parent.students?.forEach(student => {
-                                  student.enrollments?.forEach(enrollment => {
-                                    enrolledBranches.add(enrollment.branchId);
-                                  });
-                                });
-
-                                return enrolledBranches.size > 0 ? (
-                                  Array.from(enrolledBranches).map(branchId => (
-                                    <Badge
-                                      key={branchId}
-                                      variant="outline"
-                                      className="text-xs"
-                                    >
-                                      {getBranchName(branchId)}
-                                    </Badge>
-                                  ))
-                                ) : (
-                                  <span className="text-gray-400">ยังไม่ลงคอร์ส</span>
-                                );
-                              })()}
-                            </div>
-                          </TableCell>
-                          <TableCell>{formatDate(parent.createdAt)}</TableCell>
-                          <TableCell className="text-right">
-                            <div className="flex justify-end gap-2">
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                onClick={(e) => { e.stopPropagation(); setViewParentId(parent.id); }}
-                              >
-                                <Eye className="h-4 w-4" />
-                              </Button>
-                              <PermissionGuard requiredRole={['super_admin', 'branch_admin']}>
-                                <Link href={`/parents/${parent.id}`} onClick={(e) => e.stopPropagation()}>
-                                  <Button variant="ghost" size="sm">
-                                    <Edit className="h-4 w-4" />
-                                  </Button>
-                                </Link>
-                              </PermissionGuard>
-                              {isSuperAdmin && (
-                                <AlertDialog>
-                                  <AlertDialogTrigger asChild>
-                                    <Button
-                                      variant="ghost"
-                                      size="sm"
-                                      className="text-red-500 hover:text-red-700 hover:bg-red-50"
-                                      onClick={(e) => e.stopPropagation()}
-                                    >
-                                      <Trash2 className="h-4 w-4" />
-                                    </Button>
-                                  </AlertDialogTrigger>
-                                  <AlertDialogContent onClick={(e) => e.stopPropagation()}>
-                                    <AlertDialogHeader>
-                                      <AlertDialogTitle>ยืนยันการลบผู้ปกครอง</AlertDialogTitle>
-                                      <AlertDialogDescription>
-                                        คุณต้องการลบ <strong>{parent.displayName}</strong> ใช่หรือไม่?
-                                        <br /><br />
-                                        <span className="text-red-500">
-                                          หมายเหตุ: ต้องลบข้อมูลนักเรียนทั้งหมดก่อนจึงจะลบผู้ปกครองได้
-                                        </span>
-                                      </AlertDialogDescription>
-                                    </AlertDialogHeader>
-                                    <AlertDialogFooter>
-                                      <AlertDialogCancel>ยกเลิก</AlertDialogCancel>
-                                      <AlertDialogAction
-                                        onClick={() => handleDeleteParent(parent)}
-                                        className="bg-red-500 hover:bg-red-600"
-                                        disabled={deletingParentId === parent.id}
-                                      >
-                                        {deletingParentId === parent.id ? (
-                                          <>
-                                            <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                                            กำลังลบ...
-                                          </>
-                                        ) : (
-                                          'ลบผู้ปกครอง'
-                                        )}
-                                      </AlertDialogAction>
-                                    </AlertDialogFooter>
-                                  </AlertDialogContent>
-                                </AlertDialog>
-                              )}
-                            </div>
-                          </TableCell>
-                        </TableRow>
-                        
-                        {/* Expandable row for students */}
-                        {expandedRows.has(parent.id) && parent.students && parent.students.length > 0 && (
-                          <TableRow className="hover:bg-transparent">
-                            <TableCell colSpan={9} className="bg-orange-50/70 dark:bg-orange-950/20 border-l-4 border-l-primary/60 p-0">
-                              <div className="pl-12 pr-4 py-4">
-                                <div className="flex items-center justify-between mb-3">
-                                  <h4 className="font-medium text-sm text-gray-700 flex items-center gap-1.5">
-                                    <CornerDownRight className="h-4 w-4 text-gray-400" />
-                                    ลูกของ {parent.displayName} ({parent.students.length} คน)
-                                  </h4>
-                                  <Link href={`/parents/${parent.id}/students/new?returnTo=/parents`}>
-                                    <Button size="sm" variant="outline">
-                                      <Plus className="h-4 w-4 mr-2" />
-                                      เพิ่มนักเรียน
-                                    </Button>
-                                  </Link>
-                                </div>
-                                <div className="space-y-2">
-                                  {parent.students.map((student) => (
-                                    <div key={student.id} className="flex items-start gap-4 p-3 bg-white rounded-lg border">
-                                      {/* ซ้าย: ข้อมูลนักเรียน (ความกว้างคงที่) */}
-                                      <div className="w-80 shrink-0">
-                                        <p className="font-medium">{student.name}</p>
-                                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-gray-600">
-                                          <span>{student.nickname || '-'}</span>
-                                          <Badge
-                                            className={student.gender === 'M'
-                                              ? 'bg-blue-100 text-blue-700 text-xs'
-                                              : 'bg-pink-100 text-pink-700 text-xs'
-                                            }
-                                          >
-                                            {student.gender === 'M' ? 'ชาย' : 'หญิง'}
-                                          </Badge>
-                                          <span className="flex items-center gap-1">
-                                            <Cake className="h-3 w-3" />
-                                            {calculateAge(student.birthdate)} ปี
-                                          </span>
-                                          {student.schoolName && (
-                                            <span className="flex items-center gap-1">
-                                              <School className="h-3 w-3" />
-                                              {student.schoolName}
-                                            </span>
-                                          )}
-                                        </div>
-                                      </div>
-
-                                      {/* กลาง: สถานะ + สาขา + ชื่อคลาส — ใช้พื้นที่ที่เหลือทั้งหมด ตัดบรรทัดได้ */}
-                                      <div className="flex-1 min-w-0">
-                                        <div className="flex flex-wrap items-center gap-1.5">
-                                          {student.enrollmentStatus === 'active' ? (
-                                            <Badge className="bg-green-100 text-green-700 text-xs">
-                                              <GraduationCap className="h-3 w-3 mr-1" />
-                                              กำลังเรียน
-                                            </Badge>
-                                          ) : student.enrollmentStatus === 'completed' ? (
-                                            <Badge className="bg-orange-100 text-orange-700 text-xs">
-                                              จบคอร์สแล้ว
-                                            </Badge>
-                                          ) : (
-                                            <Badge variant="secondary" className="text-xs">
-                                              ยังไม่ลงคอร์ส
-                                            </Badge>
-                                          )}
-                                          {loadingBranches ? (
-                                            <InlineLoading />
-                                          ) : (() => {
-                                            const studentBranches = new Set<string>();
-                                            student.enrollments?.forEach(enrollment => {
-                                              studentBranches.add(enrollment.branchId);
-                                            });
-
-                                            return studentBranches.size > 0 ? (
-                                              Array.from(studentBranches).map(branchId => (
-                                                <Badge
-                                                  key={branchId}
-                                                  variant="outline"
-                                                  className="text-xs"
-                                                >
-                                                  {getBranchName(branchId)}
-                                                </Badge>
-                                              ))
-                                            ) : null;
-                                          })()}
-                                          {!student.isActive && (
-                                            <Badge variant="destructive" className="text-xs">ไม่ใช้งาน</Badge>
-                                          )}
-                                        </div>
-                                        {student.enrollmentStatus === 'active' &&
-                                          student.enrollments && student.enrollments.length > 0 && !loadingClasses && (
-                                          <div className="text-gray-600 mt-1 break-words">
-                                            {student.enrollments
-                                              .filter(e => e.status === 'active')
-                                              .map(e => getClassInfo(e.classId)?.name || e.classId)
-                                              .join(', ')}
-                                          </div>
-                                        )}
-                                      </div>
-
-                                      {/* ขวา: ปุ่มแก้ไข/ลบ */}
-                                      <div className="flex items-center shrink-0">
-                                        <Link href={`/parents/${parent.id}/students/${student.id}/edit`}>
-                                          <Button size="sm" variant="ghost">
-                                            <Edit className="h-4 w-4" />
-                                          </Button>
-                                        </Link>
-                                        {isSuperAdmin && (
-                                          <AlertDialog>
-                                            <AlertDialogTrigger asChild>
-                                              <Button
-                                                size="sm"
-                                                variant="ghost"
-                                                className="text-red-500 hover:text-red-700 hover:bg-red-50"
-                                              >
-                                                <Trash2 className="h-4 w-4" />
-                                              </Button>
-                                            </AlertDialogTrigger>
-                                            <AlertDialogContent>
-                                              <AlertDialogHeader>
-                                                <AlertDialogTitle>ยืนยันการลบนักเรียน</AlertDialogTitle>
-                                                <AlertDialogDescription>
-                                                  คุณต้องการลบ <strong>{student.nickname || student.name}</strong> ใช่หรือไม่?
-                                                  <br /><br />
-                                                  <span className="text-red-500">
-                                                    หมายเหตุ: ไม่สามารถลบนักเรียนที่มีประวัติการลงทะเบียนเรียนได้
-                                                  </span>
-                                                </AlertDialogDescription>
-                                              </AlertDialogHeader>
-                                              <AlertDialogFooter>
-                                                <AlertDialogCancel>ยกเลิก</AlertDialogCancel>
-                                                <AlertDialogAction
-                                                  onClick={() => handleDeleteStudent(parent.id, student)}
-                                                  className="bg-red-500 hover:bg-red-600"
-                                                  disabled={deletingStudentId === student.id}
-                                                >
-                                                  {deletingStudentId === student.id ? (
-                                                    <>
-                                                      <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                                                      กำลังลบ...
-                                                    </>
-                                                  ) : (
-                                                    'ลบนักเรียน'
-                                                  )}
-                                                </AlertDialogAction>
-                                              </AlertDialogFooter>
-                                            </AlertDialogContent>
-                                          </AlertDialog>
-                                        )}
-                                      </div>
-                                    </div>
-                                  ))}
-                                </div>
-                              </div>
-                            </TableCell>
-                          </TableRow>
-                        )}
-                      </Fragment>
-                    ))}
-                  </TableBody>
-                </Table>
-              </div>
-
-              {/* Pagination */}
-              {filteredParents.length > 0 && (
-                <Pagination
-                  currentPage={currentPage}
-                  totalPages={calculatedTotalPages}
-                  pageSize={pageSize}
-                  totalItems={filteredParents.length}
-                  onPageChange={handlePageChange}
-                  onPageSizeChange={handlePageSizeChange}
-                  pageSizeOptions={[10, 20, 50, 100]}
-                  showFirstLastButtons={false}
-                />
-              )}
-            </>
-          )}
+          <DataTable<ParentWithInfo>
+            storageKey="parents-list"
+            columns={columns}
+            data={filteredParents}
+            getRowId={(parent) => parent.id}
+            onRowClick={(parent) => toggleRow(parent.id)}
+            renderExpanded={renderStudents}
+            isExpandable={(parent) => (parent.students?.length ?? 0) > 0}
+            expandedIds={expandedRows}
+            onToggleExpand={toggleRow}
+            pageSize={20}
+            pageSizeOptions={[10, 20, 50, 100]}
+            emptyIcon={Users}
+            emptyMessage={searchTerm ? 'ไม่พบข้อมูลที่ค้นหา' :
+              filterBranch !== 'all' ? 'ไม่มีผู้ปกครองในสาขานี้' : 'ยังไม่มีผู้ปกครอง'}
+            emptyDescription={searchTerm ? 'ลองค้นหาด้วยคำค้นอื่น' :
+              filterBranch !== 'all' ? 'ไม่มีผู้ปกครองที่เรียนหรือสนใจสาขานี้' : 'เริ่มต้นด้วยการเพิ่มผู้ปกครองคนแรก'}
+            emptyAction={!searchTerm && filterBranch === 'all' ? (
+              <PermissionGuard requiredRole={['super_admin', 'branch_admin']}>
+                <Link href="/parents/new">
+                  <ActionButton action="create" className="bg-red-500 hover:bg-red-600">
+                    <Plus className="h-4 w-4 mr-2" />
+                    เพิ่มผู้ปกครองใหม่
+                  </ActionButton>
+                </Link>
+              </PermissionGuard>
+            ) : undefined}
+          />
         </CardContent>
       </Card>
 
