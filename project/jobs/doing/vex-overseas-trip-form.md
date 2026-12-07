@@ -1,10 +1,10 @@
 <!-- toc -->
 **Contents** (2)
-- ✈️ VEX overseas trip form — 2026-12-08, code NOT committed
+- ✈️ VEX overseas trip form — 2026-12-08, code committed (not pushed)
 - Resume note
 <!-- /toc -->
 
-## ✈️ VEX overseas trip form — 2026-12-08, code NOT committed
+## ✈️ VEX overseas trip form — 2026-12-08, code committed (not pushed)
 Plan + owner decisions: [plans/vex-overseas-trip-form.md](../plans/vex-overseas-trip-form.md). Overview in CLAUDE.md (VEX Team Module → ทริปต่างประเทศ).
 - [x] DB: `vex.trips` + hotels/room types/transfers/registrations/travelers/payments + private bucket `vex-trip-slips` (migrations `20261208_vex_trips`, `20261208_vex_trips_country_levels`, both applied)
 - [x] Money in one place `lib/vex/trip-pricing.ts`; data layer `lib/vex/trips.ts`; APIs `/api/liff/trip`, `/api/admin/vex/trips[/id[/payments]]`
@@ -12,15 +12,15 @@ Plan + owner decisions: [plans/vex-overseas-trip-form.md](../plans/vex-overseas-
 - [x] LIFF form `app/liff/(portal)/trip/[id]` (kids, accompany, passports, hotel/nights, transfers + flights, meals, live total, slip upload, lock after deadline)
 - [x] Service-level e2e test passed (save → slip → confirm → edit down → refund → cancel), test rows cleaned
 - [x] Country flags `components/ui/country-flag.tsx` (`country-flag-icons` added to package.json)
-- [ ] Commit the trip files by pathspec (other chats' chat-module edits are in the tree; `app/(admin)/layout.tsx`, `lib/auth/route-access.ts`, `lib/format.ts`, `CLAUDE.md`, `package.json`/`package-lock.json` may hold other sessions' hunks — stage only trip hunks)
+- [x] Commit the trip files by pathspec — done 2026-12-08 (trip hunks only; staged snapshot tsc = 0) (other chats' chat-module edits are in the tree; `app/(admin)/layout.tsx`, `lib/auth/route-access.ts`, `lib/format.ts`, `CLAUDE.md`, `package.json`/`package-lock.json` may hold other sessions' hunks — stage only trip hunks)
 - [ ] รอคุณแอม: real hotel list + room types/prices, airport transfer list (city/pickup/time/price/minimum), event PDF/slides (→ build info HTML), bank account — replace sample trip "ตัวอย่าง — VEX IQ Asia Open 2027 เซี่ยงไฮ้" (id 2c7ad5d5-181f-474a-a01e-724bef34938e)
 - [ ] รอคุณแอม: export format for the organizer (names + passports + options) — then build the export button on the trip detail page
 - [ ] Switch the 3 trip tables (list page, `components/vex/trips/trip-registrations.tsx`, `trip-summary.tsx`) to the central DataTable once it exists (topic: central DataTable in jobs/todo.md)
 
 ## Resume note
-Resume at: commit the trip feature (pathspec, own hunks only), then wait for owner materials.
+Resume at: wait for owner materials (real trip data + organizer export format), then replace the sample trip and build the export.
 ### State
-All trip files uncommitted. `npx tsc --noEmit` = 0 errors; eslint only `no-explicit-any` (same as other vex files). Dev server could not be started in that session → nothing pressed in a browser.
+Trip code committed 2026-12-08 (not pushed). `npx tsc --noEmit` = 0 errors; eslint only `no-explicit-any` (same as other vex files). Dev server could not be started in that session → nothing pressed in a browser.
 ### Gotchas
 LIFF route falls back to unverified `body.lineUserId` (project-wide pattern). Trip info HTML renders in a sandboxed iframe (inline style height is intentional). Times like arrival_at/transferred_at are naive local strings — never Date-ify server-side.
 ### Read first

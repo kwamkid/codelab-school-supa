@@ -31,6 +31,7 @@ import {
   UserCog,
   CalendarDays,
   CalendarClock,
+  Plane,
   TestTube,
   Repeat,
   ChevronDown,
@@ -182,6 +183,8 @@ function AdminLayoutContent({ children }: { children: ReactNode }) {
 
   // VEX pending practice-request badge state
   const [vexPendingCount, setVexPendingCount] = useState(0);
+  // VEX overseas trips: transfer slips waiting for admin review
+  const [tripSlipCount, setTripSlipCount] = useState(0);
 
   // Notifications state
   const [notifications, setNotifications] = useState<Notification[]>([]);
@@ -342,6 +345,8 @@ function AdminLayoutContent({ children }: { children: ReactNode }) {
         if (!res.ok) return;
         const data = await res.json();
         setVexPendingCount((data.practices || []).length);
+        const slips = await authFetch('/api/admin/vex/trips?count=pending');
+        if (slips.ok) setTripSlipCount((await slips.json()).pending || 0);
       } catch {
         // non-fatal
       }
@@ -846,9 +851,18 @@ function AdminLayoutContent({ children }: { children: ReactNode }) {
           badge: vexPendingCount > 0 ? vexPendingCount : undefined,
           requiredRole: ['super_admin', 'branch_admin']
         },
+        {
+          // ฟอร์มทริปแข่งต่างประเทศ (โรงแรม/รถ/อาหาร/พาสปอร์ต/แจ้งโอน) — badge = สลิปรอตรวจ
+          name: 'ทริปต่างประเทศ',
+          href: '/vexteam/trips',
+          icon: Plane,
+          iconColor: 'text-red-500',
+          badge: tripSlipCount > 0 ? tripSlipCount : undefined,
+          requiredRole: ['super_admin', 'branch_admin']
+        },
       ]
     },
-  ], [pendingMakeupCount, newTrialCount, chatUnreadCount, vexPendingCount]); // dependencies สำหรับ badges
+  ], [pendingMakeupCount, newTrialCount, chatUnreadCount, vexPendingCount, tripSlipCount]); // dependencies สำหรับ badges
 
   // สถิติการใช้งานเมนู (/reports/usage) — log 1 แถวต่อการเปิดหน้า ผ่าน /api/admin/track-view
   // (best-effort ไม่รอผล) · path เดิมซ้ำภายใน 30 วินาทีไม่นับ · uuid ใน path → [id]

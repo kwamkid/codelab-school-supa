@@ -24,6 +24,34 @@ export function bangkokToday(): string {
   return new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Bangkok' })
 }
 
+/** A timestamp (ISO/timestamptz) → its Bangkok wall-clock { date:'YYYY-MM-DD', time:'HH:MM' }. */
+export function bangkokParts(iso: string | null | undefined): { date: string; time: string } {
+  if (!iso) return { date: '', time: '' }
+  const d = new Date(iso)
+  return {
+    date: d.toLocaleDateString('en-CA', { timeZone: 'Asia/Bangkok' }),
+    time: d.toLocaleTimeString('en-GB', { timeZone: 'Asia/Bangkok', hour: '2-digit', minute: '2-digit' }),
+  }
+}
+
+/** Bangkok wall-clock date + time → timestamptz string ('2027-01-31T23:59:00+07:00'). */
+export function bangkokIso(date: string, time = '23:59'): string {
+  return `${date}T${time || '23:59'}:00+07:00`
+}
+
+/** A timestamp → '31 ม.ค. 70 23:59' in Bangkok time. */
+export function thaiDateTimeLabel(iso: string | null | undefined): string {
+  if (!iso) return '—'
+  const p = bangkokParts(iso)
+  return `${thaiDateLabel(p.date)} ${p.time}`
+}
+
+/** Naive local 'YYYY-MM-DDTHH:MM' (no timezone) → '12 มี.ค. 70 14:30' — no Date parsing. */
+export function thaiNaiveDateTimeLabel(v: string | null | undefined): string {
+  if (!v) return '—'
+  return `${thaiDateLabel(v.slice(0, 10))}${v.length > 10 ? ' ' + v.slice(11, 16) : ''}`
+}
+
 /** Current month in Bangkok as 'YYYY-MM'. */
 export function bangkokMonth(): string {
   return bangkokToday().slice(0, 7)
@@ -33,6 +61,12 @@ export function bangkokMonth(): string {
 export function addMonthsYm(ym: string, n: number): string {
   const total = +ym.slice(0, 4) * 12 + (+ym.slice(5, 7) - 1) + n
   return `${Math.floor(total / 12)}-${String((total % 12) + 1).padStart(2, '0')}`
+}
+
+/** 'YYYY-MM-DD' shifted by n days (n may be negative) — pure calendar math, no timezone. */
+export function addDaysYmd(ymd: string, n: number): string {
+  const d = new Date(Date.UTC(+ymd.slice(0, 4), +ymd.slice(5, 7) - 1, +ymd.slice(8, 10) + n))
+  return d.toISOString().slice(0, 10)
 }
 
 const thaiNumber = new Intl.NumberFormat('th-TH')
