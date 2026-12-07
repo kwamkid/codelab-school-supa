@@ -10,7 +10,7 @@ export interface TripTransfer {
   schedule_note: string | null; price: number; min_families: number | null; sort_order: number
 }
 export interface Trip {
-  id: string; name: string; country_code: string | null; city: string | null; levels: Level[]; date_start: string | null; date_end: string | null
+  id: string; name: string; season: string; country_code: string | null; city: string | null; levels: Level[]; date_start: string | null; date_end: string | null
   deadline: string; is_open: boolean; info_html: string | null
   coach_fee_per_kid: number; meal_count: number; meal_price: number
   created_at: string; updated_at: string
@@ -32,7 +32,7 @@ export interface TripRegistrationInput {
 }
 
 
-export interface TripTraveler extends TripTravelerInput { id?: string; registration_id?: string; sort_order?: number; studentName?: string | null }
+export interface TripTraveler extends TripTravelerInput { id?: string; registration_id?: string; sort_order?: number; team_id?: string | null; studentName?: string | null; teamNumber?: string | null }
 export interface TripPayment {
   id: string; registration_id?: string; kind: 'payment' | 'refund'; amount: number; status: 'pending' | 'confirmed' | 'rejected'
   transferred_at: string | null; note: string | null; created_at: string; created_by_name?: string | null

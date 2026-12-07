@@ -12,7 +12,7 @@ import { bangkokIso, bangkokToday, addDaysYmd } from '@/lib/format'
 import type { TripConfig } from '@/lib/vex/trip-types'
 
 const emptyTrip = (): TripConfig => ({
-  id: '', name: '', country_code: null, city: null, levels: [], date_start: null, date_end: null,
+  id: '', name: '', season: '', country_code: null, city: null, levels: [], date_start: null, date_end: null,
   deadline: bangkokIso(addDaysYmd(bangkokToday(), 14)), is_open: true, info_html: null,
   coach_fee_per_kid: 0, meal_count: 0, meal_price: 0,
   created_at: '', updated_at: '', hotels: [], transfers: [],

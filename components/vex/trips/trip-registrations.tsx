@@ -82,7 +82,7 @@ export function TripRegistrations({ trip, registrations, onChanged }: { trip: Tr
 
   type Traveler = AdminRegistration['travelers'][number]
   const passportColumns: DataTableColumn<Traveler>[] = [
-    { key: 'name', label: 'ชื่อตามพาสปอร์ต', alwaysVisible: true, sortValue: (t) => t.passport_name, render: (t) => <>{t.passport_name}<div className="text-gray-500">{t.kind === 'kid' ? `เด็ก · ${t.studentName || ''}` : 'ผู้ปกครอง'}</div></> },
+    { key: 'name', label: 'ชื่อตามพาสปอร์ต', alwaysVisible: true, sortValue: (t) => t.passport_name, render: (t) => <>{t.passport_name}<div className="text-gray-500">{t.kind === 'kid' ? `เด็ก · ${t.studentName || ''}${t.teamNumber ? ` · ทีม ${t.teamNumber}` : ''}` : 'ผู้ปกครอง'}</div></> },
     { key: 'passport_number', label: 'เลขที่', render: (t) => <span className="num">{t.passport_number}</span> },
     {
       key: 'passport_expiry', label: 'หมดอายุ',
@@ -195,7 +195,7 @@ export function TripRegistrations({ trip, registrations, onChanged }: { trip: Tr
       render: (r) => {
         const kids = r.travelers.filter((t) => t.kind === 'kid')
         const adults = r.travelers.filter((t) => t.kind === 'adult')
-        return (<><div>{kids.map((k) => k.studentName || k.passport_name).join(', ')}</div><div className="text-gray-500">{r.parent_accompanies ? `ผู้ปกครองไปด้วย ${adults.length} คน` : 'ฝากไปกับครู'}</div></>)
+        return (<><div>{kids.map((k) => `${k.studentName || k.passport_name}${k.teamNumber ? ` (${k.teamNumber})` : ''}`).join(', ')}</div><div className="text-gray-500">{r.parent_accompanies ? `ผู้ปกครองไปด้วย ${adults.length} คน` : 'ฝากไปกับครู'}</div></>)
       },
     },
     {

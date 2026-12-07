@@ -105,13 +105,14 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     const nextNumber = parsed.data.team_number ?? before.team_number
     const nextLevel = parsed.data.level ?? before.level
 
-    // Keep (team_number, level) unique — check for a DIFFERENT team clashing.
+    // Keep (team_number, level, season) unique — check for a DIFFERENT team clashing.
     if (nextNumber !== before.team_number || nextLevel !== before.level) {
       const { data: clash } = await db
         .from('teams')
         .select('id')
         .eq('team_number', nextNumber)
         .eq('level', nextLevel)
+        .eq('season', before.season)
         .neq('id', id)
         .limit(1)
         .maybeSingle()

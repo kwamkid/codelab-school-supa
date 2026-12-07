@@ -20,6 +20,7 @@ import { NumberInput } from '@/components/ui/number-input'
 import { DateRangePicker } from '@/components/ui/date-range-picker'
 import { TimePicker } from '@/components/ui/time-range-picker'
 import { authFetch } from '@/lib/auth-fetch'
+import { useAdminJson } from '@/hooks/useAdminJson'
 import { bangkokIso, bangkokParts } from '@/lib/format'
 import { TripInfoFrame } from '@/components/vex/trips/trip-info-frame'
 import { FormSelect } from '@/components/ui/form-select'
@@ -47,9 +48,12 @@ function Field({ label, children, hint }: { label: string; children: React.React
 
 export function TripSettingsForm({ trip, onSaved }: { trip: TripConfig; onSaved: (id: string) => void }) {
   const isNew = !trip.id
+  const { data: seasonData } = useAdminJson<{ seasons: { code: string; name: string; worlds_end: string | null; current: boolean }[] }>('/api/admin/vex/trips?seasons=1')
+  const seasons = seasonData?.seasons || []
   const dl = bangkokParts(trip.deadline)
   const [f, setF] = useState({
     name: trip.name,
+    season: trip.season,
     country_code: trip.country_code || '',
     city: trip.city || '',
     levels: trip.levels || [],
@@ -116,6 +120,14 @@ export function TripSettingsForm({ trip, onSaved }: { trip: TripConfig; onSaved:
               <FormSelect value={f.country_code} onValueChange={(v) => set({ country_code: v })} options={COUNTRY_OPTIONS} placeholder="เลือกประเทศ" searchPlaceholder="ค้นหาประเทศ..." className="flex-1 min-w-0" />
               <Input value={f.city} onChange={(e) => set({ city: e.target.value })} placeholder="เมือง เช่น เซี่ยงไฮ้" className="flex-1 min-w-0" />
             </div>
+          </Field>
+          <Field label="ซีซั่น" hint="เฉพาะเด็กที่อยู่ในทีม VEX ของซีซั่นนี้ (และระดับที่เลือก) เท่านั้นที่เข้าฟอร์มได้ — เลขทีมใช้ได้ซีซั่นเดียว">
+            <FormSelect
+              value={f.season}
+              onValueChange={(v) => set({ season: v })}
+              options={seasons.map((x) => ({ value: x.code, label: `${x.code} · ${x.name}${x.current ? ' (ปัจจุบัน)' : ''}` }))}
+              placeholder="ซีซั่นปัจจุบัน"
+            />
           </Field>
           <Field label="ระดับที่ไปแข่ง (เลือกได้หลายระดับ)">
             <div className="flex flex-wrap gap-4">

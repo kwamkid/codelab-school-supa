@@ -32,7 +32,8 @@ import { passportTooSoon, priceTrip, TRIP_PAY_STATE_LABEL, type tripBalance } fr
 import type { TripConfig, TripRegistration, TripTravelerInput } from '@/lib/vex/trip-types'
 import { cn } from '@/lib/utils'
 
-interface FamilyStudent { id: string; name: string; nickname: string | null; birthdate: string | null }
+/** only kids on a VEX team of the trip's season (server filters) */
+interface FamilyStudent { id: string; name: string; nickname: string | null; birthdate: string | null; teamNumber: string; teamName: string }
 interface TripData {
   trip: TripConfig
   editable: boolean
@@ -258,7 +259,7 @@ export default function TripFormPage() {
             <Label className="text-base">นักเรียนที่จะไป</Label>
             {data.family.students.length === 0 ? <p className="text-gray-500">ไม่พบนักเรียนในบัญชีนี้</p> : (
               <StudentMultiChips
-                options={data.family.students.map((s) => ({ id: s.id, name: s.nickname || s.name }))}
+                options={data.family.students.map((s) => ({ id: s.id, name: `${s.nickname || s.name} · ทีม ${s.teamNumber}` }))}
                 values={kidIds}
                 onChange={(ids) => !locked && setKidIds(ids)}
                 allLabel="ทุกคน"
@@ -270,7 +271,7 @@ export default function TripFormPage() {
             const s = data.family.students.find((x) => x.id === sid)
             return (
               <div key={sid} className="rounded-lg bg-gray-50 p-3 space-y-2">
-                <p className="font-semibold">พาสปอร์ตของ {s?.nickname || s?.name}</p>
+                <p className="font-semibold">พาสปอร์ตของ {s?.nickname || s?.name} <span className="font-normal text-gray-500">· ทีม {s?.teamNumber} {s?.teamName}</span></p>
                 <PassportFields value={kidPassports[sid] || emptyPassport()} onChange={(p) => setKidPassports((m) => ({ ...m, [sid]: p }))} disabled={locked} tripEnd={tripEnd} />
               </div>
             )

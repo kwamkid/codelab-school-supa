@@ -157,18 +157,21 @@ export async function POST(request: Request) {
   const db = vexDb()
 
   try {
-    // Enforce unique (team_number, level) with a friendly 409 (there is also a DB
-    // unique constraint, but we check first for a clean message).
+    // Enforce unique (team_number, level, season) with a friendly 409 (there is also a DB
+    // unique constraint, but we check first for a clean message). Numbers are reused next
+    // season, so only this season counts; the new row gets season = vex.current_season().
+    const { data: season } = await db.rpc('current_season')
     const { data: existing } = await db
       .from('teams')
       .select('id')
       .eq('team_number', team_number)
       .eq('level', level)
+      .eq('season', season)
       .limit(1)
       .maybeSingle()
     if (existing) {
       return NextResponse.json(
-        { error: `ทีม ${team_number} ระดับนี้มีอยู่แล้ว` },
+        { error: `ทีม ${team_number} ระดับนี้มีอยู่แล้วในซีซั่น ${season}` },
         { status: 409 }
       )
     }
