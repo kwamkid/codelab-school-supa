@@ -915,6 +915,9 @@ export interface ChatConversation {
   lastMessageAt?: Date;
   trialBookingId?: string;
   enrollmentId?: string;
+  /** open "รอคำตอบจากผู้ปกครอง" items (kept by DB trigger) */
+  openPendingCount?: number;
+  oldestPendingAt?: Date;
   createdAt: Date;
   updatedAt?: Date;
   // Joined data
@@ -941,12 +944,34 @@ export interface ChatMessage {
   createdAt: Date;
 }
 
+export interface QuickReplyFile {
+  url: string;
+  name: string;
+  size?: number;
+}
+
+/** สิ่งที่เรารอคำตอบจากผู้ปกครองในห้องแชท (chat_pending_items) */
+export interface ChatPendingItem {
+  id: string;
+  conversationId: string;
+  topic: string;
+  dueDate?: string; // YYYY-MM-DD
+  status: 'open' | 'done' | 'cancelled';
+  sourceMessageId?: string;
+  createdByName?: string;
+  createdAt: Date;
+  closedAt?: Date;
+  closedByName?: string;
+  closeNote?: string;
+}
+
 export interface ChatQuickReply {
   id: string;
   title: string;
   content: string;
   imageUrl?: string;
   images: string[];        // multiple image URLs
+  files: QuickReplyFile[]; // PDFs / documents sent with the reply
   category: string;
   sortOrder: number;
   isActive: boolean;

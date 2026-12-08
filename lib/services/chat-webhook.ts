@@ -1,5 +1,6 @@
 // lib/services/chat-webhook.ts — Server-side webhook handler (uses createServiceClient)
 
+import { notifyStaff } from '@/lib/server/staff-notify';
 import { createServiceClient } from '@/lib/supabase/server';
 
 /**
@@ -164,7 +165,7 @@ export async function processInboundMessage(params: {
     : params.messageType === 'file' ? '[ไฟล์]'
     : `[${params.messageType}]`;
 
-  await (supabase as any)
+  const { error: insertError } = await (supabase as any)
     .from('chat_messages')
     .insert({
       conversation_id: conversationId,
@@ -180,6 +181,8 @@ export async function processInboundMessage(params: {
       metadata: params.metadata || {},
       status: 'delivered',
     });
+  // Platform retried a webhook we already stored (unique platform_message_id) → nothing new
+  if (insertError?.code === '23505') return;
 
   // 4. Update conversation counters
   // Use raw SQL via rpc or just update with increment
@@ -201,10 +204,22 @@ export async function processInboundMessage(params: {
     .eq('id', conversationId);
 
   // 5. Update contact last_message_at
-  await (supabase as any)
+  const { data: contactRow } = await (supabase as any)
     .from('chat_contacts')
     .update({ last_message_at: now, updated_at: now })
-    .eq('id', contactId);
+    .eq('id', contactId)
+    .select('display_name, branch_ids')
+    .single();
+
+  // 6. Push to the office team's phones (not LINE groups — parents talk among themselves there).
+  // Webhook retries never get here (unique platform_message_id → returned above), so no old-message storms.
+  if (!params.isGroup) {
+    const who = contactRow?.display_name || params.senderName || 'ลูกค้า';
+    await notifyStaff({
+      branchIds: contactRow?.branch_ids || [],
+      push: { title: `💬 ${who}`, body: preview, url: `/chat?c=${conversationId}`, tag: `chat-${conversationId}` },
+    });
+  }
 }
 
 /**
@@ -276,30 +291,46 @@ export async function insertOutboundMessage(params: {
   messageType: string;
   content?: string;
   mediaUrl?: string;
+  metadata?: Record<string, any>;
   platformMessageId?: string;
   status?: string;
+  errorMessage?: string;
+  /** page echo = false: never overwrite a row we sent ourselves */
+  mergeOnConflict?: boolean;
 }): Promise<void> {
   const supabase = createServiceClient();
   const now = new Date().toISOString();
 
   const preview = params.content
     ? params.content.substring(0, 100)
+    : params.messageType === 'image' ? '📷 รูปภาพ'
+    : params.messageType === 'video' ? '🎬 วิดีโอ'
+    : params.messageType === 'file' ? `📄 ${params.metadata?.fileName || 'ไฟล์'}`
     : `[${params.messageType}]`;
 
-  await (supabase as any)
-    .from('chat_messages')
-    .insert({
-      conversation_id: params.conversationId,
-      direction: 'outbound',
-      sender_type: 'admin',
-      sender_id: params.senderId,
-      sender_name: params.senderName,
-      message_type: params.messageType,
-      content: params.content || null,
-      media_url: params.mediaUrl || null,
-      platform_message_id: params.platformMessageId || null,
-      status: params.status || 'sent',
-    });
+  const row = {
+    conversation_id: params.conversationId,
+    direction: 'outbound',
+    sender_type: 'admin',
+    sender_id: params.senderId,
+    sender_name: params.senderName,
+    message_type: params.messageType,
+    content: params.content || null,
+    media_url: params.mediaUrl || null,
+    platform_message_id: params.platformMessageId || null,
+    status: params.status || 'sent',
+    error_message: params.errorMessage || null,
+    metadata: params.metadata || {},
+  };
+  const { error: insertError } = await (supabase as any).from('chat_messages').insert(row);
+  if (insertError?.code === '23505') {
+    if (params.mergeOnConflict === false || !row.platform_message_id) return;
+    // Same message already stored (aoocommerce pattern): the page echo of our own /chat send landed
+    // first → merge our row into it (real admin as sender, keep the echo's created_at for thread order).
+    // An echo arriving second is skipped in the FB webhook instead.
+    await (supabase as any).from('chat_messages').update(row).eq('platform_message_id', row.platform_message_id);
+    return;
+  }
 
   await (supabase as any)
     .from('chat_conversations')

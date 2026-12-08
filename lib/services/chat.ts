@@ -6,10 +6,14 @@ import {
   ChatConversation,
   ChatMessage,
   ChatQuickReply,
+  ChatPendingItem,
+  QuickReplyFile,
 } from '@/types/models';
 import { getClient } from '@/lib/supabase/client';
 import { adminMutation } from '@/lib/admin-mutation';
 import { authFetch } from '@/lib/auth-fetch';
+import type { OutboundPart } from '@/lib/chat/outbound-parts';
+import type { ChatFunnelInfo, FunnelManual } from '@/lib/chat/funnel';
 
 // === Row mappers ===
 
@@ -53,7 +57,7 @@ function mapContact(row: any): ChatContact {
   };
 }
 
-function mapConversation(row: any): ChatConversation {
+export function mapConversation(row: any): ChatConversation {
   return {
     id: row.id,
     channelId: row.channel_id,
@@ -65,6 +69,8 @@ function mapConversation(row: any): ChatConversation {
     lastMessageAt: row.last_message_at ? new Date(row.last_message_at) : undefined,
     trialBookingId: row.trial_booking_id || undefined,
     enrollmentId: row.enrollment_id || undefined,
+    openPendingCount: row.open_pending_count || 0,
+    oldestPendingAt: row.oldest_pending_at ? new Date(row.oldest_pending_at) : undefined,
     createdAt: new Date(row.created_at),
     updatedAt: row.updated_at ? new Date(row.updated_at) : undefined,
     contact: row.chat_contacts ? mapContact(row.chat_contacts) : undefined,
@@ -72,7 +78,7 @@ function mapConversation(row: any): ChatConversation {
   };
 }
 
-function mapMessage(row: any): ChatMessage {
+export function mapMessage(row: any): ChatMessage {
   return {
     id: row.id,
     conversationId: row.conversation_id,
@@ -100,6 +106,7 @@ function mapQuickReply(row: any): ChatQuickReply {
     content: row.content,
     imageUrl: row.image_url || (row.images?.[0]) || undefined,
     images: row.images || [],
+    files: Array.isArray(row.files) ? row.files : [],
     category: row.category || 'general',
     sortOrder: row.sort_order || 0,
     isActive: row.is_active ?? true,
@@ -420,17 +427,19 @@ export async function getMessages(conversationId: string, limit = 50, before?: s
   return (data || []).map(mapMessage).reverse(); // reverse to show oldest first
 }
 
-export async function sendMessage(
+/**
+ * Send one or more parts (text / image / video / file) in ONE request.
+ * LINE packs up to 5 per push (saves credits); FB/IG sends them in order.
+ */
+export async function sendParts(
   conversationId: string,
-  content: string,
-  messageType = 'text',
-  mediaUrl?: string,
+  parts: OutboundPart[],
   quickReplyItems?: { label: string; text?: string }[]
 ): Promise<void> {
   const res = await authFetch('/api/admin/chat/send', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ conversationId, content, messageType, mediaUrl, quickReplyItems }),
+    body: JSON.stringify({ conversationId, parts, quickReplyItems }),
   });
   if (!res.ok) {
     const err = await res.json().catch(() => ({}));
@@ -438,26 +447,29 @@ export async function sendMessage(
   }
 }
 
-/** Send text + multiple images in 1 API request (saves LINE credits) */
+export async function sendMessage(
+  conversationId: string,
+  content: string,
+  messageType = 'text',
+  mediaUrl?: string,
+  quickReplyItems?: { label: string; text?: string }[]
+): Promise<void> {
+  const parts: OutboundPart[] = [];
+  if (mediaUrl && (messageType === 'image' || messageType === 'video')) parts.push({ kind: messageType, url: mediaUrl });
+  if (content) parts.push({ kind: 'text', text: content });
+  await sendParts(conversationId, parts, quickReplyItems);
+}
+
+/** Send text blocks + images in 1 API request (saves LINE credits) */
 export async function sendBatchMessage(
   conversationId: string,
   textBlocks: string[],
   imageUrls: string[]
 ): Promise<void> {
-  const res = await authFetch('/api/admin/chat/send', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      conversationId,
-      content: textBlocks.join('\n\n'),
-      messageType: imageUrls.length > 0 ? 'image' : 'text',
-      mediaUrls: imageUrls.length > 0 ? imageUrls : undefined,
-    }),
-  });
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({}));
-    throw new Error(err.error || 'Failed to send batch message');
-  }
+  await sendParts(conversationId, [
+    ...textBlocks.map((text): OutboundPart => ({ kind: 'text', text })),
+    ...imageUrls.map((url): OutboundPart => ({ kind: 'image', url })),
+  ]);
 }
 
 // === Contacts ===
@@ -591,6 +603,7 @@ export async function createQuickReply(data: {
   title: string;
   content: string;
   images?: string[];
+  files?: QuickReplyFile[];
   category?: string;
   createdBy?: string;
 }): Promise<string> {
@@ -602,6 +615,7 @@ export async function createQuickReply(data: {
       content: data.content,
       image_url: data.images?.[0] || null,
       images: data.images || [],
+      files: data.files || [],
       category: data.category || 'general',
       created_by: data.createdBy || null,
     },
@@ -614,8 +628,10 @@ export async function updateQuickReply(id: string, data: {
   title?: string;
   content?: string;
   images?: string[];
+  files?: QuickReplyFile[];
 }): Promise<void> {
   const updateData: any = {};
+  if (data.files !== undefined) updateData.files = data.files;
   if (data.title !== undefined) updateData.title = data.title;
   if (data.content !== undefined) updateData.content = data.content;
   if (data.images !== undefined) {
@@ -650,4 +666,146 @@ export async function getTotalUnreadCount(): Promise<number> {
     .limit(200);
   if (error) return 0;
   return (data || []).reduce((sum: number, row: any) => sum + (row.unread_count || 0), 0);
+}
+
+// === รอคำตอบจากผู้ปกครอง (pending items) ===
+
+function mapPendingItem(row: any): ChatPendingItem {
+  return {
+    id: row.id,
+    conversationId: row.conversation_id,
+    topic: row.topic,
+    dueDate: row.due_date || undefined,
+    status: row.status,
+    sourceMessageId: row.source_message_id || undefined,
+    createdByName: row.created_by_name || undefined,
+    createdAt: new Date(row.created_at),
+    closedAt: row.closed_at ? new Date(row.closed_at) : undefined,
+    closedByName: row.closed_by_name || undefined,
+    closeNote: row.close_note || undefined,
+  };
+}
+
+/** Every item of a conversation (open + history), newest first */
+export async function getPendingItems(conversationId: string): Promise<ChatPendingItem[]> {
+  const supabase = getClient();
+  const { data, error } = await (supabase as any)
+    .from('chat_pending_items')
+    .select('*')
+    .eq('conversation_id', conversationId)
+    .order('created_at', { ascending: false })
+    .limit(100);
+  if (error) throw error;
+  return (data || []).map(mapPendingItem);
+}
+
+export async function createPendingItem(data: {
+  conversationId: string;
+  topic: string;
+  dueDate?: string;
+  sourceMessageId?: string;
+}): Promise<ChatPendingItem> {
+  const res = await authFetch('/api/admin/chat/pending-items', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data),
+  });
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(json.error || 'บันทึกไม่สำเร็จ');
+  return mapPendingItem(json.item);
+}
+
+export async function setPendingItemStatus(
+  id: string,
+  status: 'open' | 'done' | 'cancelled',
+  closeNote?: string
+): Promise<ChatPendingItem> {
+  const res = await authFetch('/api/admin/chat/pending-items', {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ id, status, closeNote }),
+  });
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(json.error || 'บันทึกไม่สำเร็จ');
+  return mapPendingItem(json.item);
+}
+
+/** Conversations with at least one open item — for the "รอคำตอบ" filter (whole DB) */
+export async function getConversationsWithPending(limit = 200): Promise<ChatConversation[]> {
+  const supabase = getClient();
+  const { data, error } = await (supabase as any)
+    .from('chat_conversations')
+    .select('*, chat_contacts(id, display_name, avatar_url, phone, parent_id, tags, branch_ids), chat_channels(id, type, name)')
+    .gt('open_pending_count', 0)
+    .order('oldest_pending_at', { ascending: true })
+    .limit(limit);
+  if (error) throw error;
+  return (data || []).map(mapConversation);
+}
+
+// === กรวยขาย + แหล่งโฆษณา (funnel) ===
+
+/** Stage + ad source for the given chats (RPC get_chat_funnel, staff-checked in SQL) */
+export async function getChatFunnel(conversationIds: string[]): Promise<Record<string, ChatFunnelInfo>> {
+  if (conversationIds.length === 0) return {};
+  const supabase = getClient();
+  const { data, error } = await (supabase as any).rpc('get_chat_funnel', { p_conversation_ids: conversationIds });
+  if (error) throw error;
+  const out: Record<string, ChatFunnelInfo> = {};
+  for (const row of (data || []) as ChatFunnelInfo[]) {
+    out[row.conversationId] = { ...row, interestSubjectIds: row.interestSubjectIds || [] };
+  }
+  return out;
+}
+
+/** Chats in a stage and/or from a campaign — whole DB (list filters) */
+export async function getConversationsByFunnel(filter: { stage?: string | null; campaign?: string | null }, limit = 300): Promise<ChatConversation[]> {
+  const supabase = getClient();
+  const { data: ids, error } = await (supabase as any).rpc('get_chat_funnel_ids', {
+    p_stage: filter.stage || null,
+    p_campaign: filter.campaign || null,
+    p_limit: limit,
+  });
+  if (error) throw error;
+  return getConversationsByIds((ids || []) as string[]);
+}
+
+export async function getConversationsByIds(ids: string[]): Promise<ChatConversation[]> {
+  if (ids.length === 0) return [];
+  const supabase = getClient();
+  const out: ChatConversation[] = [];
+  // PostgREST URL length — fetch in chunks
+  for (let i = 0; i < ids.length; i += 100) {
+    const { data, error } = await (supabase as any)
+      .from('chat_conversations')
+      .select('*, chat_contacts(id, display_name, avatar_url, phone, parent_id, tags, branch_ids), chat_channels(id, type, name)')
+      .in('id', ids.slice(i, i + 100));
+    if (error) throw error;
+    out.push(...(data || []).map(mapConversation));
+  }
+  return out;
+}
+
+export async function getChatAdCampaigns(): Promise<{ name: string; chats: number }[]> {
+  const supabase = getClient();
+  const { data, error } = await (supabase as any).rpc('get_chat_ad_campaigns');
+  if (error) throw error;
+  return data || [];
+}
+
+/** Admin-set part of the funnel: สนใจคอร์ส (+subjects) / ไม่สนใจ / ติดต่อไม่ได้ / null = clear */
+export async function setChatFunnelManual(
+  conversationId: string,
+  manual: FunnelManual | null,
+  subjectIds?: string[]
+): Promise<void> {
+  const res = await authFetch('/api/admin/chat/funnel', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ conversationId, manual, subjectIds }),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.error || 'บันทึกไม่สำเร็จ');
+  }
 }

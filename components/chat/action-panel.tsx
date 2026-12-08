@@ -2,13 +2,20 @@
 
 import { useState, ReactNode } from 'react';
 import { AdSourceList } from '@/components/shared/ad-source';
-import { Phone, Mail, Tag, Link as LinkIcon, BookOpen, GraduationCap, ArrowLeft, X, Plus, MapPin, UserCheck, Unlink, RefreshCw } from 'lucide-react';
+import { Phone, Mail, Tag, Link as LinkIcon, BookOpen, GraduationCap, ArrowLeft, MapPin, UserCheck, Unlink, RefreshCw } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { ParentBadge } from '@/components/ui/parent-badge';
-import { Input } from '@/components/ui/input';
-import { ChatConversation, Branch } from '@/types/models';
+import { Pill } from '@/components/ui/pill';
+import { Tooltip } from '@/components/ui/tooltip';
+import { PanelSection, PanelEmpty } from '@/components/ui/panel-section';
+import { TagPicker } from '@/components/ui/tag-picker';
+import { CheckListPopover } from '@/components/ui/check-list-popover';
+import { ChatConversation, ChatMessage, ChatPendingItem, Branch } from '@/types/models';
+import { PendingItemsCard, type AddPendingFn, type SetPendingStatusFn } from './pending-items';
+import { FunnelCard } from './funnel-panel';
+import type { ChatFunnelInfo, FunnelManual } from '@/lib/chat/funnel';
 import { formatDate } from '@/lib/utils';
 import { School, CalendarDays } from 'lucide-react';
 import { ChannelIcon } from './channel-icon';
@@ -45,6 +52,14 @@ interface ActionPanelProps {
   onUnlinkParent: () => void;
   onRefreshProfile?: () => Promise<void>;
   linkedParent?: LinkedParentInfo | null;
+  /** "รอคำตอบจากผู้ปกครอง" */
+  pendingItems?: ChatPendingItem[];
+  messages?: ChatMessage[];
+  onAddPending?: AddPendingFn;
+  onSetPendingStatus?: SetPendingStatusFn;
+  /** กรวยขาย */
+  funnel?: ChatFunnelInfo;
+  onSetFunnelManual?: (manual: FunnelManual | null, subjectIds?: string[]) => Promise<void>;
   onBack?: () => void;
   trialFormNode?: ReactNode;
   enrollFormNode?: ReactNode;
@@ -94,13 +109,16 @@ export default function ActionPanel({
   onUnlinkParent,
   onRefreshProfile,
   linkedParent,
+  pendingItems = [],
+  messages = [],
+  onAddPending,
+  onSetPendingStatus,
+  funnel,
+  onSetFunnelManual,
   onBack,
   trialFormNode,
   enrollFormNode,
 }: ActionPanelProps) {
-  const [newTag, setNewTag] = useState('');
-  const [showTagInput, setShowTagInput] = useState(false);
-  const [showBranchSelect, setShowBranchSelect] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [showAvatarPreview, setShowAvatarPreview] = useState(false);
 
@@ -158,16 +176,6 @@ export default function ActionPanel({
   const contactTags = contact?.tags || [];
   const contactBranchIds = contact?.branchIds || [];
   const contactBranches = branches.filter(b => contactBranchIds.includes(b.id));
-  const availableBranches = branches.filter(b => !contactBranchIds.includes(b.id));
-
-  const handleAddTag = () => {
-    const tag = newTag.trim();
-    if (tag && !contactTags.includes(tag)) {
-      onAddTag(tag);
-      setNewTag('');
-      setShowTagInput(false);
-    }
-  };
 
   const suggestedTags = PRESET_TAGS.filter(t => !contactTags.includes(t));
 
@@ -206,17 +214,17 @@ export default function ActionPanel({
             </AvatarFallback>
           </Avatar>
           {onRefreshProfile && (
-            <button
+            <Tooltip label="รีเฟรชโปรไฟล์"><button
+              aria-label="รีเฟรชโปรไฟล์"
               onClick={async () => {
                 setRefreshing(true);
                 try { await onRefreshProfile(); } finally { setRefreshing(false); }
               }}
               disabled={refreshing}
               className="absolute -bottom-0.5 -right-0.5 p-1 rounded-full bg-white dark:bg-slate-700 border dark:border-slate-600 shadow-sm hover:bg-gray-50 dark:hover:bg-slate-600 disabled:opacity-50"
-              title="รีเฟรชโปรไฟล์"
             >
               <RefreshCw className={cn('w-3.5 h-3.5 text-gray-500', refreshing && 'animate-spin')} />
-            </button>
+            </button></Tooltip>
           )}
         </div>
         <h3 className="text-base font-semibold text-gray-900 dark:text-white text-center">
@@ -232,43 +240,44 @@ export default function ActionPanel({
         )}
       </div>
 
-      {/* Parent link section — kept next to the LINE/profile info */}
-      <div className="px-6 py-4 border-b dark:border-slate-700">
-        <div className="flex items-center gap-2 mb-2">
-          <UserCheck className="w-4 h-4 text-gray-400" />
-          <span className="text-sm font-medium text-gray-500 dark:text-gray-400">ผู้ปกครอง</span>
-        </div>
+      {onSetFunnelManual && <FunnelCard info={funnel} onSetManual={onSetFunnelManual} />}
 
+      {onAddPending && onSetPendingStatus && (
+        <PendingItemsCard items={pendingItems} messages={messages} onAdd={onAddPending} onSetStatus={onSetPendingStatus} />
+      )}
+
+      {/* Parent link section — kept next to the LINE/profile info */}
+      <PanelSection icon={UserCheck} title="ผู้ปกครอง">
         {linkedParent ? (
           <div className="space-y-2">
-            <div className="p-3 rounded-lg bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800">
-              <ParentBadge name={linkedParent.displayName} size="sm" />
+            <div className="p-3 rounded-lg bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 text-base">
+              <ParentBadge name={linkedParent.displayName} size="md" />
               {linkedParent.phone && (
-                <p className="flex items-center gap-1.5 text-xs text-green-700 dark:text-green-400 mt-0.5">
-                  <Phone className="w-3 h-3 shrink-0" />
+                <p className="flex items-center gap-2 text-green-700 dark:text-green-400 mt-1">
+                  <Phone className="w-4 h-4 shrink-0" />
                   {linkedParent.phone}
                 </p>
               )}
 
               {linkedParent.students && linkedParent.students.length > 0 && (
-                <div className="mt-2 space-y-2">
+                <div className="mt-3 space-y-3">
                   {linkedParent.students.map((s) => (
-                    <div key={s.id} className="pt-2 border-t border-green-200/70 dark:border-green-800/70">
-                      <p className="text-sm font-medium text-gray-800 dark:text-gray-100">
+                    <div key={s.id} className="pt-3 border-t border-green-200/70 dark:border-green-800/70">
+                      <p className="font-semibold text-gray-900 dark:text-gray-100">
                         {s.name}
-                        {s.nickname && <span className="text-gray-500 dark:text-gray-400"> ({s.nickname})</span>}
+                        {s.nickname && <span className="font-normal text-gray-600 dark:text-gray-300"> ({s.nickname})</span>}
                       </p>
                       {(s.schoolName || s.gradeLevel) && (
-                        <p className="flex items-center gap-1.5 text-xs text-gray-500 dark:text-gray-400 mt-0.5">
-                          <School className="w-3 h-3 shrink-0" />
+                        <p className="flex items-start gap-2 text-gray-700 dark:text-gray-300 mt-1">
+                          <School className="w-4 h-4 shrink-0 mt-1 text-gray-500" />
                           <span>{[s.schoolName, s.gradeLevel].filter(Boolean).join(' · ')}</span>
                         </p>
                       )}
                       {s.enrollments && s.enrollments.length > 0 && (
-                        <div className="mt-1 space-y-0.5">
+                        <div className="mt-1 space-y-1">
                           {s.enrollments.map((en, i) => (
-                            <p key={i} className="flex items-center gap-1.5 text-xs text-gray-500 dark:text-gray-400">
-                              <CalendarDays className="w-3 h-3 shrink-0" />
+                            <p key={i} className="flex items-start gap-2 text-gray-700 dark:text-gray-300">
+                              <CalendarDays className="w-4 h-4 shrink-0 mt-1 text-gray-500" />
                               <span>{en.className} · สมัคร {formatDate(en.enrolledAt)}</span>
                             </p>
                           ))}
@@ -281,11 +290,10 @@ export default function ActionPanel({
             </div>
             <Button
               variant="ghost"
-              size="sm"
               onClick={onUnlinkParent}
-              className="text-red-500 hover:text-red-600 hover:bg-red-50 w-full text-xs"
+              className="text-red-500 hover:text-red-600 hover:bg-red-50 w-full"
             >
-              <Unlink className="w-3 h-3" />
+              <Unlink className="w-4 h-4" />
               ยกเลิกการผูก
             </Button>
           </div>
@@ -299,7 +307,7 @@ export default function ActionPanel({
             เชื่อมกับผู้ปกครอง
           </Button>
         )}
-      </div>
+      </PanelSection>
 
       {/* Contact details — only when the contact has its own phone/email
           (the linked parent's phone is already shown in the parent section above) */}
@@ -323,123 +331,50 @@ export default function ActionPanel({
       {/* มาจากโฆษณาไหน (ซ่อนเองถ้าไม่มี) */}
       <AdSourceList contactId={contact?.id} />
 
-      {/* Tags section */}
-      <div className="px-6 py-4 border-b dark:border-slate-700">
-        <div className="flex items-center justify-between mb-2">
-          <div className="flex items-center gap-2">
-            <Tag className="w-4 h-4 text-gray-400" />
-            <span className="text-sm font-medium text-gray-500 dark:text-gray-400">แท็ก</span>
-          </div>
-          <button
-            onClick={() => setShowTagInput(!showTagInput)}
-            className="text-blue-500 hover:text-blue-600 text-sm"
-          >
-            <Plus className="w-4 h-4" />
-          </button>
-        </div>
-
-        <div className="flex flex-wrap gap-1.5">
-          {contactTags.map((tag) => (
-            <span
-              key={tag}
-              className={cn(
-                'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium',
-                getTagColor(tag)
-              )}
-            >
-              {tag}
-              <button onClick={() => onRemoveTag(tag)} className="hover:opacity-70 ml-0.5">
-                <X className="w-3 h-3" />
-              </button>
-            </span>
-          ))}
-          {contactTags.length === 0 && !showTagInput && (
-            <p className="text-xs text-gray-400">ยังไม่มีแท็ก</p>
-          )}
-        </div>
-
-        {showTagInput && (
-          <div className="mt-2 space-y-2">
-            <div className="flex gap-1.5">
-              <Input
-                value={newTag}
-                onChange={(e) => setNewTag(e.target.value)}
-                onKeyDown={(e) => e.key === 'Enter' && handleAddTag()}
-                placeholder="พิมพ์แท็กใหม่..."
-                className="text-sm h-8"
-              />
-              <Button size="sm" onClick={handleAddTag} className="h-8 px-3" disabled={!newTag.trim()}>
-                เพิ่ม
-              </Button>
-            </div>
-            {suggestedTags.length > 0 && (
-              <div className="flex flex-wrap gap-1">
-                {suggestedTags.map((tag) => (
-                  <button
-                    key={tag}
-                    onClick={() => onAddTag(tag)}
-                    className="px-2 py-0.5 rounded-full text-xs border border-dashed border-gray-300 text-gray-500 hover:border-solid hover:text-gray-700 cursor-pointer dark:border-slate-600 dark:text-gray-400"
-                  >
-                    + {tag}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-        )}
-      </div>
-
-      {/* Branches section */}
-      <div className="px-6 py-4 border-b dark:border-slate-700">
-        <div className="flex items-center justify-between mb-2">
-          <div className="flex items-center gap-2">
-            <MapPin className="w-4 h-4 text-gray-400" />
-            <span className="text-sm font-medium text-gray-500 dark:text-gray-400">สาขา</span>
-          </div>
-          {availableBranches.length > 0 && (
-            <button
-              onClick={() => setShowBranchSelect(!showBranchSelect)}
-              className="text-blue-500 hover:text-blue-600 text-sm"
-            >
-              <Plus className="w-4 h-4" />
-            </button>
-          )}
-        </div>
-
-        <div className="flex flex-wrap gap-1.5">
-          {contactBranches.map((branch) => (
-            <span
-              key={branch.id}
-              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-indigo-100 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300"
-            >
-              {branch.name}
-              <button onClick={() => onRemoveBranch(branch.id)} className="hover:opacity-70 ml-0.5">
-                <X className="w-3 h-3" />
-              </button>
-            </span>
-          ))}
-          {contactBranches.length === 0 && !showBranchSelect && (
-            <p className="text-xs text-gray-400">ยังไม่ได้ระบุสาขา</p>
-          )}
-        </div>
-
-        {showBranchSelect && availableBranches.length > 0 && (
-          <div className="mt-2 flex flex-wrap gap-1">
-            {availableBranches.map((branch) => (
-              <button
-                key={branch.id}
-                onClick={() => {
-                  onAddBranch(branch.id);
-                  if (availableBranches.length === 1) setShowBranchSelect(false);
-                }}
-                className="px-2 py-0.5 rounded-full text-xs border border-dashed border-gray-300 text-gray-500 hover:border-solid hover:text-gray-700 cursor-pointer dark:border-slate-600 dark:text-gray-400"
-              >
-                + {branch.name}
-              </button>
+      {/* Tags — "+" opens a popover: type a new tag or pick a suggestion */}
+      <PanelSection
+        icon={Tag}
+        title="แท็ก"
+        action={<TagPicker suggestions={suggestedTags} onAdd={(t) => { if (!contactTags.includes(t)) onAddTag(t); }} />}
+      >
+        {contactTags.length > 0 ? (
+          <div className="flex flex-wrap gap-2">
+            {contactTags.map((tag) => (
+              <Pill key={tag} className={getTagColor(tag)} onRemove={() => onRemoveTag(tag)} removeLabel={`ลบแท็ก ${tag}`}>
+                {tag}
+              </Pill>
             ))}
           </div>
+        ) : (
+          <PanelEmpty>ยังไม่มีแท็ก</PanelEmpty>
         )}
-      </div>
+      </PanelSection>
+
+      {/* Branches — few options: tick them in a popover */}
+      <PanelSection
+        icon={MapPin}
+        title="สาขา"
+        action={branches.length > 0 && (
+          <CheckListPopover
+            label="เลือกสาขา"
+            options={branches.map(b => ({ value: b.id, label: b.name }))}
+            selected={contactBranchIds}
+            onToggle={(id, checked) => (checked ? onAddBranch(id) : onRemoveBranch(id))}
+          />
+        )}
+      >
+        {contactBranches.length > 0 ? (
+          <div className="flex flex-wrap gap-2">
+            {contactBranches.map((branch) => (
+              <Pill key={branch.id} tone="indigo" onRemove={() => onRemoveBranch(branch.id)} removeLabel={`เอาสาขา ${branch.name} ออก`}>
+                {branch.name}
+              </Pill>
+            ))}
+          </div>
+        ) : (
+          <PanelEmpty>ยังไม่ได้ระบุสาขา</PanelEmpty>
+        )}
+      </PanelSection>
 
       {/* Action buttons */}
       <div className="px-6 py-4 border-b dark:border-slate-700 space-y-2">
@@ -460,27 +395,25 @@ export default function ActionPanel({
       </div>
 
       {/* Linked records */}
-      <div className="px-6 py-4 space-y-2">
-        <span className="text-sm font-medium text-gray-500 dark:text-gray-400">ข้อมูลที่เชื่อมโยง</span>
-
-        {conversation.trialBookingId && (
-          <div className="flex items-center gap-2 text-base text-blue-600 dark:text-blue-400">
-            <BookOpen className="w-4 h-4 shrink-0" />
-            <span>การจองทดลองเรียน: {conversation.trialBookingId.slice(0, 8)}...</span>
-          </div>
-        )}
-
-        {conversation.enrollmentId && (
-          <div className="flex items-center gap-2 text-base text-green-600 dark:text-green-400">
-            <GraduationCap className="w-4 h-4 shrink-0" />
-            <span>การลงทะเบียน: {conversation.enrollmentId.slice(0, 8)}...</span>
-          </div>
-        )}
-
-        {!conversation.trialBookingId && !conversation.enrollmentId && (
-          <p className="text-sm text-gray-400">ยังไม่มีข้อมูลที่เชื่อมโยง</p>
-        )}
-      </div>
+      <PanelSection icon={LinkIcon} title="ข้อมูลที่เชื่อมโยง" className="border-b-0">
+        <div className="space-y-2">
+          {conversation.trialBookingId && (
+            <div className="flex items-center gap-2 text-base text-blue-600 dark:text-blue-400">
+              <BookOpen className="w-4 h-4 shrink-0" />
+              <span>การจองทดลองเรียน: {conversation.trialBookingId.slice(0, 8)}...</span>
+            </div>
+          )}
+          {conversation.enrollmentId && (
+            <div className="flex items-center gap-2 text-base text-green-600 dark:text-green-400">
+              <GraduationCap className="w-4 h-4 shrink-0" />
+              <span>การลงทะเบียน: {conversation.enrollmentId.slice(0, 8)}...</span>
+            </div>
+          )}
+          {!conversation.trialBookingId && !conversation.enrollmentId && (
+            <PanelEmpty>ยังไม่มีข้อมูลที่เชื่อมโยง</PanelEmpty>
+          )}
+        </div>
+      </PanelSection>
     </div>
   );
 }

@@ -232,6 +232,13 @@ button:active,
   transition: transform 75ms !important;
 }
 
+/* Full-width toggle rows (collapsible headers): a 5% shrink pulls the far edge ~40px away
+   from the pointer, so a press on the chevron ends outside the button and the click is lost */
+button.press-flat:active,
+.press-flat.inline-flex:active {
+  transform: none !important;
+}
+
 /* Add visual feedback for loading */
 button[aria-busy="true"],
 .inline-flex[aria-busy="true"] {
@@ -447,6 +454,20 @@ button[aria-busy="true"]::after,
 
   /* small status tag (ป้าย) — readable size, never text-xs (owner: "เล็กไป") */
   .pill { @apply inline-flex items-center gap-1 whitespace-nowrap rounded-md px-2 py-0.5 text-sm font-medium; }
+  /* compact pill for dense rows (chat list meta): same text-sm, less padding */
+  .pill-sm { @apply px-1.5 py-0 leading-6 rounded; }
+  /* one line of chips that scrolls sideways (no scrollbar) and fades at the right edge */
+  .chip-row {
+    @apply flex items-center gap-1 overflow-x-auto whitespace-nowrap;
+    scrollbar-width: none;
+    mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
+  }
+  .chip-row::-webkit-scrollbar { display: none; }
+
+  /* Tooltip (components/ui/tooltip.tsx — port of aoo-techstack) */
+  .tooltip-layer { @apply fixed w-max pointer-events-none; z-index: 10000; }
+  .tooltip-box { @apply relative rounded-lg bg-gray-900 px-3 py-2 text-sm font-medium text-white shadow-lg break-words dark:bg-slate-700; max-width: min(20rem, calc(100vw - 1rem)); }
+  .tooltip-arrow { @apply absolute h-2 w-2 rotate-45 bg-gray-900 dark:bg-slate-700; }
 
   /* filter bar that stays at the top of <main> (the admin scroll container) */
   .sticky-bar {

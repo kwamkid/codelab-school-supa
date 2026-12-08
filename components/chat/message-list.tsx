@@ -1,7 +1,8 @@
 'use client';
 
 import { useRef, useEffect, useCallback, useState, useMemo } from 'react';
-import { Loader2, ChevronDown } from 'lucide-react';
+import { Loader2, ChevronDown, Hourglass } from 'lucide-react';
+import { Tooltip } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
 import { ChatMessage } from '@/types/models';
 import { MessageBubble } from './message-bubble';
@@ -26,6 +27,10 @@ interface MessageListProps {
   onLoadMore?: () => void;
   /** Number of unread messages — used to scroll to first unread */
   unreadCount?: number;
+  /** our messages that have an open "รอคำตอบ" item */
+  pendingMessageIds?: Set<string>;
+  /** hover action on our messages: "รอคำตอบเรื่องนี้" */
+  onMarkPending?: (message: ChatMessage) => void;
 }
 
 function formatDateSeparator(date: Date): string {
@@ -65,7 +70,7 @@ function SenderAvatar({ url, name, onClickAvatar }: { url?: string; name?: strin
       {url && !error ? (
         <AvatarImage src={url} alt={name || ''} onError={() => setError(true)} />
       ) : null}
-      <AvatarFallback className="text-xs bg-gray-200 text-gray-600 dark:bg-slate-600 dark:text-gray-300">
+      <AvatarFallback className="text-sm bg-gray-200 text-gray-600 dark:bg-slate-600 dark:text-gray-300">
         {getInitials(name)}
       </AvatarFallback>
     </Avatar>
@@ -83,6 +88,8 @@ export function MessageList({
   loadingMore,
   onLoadMore,
   unreadCount = 0,
+  pendingMessageIds,
+  onMarkPending,
 }: MessageListProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const unreadMarkerRef = useRef<HTMLDivElement>(null);
@@ -253,14 +260,14 @@ export function MessageList({
               {showUnreadMarker && (
                 <div ref={unreadMarkerRef} className="flex items-center gap-2 py-2 my-2">
                   <div className="h-px flex-1 bg-red-300 dark:bg-red-500" />
-                  <span className="text-xs text-red-500 dark:text-red-400 font-medium px-2">ข้อความใหม่</span>
+                  <span className="text-sm text-red-500 dark:text-red-400 font-medium px-2">ข้อความใหม่</span>
                   <div className="h-px flex-1 bg-red-300 dark:bg-red-500" />
                 </div>
               )}
               {showDateSeparator && (
                 <div className="flex items-center justify-center py-3">
                   <div className="h-px flex-1 bg-gray-200 dark:bg-slate-700" />
-                  <span className="px-3 text-xs text-gray-400 dark:text-gray-500">
+                  <span className="px-3 text-sm text-gray-400 dark:text-gray-500">
                     {formatDateSeparator(msg.createdAt)}
                   </span>
                   <div className="h-px flex-1 bg-gray-200 dark:bg-slate-700" />
@@ -284,8 +291,22 @@ export function MessageList({
                 </div>
               ) : (
                 <div className={cn(
+                  'group flex items-end justify-end gap-1.5',
                   isOutbound && prevMsg?.direction !== 'outbound' ? 'mt-3' : 'mt-0.5'
                 )}>
+                  {pendingMessageIds?.has(msg.id) ? (
+                    <Tooltip label="รอคำตอบเรื่องนี้อยู่">
+                      <span className="shrink-0 self-center text-amber-500"><Hourglass className="w-4 h-4" /></span>
+                    </Tooltip>
+                  ) : onMarkPending && !msg.id.startsWith('optimistic-') && msg.status !== 'failed' ? (
+                    <button
+                      type="button"
+                      onClick={() => onMarkPending(msg)}
+                      className="hidden md:inline-flex shrink-0 self-center items-center gap-1 rounded-full px-2 py-1 text-sm text-amber-700 bg-amber-50 hover:bg-amber-100 opacity-0 group-hover:opacity-100 focus:opacity-100 transition-opacity"
+                    >
+                      <Hourglass className="w-3.5 h-3.5" /> รอคำตอบ
+                    </button>
+                  ) : null}
                   <MessageBubble
                     message={msg}
                     showSenderName={false}
@@ -308,7 +329,7 @@ export function MessageList({
           className="absolute bottom-4 left-1/2 -translate-x-1/2 z-10 px-4 py-2 rounded-full bg-white dark:bg-slate-700 shadow-lg border border-gray-200 dark:border-slate-600 flex items-center gap-1.5 hover:bg-gray-50 dark:hover:bg-slate-600 transition-all"
         >
           <ChevronDown className="w-4 h-4 text-gray-600 dark:text-gray-300" />
-          <span className="text-xs text-gray-600 dark:text-gray-300">ข้อความล่าสุด</span>
+          <span className="text-sm text-gray-600 dark:text-gray-300">ข้อความล่าสุด</span>
         </button>
       )}
       </div>

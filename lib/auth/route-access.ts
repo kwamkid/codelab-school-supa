@@ -18,6 +18,9 @@ export const ROUTE_RULES: RouteRule[] = [
   // กลุ่มผู้บริหาร
   { prefix: '/reports/business', roles: ['super_admin'] },
   { prefix: '/reports/payment-gaps', roles: ['super_admin'] },
+  { prefix: '/reports/chat-funnel', roles: ['super_admin'] },
+  { prefix: '/reports/chat-admins', roles: ['super_admin'] },
+  { prefix: '/reports/chat-export', roles: ['super_admin'] },
   { prefix: '/reports/usage', roles: ['super_admin'] },
   { prefix: '/reports/summary', roles: ['super_admin'] }, // ลิงก์ตรงเท่านั้น ไม่มีในเมนู
   { prefix: '/users', roles: ['super_admin'] },

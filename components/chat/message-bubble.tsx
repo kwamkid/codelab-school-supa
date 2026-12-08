@@ -68,7 +68,7 @@ export function MessageBubble({ message, showSenderName = false, channelId, onCl
       'flex items-center gap-0.5 shrink-0 self-end pb-1',
       isOutbound && 'flex-row-reverse'
     )}>
-      <span className="text-[11px] leading-none text-gray-400 dark:text-gray-500 whitespace-nowrap">
+      <span className="text-sm leading-none text-gray-400 dark:text-gray-500 whitespace-nowrap">
         {time}
       </span>
       {isPending && <Clock className="w-3 h-3 text-gray-400" />}
@@ -78,7 +78,7 @@ export function MessageBubble({ message, showSenderName = false, channelId, onCl
 
   // Sender name (for inbound group messages)
   const senderNameEl = isInbound && showSenderName && message.senderName ? (
-    <span className="text-xs text-gray-500 dark:text-gray-400 mb-0.5 ml-1">{message.senderName}</span>
+    <span className="text-sm text-gray-500 dark:text-gray-400 mb-0.5 ml-1">{message.senderName}</span>
   ) : null;
 
   // Outer wrapper classes
@@ -184,7 +184,7 @@ export function MessageBubble({ message, showSenderName = false, channelId, onCl
                 {fileName}
               </p>
               {fileSize && (
-                <p className={cn('text-xs', isOutbound ? 'text-white/70' : 'text-gray-400 dark:text-gray-500')}>
+                <p className={cn('text-sm', isOutbound ? 'text-white/70' : 'text-gray-400 dark:text-gray-500')}>
                   {formatFileSize(fileSize)}
                 </p>
               )}

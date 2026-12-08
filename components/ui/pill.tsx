@@ -3,6 +3,7 @@
 // tone = ชุดสีพื้นอ่อน+ตัวเข้ม · ใช้แทนการปั้น `rounded px-1.5 py-0.5 text-xs bg-…` เอง
 // (สถานะที่มี preset อยู่แล้ว เช่น paid/pending ใช้ StatusBadge)
 
+import { X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 export type PillTone = 'gray' | 'red' | 'orange' | 'amber' | 'green' | 'emerald' | 'blue' | 'indigo' | 'violet' | 'teal'
@@ -20,6 +21,19 @@ const TONES: Record<PillTone, string> = {
   teal: 'bg-teal-50 text-teal-700',
 }
 
-export function Pill({ tone = 'gray', className, children }: { tone?: PillTone; className?: string; children: React.ReactNode }) {
-  return <span className={cn('pill', TONES[tone], className)}>{children}</span>
+/** `onRemove` adds a small × (tags, branches …) — `removeLabel` names it for screen readers */
+/** size 'sm' = compact padding for dense rows (text stays text-sm) */
+export function Pill({ tone = 'gray', size = 'md', className, children, onRemove, removeLabel = 'ลบ' }: {
+  tone?: PillTone; size?: 'md' | 'sm'; className?: string; children: React.ReactNode; onRemove?: () => void; removeLabel?: string
+}) {
+  return (
+    <span className={cn('pill', size === 'sm' && 'pill-sm', TONES[tone], className)}>
+      {children}
+      {onRemove && (
+        <button type="button" onClick={onRemove} aria-label={removeLabel} className="press-flat -mr-0.5 rounded hover:opacity-70">
+          <X className="w-3.5 h-3.5" />
+        </button>
+      )}
+    </span>
+  )
 }

@@ -384,7 +384,7 @@ export default function EnrollmentEditForm({ enrollment }: EnrollmentEditFormPro
                       setSelectedNewClassId('');
                     }}
                     label="กรองตามวิชา"
-                    placeholder="ค้นหาวิชา... (ว่าง = ทุกวิชา)"
+                    allLabel="ทุกวิชา"
                   />
 
                   <Tabs defaultValue="eligible" onValueChange={(value) => setShowOnlyEligible(value === 'eligible')}>

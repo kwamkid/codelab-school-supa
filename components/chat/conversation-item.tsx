@@ -2,16 +2,23 @@
 
 import { useState } from 'react';
 import { cn } from '@/lib/utils';
+import { Pill } from '@/components/ui/pill';
 import { ChatConversation, Branch } from '@/types/models';
 import { ChannelIcon } from './channel-icon';
+import { FunnelPill, AdBadge } from './funnel-panel';
+import type { ChatFunnelInfo } from '@/lib/chat/funnel';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
-import { LinkIcon, Users } from 'lucide-react';
+import { LinkIcon, Users, Hourglass } from 'lucide-react';
 
 interface ConversationItemProps {
   conversation: ChatConversation;
   isActive: boolean;
   onClick: () => void;
+  /** pointer rests on the row → warm the message cache before the click */
+  onHover?: () => void;
   branches?: Branch[];
+  /** funnel stage + ad source */
+  funnel?: ChatFunnelInfo;
 }
 
 function formatRelativeTime(date: Date): string {
@@ -50,7 +57,7 @@ function getTagColor(tag: string): string {
   return TAG_COLORS[tag] || 'bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-300';
 }
 
-export function ConversationItem({ conversation, isActive, onClick, branches }: ConversationItemProps) {
+export function ConversationItem({ conversation, isActive, onClick, onHover, branches, funnel }: ConversationItemProps) {
   const contact = conversation.contact;
   const channel = conversation.channel;
   const displayName = contact?.displayName || 'ไม่ทราบชื่อ';
@@ -65,11 +72,12 @@ export function ConversationItem({ conversation, isActive, onClick, branches }: 
   return (
     <button
       onClick={onClick}
+      onMouseEnter={onHover}
       className={cn(
-        'w-full flex items-start gap-3 px-3 py-2.5 md:px-4 md:py-3 text-left transition-colors',
+        'press-flat w-full flex items-start gap-3 px-3 py-2.5 md:px-4 md:py-3 text-left transition-colors',
         'hover:bg-gray-50 dark:hover:bg-slate-700/50',
-        isActive && 'bg-blue-50 dark:bg-blue-900/20 border-l-2 border-blue-500',
-        !isActive && 'border-l-2 border-transparent'
+        // selected room: clear tint + thick bar so it stands out in a long list
+        isActive ? 'bg-blue-100 hover:bg-blue-100 dark:bg-blue-900/40 dark:hover:bg-blue-900/40 border-l-4 border-blue-600' : 'border-l-4 border-transparent'
       )}
     >
       {/* Avatar with channel icon overlay */}
@@ -121,7 +129,7 @@ export function ConversationItem({ conversation, isActive, onClick, branches }: 
             )}
           </div>
           {lastMessageAt && (
-            <span className="text-xs text-gray-400 dark:text-gray-500 shrink-0">
+            <span className="text-sm text-gray-400 dark:text-gray-500 shrink-0">
               {formatRelativeTime(lastMessageAt instanceof Date ? lastMessageAt : new Date(lastMessageAt as any))}
             </span>
           )}
@@ -136,41 +144,41 @@ export function ConversationItem({ conversation, isActive, onClick, branches }: 
             {lastMessage || '\u00a0'}
           </p>
           {conversation.unreadCount > 0 && (
-            <span className="flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-red-500 text-white text-xs font-semibold shrink-0">
+            <span className="flex items-center justify-center min-w-6 h-6 px-1.5 rounded-full bg-red-500 text-white text-sm font-semibold shrink-0">
               {conversation.unreadCount > 99 ? '99+' : conversation.unreadCount}
             </span>
           )}
         </div>
-        {/* Branch + Tag badges */}
-        {(contactBranches.length > 0 || tags.length > 0) && (
-          <div className="flex items-center gap-1 mt-1.5 flex-wrap">
-            {contactBranches.map((branch) => (
-              <span
-                key={branch.id}
-                className="px-1.5 py-0.5 rounded text-[10px] font-medium leading-none bg-indigo-100 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300"
-              >
-                {branch.name}
-              </span>
-            ))}
-            {tags.slice(0, 2).map((tag) => (
-              <span
-                key={tag}
-                className={cn(
-                  'px-1.5 py-0.5 rounded text-[10px] font-medium leading-none',
-                  getTagColor(tag)
-                )}
-              >
-                {tag}
-              </span>
-            ))}
-            {tags.length > 2 && (
-              <span className="text-[10px] text-gray-400 dark:text-gray-500">
-                +{tags.length - 2}
-              </span>
+        {/* ONE line of compact chips: stage · waiting · ad · branches · tags — scrolls sideways if long */}
+        {((funnel && (funnel.stage !== 'new' || funnel.adCampaign || funnel.adName)) ||
+          (conversation.openPendingCount || 0) > 0 || contactBranches.length > 0 || tags.length > 0) && (
+          <div className="chip-row mt-1.5">
+            <FunnelPill info={funnel} size="sm" />
+            {(conversation.openPendingCount || 0) > 0 && (
+              <Pill tone="amber" size="sm">
+                <Hourglass className="w-3.5 h-3.5" />
+                รอตอบ {conversation.openPendingCount}
+                {conversation.oldestPendingAt && ` · ${waitedLabel(conversation.oldestPendingAt)}`}
+              </Pill>
             )}
+            <AdBadge info={funnel} size="sm" />
+            {contactBranches.map((branch) => (
+              <Pill key={branch.id} tone="indigo" size="sm">{branch.name}</Pill>
+            ))}
+            {tags.map((tag) => (
+              <Pill key={tag} size="sm" className={getTagColor(tag)}>{tag}</Pill>
+            ))}
           </div>
         )}
       </div>
     </button>
   );
+}
+
+/** how long the oldest open item has waited */
+function waitedLabel(d: Date): string {
+  const hrs = Math.floor((Date.now() - new Date(d).getTime()) / 3600000);
+  if (hrs < 1) return 'เพิ่งถาม';
+  if (hrs < 24) return `${hrs} ชม.`;
+  return `${Math.floor(hrs / 24)} วัน`;
 }

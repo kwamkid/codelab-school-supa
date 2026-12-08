@@ -1,20 +1,32 @@
 'use client';
 
-import { MessageSquare, ArrowLeft, User, BookOpen, GraduationCap } from 'lucide-react';
+import { useRef, useState } from 'react';
+import { MessageSquare, ArrowLeft, User, BookOpen, GraduationCap, Upload } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
-import { ChatConversation, ChatMessage, Branch } from '@/types/models';
+import { ChatConversation, ChatMessage, ChatPendingItem, Branch } from '@/types/models';
+import type { OutboundPart } from '@/lib/chat/outbound-parts';
+import type { QuickReplyVarContext } from '@/lib/chat/quick-reply-vars';
+import { PendingStrip, type AddPendingFn, type SetPendingStatusFn } from './pending-items';
+import { AdReferralCard, FunnelPill } from './funnel-panel';
+import type { ChatFunnelInfo } from '@/lib/chat/funnel';
 import { ChannelIcon } from './channel-icon';
 import { MessageList } from './message-list';
-import { MessageInput } from './message-input';
+import { MessageInput, type MessageInputHandle } from './message-input';
 import { Tooltip } from '@/components/ui/tooltip';
 
 interface MessageAreaProps {
   conversation: ChatConversation | null;
   messages: ChatMessage[];
   loading: boolean;
-  onSend: (content: string, messageType?: string, mediaUrl?: string) => void;
-  onSendBatch?: (textBlocks: string[], imageUrls: string[]) => void;
+  onSendParts: (parts: OutboundPart[]) => void;
+  varContext?: QuickReplyVarContext;
+  /** funnel stage + ad source of this chat */
+  funnel?: ChatFunnelInfo;
+  /** "รอคำตอบจากผู้ปกครอง" items of this room */
+  pendingItems?: ChatPendingItem[];
+  onAddPending?: AddPendingFn;
+  onSetPendingStatus?: SetPendingStatusFn;
   branches?: Branch[];
   /** Mobile: go back to conversation list */
   onBack?: () => void;
@@ -43,8 +55,12 @@ export default function MessageArea({
   conversation,
   messages,
   loading,
-  onSend,
-  onSendBatch,
+  onSendParts,
+  varContext,
+  funnel,
+  pendingItems = [],
+  onAddPending,
+  onSetPendingStatus,
   branches,
   onBack,
   onTogglePanel,
@@ -54,6 +70,12 @@ export default function MessageArea({
   onTrialBooking,
   onEnrollment,
 }: MessageAreaProps) {
+  const inputRef = useRef<MessageInputHandle>(null);
+  // drag & drop files anywhere in the room → composer attachments
+  const [dragging, setDragging] = useState(false);
+  const dragDepth = useRef(0);
+  const hasFiles = (e: React.DragEvent) => Array.from(e.dataTransfer.types || []).includes('Files');
+
   // Empty state
   if (!conversation) {
     return (
@@ -73,7 +95,25 @@ export default function MessageArea({
   const hasBadges = tags.length > 0 || contactBranches.length > 0;
 
   return (
-    <div className="flex flex-col h-full bg-white dark:bg-slate-800">
+    <div
+      className="relative flex flex-col h-full bg-white dark:bg-slate-800"
+      onDragEnter={(e) => { if (!hasFiles(e)) return; e.preventDefault(); dragDepth.current++; setDragging(true); }}
+      onDragOver={(e) => { if (hasFiles(e)) e.preventDefault(); }}
+      onDragLeave={() => { dragDepth.current = Math.max(0, dragDepth.current - 1); if (dragDepth.current === 0) setDragging(false); }}
+      onDrop={(e) => {
+        if (!hasFiles(e)) return;
+        e.preventDefault();
+        dragDepth.current = 0;
+        setDragging(false);
+        inputRef.current?.addFiles(e.dataTransfer.files);
+      }}
+    >
+      {dragging && (
+        <div className="pointer-events-none absolute inset-2 z-30 flex flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-blue-400 bg-blue-50/90 dark:bg-slate-900/90 text-blue-600">
+          <Upload className="w-10 h-10" />
+          <p className="text-base font-medium">วางรูป วิดีโอ หรือไฟล์ PDF ที่นี่เพื่อแนบ</p>
+        </div>
+      )}
       {/* Header */}
       <div className="px-3 py-2.5 border-b dark:border-slate-700 bg-white dark:bg-slate-800">
         <div className="flex items-center gap-2">
@@ -96,39 +136,58 @@ export default function MessageArea({
             {channel && (
               <ChannelIcon type={channel.type} size="sm" />
             )}
+            <FunnelPill info={funnel} className="shrink-0" />
           </div>
 
           {/* Quick action buttons */}
           {/* Hidden at 2xl: the persistent info panel already shows these actions */}
           {onTrialBooking && (
-            <Tooltip label="จองทดลองเรียน"><button
-              onClick={onTrialBooking}
-              className="2xl:hidden shrink-0 flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium bg-orange-100 text-orange-700 hover:bg-orange-200 dark:bg-orange-900/30 dark:text-orange-300 dark:hover:bg-orange-900/50 transition-colors"
-            >
-              <BookOpen className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">ทดลองเรียน</span>
-            </button></Tooltip>
+            <>
+              {/* phone: bare icon, same size as the profile icon (owner 8 Dec 2026) */}
+              <Tooltip label="จองทดลองเรียน"><Button
+                variant="bare" size="icon" onClick={onTrialBooking} aria-label="จองทดลองเรียน"
+                className="sm:hidden shrink-0 w-9 text-orange-600 dark:text-orange-400"
+              >
+                <BookOpen className="w-5 h-5" />
+              </Button></Tooltip>
+              <button
+                onClick={onTrialBooking}
+                className="hidden sm:flex 2xl:hidden shrink-0 items-center gap-1 px-2 py-1 rounded-full text-sm font-medium bg-orange-100 text-orange-700 hover:bg-orange-200 dark:bg-orange-900/30 dark:text-orange-300 dark:hover:bg-orange-900/50 transition-colors"
+              >
+                <BookOpen className="w-4 h-4" />
+                ทดลองเรียน
+              </button>
+            </>
           )}
           {onEnrollment && (
-            <Tooltip label="ลงทะเบียน"><button
-              onClick={onEnrollment}
-              className="2xl:hidden shrink-0 flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-700 hover:bg-blue-200 dark:bg-blue-900/30 dark:text-blue-300 dark:hover:bg-blue-900/50 transition-colors"
-            >
-              <GraduationCap className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">ลงทะเบียน</span>
-            </button></Tooltip>
+            <>
+              <Tooltip label="ลงทะเบียน"><Button
+                variant="bare" size="icon" onClick={onEnrollment} aria-label="ลงทะเบียน"
+                className="sm:hidden shrink-0 w-9 text-blue-600 dark:text-blue-400"
+              >
+                <GraduationCap className="w-5 h-5" />
+              </Button></Tooltip>
+              <button
+                onClick={onEnrollment}
+                className="hidden sm:flex 2xl:hidden shrink-0 items-center gap-1 px-2 py-1 rounded-full text-sm font-medium bg-blue-100 text-blue-700 hover:bg-blue-200 dark:bg-blue-900/30 dark:text-blue-300 dark:hover:bg-blue-900/50 transition-colors"
+              >
+                <GraduationCap className="w-4 h-4" />
+                ลงทะเบียน
+              </button>
+            </>
           )}
 
           {/* Mobile: toggle action panel */}
           {onTogglePanel && (
-            <Button
-              variant="ghost"
+            <Tooltip label="ข้อมูลลูกค้า"><Button
+              variant="bare"
               size="icon"
               onClick={onTogglePanel}
-              className="2xl:hidden shrink-0"
+              aria-label="ข้อมูลลูกค้า"
+              className="2xl:hidden shrink-0 w-9 text-gray-700 dark:text-gray-200"
             >
               <User className="w-5 h-5" />
-            </Button>
+            </Button></Tooltip>
           )}
         </div>
 
@@ -138,7 +197,7 @@ export default function MessageArea({
             {contactBranches.map((branch) => (
               <span
                 key={branch.id}
-                className="px-1.5 py-0.5 rounded text-[10px] font-medium leading-none bg-indigo-100 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300"
+                className="pill bg-indigo-100 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300"
               >
                 {branch.name}
               </span>
@@ -147,7 +206,7 @@ export default function MessageArea({
               <span
                 key={tag}
                 className={cn(
-                  'px-1.5 py-0.5 rounded text-[10px] font-medium leading-none',
+                  'pill',
                   TAG_COLORS[tag] || 'bg-gray-100 text-gray-600'
                 )}
               >
@@ -157,6 +216,8 @@ export default function MessageArea({
           </div>
         )}
       </div>
+
+      <AdReferralCard key={conversation.id} info={funnel} />
 
       {/* Messages */}
       <MessageList
@@ -170,10 +231,27 @@ export default function MessageArea({
         loadingMore={loadingMore}
         onLoadMore={onLoadMore}
         unreadCount={conversation.unreadCount || 0}
+        pendingMessageIds={new Set(pendingItems.filter(p => p.status === 'open' && p.sourceMessageId).map(p => p.sourceMessageId!))}
+        onMarkPending={onAddPending ? (m) => onAddPending(pendingTopicFrom(m), { sourceMessageId: m.id }) : undefined}
       />
 
+      {onSetPendingStatus && (
+        <PendingStrip items={pendingItems} messages={messages} onSetStatus={onSetPendingStatus} />
+      )}
+
       {/* Input — never disabled, optimistic sending */}
-      <MessageInput onSend={onSend} onSendBatch={onSendBatch} />
+      <MessageInput ref={inputRef} onSendParts={onSendParts} varContext={varContext} />
     </div>
   );
+}
+
+/** Topic for a "waiting for reply" item made from one of our messages */
+function pendingTopicFrom(m: ChatMessage): string {
+  if (m.content?.trim()) {
+    const t = m.content.trim().replace(/\s+/g, ' ');
+    return t.length > 120 ? `${t.slice(0, 120)}…` : t;
+  }
+  if (m.messageType === 'file') return `ไฟล์ ${m.metadata?.fileName || ''}`.trim();
+  if (m.messageType === 'image') return 'รูปที่ส่งไป';
+  return 'ข้อความที่ส่งไป';
 }

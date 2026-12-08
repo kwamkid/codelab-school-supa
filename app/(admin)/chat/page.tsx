@@ -1,9 +1,19 @@
 'use client';
 
-import { useState, useEffect, useCallback, useRef } from 'react';
-import { getConversations, getMessages, sendMessage, sendBatchMessage, markConversationRead, getConversation, addContactTag, removeContactTag, addContactBranch, updateContactInfo, unlinkContactFromParent } from '@/lib/services/chat';
-import { useChatMessagesRealtime, useChatConversationsRealtime } from '@/hooks/useChatRealtime';
-import { ChatConversation, ChatMessage, Branch } from '@/types/models';
+import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
+import { getConversations, getMessages, sendParts, markConversationRead, mapMessage, getPendingItems, createPendingItem, setPendingItemStatus, getChatFunnel, setChatFunnelManual, getConversation, addContactTag, removeContactTag, addContactBranch, updateContactInfo, unlinkContactFromParent } from '@/lib/services/chat';
+import { useChatFeed, useChatResync } from '@/hooks/useChatRealtime';
+import {
+  MESSAGES_PER_PAGE, CONVERSATIONS_PER_PAGE, getRoom, setRoom, hasRoom, applyMessage, applyMessageToRoom,
+  mergeFresh, getListSnapshot, setListSnapshot, patchConversation, byLastMessage,
+  getFunnelSnapshot, setFunnelSnapshot,
+} from '@/lib/chat/chat-store';
+import type { OutboundPart } from '@/lib/chat/outbound-parts';
+import { partPreview } from '@/lib/chat/outbound-parts';
+import type { QuickReplyVarContext } from '@/lib/chat/quick-reply-vars';
+import type { ChatFunnelInfo, FunnelManual } from '@/lib/chat/funnel';
+import { useAuth } from '@/hooks/useSupabaseAuth';
+import { ChatConversation, ChatMessage, ChatPendingItem, Branch } from '@/types/models';
 import { getBranches } from '@/lib/services/branches';
 import { getParent, getStudentsByParent } from '@/lib/services/parents';
 import { getEnrollmentsByParent } from '@/lib/services/enrollments';
@@ -19,6 +29,8 @@ import { TrialBookingForm } from '@/components/shared/trial-booking-form';
 import { CompactEnrollmentForm } from '@/components/shared/compact-enrollment-form';
 import { adminMutation } from '@/lib/admin-mutation';
 import { authFetch } from '@/lib/auth-fetch';
+import { setStaleReloadUrl } from '@/components/ui/stale-page-overlay';
+import { optimistic } from '@/lib/optimistic';
 
 type PanelView = 'info' | 'trial' | 'enrollment';
 
@@ -37,26 +49,32 @@ export interface LinkedParentInfo {
   }[];
 }
 
-const MESSAGES_PER_PAGE = 50;
 
 export default function ChatPage() {
   const { selectedBranchId } = useBranch();
+  const { adminUser } = useAuth();
 
   // State
-  const [conversations, setConversations] = useState<ChatConversation[]>([]);
+  // start from what this tab already knows (left /chat and came back) — revalidated below
+  const [conversations, setConversations] = useState<ChatConversation[]>(() => getListSnapshot()?.conversations || []);
   const [selectedConversationId, setSelectedConversationId] = useState<string | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
-  const [loadingConversations, setLoadingConversations] = useState(true);
+  const [loadingConversations, setLoadingConversations] = useState(() => !getListSnapshot());
   const [loadingMessages, setLoadingMessages] = useState(false);
   const [loadingMoreMessages, setLoadingMoreMessages] = useState(false);
   const [hasMoreMessages, setHasMoreMessages] = useState(false);
   const [loadingMoreConversations, setLoadingMoreConversations] = useState(false);
-  const [hasMoreConversations, setHasMoreConversations] = useState(true);
+  const [hasMoreConversations, setHasMoreConversations] = useState(() => getListSnapshot()?.hasMore ?? true);
   const [mobileView, setMobileView] = useState<MobileView>('list');
   const [branches, setBranches] = useState<Branch[]>([]);
   const [showLinkModal, setShowLinkModal] = useState(false);
   const [linkedParent, setLinkedParent] = useState<LinkedParentInfo | null>(null);
   const [panelView, setPanelView] = useState<PanelView>('info');
+  const [pendingItems, setPendingItems] = useState<ChatPendingItem[]>([]);
+  const pendingItemsRef = useRef(pendingItems);
+  pendingItemsRef.current = pendingItems;
+  // funnel stage + ad source per conversation (RPC get_chat_funnel)
+  const [funnelMap, setFunnelMap] = useState<Record<string, ChatFunnelInfo>>(() => getFunnelSnapshot());
 
   // Counter for generating unique optimistic message IDs
   const optimisticIdRef = useRef(0);
@@ -92,20 +110,47 @@ export default function ChatPage() {
     setMobileView(prev => prev === 'panel' ? 'messages' : 'panel');
   }, []);
 
+  // Deep link /chat?c=<conversationId> opens that room (used by the stale-page reload)
+  useEffect(() => {
+    const id = new URLSearchParams(window.location.search).get('c');
+    if (id) handleSelectConversation(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // "หน้านี้เปิดค้างไว้นาน" → โหลดใหม่แล้วกลับมาห้องเดิม
+  const selectedIdRef = useRef(selectedConversationId);
+  selectedIdRef.current = selectedConversationId;
+  useEffect(() => {
+    setStaleReloadUrl(() => {
+      const id = selectedIdRef.current;
+      return id ? `/chat?c=${encodeURIComponent(id)}` : '/chat';
+    });
+    return () => setStaleReloadUrl(null);
+  }, []);
+
   // Load branches on mount
   useEffect(() => {
     getBranches().then(setBranches).catch(() => {});
   }, []);
 
   // Load conversations on mount
-  const CONVERSATIONS_PER_PAGE = 30;
   useEffect(() => {
     const load = async () => {
+      const snapshot = getListSnapshot();
       try {
-        setLoadingConversations(true);
+        if (!snapshot) setLoadingConversations(true);
         const data = await getConversations({ limit: CONVERSATIONS_PER_PAGE });
-        setConversations(data);
-        setHasMoreConversations(data.length === CONVERSATIONS_PER_PAGE);
+        if (snapshot) {
+          // fresh first page wins; rows the user had scrolled to further down stay
+          setConversations(prev => {
+            const byId = new Map(prev.map(c => [c.id, c]));
+            data.forEach(c => byId.set(c.id, c));
+            return Array.from(byId.values()).sort(byLastMessage);
+          });
+        } else {
+          setConversations(data);
+          setHasMoreConversations(data.length === CONVERSATIONS_PER_PAGE);
+        }
       } catch (error) {
         console.error('Error loading conversations:', error);
       } finally {
@@ -138,20 +183,81 @@ export default function ChatPage() {
     setPanelView('info');
   }, [selectedConversationId]);
 
-  // Load messages when conversation is selected
+  // list + funnel → store (so leaving /chat and coming back shows them at once)
+  useEffect(() => {
+    if (!loadingConversations) setListSnapshot({ conversations, hasMore: hasMoreConversations });
+  }, [conversations, hasMoreConversations, loadingConversations]);
+  useEffect(() => { setFunnelSnapshot(funnelMap); }, [funnelMap]);
+
+  // ── Message cache (per room) ──
+  // `messagesOwnerRef` = which room the `messages` state belongs to, so the write-back
+  // below never files room A's messages under room B during a switch.
+  const messagesOwnerRef = useRef<string | null>(null);
+  const prefetchingRef = useRef(new Set<string>());
+  const hoverTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    const id = messagesOwnerRef.current;
+    if (id && id === selectedConversationId && !loadingMessages) {
+      setRoom(id, { messages, hasMore: hasMoreMessages });
+    }
+  }, [messages, hasMoreMessages, loadingMessages, selectedConversationId]);
+
+  // hover a row ~150ms → fetch its newest page in the background (click then shows it instantly)
+  const handlePrefetchMessages = useCallback((id: string) => {
+    if (hoverTimerRef.current) clearTimeout(hoverTimerRef.current);
+    hoverTimerRef.current = setTimeout(() => {
+      if (hasRoom(id) || prefetchingRef.current.has(id)) return;
+      prefetchingRef.current.add(id);
+      getMessages(id, MESSAGES_PER_PAGE)
+        .then(data => {
+          if (!hasRoom(id)) setRoom(id, { messages: data, hasMore: data.length === MESSAGES_PER_PAGE });
+        })
+        .catch(() => {})
+        .finally(() => prefetchingRef.current.delete(id));
+    }, 150);
+  }, []);
+
+  // Load messages when conversation is selected — cached → show now, then revalidate silently
   useEffect(() => {
     if (!selectedConversationId) {
+      messagesOwnerRef.current = null;
       setMessages([]);
       setHasMoreMessages(false);
       return;
     }
+    let cancelled = false;
+    const id = selectedConversationId;
+    const cached = getRoom(id);
+    messagesOwnerRef.current = id;
+    if (cached) {
+      setMessages(cached.messages);
+      setHasMoreMessages(cached.hasMore);
+    } else {
+      setMessages([]);
+      setHasMoreMessages(false);
+    }
+
+    // stage can move from trial/enrollment data without any chat event — refresh the open room
+    refreshFunnelRef.current([id]);
+
+    // reset explicitly: a cancelled load of the previous room never cleared its spinner
+    setLoadingMessages(!cached);
 
     const loadMessages = async () => {
       try {
-        setLoadingMessages(true);
-        const data = await getMessages(selectedConversationId, MESSAGES_PER_PAGE);
-        setMessages(data);
-        setHasMoreMessages(data.length === MESSAGES_PER_PAGE);
+        const data = await getMessages(id, MESSAGES_PER_PAGE);
+        if (cancelled) return;
+        // latest copy (the write-back effect keeps it in step with realtime rows that came meanwhile)
+        const current = cached ? getRoom(id) : undefined;
+        if (current) {
+          const merged = mergeFresh(current, data);
+          setMessages(merged.messages);
+          setHasMoreMessages(merged.hasMore);
+        } else {
+          setMessages(data);
+          setHasMoreMessages(data.length === MESSAGES_PER_PAGE);
+        }
         // Mark as read
         await markConversationRead(selectedConversationId);
         // Update unread count in local state
@@ -163,10 +269,11 @@ export default function ChatPage() {
       } catch (error) {
         console.error('Error loading messages:', error);
       } finally {
-        setLoadingMessages(false);
+        if (!cancelled) setLoadingMessages(false);
       }
     };
     loadMessages();
+    return () => { cancelled = true; };
   }, [selectedConversationId]);
 
   // Load more (older) messages
@@ -191,188 +298,188 @@ export default function ChatPage() {
     }
   }, [selectedConversationId, loadingMoreMessages, hasMoreMessages, messages]);
 
-  // Realtime: new messages for active conversation
-  const handleNewMessage = useCallback(
-    (rawMessage: any) => {
-      if (!selectedConversationId) return;
+  // ── Realtime (one shared feed: lib/chat/realtime-feed.ts) ──
+  // Rows are applied straight from the payload — no DB round-trip per event (aoo pattern).
+  const refreshFunnelRef = useRef<(ids: string[]) => void>(() => {}); // refreshFunnel is declared further down
+  const selectedRef = useRef<string | null>(null);
+  selectedRef.current = selectedConversationId;
+  const conversationsRef = useRef(conversations);
+  conversationsRef.current = conversations;
+  // funnel_manual_at seen per conversation → refresh the funnel only when the admin choice changed
+  const funnelManualSeenRef = useRef(new Map<string, string | null>());
+  const fetchingConvRef = useRef(new Set<string>());
 
-      const message: ChatMessage = {
-        id: rawMessage.id,
-        conversationId: rawMessage.conversation_id,
-        direction: rawMessage.direction,
-        senderType: rawMessage.sender_type,
-        senderId: rawMessage.sender_id || undefined,
-        senderName: rawMessage.sender_name || undefined,
-        senderAvatarUrl: rawMessage.sender_avatar_url || undefined,
-        messageType: rawMessage.message_type,
-        content: rawMessage.content || undefined,
-        mediaUrl: rawMessage.media_url || undefined,
-        mediaMetadata: rawMessage.media_metadata || undefined,
-        platformMessageId: rawMessage.platform_message_id || undefined,
-        status: rawMessage.status,
-        errorMessage: rawMessage.error_message || undefined,
-        metadata: rawMessage.metadata || undefined,
-        createdAt: new Date(rawMessage.created_at),
-      };
+  const handleFeedMessage = useCallback((row: Record<string, any>, event: 'INSERT' | 'UPDATE') => {
+    const message = mapMessage(row);
+    if (message.conversationId !== selectedRef.current) {
+      applyMessageToRoom(message); // keep a cached room current while it is off screen
+      return;
+    }
+    setMessages(prev => applyMessage(prev, message));
+    // the parent wrote while we are looking at the room → it is read
+    if (event === 'INSERT' && message.direction === 'inbound') {
+      markConversationRead(message.conversationId).catch(() => {});
+    }
+  }, []);
 
-      setMessages(prev => {
-        // Replace optimistic message with real one (match by content + direction for outbound)
-        if (message.direction === 'outbound') {
-          const optimisticIdx = prev.findIndex(
-            m => m.id.startsWith('optimistic-') && m.content === message.content && m.direction === 'outbound'
-          );
-          if (optimisticIdx !== -1) {
-            const updated = [...prev];
-            updated[optimisticIdx] = message;
-            return updated;
-          }
-        }
-        // Avoid duplicates
-        if (prev.some(m => m.id === message.id)) return prev;
-        return [...prev, message];
+  const handleFeedConversation = useCallback((row: Record<string, any>, event: 'INSERT' | 'UPDATE') => {
+    const id: string = row.id;
+    const isSelected = id === selectedRef.current;
+
+    // funnel: new chat, or the admin changed สนใจ/ไม่สนใจ/ติดต่อไม่ได้ (messages never move a stage)
+    const manualAt = row.funnel_manual_at ?? null;
+    const seen = funnelManualSeenRef.current;
+    if (event === 'INSERT' || (seen.has(id) && seen.get(id) !== manualAt)) refreshFunnelRef.current([id]);
+    seen.set(id, manualAt);
+
+    const known = conversationsRef.current.some(c => c.id === id);
+    if (known) {
+      setConversations(prev => {
+        const idx = prev.findIndex(c => c.id === id);
+        if (idx === -1) return prev;
+        const old = prev[idx];
+        const updated = patchConversation(old, row);
+        if (isSelected) updated.unreadCount = 0;
+        const next = prev.slice();
+        next[idx] = updated;
+        // new message → jump to the top (sort only then, so marking read never reorders)
+        return old.lastMessageAt?.getTime() !== updated.lastMessageAt?.getTime() ? next.sort(byLastMessage) : next;
       });
+      return;
+    }
 
-      // Mark as read since user is viewing this conversation
-      markConversationRead(selectedConversationId).catch(() => {});
-    },
-    [selectedConversationId]
-  );
+    // not in the loaded list (new chat, or an old chat that came back) → needs the contact join once
+    const isActivity = event === 'INSERT' || !!row.last_message_at;
+    if (!isActivity || fetchingConvRef.current.has(id)) return;
+    fetchingConvRef.current.add(id);
+    getConversation(id)
+      .then(conv => {
+        if (!conv) return;
+        setConversations(prev => (prev.some(c => c.id === id) ? prev : [conv, ...prev].sort(byLastMessage)));
+      })
+      .catch(() => {})
+      .finally(() => fetchingConvRef.current.delete(id));
+  }, []);
 
-  useChatMessagesRealtime(selectedConversationId, handleNewMessage);
+  useChatFeed({ onMessage: handleFeedMessage, onConversation: handleFeedConversation });
 
-  // Realtime: conversation list updates
-  const handleConversationUpdate = useCallback(
-    async (rawConversation: any, eventType: string) => {
-      try {
-        // Reload the full conversation with joined contact/channel data
-        const updated = await getConversation(rawConversation.id);
-        if (!updated) return;
 
-        // If this is the active conversation, force unread to 0
-        if (rawConversation.id === selectedConversationId) {
-          updated.unreadCount = 0;
-        }
 
-        setConversations(prev => {
-          const exists = prev.find(c => c.id === updated.id);
-          if (exists) {
-            // Check if this is a new message (lastMessageAt changed) — only re-sort then
-            const hasNewMessage = exists.lastMessageAt?.getTime() !== updated.lastMessageAt?.getTime();
+  // Send parts (text / image / video / file) in one request, with optimistic bubbles
+  const handleSendParts = useCallback(
+    (parts: OutboundPart[]) => {
+      if (!selectedConversationId || parts.length === 0) return;
+      const conversationId = selectedConversationId;
+      const tempIds: string[] = [];
 
-            const newList = prev.map(c => (c.id === updated.id ? updated : c));
+      setMessages(prev => [
+        ...prev,
+        ...parts.map((p): ChatMessage => {
+          const id = `optimistic-${++optimisticIdRef.current}`;
+          tempIds.push(id);
+          return {
+            id,
+            conversationId,
+            direction: 'outbound',
+            senderType: 'admin',
+            messageType: p.kind,
+            content: p.kind === 'text' ? p.text : undefined,
+            mediaUrl: p.kind === 'text' ? undefined : p.url,
+            metadata: p.kind === 'file' ? { fileName: p.fileName, fileSize: p.fileSize } : undefined,
+            status: 'pending',
+            createdAt: new Date(),
+          };
+        }),
+      ]);
 
-            if (hasNewMessage) {
-              // New message came in — re-sort so it goes to top
-              newList.sort((a, b) => {
-                const aTime = a.lastMessageAt?.getTime() || 0;
-                const bTime = b.lastMessageAt?.getTime() || 0;
-                return bTime - aTime;
-              });
-            }
-            return newList;
-          } else if (eventType === 'INSERT') {
-            // New conversation — prepend
-            return [updated, ...prev];
-          }
-          return prev;
-        });
-      } catch (error) {
-        console.error('Error handling conversation update:', error);
-      }
-    },
-    [selectedConversationId]
-  );
-
-  useChatConversationsRealtime(handleConversationUpdate);
-
-  // Optimistic send message handler
-  const handleSendMessage = useCallback(
-    (content: string, messageType?: string, mediaUrl?: string) => {
-      if (!selectedConversationId) return;
-      const trimmed = content.trim();
-      const msgType = messageType || 'text';
-      const isMedia = msgType === 'image' || msgType === 'video';
-
-      if (!trimmed && !isMedia) return;
-
-      // 1. Create optimistic message
-      const tempId = `optimistic-${++optimisticIdRef.current}`;
-      const optimisticMessage: ChatMessage = {
-        id: tempId,
-        conversationId: selectedConversationId,
-        direction: 'outbound',
-        senderType: 'admin',
-        messageType: msgType as ChatMessage['messageType'],
-        content: trimmed || undefined,
-        mediaUrl,
-        status: 'pending',
-        createdAt: new Date(),
-      };
-
-      setMessages(prev => [...prev, optimisticMessage]);
-
-      // Update conversation preview locally
-      const preview = isMedia
-        ? (msgType === 'image' ? '📷 รูปภาพ' : '🎬 วิดีโอ') + (trimmed ? ` ${trimmed}` : '')
-        : trimmed;
+      const preview = partPreview(parts[parts.length - 1]);
       setConversations(prev =>
-        prev.map(c =>
-          c.id === selectedConversationId
-            ? { ...c, lastMessagePreview: preview, lastMessageAt: new Date() }
-            : c
-        )
+        prev.map(c => (c.id === conversationId ? { ...c, lastMessagePreview: preview, lastMessageAt: new Date() } : c))
       );
 
-      // 2. Send via API
-      sendMessage(selectedConversationId, trimmed, msgType, mediaUrl).catch((error) => {
+      sendParts(conversationId, parts).catch((error) => {
         console.error('Error sending message:', error);
-        setMessages(prev =>
-          prev.map(m =>
-            m.id === tempId ? { ...m, status: 'failed' as const } : m
-          )
-        );
-        toast.error('ส่งข้อความไม่สำเร็จ');
+        setMessages(prev => prev.map(m => (tempIds.includes(m.id) ? { ...m, status: 'failed' as const } : m)));
+        toast.error(`ส่งข้อความไม่สำเร็จ: ${error.message || ''}`);
       });
     },
     [selectedConversationId]
   );
 
-  // Batch send (Quick Reply: text blocks + images in 1 request)
-  const handleSendBatch = useCallback(
-    (textBlocks: string[], imageUrls: string[]) => {
-      if (!selectedConversationId) return;
-      if (textBlocks.length === 0 && imageUrls.length === 0) return;
-
-      // Optimistic: add each block/image as separate message
-      for (const block of textBlocks) {
-        const tempId = `optimistic-${++optimisticIdRef.current}`;
-        setMessages(prev => [...prev, {
-          id: tempId, conversationId: selectedConversationId, direction: 'outbound',
-          senderType: 'admin', messageType: 'text', content: block, status: 'pending', createdAt: new Date(),
-        } as ChatMessage]);
-      }
-      for (const url of imageUrls) {
-        const tempId = `optimistic-${++optimisticIdRef.current}`;
-        setMessages(prev => [...prev, {
-          id: tempId, conversationId: selectedConversationId, direction: 'outbound',
-          senderType: 'admin', messageType: 'image', mediaUrl: url, status: 'pending', createdAt: new Date(),
-        } as ChatMessage]);
-      }
-
-      // Update conversation preview
-      const preview = textBlocks[0] || (imageUrls.length > 0 ? '📷 รูปภาพ' : '');
-      setConversations(prev => prev.map(c =>
-        c.id === selectedConversationId ? { ...c, lastMessagePreview: preview, lastMessageAt: new Date() } : c
-      ));
-
-      // Send 1 API request
-      sendBatchMessage(selectedConversationId, textBlocks, imageUrls).catch((error) => {
-        console.error('Batch send error:', error);
-        toast.error('ส่งข้อความไม่สำเร็จ');
+  // Catch up on anything realtime missed (reconnect / tab back / online again)
+  const handleResync = useCallback(async () => {
+    try {
+      const latest = await getConversations({ limit: CONVERSATIONS_PER_PAGE });
+      setConversations(prev => {
+        const byId = new Map(prev.map(c => [c.id, c]));
+        for (const c of latest) {
+          byId.set(c.id, c.id === selectedConversationId ? { ...c, unreadCount: 0 } : c);
+        }
+        return Array.from(byId.values()).sort(byLastMessage);
       });
-    },
-    [selectedConversationId]
-  );
+    } catch { /* next trigger will retry */ }
+
+    if (!selectedConversationId) return;
+    try {
+      const fresh = await getMessages(selectedConversationId, MESSAGES_PER_PAGE);
+      setMessages(prev => mergeFresh({ messages: prev, hasMore: true }, fresh).messages);
+      markConversationRead(selectedConversationId).catch(() => {});
+    } catch { /* ignore */ }
+  }, [selectedConversationId]);
+
+  useChatResync(handleResync);
+
+  // ── รอคำตอบจากผู้ปกครอง ──
+  const selectedPendingCount = selectedConversation?.openPendingCount ?? 0;
+  const reloadPendingItems = useCallback(async () => {
+    if (!selectedConversationId) { setPendingItems([]); return; }
+    try {
+      setPendingItems(await getPendingItems(selectedConversationId));
+    } catch { /* keep */ }
+  }, [selectedConversationId]);
+
+  // reload when the room changes, or another admin changed the open count (realtime on conversations)
+  useEffect(() => { reloadPendingItems(); }, [reloadPendingItems, selectedPendingCount]);
+
+  // List badge/count follows on its own: DB trigger → chat_conversations UPDATE → realtime
+  const upsertPendingLocal = useCallback((item: ChatPendingItem) => {
+    setPendingItems(prev =>
+      [item, ...prev.filter(p => p.id !== item.id)].sort((x, y) => y.createdAt.getTime() - x.createdAt.getTime())
+    );
+  }, []);
+
+  const handleAddPending = useCallback(async (topic: string, opts?: { dueDate?: string; sourceMessageId?: string }) => {
+    if (!selectedConversationId) return;
+    const conversationId = selectedConversationId;
+    const tempId = `temp-${Date.now()}`;
+    await optimistic({
+      apply: () => upsertPendingLocal({
+        id: tempId, conversationId, topic, status: 'open', createdAt: new Date(),
+        createdByName: adminUser?.displayName, dueDate: opts?.dueDate, sourceMessageId: opts?.sourceMessageId,
+      }),
+      run: () => createPendingItem({ conversationId, topic, ...opts }),
+      onSaved: (item) => setPendingItems(prev => [item, ...prev.filter(p => p.id !== tempId && p.id !== item.id)]
+        .sort((x, y) => y.createdAt.getTime() - x.createdAt.getTime())),
+      rollback: () => setPendingItems(prev => prev.filter(p => p.id !== tempId)),
+      error: 'เพิ่มเรื่องที่รอคำตอบไม่สำเร็จ',
+    });
+  }, [selectedConversationId, upsertPendingLocal, adminUser?.displayName]);
+
+  const handleSetPendingStatus = useCallback(async (id: string, status: 'open' | 'done' | 'cancelled', note?: string) => {
+    const before = pendingItemsRef.current.find(p => p.id === id);
+    if (!before) return;
+    await optimistic({
+      apply: () => upsertPendingLocal({
+        ...before, status,
+        closedAt: status === 'open' ? undefined : new Date(),
+        closedByName: status === 'open' ? undefined : adminUser?.displayName,
+        closeNote: status === 'open' ? undefined : note,
+      }),
+      run: () => setPendingItemStatus(id, status, note),
+      onSaved: upsertPendingLocal,
+      rollback: () => upsertPendingLocal(before),
+    });
+  }, [upsertPendingLocal, adminUser?.displayName]);
 
   // Refresh profile from platform API
   const handleRefreshProfile = useCallback(async () => {
@@ -450,6 +557,64 @@ export default function ChatPage() {
     return () => { cancelled = true; };
   }, [selectedConversation?.contact?.parentId, loadLinkedParentData]);
 
+  // ── กรวยขาย + แหล่งโฆษณา ──
+  const funnelLoadedRef = useRef<Set<string>>(new Set());
+  const refreshFunnel = useCallback(async (ids: string[]) => {
+    if (ids.length === 0) return;
+    ids.forEach(id => funnelLoadedRef.current.add(id));
+    try {
+      const data = await getChatFunnel(ids);
+      setFunnelMap(prev => ({ ...prev, ...data }));
+    } catch (e) {
+      console.error('funnel load error', e);
+      ids.forEach(id => funnelLoadedRef.current.delete(id));
+    }
+  }, []);
+
+  // load for rows we have not seen yet (list pages, DB search results, realtime inserts)
+  useEffect(() => {
+    const missing = conversations.map(c => c.id).filter(id => !funnelLoadedRef.current.has(id));
+    if (missing.length) refreshFunnel(missing);
+  }, [conversations, refreshFunnel]);
+
+  refreshFunnelRef.current = refreshFunnel;
+  const loadFunnelIfMissing = useCallback((ids: string[]) => {
+    const missing = ids.filter(id => !funnelLoadedRef.current.has(id));
+    if (missing.length) refreshFunnel(missing);
+  }, [refreshFunnel]);
+
+  const handleSetFunnelManual = useCallback(async (manual: FunnelManual | null, subjectIds?: string[]) => {
+    if (!selectedConversationId) return;
+    const id = selectedConversationId;
+    const before = funnelMap[id];
+    if (!before) return;
+    // the guess the server will confirm: an exit shows at once; "สนใจ" lifts only a brand-new chat
+    const guessStage = manual === 'not_interested' || manual === 'unreachable' ? manual
+      : manual === 'interested' && before.stage === 'new' ? 'interested'
+      : manual === null && (before.stage === 'not_interested' || before.stage === 'unreachable' || before.stage === 'interested') ? 'new'
+      : before.stage;
+    await optimistic({
+      apply: () => setFunnelMap(prev => ({
+        ...prev,
+        [id]: { ...before, manual, stage: guessStage, manualByName: adminUser?.displayName ?? before.manualByName,
+          interestSubjectIds: subjectIds ?? before.interestSubjectIds },
+      })),
+      run: () => setChatFunnelManual(id, manual, subjectIds),
+      onSaved: () => { refreshFunnel([id]); }, // real stage from the RPC (data may outrank the guess)
+      rollback: () => setFunnelMap(prev => ({ ...prev, [id]: before })),
+    });
+  }, [selectedConversationId, funnelMap, refreshFunnel, adminUser?.displayName]);
+
+  // Values for quick-reply variables in the open room
+  const varContext = useMemo<QuickReplyVarContext>(() => ({
+    parentName: linkedParent?.displayName || selectedConversation?.contact?.displayName,
+    kidNames: (linkedParent?.students || []).map(s => s.nickname || s.name).filter(Boolean),
+    branchNames: (selectedConversation?.contact?.branchIds || [])
+      .map(id => branches.find(b => b.id === id)?.name)
+      .filter((n): n is string => !!n),
+    adminName: adminUser?.displayName,
+  }), [linkedParent, selectedConversation?.contact?.displayName, selectedConversation?.contact?.branchIds, branches, adminUser]);
+
   // Helper to update contact in local conversations state
   const updateLocalContact = useCallback((contactId: string, patch: Record<string, any>) => {
     setConversations(prev =>
@@ -460,59 +625,58 @@ export default function ChatPage() {
     );
   }, []);
 
-  // Tag handlers
-  const handleAddTag = useCallback(async (tag: string) => {
-    const contactId = selectedConversation?.contact?.id;
-    if (!contactId) return;
-    try {
-      await addContactTag(contactId, tag);
-      const currentTags = selectedConversation.contact?.tags || [];
-      if (!currentTags.includes(tag)) {
-        updateLocalContact(contactId, { tags: [...currentTags, tag] });
-      }
-    } catch (error) {
-      console.error('Error adding tag:', error);
-    }
-  }, [selectedConversation, updateLocalContact]);
+  // contact patch computed from the contact as it is NOW (several quick edits in a row stay correct)
+  const patchLocalContact = useCallback((contactId: string, fn: (c: NonNullable<ChatConversation['contact']>) => Record<string, any>) => {
+    setConversations(prev => prev.map(c => (c.contact?.id === contactId && c.contact ? { ...c, contact: { ...c.contact, ...fn(c.contact) } } : c)));
+  }, []);
+  const withTag = (tags: string[] | undefined, tag: string) => (tags?.includes(tag) ? tags : [...(tags || []), tag]);
+  const withoutTag = (tags: string[] | undefined, tag: string) => (tags || []).filter(t => t !== tag);
 
-  const handleRemoveTag = useCallback(async (tag: string) => {
+  // Tags / branches — show first, save after, undo on failure (lib/optimistic.ts)
+  const handleAddTag = useCallback((tag: string) => {
     const contactId = selectedConversation?.contact?.id;
     if (!contactId) return;
-    try {
-      await removeContactTag(contactId, tag);
-      const currentTags = selectedConversation.contact?.tags || [];
-      updateLocalContact(contactId, { tags: currentTags.filter(t => t !== tag) });
-    } catch (error) {
-      console.error('Error removing tag:', error);
-    }
-  }, [selectedConversation, updateLocalContact]);
+    optimistic({
+      apply: () => patchLocalContact(contactId, c => ({ tags: withTag(c.tags, tag) })),
+      run: () => addContactTag(contactId, tag),
+      rollback: () => patchLocalContact(contactId, c => ({ tags: withoutTag(c.tags, tag) })),
+      error: `เพิ่มแท็ก "${tag}" ไม่สำเร็จ`,
+    });
+  }, [selectedConversation?.contact?.id, patchLocalContact]);
 
-  // Branch handlers
-  const handleAddBranch = useCallback(async (branchId: string) => {
+  const handleRemoveTag = useCallback((tag: string) => {
     const contactId = selectedConversation?.contact?.id;
     if (!contactId) return;
-    try {
-      await addContactBranch(contactId, branchId);
-      const currentBranches = selectedConversation.contact?.branchIds || [];
-      if (!currentBranches.includes(branchId)) {
-        updateLocalContact(contactId, { branchIds: [...currentBranches, branchId] });
-      }
-    } catch (error) {
-      console.error('Error adding branch:', error);
-    }
-  }, [selectedConversation, updateLocalContact]);
+    optimistic({
+      apply: () => patchLocalContact(contactId, c => ({ tags: withoutTag(c.tags, tag) })),
+      run: () => removeContactTag(contactId, tag),
+      rollback: () => patchLocalContact(contactId, c => ({ tags: withTag(c.tags, tag) })),
+      error: `ลบแท็ก "${tag}" ไม่สำเร็จ`,
+    });
+  }, [selectedConversation?.contact?.id, patchLocalContact]);
 
-  const handleRemoveBranch = useCallback(async (branchId: string) => {
+  const handleAddBranch = useCallback((branchId: string) => {
     const contactId = selectedConversation?.contact?.id;
     if (!contactId) return;
-    try {
-      const currentBranches = selectedConversation.contact?.branchIds || [];
-      await updateContactInfo(contactId, { branchIds: currentBranches.filter(b => b !== branchId) });
-      updateLocalContact(contactId, { branchIds: currentBranches.filter(b => b !== branchId) });
-    } catch (error) {
-      console.error('Error removing branch:', error);
-    }
-  }, [selectedConversation, updateLocalContact]);
+    optimistic({
+      apply: () => patchLocalContact(contactId, c => ({ branchIds: withTag(c.branchIds, branchId) })),
+      run: () => addContactBranch(contactId, branchId),
+      rollback: () => patchLocalContact(contactId, c => ({ branchIds: withoutTag(c.branchIds, branchId) })),
+      error: 'เพิ่มสาขาไม่สำเร็จ',
+    });
+  }, [selectedConversation?.contact?.id, patchLocalContact]);
+
+  const handleRemoveBranch = useCallback((branchId: string) => {
+    const contactId = selectedConversation?.contact?.id;
+    if (!contactId) return;
+    let next: string[] = [];
+    optimistic({
+      apply: () => patchLocalContact(contactId, c => { next = withoutTag(c.branchIds, branchId); return { branchIds: next }; }),
+      run: () => updateContactInfo(contactId, { branchIds: next }),
+      rollback: () => patchLocalContact(contactId, c => ({ branchIds: withTag(c.branchIds, branchId) })),
+      error: 'เอาสาขาออกไม่สำเร็จ',
+    });
+  }, [selectedConversation?.contact?.id, patchLocalContact]);
 
   // Link/unlink parent
   const handleParentLinked = useCallback(async (parentId: string) => {
@@ -612,10 +776,13 @@ export default function ChatPage() {
             conversations={conversations}
             selectedId={selectedConversationId}
             onSelect={handleSelectConversation}
+            onPrefetch={handlePrefetchMessages}
             loading={loadingConversations}
             branches={branches}
             defaultBranchId={null}
             onLoadMore={handleLoadMoreConversations}
+            funnelMap={funnelMap}
+            onNeedFunnel={loadFunnelIfMissing}
             hasMore={hasMoreConversations}
             loadingMore={loadingMoreConversations}
           />
@@ -626,8 +793,12 @@ export default function ChatPage() {
             conversation={selectedConversation}
             messages={messages}
             loading={loadingMessages}
-            onSend={handleSendMessage}
-            onSendBatch={handleSendBatch}
+            onSendParts={handleSendParts}
+            varContext={varContext}
+            funnel={selectedConversationId ? funnelMap[selectedConversationId] : undefined}
+            pendingItems={pendingItems}
+            onAddPending={handleAddPending}
+            onSetPendingStatus={handleSetPendingStatus}
             branches={branches}
             onBack={handleBack}
             onTogglePanel={handleTogglePanel}
@@ -653,6 +824,12 @@ export default function ChatPage() {
             onUnlinkParent={handleUnlinkParent}
             onRefreshProfile={handleRefreshProfile}
             linkedParent={linkedParent}
+            pendingItems={pendingItems}
+            messages={messages}
+            funnel={selectedConversationId ? funnelMap[selectedConversationId] : undefined}
+            onSetFunnelManual={handleSetFunnelManual}
+            onAddPending={handleAddPending}
+            onSetPendingStatus={handleSetPendingStatus}
             onBack={() => {
               if (panelView !== 'info') {
                 setPanelView('info');

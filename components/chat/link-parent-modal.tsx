@@ -148,11 +148,11 @@ export function LinkParentModal({
                 <p className="text-sm font-medium text-gray-900 dark:text-white truncate">
                   {parent.displayName}
                 </p>
-                <p className="text-xs text-gray-500 dark:text-gray-400">{parent.phone}</p>
+                <p className="text-sm text-gray-500 dark:text-gray-400">{parent.phone}</p>
                 {parent.students && parent.students.length > 0 && (
                   <div className="flex flex-wrap gap-1 mt-1">
                     {parent.students.map((s) => (
-                      <Badge key={s.id} variant="secondary" className="text-[10px]">
+                      <Badge key={s.id} variant="secondary" className="text-sm">
                         {s.name}
                       </Badge>
                     ))}
@@ -184,7 +184,7 @@ export function LinkParentModal({
             {creating ? 'กำลังสร้าง...' : `สร้างผู้ปกครองใหม่${contactName ? ` (${contactName})` : ''}`}
           </Button>
           {contactPhone && (
-            <p className="text-xs text-gray-400 text-center mt-1">
+            <p className="text-sm text-gray-400 text-center mt-1">
               จะสร้างจาก: {contactName || '-'} / {contactPhone}
             </p>
           )}

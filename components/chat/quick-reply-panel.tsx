@@ -75,10 +75,10 @@ export function QuickReplyPanel({ open, onClose, onSelect }: QuickReplyPanelProp
         <div className="flex items-center gap-2">
           <Zap className="h-4 w-4 text-amber-500" />
           <span className="text-sm font-medium">ข้อความสำเร็จรูป</span>
-          <Badge variant="secondary" className="text-xs">{replies.length}</Badge>
+          <Badge variant="secondary" className="text-sm">{replies.length}</Badge>
         </div>
         <div className="flex items-center gap-1">
-          <Button size="sm" variant="ghost" onClick={() => setShowAddDialog(true)} className="h-7 text-xs">
+          <Button size="sm" variant="ghost" onClick={() => setShowAddDialog(true)} className="text-sm">
             <Plus className="h-3.5 w-3.5 mr-1" />
             เพิ่ม
           </Button>
@@ -110,7 +110,7 @@ export function QuickReplyPanel({ open, onClose, onSelect }: QuickReplyPanelProp
           <div className="space-y-0.5">
             {categories.filter(cat => filtered.some(r => r.category === cat)).map(cat => (
               <div key={cat}>
-                <p className="text-[10px] text-gray-400 font-semibold px-2 pt-1.5 uppercase tracking-wider">{cat}</p>
+                <p className="text-sm text-gray-400 font-semibold px-2 pt-1.5 uppercase tracking-wider">{cat}</p>
                 {filtered.filter(r => r.category === cat).map(reply => (
                   <div
                     key={reply.id}
@@ -132,7 +132,7 @@ export function QuickReplyPanel({ open, onClose, onSelect }: QuickReplyPanelProp
                     {/* Content */}
                     <div className="flex-1 min-w-0">
                       <p className="text-sm font-medium text-gray-900 dark:text-white truncate">{reply.title}</p>
-                      <p className="text-xs text-gray-500 truncate">{reply.content}</p>
+                      <p className="text-sm text-gray-500 truncate">{reply.content}</p>
                     </div>
 
                     {/* Actions */}

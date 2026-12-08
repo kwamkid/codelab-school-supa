@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { IBM_Plex_Sans_Thai } from "next/font/google";
 import "./globals.css";
 import { AuthProvider } from "@/hooks/useSupabaseAuth";
@@ -19,7 +19,12 @@ const ibmPlexSansThai = IBM_Plex_Sans_Thai({
 export const metadata: Metadata = {
   title: "CodeLab School Management System",
   description: "ระบบจัดการโรงเรียนสอนพิเศษ Coding & Robotics",
+  // PWA (app/manifest.ts is linked automatically) — iOS needs these to install as a real app
+  appleWebApp: { capable: true, title: "CodeLab", statusBarStyle: "default" },
+  icons: { apple: "/icons/apple-touch-icon.png" },
 };
+
+export const viewport: Viewport = { themeColor: "#ffffff" };
 
 // ในส่วน body ให้ wrap children ด้วย QueryProvider
 export default function RootLayout({

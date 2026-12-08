@@ -6,7 +6,8 @@ import { cn } from '@/lib/utils';
 import { Input } from '@/components/ui/input';
 import { SectionLoading } from '@/components/ui/loading';
 import { ChatConversation, Branch } from '@/types/models';
-import { searchConversations, getConversationsByTags } from '@/lib/services/chat';
+import { searchConversations, getConversationsByTags, getConversationsWithPending, getConversationsByFunnel, getChatAdCampaigns } from '@/lib/services/chat';
+import type { ChatFunnelInfo } from '@/lib/chat/funnel';
 import { ConversationItem } from './conversation-item';
 import { ConversationFilters, ChatFilters, DEFAULT_FILTERS } from './conversation-filters';
 
@@ -15,8 +16,22 @@ function filterAndSort(
   list: ChatConversation[],
   filters: ChatFilters,
   search: string,
+  funnelMap: Record<string, ChatFunnelInfo>,
+  funnelDbIds: Set<string> | null,
 ): ChatConversation[] {
   let result = list;
+
+  // funnel stage / ad campaign: a row matches if its loaded funnel info matches,
+  // or (info not loaded yet) the DB query returned it
+  if (filters.funnelStage || filters.adCampaign) {
+    result = result.filter((c) => {
+      const f = funnelMap[c.id];
+      if (!f) return !!funnelDbIds?.has(c.id);
+      if (filters.funnelStage && f.stage !== filters.funnelStage) return false;
+      if (filters.adCampaign && f.adCampaign !== filters.adCampaign) return false;
+      return true;
+    });
+  }
 
   if (filters.platform === 'line') {
     result = result.filter((c) => c.channel?.type === 'line');
@@ -44,6 +59,10 @@ function filterAndSort(
     result = result.filter((c) => c.unreadCount > 0);
   }
 
+  if (filters.pendingOnly) {
+    result = result.filter((c) => (c.openPendingCount || 0) > 0);
+  }
+
   if (search.trim()) {
     const q = search.trim().toLowerCase();
     result = result.filter((c) => {
@@ -53,6 +72,13 @@ function filterAndSort(
       const tags = c.contact?.tags?.join(' ').toLowerCase() || '';
       return name.includes(q) || preview.includes(q) || phone.includes(q) || tags.includes(q);
     });
+  }
+
+  // "รอคำตอบ" view: longest wait first
+  if (filters.pendingOnly) {
+    return [...result].sort(
+      (a, b) => (a.oldestPendingAt?.getTime() || 0) - (b.oldestPendingAt?.getTime() || 0)
+    );
   }
 
   return [...result].sort((a, b) => {
@@ -67,12 +93,18 @@ interface ConversationListProps {
   selectedId?: string | null;
   activeConversationId?: string | null;
   onSelect: (id: string) => void;
+  /** hover on a row → page prefetches its messages */
+  onPrefetch?: (id: string) => void;
   loading: boolean;
   branches: Branch[];
   defaultBranchId?: string | null;
   onLoadMore?: () => void;
   hasMore?: boolean;
   loadingMore?: boolean;
+  /** funnel stage + ad source per conversation id */
+  funnelMap?: Record<string, ChatFunnelInfo>;
+  /** ask the page to load funnel info for rows it has not seen (DB search/filter results) */
+  onNeedFunnel?: (ids: string[]) => void;
 }
 
 export default function ConversationList({
@@ -80,12 +112,15 @@ export default function ConversationList({
   selectedId,
   activeConversationId,
   onSelect,
+  onPrefetch,
   loading,
   branches,
   defaultBranchId,
   onLoadMore,
   hasMore,
   loadingMore,
+  funnelMap = {},
+  onNeedFunnel,
 }: ConversationListProps) {
   const activeId = selectedId ?? activeConversationId ?? null;
   const [search, setSearch] = useState('');
@@ -97,20 +132,29 @@ export default function ConversationList({
   // DB augmentation pools (merged with the loaded conversations for display)
   const [tagResults, setTagResults] = useState<ChatConversation[]>([]);   // tag filter → auto from DB
   const [textResults, setTextResults] = useState<ChatConversation[]>([]); // name/phone → on-demand button
+  const [pendingResults, setPendingResults] = useState<ChatConversation[]>([]); // "รอคำตอบ" → auto from DB
+  const [pendingLoading, setPendingLoading] = useState(false);
+  const [funnelResults, setFunnelResults] = useState<ChatConversation[]>([]); // stage/campaign → auto from DB
+  const [funnelLoading, setFunnelLoading] = useState(false);
+  const [campaigns, setCampaigns] = useState<{ name: string; chats: number }[]>([]);
+
+  useEffect(() => {
+    getChatAdCampaigns().then(setCampaigns).catch(() => {});
+  }, []);
   const [tagLoading, setTagLoading] = useState(false);
   const [textLoading, setTextLoading] = useState(false);
   const [textSearched, setTextSearched] = useState(false);
 
   // Loaded rows + DB rows, de-duplicated by id
   const pool = useMemo(() => {
-    if (tagResults.length === 0 && textResults.length === 0) return conversations;
+    if (tagResults.length === 0 && textResults.length === 0 && pendingResults.length === 0 && funnelResults.length === 0) return conversations;
     const seen = new Set(conversations.map((c) => c.id));
     const extra: ChatConversation[] = [];
-    for (const c of [...tagResults, ...textResults]) {
+    for (const c of [...tagResults, ...textResults, ...pendingResults, ...funnelResults]) {
       if (!seen.has(c.id)) { seen.add(c.id); extra.push(c); }
     }
     return [...conversations, ...extra];
-  }, [conversations, tagResults, textResults]);
+  }, [conversations, tagResults, textResults, pendingResults, funnelResults]);
 
   // Collect all unique tags for the filter UI (from everything we know about)
   const availableTags = useMemo(() => {
@@ -120,9 +164,19 @@ export default function ConversationList({
   }, [pool]);
 
   // Final list = pool through all filters + search + sort
+  useEffect(() => {
+    if (!onNeedFunnel || pool === conversations) return;
+    const missing = pool.filter((c) => !funnelMap[c.id]).map((c) => c.id);
+    if (missing.length) onNeedFunnel(missing);
+  }, [pool, conversations, funnelMap, onNeedFunnel]);
+
+  const funnelDbIds = useMemo(
+    () => (filters.funnelStage || filters.adCampaign ? new Set(funnelResults.map((c) => c.id)) : null),
+    [filters.funnelStage, filters.adCampaign, funnelResults]
+  );
   const filtered = useMemo(
-    () => filterAndSort(pool, filters, search),
-    [pool, filters, search]
+    () => filterAndSort(pool, filters, search, funnelMap, funnelDbIds),
+    [pool, filters, search, funnelMap, funnelDbIds]
   );
 
   // Tag filter → fetch matching conversations from the whole DB automatically
@@ -137,6 +191,30 @@ export default function ConversationList({
       .finally(() => { if (!cancelled) setTagLoading(false); });
     return () => { cancelled = true; };
   }, [tagKey]);
+
+  // "รอคำตอบ" filter → every waiting conversation in the DB (not just loaded pages)
+  useEffect(() => {
+    if (!filters.pendingOnly) { setPendingResults([]); return; }
+    let cancelled = false;
+    setPendingLoading(true);
+    getConversationsWithPending(200)
+      .then((res) => { if (!cancelled) setPendingResults(res); })
+      .catch(() => { if (!cancelled) setPendingResults([]); })
+      .finally(() => { if (!cancelled) setPendingLoading(false); });
+    return () => { cancelled = true; };
+  }, [filters.pendingOnly]);
+
+  // Funnel stage / ad campaign filter → matching chats across the whole DB
+  useEffect(() => {
+    if (!filters.funnelStage && !filters.adCampaign) { setFunnelResults([]); return; }
+    let cancelled = false;
+    setFunnelLoading(true);
+    getConversationsByFunnel({ stage: filters.funnelStage, campaign: filters.adCampaign }, 300)
+      .then((res) => { if (!cancelled) setFunnelResults(res); })
+      .catch(() => { if (!cancelled) setFunnelResults([]); })
+      .finally(() => { if (!cancelled) setFunnelLoading(false); });
+    return () => { cancelled = true; };
+  }, [filters.funnelStage, filters.adCampaign]);
 
   // Reset on-demand text results whenever the query changes
   useEffect(() => {
@@ -158,7 +236,7 @@ export default function ConversationList({
     }
   };
 
-  const dbLoading = tagLoading || textLoading;
+  const dbLoading = tagLoading || textLoading || pendingLoading || funnelLoading;
   // The text-DB button only makes sense for free-text queries that haven't been run yet
   const showDbButton = !!search.trim() && !textSearched && !textLoading;
 
@@ -183,6 +261,7 @@ export default function ConversationList({
         onFiltersChange={setFilters}
         branches={branches}
         availableTags={availableTags}
+        campaigns={campaigns}
       />
 
       {/* Conversation list */}
@@ -204,6 +283,10 @@ export default function ConversationList({
             <p className="text-base text-center">
               {search.trim()
                 ? (textSearched ? 'ไม่พบแชทที่ค้นหา' : 'ไม่พบในแชทที่โหลดมา')
+                : filters.funnelStage || filters.adCampaign
+                  ? 'ไม่มีแชทที่ตรงกับขั้น/แหล่งที่เลือก'
+                : filters.pendingOnly
+                  ? 'ไม่มีแชทที่รอคำตอบจากผู้ปกครอง'
                 : filters.tags.length > 0
                   ? 'ไม่พบแชทที่มีแท็กนี้'
                   : 'ยังไม่มีแชท'}
@@ -218,7 +301,9 @@ export default function ConversationList({
                 conversation={conversation}
                 isActive={conversation.id === activeId}
                 onClick={() => onSelect(conversation.id)}
+                onHover={onPrefetch ? () => onPrefetch(conversation.id) : undefined}
                 branches={branches}
+                funnel={funnelMap[conversation.id]}
               />
             ))}
 

@@ -21,6 +21,10 @@ export interface FormSelectOption {
   value: string
   label: string
   color?: string
+  /** small grey text after the label (e.g. a code) — also searchable */
+  hint?: string
+  /** extra words the search box matches but does not show (category, level …) */
+  keywords?: string
 }
 
 interface FormSelectProps {
@@ -107,7 +111,8 @@ function SearchableSelect({
   const filtered = React.useMemo(() => {
     if (!search.trim()) return options
     const q = search.toLowerCase()
-    return options.filter((opt) => opt.label.toLowerCase().includes(q))
+    return options.filter((opt) =>
+      `${opt.label} ${opt.hint || ''} ${opt.keywords || ''}`.toLowerCase().includes(q))
   }, [options, search])
 
   React.useEffect(() => {
@@ -239,7 +244,8 @@ function SearchableSelect({
                     style={{ backgroundColor: opt.color }}
                   />
                 )}
-                {opt.label}
+                <span className="truncate">{opt.label}</span>
+                {opt.hint && <span className="ml-auto pl-2 shrink-0 text-muted-foreground">{opt.hint}</span>}
               </button>
             ))
           )}

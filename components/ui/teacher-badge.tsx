@@ -40,9 +40,10 @@ export function getNameInitials(name: string): string {
 }
 
 const SIZES = {
-  sm: { avatar: 'h-6 w-6', fallback: 'text-[10px]', text: 'text-xs' },
-  md: { avatar: 'h-7 w-7', fallback: 'text-[11px]', text: 'text-sm' },
-  lg: { avatar: 'h-9 w-9', fallback: 'text-xs', text: 'text-base' },
+  // name text never below text-sm (design rule); initials stay small to fit the circle
+  sm: { avatar: 'h-6 w-6', fallback: 'text-[10px]', text: 'text-sm' },
+  md: { avatar: 'h-8 w-8', fallback: 'text-xs', text: 'text-base' },
+  lg: { avatar: 'h-10 w-10', fallback: 'text-sm', text: 'text-base' },
 }
 
 // Shared internal renderer used by TeacherBadge + ParentBadge so the two

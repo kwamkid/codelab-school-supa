@@ -52,6 +52,61 @@ async function resolveAdNames(adId: string): Promise<{
   }
 }
 
+const AD_IMAGE_BUCKET = 'chat-media'
+const ownImage = (url?: string | null) => !!url && url.includes('/storage/v1/object/public/')
+
+/**
+ * Keep the ad picture on OUR storage (one file per ad: chat-media/ads/<ad_id>.<ext>).
+ * Meta's fbcdn links (photo_url, and video_url = a video thumbnail) expire within days,
+ * so a stored CDN link shows a broken image later. Tries the webhook's link first,
+ * then the creative thumbnail from the Marketing API. Best effort: null on failure.
+ */
+export async function persistAdImage(adId: string, sourceUrl?: string | null): Promise<string | null> {
+  try {
+    const supabase = createServiceClient() as any
+    // another chat from the same ad already has our copy
+    const { data: done } = await supabase
+      .from('ad_referrals')
+      .select('photo_url')
+      .eq('ad_id', adId)
+      .like('photo_url', '%/storage/v1/object/public/%')
+      .limit(1)
+      .maybeSingle()
+    if (done?.photo_url) return done.photo_url
+
+    const candidates: string[] = []
+    if (sourceUrl) candidates.push(sourceUrl)
+    const settings = await getFacebookAdsSettings().catch(() => null)
+    if (settings?.fbAccessToken) {
+      const res = await fetch(
+        `${GRAPH}/${encodeURIComponent(adId)}?fields=creative{image_url,thumbnail_url}&thumbnail_width=600&thumbnail_height=600`,
+        { headers: { Authorization: `Bearer ${settings.fbAccessToken}` } }
+      ).catch(() => null)
+      if (res?.ok) {
+        const j = await res.json()
+        if (j.creative?.image_url) candidates.push(j.creative.image_url)
+        if (j.creative?.thumbnail_url) candidates.push(j.creative.thumbnail_url)
+      }
+    }
+
+    for (const url of candidates) {
+      const img = await fetch(url).catch(() => null)
+      const type = img?.headers.get('content-type') || ''
+      if (!img?.ok || !type.startsWith('image/')) continue
+      const ext = type.includes('png') ? 'png' : type.includes('webp') ? 'webp' : type.includes('avif') ? 'avif' : 'jpg'
+      const path = `ads/${adId}.${ext}`
+      const { error } = await supabase.storage
+        .from(AD_IMAGE_BUCKET)
+        .upload(path, Buffer.from(await img.arrayBuffer()), { contentType: type, upsert: true })
+      if (error) continue
+      return supabase.storage.from(AD_IMAGE_BUCKET).getPublicUrl(path).data.publicUrl as string
+    }
+    return null
+  } catch {
+    return null
+  }
+}
+
 /** Upsert the ad referral for a contact. Never throws (webhook must not fail). */
 export async function recordAdReferral(
   contactId: string,
@@ -65,7 +120,7 @@ export async function recordAdReferral(
 
     const { data: existing } = await supabase
       .from('ad_referrals')
-      .select('id, hits, ad_name')
+      .select('id, hits, ad_name, photo_url')
       .eq('contact_id', contactId)
       .eq('ad_id', referral.ad_id)
       .maybeSingle()
@@ -73,17 +128,24 @@ export async function recordAdReferral(
     if (existing) {
       const patch: Record<string, unknown> = { last_referred_at: now, hits: (existing.hits || 1) + 1 }
       if (!existing.ad_name) Object.assign(patch, await resolveAdNames(referral.ad_id))
+      if (!ownImage(existing.photo_url)) {
+        const img = await persistAdImage(referral.ad_id, referral.ads_context_data?.photo_url || referral.ads_context_data?.video_url)
+        if (img) patch.photo_url = img
+      }
       await supabase.from('ad_referrals').update(patch).eq('id', existing.id)
       return
     }
 
-    const names = await resolveAdNames(referral.ad_id)
+    const [names, image] = await Promise.all([
+      resolveAdNames(referral.ad_id),
+      persistAdImage(referral.ad_id, referral.ads_context_data?.photo_url || referral.ads_context_data?.video_url),
+    ])
     await supabase.from('ad_referrals').insert({
       contact_id: contactId,
       platform,
       ad_id: referral.ad_id,
       ad_title: referral.ads_context_data?.ad_title || null,
-      photo_url: referral.ads_context_data?.photo_url || null,
+      photo_url: image,
       ref: referral.ref || null,
       raw: referral,
       first_referred_at: now,

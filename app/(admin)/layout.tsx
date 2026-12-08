@@ -19,6 +19,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import {
   Home,
+  Target,
   Users,
   Calendar,
   BookOpen,
@@ -60,7 +61,9 @@ import {
   Crown,
   Activity,
   PhoneCall,
-  LucideIcon
+  LucideIcon,
+  Headset,
+  Bot,
 } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { cn } from '@/lib/utils';
@@ -71,13 +74,13 @@ import { BranchSelector } from '@/components/layout/branch-selector';
 import { Loading, PageLoading } from '@/components/ui/loading';
 import { getPendingMakeupCount } from '@/lib/services/makeup';
 import { getNewTrialCount } from '@/lib/services/trial-bookings';
-import { getUnreadNotifications, markNotificationAsRead } from '@/lib/services/notifications';
+import { NotificationBell } from '@/components/layout/notification-bell';
 import { formatDate } from '@/lib/utils';
-import { getTotalUnreadCount } from '@/lib/services/chat';
+import { useChatUnreadTotal } from '@/hooks/useChatRealtime';
 import { getClient } from '@/lib/supabase/client';
 import { Badge } from '@/components/ui/badge';
-import { Notification } from '@/types/models';
 import { ThemeToggle } from '@/components/ui/theme-toggle';
+import { StalePageOverlay } from '@/components/ui/stale-page-overlay';
 import { PrioritySection } from '@/components/layout/priority-section';
 import { TeacherLineGate } from '@/components/teacher/line-gate';
 import { useTeacherLineStatus } from '@/components/teacher/use-line-status';
@@ -179,7 +182,6 @@ function AdminLayoutContent({ children }: { children: ReactNode }) {
   const [newTrialCount, setNewTrialCount] = useState(0);
   
   // Chat unread badge state
-  const [chatUnreadCount, setChatUnreadCount] = useState(0);
 
   // VEX pending practice-request badge state
   const [vexPendingCount, setVexPendingCount] = useState(0);
@@ -187,8 +189,6 @@ function AdminLayoutContent({ children }: { children: ReactNode }) {
   const [tripSlipCount, setTripSlipCount] = useState(0);
 
   // Notifications state
-  const [notifications, setNotifications] = useState<Notification[]>([]);
-  const [showNotifications, setShowNotifications] = useState(false);
 
   // Load pending makeup count - realtime + fallback polling
   useEffect(() => {
@@ -280,57 +280,8 @@ function AdminLayoutContent({ children }: { children: ReactNode }) {
     };
   }, [user, selectedBranchId]);
 
-  // Load chat unread count — realtime + fallback polling
-  useEffect(() => {
-    if (!user) return;
-
-    const loadChatUnread = async () => {
-      try {
-        const count = await getTotalUnreadCount();
-        setChatUnreadCount(count);
-      } catch (error) {
-        console.error('Error loading chat unread count:', error);
-      }
-    };
-
-    loadChatUnread();
-
-    // Fallback polling ทุก 2 นาที
-    const interval = setInterval(loadChatUnread, 120000);
-
-    // Realtime: refresh unread count ทันทีเมื่อ conversation เปลี่ยน
-    const supabase = getClient();
-    const channel = supabase
-      .channel('layout-chat-unread')
-      .on(
-        'postgres_changes',
-        {
-          event: 'UPDATE',
-          schema: 'public',
-          table: 'chat_conversations',
-        },
-        () => {
-          loadChatUnread();
-        }
-      )
-      .on(
-        'postgres_changes',
-        {
-          event: 'INSERT',
-          schema: 'public',
-          table: 'chat_conversations',
-        },
-        () => {
-          loadChatUnread();
-        }
-      )
-      .subscribe();
-
-    return () => {
-      clearInterval(interval);
-      supabase.removeChannel(channel);
-    };
-  }, [user]);
+  // Chat unread badge — shared chat realtime feed (one channel with the chat page) + slow poll
+  const chatUnreadCount = useChatUnreadTotal(!!user);
 
   // VEX pending practice-request count (badge on the "คำขอซ้อม" submenu).
   // Only staff who can manage VEX (super_admin/branch_admin) hit this endpoint.
@@ -362,25 +313,6 @@ function AdminLayoutContent({ children }: { children: ReactNode }) {
     };
   }, [user, adminUser?.role]);
 
-  // Load notifications
-  useEffect(() => {
-    const loadNotifications = async () => {
-      if (user) {
-        try {
-          const unread = await getUnreadNotifications(user.uid);
-          setNotifications(unread);
-        } catch (error) {
-          console.error('Error loading notifications:', error);
-        }
-      }
-    };
-    
-    if (user) {
-      loadNotifications();
-      const interval = setInterval(loadNotifications, 300000);
-      return () => clearInterval(interval);
-    }
-  }, [user]);
 
   useEffect(() => {
     if (!authLoading && !user) {
@@ -395,20 +327,6 @@ function AdminLayoutContent({ children }: { children: ReactNode }) {
     }
   }, [adminUser, pathname, router]);
 
-  // Click outside to close notifications
-  useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      const target = event.target as HTMLElement;
-      if (!target.closest('.notification-dropdown') && !target.closest('.notification-bell')) {
-        setShowNotifications(false);
-      }
-    };
-
-    if (showNotifications) {
-      document.addEventListener('mousedown', handleClickOutside);
-      return () => document.removeEventListener('mousedown', handleClickOutside);
-    }
-  }, [showNotifications]);
 
   // Filter navigation based on role
   const filterNavigation = (items: NavigationItem[]): NavigationItem[] => {
@@ -684,6 +602,24 @@ function AdminLayoutContent({ children }: { children: ReactNode }) {
           href: '/reports/business',
           icon: BarChart3,
           iconColor: 'text-indigo-600'
+        },
+        {
+          name: 'กรวยขายจากแชท',
+          href: '/reports/chat-funnel',
+          icon: Target,
+          iconColor: 'text-pink-600'
+        },
+        {
+          name: 'ประสิทธิภาพแอดมินแชท',
+          href: '/reports/chat-admins',
+          icon: Headset,
+          iconColor: 'text-sky-600'
+        },
+        {
+          name: 'Export แชทให้ AI',
+          href: '/reports/chat-export',
+          icon: Bot,
+          iconColor: 'text-violet-600'
         },
         {
           name: 'ยอดที่ยังไม่ได้ลง',
@@ -1010,14 +946,6 @@ function AdminLayoutContent({ children }: { children: ReactNode }) {
     return item.subItems?.some((sub) => sub.href && isActive(sub.href));
   };
 
-  const handleNotificationClick = async (notif: Notification) => {
-    if (notif.actionUrl) {
-      router.push(notif.actionUrl);
-    }
-    await markNotificationAsRead(user.uid, notif.id);
-    setNotifications(prev => prev.filter(n => n.id !== notif.id));
-    setShowNotifications(false);
-  };
 
   return (
     <div className="h-[100dvh] overflow-hidden bg-background">
@@ -1282,50 +1210,8 @@ function AdminLayoutContent({ children }: { children: ReactNode }) {
               {/* Theme Toggle */}
               <ThemeToggle />
 
-              {/* Notification Bell */}
-              <div className="relative">
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="relative notification-bell"
-                  onClick={() => setShowNotifications(!showNotifications)}
-                >
-                  <Bell className="h-5 w-5 text-muted-foreground" />
-                  {notifications.length > 0 && (
-                    <span className="absolute -top-1 -right-1 h-5 w-5 bg-primary text-primary-foreground text-xs rounded-full flex items-center justify-center">
-                      {notifications.length}
-                    </span>
-                  )}
-                </Button>
-
-                {/* Notification Dropdown */}
-                {showNotifications && (
-                  <div className="notification-dropdown absolute right-0 mt-2 w-80 bg-popover text-popover-foreground rounded-lg shadow-lg border border-border z-50">
-                    <div className="p-4 border-b border-border">
-                      <h3 className="font-semibold">การแจ้งเตือน</h3>
-                    </div>
-                    <div className="max-h-96 overflow-y-auto">
-                      {notifications.length === 0 ? (
-                        <p className="p-4 text-muted-foreground text-center">ไม่มีการแจ้งเตือนใหม่</p>
-                      ) : (
-                        notifications.map(notif => (
-                          <div
-                            key={notif.id}
-                            className="p-4 border-b border-border hover:bg-muted cursor-pointer"
-                            onClick={() => handleNotificationClick(notif)}
-                          >
-                            <p className="font-medium text-sm">{notif.title}</p>
-                            <p className="text-sm text-muted-foreground mt-1">{notif.body}</p>
-                            <p className="text-xs text-muted-foreground/70 mt-2">
-                              {formatDate(notif.sentAt, 'short')}
-                            </p>
-                          </div>
-                        ))
-                      )}
-                    </div>
-                  </div>
-                )}
-              </div>
+              {/* Notification Bell — list + phone push (components/layout/notification-bell.tsx) */}
+              {user && <NotificationBell authUserId={user.uid} />}
 
               {/* User Dropdown */}
               <DropdownMenu>
@@ -1411,6 +1297,8 @@ function AdminLayoutContent({ children }: { children: ReactNode }) {
                 : children}
             </div>
           </main>
+          {/* เปิดค้างไว้นาน (≥10 นาที) → ชวนโหลดใหม่ — realtime ตายเงียบตอนแท็บซ่อน/คอมหลับ */}
+          <StalePageOverlay />
         </div>
       </div>
     </div>

@@ -93,7 +93,17 @@ export async function POST(request: NextRequest) {
         // Handle echo messages (sent by page — from FB inbox or other systems)
         if (event.message?.is_echo) {
           const recipientId = event.recipient?.id
-          if (recipientId) {
+          // Our own /chat sends come back as echoes too — they are already saved
+          // (with the real admin as sender). Skip by app_id, then by mid as a backstop.
+          const ownAppId = channel.credentials?.appId
+          const sentByUs = !!ownAppId && String(event.message.app_id || '') === String(ownAppId)
+          let alreadySaved = false
+          if (!sentByUs && event.message.mid) {
+            const { data: dup } = await (createServiceClient() as any)
+              .from('chat_messages').select('id').eq('platform_message_id', event.message.mid).limit(1)
+            alreadySaved = !!dup?.length
+          }
+          if (recipientId && !sentByUs && !alreadySaved) {
             try {
               const contactId = await findOrCreateContact(channel.id, recipientId)
               const conversationId = await findOrCreateConversation(channel.id, contactId)
@@ -127,6 +137,7 @@ export async function POST(request: NextRequest) {
                 mediaUrl,
                 platformMessageId: echoMsg.mid,
                 status: 'sent',
+                mergeOnConflict: false,
               })
               console.log(`FB echo message saved: ${echoMsg.mid}`)
             } catch (echoErr) {

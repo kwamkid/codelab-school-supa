@@ -1,9 +1,11 @@
 'use client';
 
-import { X, Mail, UserCheck, UserX } from 'lucide-react';
+import { X, Mail, UserCheck, UserX, Hourglass, Target, Megaphone } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Branch } from '@/types/models';
 import { Tooltip } from '@/components/ui/tooltip';
+import { OptionPopover } from '@/components/ui/option-popover';
+import { FUNNEL_FILTER_OPTIONS } from '@/lib/chat/funnel';
 
 export interface ChatFilters {
   platform: 'all' | 'line' | 'facebook_instagram';
@@ -11,6 +13,12 @@ export interface ChatFilters {
   tags: string[];
   linkStatus: 'all' | 'linked' | 'unlinked';
   unreadOnly: boolean;
+  /** has open "รอคำตอบจากผู้ปกครอง" items */
+  pendingOnly: boolean;
+  /** funnel stage key (lib/chat/funnel.ts) */
+  funnelStage: string | null;
+  /** ad campaign name (ad_referrals.campaign_name) */
+  adCampaign: string | null;
 }
 
 export const DEFAULT_FILTERS: ChatFilters = {
@@ -19,6 +27,9 @@ export const DEFAULT_FILTERS: ChatFilters = {
   tags: [],
   linkStatus: 'all',
   unreadOnly: false,
+  pendingOnly: false,
+  funnelStage: null,
+  adCampaign: null,
 };
 
 interface ConversationFiltersProps {
@@ -26,6 +37,8 @@ interface ConversationFiltersProps {
   onFiltersChange: (filters: ChatFilters) => void;
   branches: Branch[];
   availableTags: string[];
+  /** ad campaigns for the "มาจากแอด" filter */
+  campaigns?: { name: string; chats: number }[];
 }
 
 const TAG_COLORS: Record<string, { active: string; inactive: string }> = {
@@ -97,6 +110,7 @@ export function ConversationFilters({
   onFiltersChange,
   branches,
   availableTags,
+  campaigns = [],
 }: ConversationFiltersProps) {
   const update = (partial: Partial<ChatFilters>) => {
     onFiltersChange({ ...filters, ...partial });
@@ -107,7 +121,10 @@ export function ConversationFilters({
     (filters.branchId ? 1 : 0) +
     filters.tags.length +
     (filters.linkStatus !== 'all' ? 1 : 0) +
-    (filters.unreadOnly ? 1 : 0);
+    (filters.unreadOnly ? 1 : 0) +
+    (filters.pendingOnly ? 1 : 0) +
+    (filters.funnelStage ? 1 : 0) +
+    (filters.adCampaign ? 1 : 0);
 
   const clearAll = () => onFiltersChange(DEFAULT_FILTERS);
 
@@ -154,6 +171,15 @@ export function ConversationFilters({
           activeClass="bg-red-100 text-red-600 dark:bg-red-900/40 dark:text-red-300"
         />
 
+        {/* Waiting for the parent's answer */}
+        <IconFilter
+          active={filters.pendingOnly}
+          onClick={() => update({ pendingOnly: !filters.pendingOnly })}
+          icon={<Hourglass className="w-4 h-4" />}
+          title="รอคำตอบจากผู้ปกครอง"
+          activeClass="bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300"
+        />
+
         {/* Linked = ลูกค้า */}
         <IconFilter
           active={filters.linkStatus === 'linked'}
@@ -172,6 +198,32 @@ export function ConversationFilters({
           activeClass="bg-orange-100 text-orange-700 dark:bg-orange-900/40 dark:text-orange-300"
         />
 
+        <div className="w-px h-4 bg-gray-200 dark:bg-slate-600 mx-0.5 shrink-0" />
+
+        {/* Funnel stage */}
+        <OptionPopover
+          icon={<Target className="w-4 h-4" />}
+          label="ขั้นในกรวยขาย"
+          allLabel="ทุกขั้น"
+          value={filters.funnelStage}
+          options={FUNNEL_FILTER_OPTIONS}
+          onChange={(v) => update({ funnelStage: v })}
+          activeClass="bg-violet-100 text-violet-700 dark:bg-violet-900/40 dark:text-violet-300"
+        />
+
+        {/* Ad campaign */}
+        <OptionPopover
+          icon={<Megaphone className="w-4 h-4" />}
+          label="มาจากแอด"
+          allLabel="ทุกแหล่ง"
+          value={filters.adCampaign}
+          options={campaigns.map(c => ({ value: c.name, label: c.name, hint: `${c.chats}` }))}
+          onChange={(v) => update({ adCampaign: v })}
+          searchPlaceholder="ค้นหาแคมเปญ..."
+          emptyText="ยังไม่มีแชทจากแอด"
+          activeClass="bg-sky-100 text-sky-700 dark:bg-sky-900/40 dark:text-sky-300"
+        />
+
         <div className="flex-1" />
 
         {/* Clear all */}
@@ -188,11 +240,11 @@ export function ConversationFilters({
       {/* Row 2: Branch chips */}
       {branches.length > 0 && (
         <div className="flex items-center gap-1 overflow-x-auto scrollbar-none py-px">
-          <span className="text-[10px] text-gray-400 dark:text-gray-500 mr-0.5 shrink-0">สาขา:</span>
+          <span className="text-sm text-gray-400 dark:text-gray-500 mr-0.5 shrink-0">สาขา:</span>
           <button
             onClick={() => update({ branchId: null })}
             className={cn(
-              'px-2 py-0.5 rounded-full text-[11px] font-medium whitespace-nowrap transition-colors shrink-0',
+              'px-3 py-1 rounded-full text-sm font-medium whitespace-nowrap transition-colors shrink-0',
               !filters.branchId
                 ? 'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300 ring-1 ring-indigo-300 dark:ring-indigo-700'
                 : 'text-gray-500 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-slate-700'
@@ -205,7 +257,7 @@ export function ConversationFilters({
               key={b.id}
               onClick={() => update({ branchId: filters.branchId === b.id ? null : b.id })}
               className={cn(
-                'px-2 py-0.5 rounded-full text-[11px] font-medium whitespace-nowrap transition-colors shrink-0',
+                'px-3 py-1 rounded-full text-sm font-medium whitespace-nowrap transition-colors shrink-0',
                 filters.branchId === b.id
                   ? 'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300 ring-1 ring-indigo-300 dark:ring-indigo-700'
                   : 'text-gray-500 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-slate-700'
@@ -220,7 +272,7 @@ export function ConversationFilters({
       {/* Row 3: Tag chips */}
       {availableTags.length > 0 && (
         <div className="flex items-center gap-1 overflow-x-auto scrollbar-none py-px">
-          <span className="text-[10px] text-gray-400 dark:text-gray-500 mr-0.5 shrink-0">แท็ก:</span>
+          <span className="text-sm text-gray-400 dark:text-gray-500 mr-0.5 shrink-0">แท็ก:</span>
           {availableTags.map((tag) => {
             const isActive = filters.tags.includes(tag);
             return (
@@ -233,7 +285,7 @@ export function ConversationFilters({
                   update({ tags: newTags });
                 }}
                 className={cn(
-                  'px-2 py-0.5 rounded-full text-[11px] font-medium whitespace-nowrap transition-colors shrink-0',
+                  'px-3 py-1 rounded-full text-sm font-medium whitespace-nowrap transition-colors shrink-0',
                   getTagStyle(tag, isActive)
                 )}
               >

@@ -526,7 +526,7 @@ export default function ClassForm({ classData, isEdit = false }: ClassFormProps)
                       onValueChange={(value) => setFormData({ ...formData, subjectId: value })}
                       disabled={!editableFields.resources}
                       required
-                      placeholder="ค้นหาวิชา... (พิมพ์ชื่อวิชา, รหัส หรือหมวดหมู่)"
+                      placeholder="เลือกวิชา"
                     />
                   </div>
                 )}

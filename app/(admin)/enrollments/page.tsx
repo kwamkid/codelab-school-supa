@@ -539,7 +539,7 @@ export default function EnrollmentsPage() {
             subjects={subjects}
             value={selectedSubject}
             onValueChange={setSelectedSubject}
-            placeholder="ทุกวิชา"
+            allLabel="ทุกวิชา"
           />
         </div>
 

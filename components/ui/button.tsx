@@ -20,6 +20,8 @@ const buttonVariants = cva(
         ghost:
           "hover:bg-accent hover:text-accent-foreground active:bg-accent/80",
         link: "text-primary underline-offset-4 hover:underline active:opacity-70",
+        // icon only, no frame/background at any state (owner 8 Dec 2026: chat composer icons) — colour change only
+        bare: "bg-transparent text-gray-500 active:opacity-70",
       },
       // ความสูงคงที่ ไม่ปล่อยให้ padding คำนวณเอง — ตัวหนังสือ 16px ในปุ่มสูง 40px
       // ดูโดนบีบ (เจ้าของทักเอง) ปุ่มปกติจึงเป็น 44px เท่ากับ input/select

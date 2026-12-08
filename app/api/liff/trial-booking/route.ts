@@ -1,6 +1,7 @@
 // app/api/liff/trial-booking/route.ts
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+import { notifyStaff } from '@/lib/server/staff-notify'
 import { NextRequest, NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/server'
 import { sendFBConversionInternal } from '@/lib/fb/handler'
@@ -164,6 +165,19 @@ export async function POST(request: NextRequest) {
     } catch (fbErr) {
       console.error('[FB CAPI] Trial booking event error:', fbErr)
     }
+
+    // Tell the office team: bell + phone push (admins of this branch + super_admin)
+    const kids = (body.students || []).map((k) => k.name?.trim()).filter(Boolean)
+    await notifyStaff({
+      branchIds: [body.branchId],
+      push: {
+        title: '🎓 มีคนจองทดลองเรียน',
+        body: `${body.parentName.trim()}${kids.length ? ` · ${kids.join(', ')}` : ''}`,
+        url: `/trial/${bookingId}`,
+        tag: `trial-${bookingId}`,
+      },
+      bell: { type: 'trial_booking', data: { bookingId, branchId: body.branchId } },
+    })
 
     // Return success response
     return NextResponse.json({

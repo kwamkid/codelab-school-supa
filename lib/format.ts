@@ -92,3 +92,14 @@ export const percentText = (a: number, b: number): string => {
   const p = percent(a, b)
   return p == null ? '—' : `${p}%`
 }
+
+/** Seconds → short Thai duration: '45 วิ' · '12 นาที' · '1.5 ชม.' · '2.1 วัน' · '—' when null */
+export function formatDuration(sec: number | string | null | undefined): string {
+  if (sec == null || sec === '') return '—'
+  const s = Number(sec)
+  if (!Number.isFinite(s)) return '—'
+  if (s < 60) return `${Math.round(s)} วิ`
+  if (s < 3600) return `${Math.round(s / 60)} นาที`
+  if (s < 86400) return `${(s / 3600).toFixed(1)} ชม.`
+  return `${(s / 86400).toFixed(1)} วัน`
+}

@@ -4,6 +4,20 @@ import { createServiceClient } from '@/lib/supabase/server'
 
 export const dynamic = 'force-dynamic'
 
+/** Documents an admin may send in chat (PDF first — schedules, receipts, brochures) */
+const CHAT_FILE_TYPES = [
+  'application/pdf',
+  'application/msword',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  'application/vnd.ms-excel',
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  'application/vnd.ms-powerpoint',
+  'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+  'text/plain',
+  'text/csv',
+  'application/zip',
+]
+
 const BUCKET_CONFIG: Record<string, { maxSize: number; allowedTypes: string[]; folder: string }> = {
   'event-images': {
     maxSize: 5 * 1024 * 1024, // 5MB
@@ -12,7 +26,7 @@ const BUCKET_CONFIG: Record<string, { maxSize: number; allowedTypes: string[]; f
   },
   'chat-media': {
     maxSize: 25 * 1024 * 1024, // 25MB for video
-    allowedTypes: ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'video/mp4', 'video/quicktime', 'video/webm'],
+    allowedTypes: ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'video/mp4', 'video/quicktime', 'video/webm', ...CHAT_FILE_TYPES],
     folder: 'messages',
   },
   'quiz-images': {
@@ -55,7 +69,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Generate unique filename
-    const ext = file.name.split('.').pop() || 'bin'
+    const ext = (file.name.split('.').pop() || 'bin').toLowerCase().replace(/[^a-z0-9]/g, '') || 'bin'
     const filename = `${Date.now()}-${Math.random().toString(36).substring(2, 8)}.${ext}`
     const path = `${config.folder}/${filename}`
 
@@ -80,7 +94,7 @@ export async function POST(request: NextRequest) {
       .getPublicUrl(path)
 
     // Determine media type
-    const mediaType = file.type.startsWith('video/') ? 'video' : 'image'
+    const mediaType = file.type.startsWith('video/') ? 'video' : file.type.startsWith('image/') ? 'image' : 'file'
 
     return NextResponse.json({ url: publicUrl, mediaType, fileName: file.name, fileSize: file.size })
   } catch (error: any) {
