@@ -11,7 +11,11 @@ import { getClient } from '@/lib/supabase/client'
 import { useBranch } from '@/contexts/BranchContext'
 import { Card, CardContent } from '@/components/ui/card'
 import { StudentBadge } from '@/components/ui/student-badge'
-import { Cake } from 'lucide-react'
+import { Cake, ChevronDown } from 'lucide-react'
+import { cn } from '@/lib/utils'
+
+// Collapsed/expanded is remembered per browser so a closed card stays closed.
+const OPEN_KEY = 'dashboard:birthday-open'
 
 interface BirthdayEntry {
   studentName: string
@@ -39,6 +43,18 @@ function thaiShort(dateStr: string): string {
 export default function BirthdayCard() {
   const { selectedBranchId } = useBranch()
   const [entries, setEntries] = useState<BirthdayEntry[]>([])
+  const [open, setOpen] = useState(true)
+
+  useEffect(() => {
+    if (localStorage.getItem(OPEN_KEY) === '0') setOpen(false)
+  }, [])
+
+  const toggle = () => {
+    setOpen((v) => {
+      localStorage.setItem(OPEN_KEY, v ? '0' : '1')
+      return !v
+    })
+  }
 
   useEffect(() => {
     let active = true
@@ -62,12 +78,24 @@ export default function BirthdayCard() {
   return (
     <Card className="py-0 border-pink-200 bg-pink-50/50">
       <CardContent className="p-4">
-        <h3 className="font-semibold text-base flex items-center gap-2 mb-3">
+        <button
+          type="button"
+          onClick={toggle}
+          aria-expanded={open}
+          className="press-flat w-full text-left font-semibold text-base flex items-center gap-2"
+        >
           <span className="p-1.5 rounded-lg bg-pink-500 text-white"><Cake className="h-4 w-4" /></span>
           วันเกิดนักเรียนเร็วๆ นี้
-          <span className="text-sm font-normal text-gray-500">(มีเรียนช่วงวันเกิด ±2 วัน)</span>
-        </h3>
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2">
+          <span className="text-sm font-normal text-gray-500">
+            {open ? '(มีเรียนช่วงวันเกิด ±2 วัน)' : `${entries.length} คน`}
+          </span>
+          <span className="ml-auto flex items-center gap-1 text-sm font-normal text-gray-500">
+            {open ? 'ซ่อน' : 'แสดง'}
+            <ChevronDown className={cn('h-4 w-4 transition-transform', open && 'rotate-180')} />
+          </span>
+        </button>
+        {open && (
+        <div className="mt-3 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2">
           {entries.map((e, i) => (
             <div key={`${e.fullName}-${i}`} className="rounded-lg bg-white border border-pink-100 p-3">
               <div className="flex items-center justify-between gap-2">
@@ -91,6 +119,7 @@ export default function BirthdayCard() {
             </div>
           ))}
         </div>
+        )}
       </CardContent>
     </Card>
   )
