@@ -10,14 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { ParentBadge } from "@/components/ui/parent-badge";
 import { Textarea } from '@/components/ui/textarea';
 import { Checkbox } from "@/components/ui/checkbox";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { DataTable, type DataTableColumn } from '@/components/ui/data-table';
 import { FormSelect } from '@/components/ui/form-select';
 import {
   AlertDialog,
@@ -591,6 +584,144 @@ export default function RegistrationList({
   const getCount = (regs: EventRegistration[]) =>
     countingMethod === 'registrations' ? regs.length : regs.reduce((sum, r) => sum + r.attendeeCount, 0);
 
+  const registrationColumns: DataTableColumn<EventRegistration>[] = [
+    {
+      key: 'parent', label: 'ผู้ลงทะเบียน', alwaysVisible: true, defaultWidth: 200,
+      sortValue: (registration) => registration.parentName,
+      render: (registration) => (
+          <div>
+            <ParentBadge name={registration.parentName} size="sm" />
+            <p className="text-sm text-gray-500">
+              ลงทะเบียน: {formatDate(registration.registeredAt, 'short')}
+            </p>
+            {registration.isGuest && (
+              <Badge variant="outline" className="text-sm mt-1">
+                Guest
+              </Badge>
+            )}
+          </div>
+      ),
+    },
+    {
+      key: 'contact', label: 'ติดต่อ', defaultWidth: 180,
+      sortValue: (registration) => registration.parentPhone,
+      render: (registration) => (
+          <div className="space-y-1">
+            <div className="flex items-center gap-1 text-sm">
+              <Phone className="h-3 w-3" />
+              {formatPhoneNumber(registration.parentPhone)}
+            </div>
+            {registration.parentEmail && (
+              <div className="flex items-center gap-1 text-sm">
+                <Mail className="h-3 w-3" />
+                {registration.parentEmail}
+              </div>
+            )}
+          </div>
+      ),
+    },
+    {
+      key: 'students', label: 'นักเรียน', defaultWidth: 220,
+      sortValue: (registration) => registration.students[0]?.name ?? null,
+      render: (registration) => (
+        <>
+          {registration.students.length === 0 ? (
+            <span className="text-sm text-gray-400">-</span>
+          ) : (
+            <div className="space-y-1.5 text-sm">
+              {registration.students.map((s, i) => (
+                <div key={i}>
+                  <p className="font-medium">
+                    {s.name}
+                    {s.nickname && (
+                      <span className="text-gray-500 font-normal"> ({s.nickname})</span>
+                    )}
+                  </p>
+                  {(s.schoolName || s.gradeLevel) && (
+                    <p className="text-sm text-gray-500">
+                      {[s.schoolName, s.gradeLevel].filter(Boolean).join(' • ')}
+                    </p>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+        </>
+      ),
+    },
+    {
+      key: 'schedule', label: 'รอบเวลา', defaultWidth: 130,
+      sortValue: (registration) => `${new Date(registration.scheduleDate).getTime()}-${registration.scheduleTime}`,
+      render: (registration) => (
+          <div className="text-sm">
+            <p>{formatDate(registration.scheduleDate, 'short')}</p>
+            <p className="text-gray-500">{trimSeconds(registration.scheduleTime)}</p>
+          </div>
+      ),
+    },
+    {
+      key: 'branch', label: 'สาขา', defaultWidth: 130,
+      sortValue: (registration) => getBranchName(registration.branchId),
+      render: (registration) => (
+          <Badge variant="outline">
+            {getBranchName(registration.branchId)}
+          </Badge>
+      ),
+    },
+    {
+      key: 'attendeeCount', label: 'จำนวน', align: 'center', defaultWidth: 90,
+      sortValue: (registration) => registration.attendeeCount,
+      render: (registration) => (
+          <Badge variant="secondary">
+            {registration.attendeeCount}
+          </Badge>
+      ),
+    },
+    {
+      key: 'status', label: 'สถานะ', defaultWidth: 120,
+      sortValue: (registration) => getStatusText(registration.status),
+      render: (registration) => (
+          <Badge className={getStatusColor(registration.status)}>
+            {getStatusText(registration.status)}
+          </Badge>
+      ),
+    },
+    {
+      key: 'actions', label: 'จัดการ', align: 'right', defaultWidth: 150, sortable: false, stopPropagation: true,
+      render: (registration) => (
+          <div className="flex justify-end gap-2">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setSelectedRegistration(registration)}
+            >
+              <Eye className="h-4 w-4" />
+            </Button>
+            {registration.status === 'confirmed' && (
+              <Tooltip label="แก้ไขรอบเวลา/สาขา"><Button
+                variant="ghost"
+                size="sm"
+                onClick={() => openEditDialog(registration)}
+                className="text-blue-600 hover:text-blue-700"
+              >
+                <Pencil className="h-4 w-4" />
+              </Button></Tooltip>
+            )}
+            {registration.status === 'confirmed' && (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setCancelRegistrationId(registration.id)}
+                className="text-red-600 hover:text-red-700"
+              >
+                <X className="h-4 w-4" />
+              </Button>
+            )}
+          </div>
+      ),
+    },
+  ];
+
   return (
     <div className="space-y-6">
       {/* Header */}
@@ -723,144 +854,19 @@ export default function RegistrationList({
       {/* List Table */}
       <Card>
         <CardContent className="p-0">
-          {filteredRegistrations.length === 0 ? (
-            <div className="text-center py-12">
-              <Users className="h-12 w-12 text-gray-300 mx-auto mb-4" />
-              <h3 className="text-lg font-medium text-gray-900 mb-2">
-                ไม่พบข้อมูลผู้ลงทะเบียน
-              </h3>
-              <p className="text-gray-600">
-                {searchTerm || scheduleFilter !== 'all' || branchFilter !== 'all' || statusFilter !== 'all'
-                  ? 'ลองปรับเงื่อนไขการค้นหา'
-                  : 'ยังไม่มีผู้ลงทะเบียน'}
-              </p>
-            </div>
-          ) : (
-            <div className="overflow-x-auto">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>ผู้ลงทะเบียน</TableHead>
-                    <TableHead>ติดต่อ</TableHead>
-                    <TableHead>นักเรียน</TableHead>
-                    <TableHead>รอบเวลา</TableHead>
-                    <TableHead>สาขา</TableHead>
-                    <TableHead className="text-center">จำนวน</TableHead>
-                    <TableHead>สถานะ</TableHead>
-                    <TableHead className="text-right">จัดการ</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {filteredRegistrations.map((registration) => (
-                    <TableRow key={registration.id}>
-                      <TableCell>
-                        <div>
-                          <ParentBadge name={registration.parentName} size="sm" />
-                          <p className="text-sm text-gray-500">
-                            ลงทะเบียน: {formatDate(registration.registeredAt, 'short')}
-                          </p>
-                          {registration.isGuest && (
-                            <Badge variant="outline" className="text-xs mt-1">
-                              Guest
-                            </Badge>
-                          )}
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <div className="space-y-1">
-                          <div className="flex items-center gap-1 text-sm">
-                            <Phone className="h-3 w-3" />
-                            {formatPhoneNumber(registration.parentPhone)}
-                          </div>
-                          {registration.parentEmail && (
-                            <div className="flex items-center gap-1 text-sm">
-                              <Mail className="h-3 w-3" />
-                              {registration.parentEmail}
-                            </div>
-                          )}
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        {registration.students.length === 0 ? (
-                          <span className="text-sm text-gray-400">-</span>
-                        ) : (
-                          <div className="space-y-1.5 text-sm">
-                            {registration.students.map((s, i) => (
-                              <div key={i}>
-                                <p className="font-medium">
-                                  {s.name}
-                                  {s.nickname && (
-                                    <span className="text-gray-500 font-normal"> ({s.nickname})</span>
-                                  )}
-                                </p>
-                                {(s.schoolName || s.gradeLevel) && (
-                                  <p className="text-xs text-gray-500">
-                                    {[s.schoolName, s.gradeLevel].filter(Boolean).join(' • ')}
-                                  </p>
-                                )}
-                              </div>
-                            ))}
-                          </div>
-                        )}
-                      </TableCell>
-                      <TableCell>
-                        <div className="text-sm">
-                          <p>{formatDate(registration.scheduleDate, 'short')}</p>
-                          <p className="text-gray-500">{trimSeconds(registration.scheduleTime)}</p>
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <Badge variant="outline">
-                          {getBranchName(registration.branchId)}
-                        </Badge>
-                      </TableCell>
-                      <TableCell className="text-center">
-                        <Badge variant="secondary">
-                          {registration.attendeeCount}
-                        </Badge>
-                      </TableCell>
-                      <TableCell>
-                        <Badge className={getStatusColor(registration.status)}>
-                          {getStatusText(registration.status)}
-                        </Badge>
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <div className="flex justify-end gap-2">
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => setSelectedRegistration(registration)}
-                          >
-                            <Eye className="h-4 w-4" />
-                          </Button>
-                          {registration.status === 'confirmed' && (
-                            <Tooltip label="แก้ไขรอบเวลา/สาขา"><Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => openEditDialog(registration)}
-                              className="text-blue-600 hover:text-blue-700"
-                            >
-                              <Pencil className="h-4 w-4" />
-                            </Button></Tooltip>
-                          )}
-                          {registration.status === 'confirmed' && (
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => setCancelRegistrationId(registration.id)}
-                              className="text-red-600 hover:text-red-700"
-                            >
-                              <X className="h-4 w-4" />
-                            </Button>
-                          )}
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
-          )}
+          <DataTable
+            storageKey="event-registrations"
+            columns={registrationColumns}
+            data={filteredRegistrations}
+            getRowId={(registration) => registration.id}
+            emptyIcon={Users}
+            emptyMessage="ไม่พบข้อมูลผู้ลงทะเบียน"
+            emptyDescription={
+              searchTerm || scheduleFilter !== 'all' || branchFilter !== 'all' || statusFilter !== 'all'
+                ? 'ลองปรับเงื่อนไขการค้นหา'
+                : 'ยังไม่มีผู้ลงทะเบียน'
+            }
+          />
         </CardContent>
       </Card>
 

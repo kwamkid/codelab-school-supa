@@ -24,15 +24,8 @@ import {
 import Link from 'next/link';
 import { toast } from 'sonner';
 import { SectionLoading } from '@/components/ui/loading';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import { formatDate, calculateAge } from '@/lib/utils';
+import { DataTable, type DataTableColumn } from '@/components/ui/data-table';
+import { calculateAge } from '@/lib/utils';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { useBranch } from '@/contexts/BranchContext';
 import { PermissionGuard } from '@/components/auth/permission-guard';
@@ -128,6 +121,114 @@ export default function EnrollmentsByClassPage() {
     // TODO: Implement export functionality
     toast.info('ฟังก์ชันส่งออกรายชื่อจะเพิ่มในภายหลัง');
   };
+
+  const paymentLabel = (s: StudentWithParent) => {
+    const st = s.enrollment?.payment.status;
+    if (!st) return null;
+    return st === 'paid' ? 'ชำระแล้ว' : st === 'partial' ? 'ชำระบางส่วน' : 'รอชำระ';
+  };
+
+  const columns: DataTableColumn<StudentWithParent>[] = [
+    {
+      key: 'no',
+      label: 'ลำดับ',
+      align: 'center',
+      defaultWidth: 70,
+      sortable: false,
+      render: (_s, index) => index + 1,
+    },
+    {
+      key: 'name',
+      label: 'ชื่อ-นามสกุล',
+      alwaysVisible: true,
+      defaultWidth: 200,
+      sortValue: (s) => s.name,
+      render: (s) => <span className="font-medium">{s.name}</span>,
+    },
+    {
+      key: 'nickname',
+      label: 'ชื่อเล่น',
+      defaultWidth: 110,
+      sortValue: (s) => s.nickname,
+      render: (s) => s.nickname,
+    },
+    {
+      key: 'age',
+      label: 'อายุ',
+      align: 'center',
+      defaultWidth: 80,
+      sortValue: (s) => calculateAge(s.birthdate),
+      render: (s) => `${calculateAge(s.birthdate)} ปี`,
+    },
+    {
+      key: 'gender',
+      label: 'เพศ',
+      align: 'center',
+      defaultWidth: 80,
+      sortValue: (s) => s.gender,
+      render: (s) => (
+        <Badge variant={s.gender === 'M' ? 'secondary' : 'default'}>
+          {s.gender === 'M' ? 'ชาย' : 'หญิง'}
+        </Badge>
+      ),
+    },
+    {
+      key: 'parent',
+      label: 'ผู้ปกครอง',
+      defaultWidth: 160,
+      sortValue: (s) => s.parent?.displayName,
+      render: (s) => s.parent?.displayName || '-',
+    },
+    {
+      key: 'contact',
+      label: 'ติดต่อ',
+      defaultWidth: 200,
+      sortValue: (s) => s.parent?.phone,
+      render: (s) => (
+        <div className="space-y-1">
+          {s.parent?.phone && (
+            <div className="flex items-center gap-1 text-sm">
+              <Phone className="h-3 w-3" />
+              {s.parent.phone}
+            </div>
+          )}
+          {s.parent?.email && (
+            <div className="flex items-center gap-1 text-sm">
+              <Mail className="h-3 w-3" />
+              {s.parent.email}
+            </div>
+          )}
+        </div>
+      ),
+    },
+    {
+      key: 'payment',
+      label: 'การชำระเงิน',
+      align: 'center',
+      defaultWidth: 130,
+      sortValue: (s) => paymentLabel(s),
+      render: (s) => s.enrollment && (
+        <Badge className={
+          s.enrollment.payment.status === 'paid'
+            ? 'bg-green-100 text-green-700'
+            : s.enrollment.payment.status === 'partial'
+            ? 'bg-orange-100 text-orange-700'
+            : 'bg-yellow-100 text-yellow-700'
+        }>
+          {paymentLabel(s)}
+        </Badge>
+      ),
+    },
+    {
+      key: 'note',
+      label: 'หมายเหตุ',
+      defaultWidth: 180,
+      sortValue: (s) => s.allergies,
+      render: (s) => s.allergies && (
+        <span className="text-sm text-red-600">แพ้: {s.allergies}</span>
+      ),
+    },
+  ];
 
   if (loading) {
     return <SectionLoading text="กำลังโหลดข้อมูล..." />;
@@ -262,103 +363,25 @@ export default function EnrollmentsByClassPage() {
             รายชื่อนักเรียน ({filteredStudents.length} คน)
           </CardTitle>
         </CardHeader>
-        <CardContent>
-          {filteredStudents.length === 0 ? (
-            <div className="text-center py-12">
-              <UserCheck className="h-12 w-12 text-gray-300 mx-auto mb-4" />
-              <h3 className="text-lg font-medium text-gray-900 mb-2">
-                {students.length === 0 ? 'ยังไม่มีนักเรียนในคลาสนี้' : 'ไม่พบข้อมูลที่ค้นหา'}
-              </h3>
-              <p className="text-gray-600 mb-4">
-                {students.length === 0 
-                  ? 'เริ่มต้นด้วยการลงทะเบียนนักเรียน'
-                  : 'ลองค้นหาด้วยคำค้นอื่น'
-                }
-              </p>
-              {students.length === 0 && (
-                <PermissionGuard requiredRole={['super_admin', 'branch_admin']}>
-                  <Link href="/enrollments/new">
-                    <Button className="bg-red-500 hover:bg-red-600">
-                      ลงทะเบียนนักเรียน
-                    </Button>
-                  </Link>
-                </PermissionGuard>
-              )}
-            </div>
-          ) : (
-            <div className="overflow-x-auto">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead className="w-12">ลำดับ</TableHead>
-                    <TableHead>ชื่อ-นามสกุล</TableHead>
-                    <TableHead>ชื่อเล่น</TableHead>
-                    <TableHead className="text-center">อายุ</TableHead>
-                    <TableHead className="text-center">เพศ</TableHead>
-                    <TableHead>ผู้ปกครอง</TableHead>
-                    <TableHead>ติดต่อ</TableHead>
-                    <TableHead className="text-center">การชำระเงิน</TableHead>
-                    <TableHead>หมายเหตุ</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {filteredStudents.map((student, index) => (
-                    <TableRow key={student.id}>
-                      <TableCell className="text-center">{index + 1}</TableCell>
-                      <TableCell className="font-medium">{student.name}</TableCell>
-                      <TableCell>{student.nickname}</TableCell>
-                      <TableCell className="text-center">{calculateAge(student.birthdate)} ปี</TableCell>
-                      <TableCell className="text-center">
-                        <Badge variant={student.gender === 'M' ? 'secondary' : 'default'}>
-                          {student.gender === 'M' ? 'ชาย' : 'หญิง'}
-                        </Badge>
-                      </TableCell>
-                      <TableCell>{student.parent?.displayName || '-'}</TableCell>
-                      <TableCell>
-                        <div className="space-y-1">
-                          {student.parent?.phone && (
-                            <div className="flex items-center gap-1 text-sm">
-                              <Phone className="h-3 w-3" />
-                              {student.parent.phone}
-                            </div>
-                          )}
-                          {student.parent?.email && (
-                            <div className="flex items-center gap-1 text-sm">
-                              <Mail className="h-3 w-3" />
-                              {student.parent.email}
-                            </div>
-                          )}
-                        </div>
-                      </TableCell>
-                      <TableCell className="text-center">
-                        {student.enrollment && (
-                          <Badge className={
-                            student.enrollment.payment.status === 'paid' 
-                              ? 'bg-green-100 text-green-700'
-                              : student.enrollment.payment.status === 'partial'
-                              ? 'bg-orange-100 text-orange-700'
-                              : 'bg-yellow-100 text-yellow-700'
-                          }>
-                            {student.enrollment.payment.status === 'paid' 
-                              ? 'ชำระแล้ว'
-                              : student.enrollment.payment.status === 'partial'
-                              ? 'ชำระบางส่วน'
-                              : 'รอชำระ'
-                            }
-                          </Badge>
-                        )}
-                      </TableCell>
-                      <TableCell>
-                        {student.allergies && (
-                          <span className="text-sm text-red-600">แพ้: {student.allergies}</span>
-                        )}
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
-          )}
+        <CardContent className="p-0">
+          <DataTable
+            storageKey="enrollments-by-class"
+            columns={columns}
+            data={filteredStudents}
+            getRowId={(s) => s.enrollment?.id ?? s.id}
+            emptyIcon={UserCheck}
+            emptyMessage={students.length === 0 ? 'ยังไม่มีนักเรียนในคลาสนี้' : 'ไม่พบข้อมูลที่ค้นหา'}
+            emptyDescription={students.length === 0 ? 'เริ่มต้นด้วยการลงทะเบียนนักเรียน' : 'ลองค้นหาด้วยคำค้นอื่น'}
+            emptyAction={students.length === 0 ? (
+              <PermissionGuard requiredRole={['super_admin', 'branch_admin']}>
+                <Link href="/enrollments/new">
+                  <Button className="bg-red-500 hover:bg-red-600">
+                    ลงทะเบียนนักเรียน
+                  </Button>
+                </Link>
+              </PermissionGuard>
+            ) : undefined}
+          />
         </CardContent>
       </Card>
     </div>

@@ -41,14 +41,7 @@ import {
 } from "@/components/ui/select";
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { DataTable, type DataTableColumn } from '@/components/ui/data-table';
 
 type FormData = {
   parentId: string;
@@ -359,6 +352,119 @@ export default function EnrollmentForm() {
     }
   };
 
+  // Row state shared by the row highlight, the click guard and the name cell.
+  const classRowState = (cls: Class) => {
+    const subject = getSubjectInfo(cls.subjectId);
+    const isAgeAppropriate = selectedStudent && subject &&
+      calculateAge(selectedStudent.birthdate) >= subject.ageRange.min &&
+      calculateAge(selectedStudent.birthdate) <= subject.ageRange.max;
+    const isFull = cls.enrolledCount >= cls.maxStudents;
+    const isSelected = formData.classId === cls.id;
+    return { subject, isAgeAppropriate, isFull, isSelected };
+  };
+
+  const classColumns: DataTableColumn<Class>[] = [
+    {
+      key: 'name',
+      label: 'ชื่อคลาส',
+      alwaysVisible: true,
+      sortValue: (cls) => cls.name,
+      render: (cls) => {
+        const { subject, isAgeAppropriate, isFull } = classRowState(cls);
+        return (
+          <div>
+            <p className="font-medium">{cls.name}</p>
+            <p className="text-sm text-gray-500">{cls.code}</p>
+            {!isAgeAppropriate && selectedStudent && subject && (
+              <p className="text-sm text-red-600 mt-1">
+                ⚠️ เหมาะสำหรับอายุ {subject.ageRange.min}-{subject.ageRange.max} ปี
+              </p>
+            )}
+            {isFull && (
+              <p className="text-sm text-red-600 mt-1">
+                ⚠️ คลาสเต็ม
+              </p>
+            )}
+          </div>
+        );
+      },
+    },
+    {
+      key: 'subject',
+      label: 'วิชา',
+      sortValue: (cls) => getSubjectInfo(cls.subjectId)?.name,
+      render: (cls) => {
+        const subject = getSubjectInfo(cls.subjectId);
+        return (
+          <>
+            <div className="flex items-center gap-2">
+              <div 
+                className="w-3 h-3 rounded-full" 
+                style={{ backgroundColor: subject?.color }}
+              />
+              <span>{subject?.name}</span>
+            </div>
+            {subject && (
+              <p className="text-sm text-gray-500 mt-1">
+                อายุ {subject.ageRange.min}-{subject.ageRange.max} ปี
+              </p>
+            )}
+          </>
+        );
+      },
+    },
+    {
+      key: 'schedule',
+      label: 'วัน/เวลา',
+      sortValue: (cls) => cls.startTime,
+      render: (cls) => (
+        <div className="text-sm">
+          <p>{cls.daysOfWeek.map(d => getDayName(d)).join(', ')}</p>
+          <p className="text-gray-500">{cls.startTime} - {cls.endTime}</p>
+        </div>
+      ),
+    },
+    {
+      key: 'period',
+      label: 'ระยะเวลา',
+      sortValue: (cls) => new Date(cls.startDate).getTime(),
+      render: (cls) => (
+        <div className="text-sm">
+          <p>{formatDate(cls.startDate)}</p>
+          <p className="text-gray-500">ถึง {formatDate(cls.endDate)}</p>
+        </div>
+      ),
+    },
+    {
+      key: 'seats',
+      label: 'ที่นั่ง',
+      align: 'center',
+      sortValue: (cls) => cls.maxStudents - cls.enrolledCount,
+      render: (cls) => {
+        const isFull = cls.enrolledCount >= cls.maxStudents;
+        return (
+          <Badge 
+            variant={isFull ? 'destructive' : 'secondary'}
+          >
+            {cls.enrolledCount}/{cls.maxStudents}
+          </Badge>
+        );
+      },
+    },
+    {
+      key: 'price',
+      label: 'ราคา',
+      align: 'right',
+      sortValue: (cls) => cls.pricing.totalPrice,
+      render: (cls) => (
+        <div>
+          <p className="font-medium">{formatCurrency(cls.pricing.totalPrice)}</p>
+          <p className="text-sm text-gray-500">{cls.totalSessions} ครั้ง</p>
+        </div>
+      ),
+    },
+  ];
+
   if (loading) {
     return <SectionLoading text="กำลังโหลดข้อมูล..." />;
   }
@@ -578,104 +684,31 @@ export default function EnrollmentForm() {
                     ) : (
                       <Card>
                         <CardContent className="p-0">
-                          <div className="overflow-x-auto">
-                            <Table>
-                              <TableHeader>
-                                <TableRow>
-                                  <TableHead>ชื่อคลาส</TableHead>
-                                  <TableHead>วิชา</TableHead>
-                                  <TableHead>วัน/เวลา</TableHead>
-                                  <TableHead>ระยะเวลา</TableHead>
-                                  <TableHead className="text-center">ที่นั่ง</TableHead>
-                                  <TableHead className="text-right">ราคา</TableHead>
-                                </TableRow>
-                              </TableHeader>
-                              <TableBody>
-                                {filteredClasses.map(cls => {
-                                  const subject = getSubjectInfo(cls.subjectId);
-                                  const isAgeAppropriate = selectedStudent && subject &&
-                                    calculateAge(selectedStudent.birthdate) >= subject.ageRange.min &&
-                                    calculateAge(selectedStudent.birthdate) <= subject.ageRange.max;
-                                  const isFull = cls.enrolledCount >= cls.maxStudents;
-                                  const isSelected = formData.classId === cls.id;
-                                  
-                                  return (
-                                    <TableRow 
-                                      key={cls.id}
-                                      className={`cursor-pointer transition-all ${
-                                        isSelected 
-                                          ? 'bg-green-100 border-2 border-green-500' 
-                                          : !isAgeAppropriate || isFull
-                                          ? 'bg-gray-100 opacity-50 cursor-not-allowed'
-                                          : 'hover:bg-green-50 hover:border hover:border-green-300'
-                                      }`}
-                                      onClick={() => {
-                                        if (isAgeAppropriate && !isFull) {
-                                          handleClassSelect(cls);
-                                        }
-                                      }}
-                                    >
-                                      <TableCell>
-                                        <div>
-                                          <p className="font-medium">{cls.name}</p>
-                                          <p className="text-sm text-gray-500">{cls.code}</p>
-                                          {!isAgeAppropriate && selectedStudent && subject && (
-                                            <p className="text-xs text-red-600 mt-1">
-                                              ⚠️ เหมาะสำหรับอายุ {subject.ageRange.min}-{subject.ageRange.max} ปี
-                                            </p>
-                                          )}
-                                          {isFull && (
-                                            <p className="text-xs text-red-600 mt-1">
-                                              ⚠️ คลาสเต็ม
-                                            </p>
-                                          )}
-                                        </div>
-                                      </TableCell>
-                                      <TableCell>
-                                        <div className="flex items-center gap-2">
-                                          <div 
-                                            className="w-3 h-3 rounded-full" 
-                                            style={{ backgroundColor: subject?.color }}
-                                          />
-                                          <span>{subject?.name}</span>
-                                        </div>
-                                        {subject && (
-                                          <p className="text-xs text-gray-500 mt-1">
-                                            อายุ {subject.ageRange.min}-{subject.ageRange.max} ปี
-                                          </p>
-                                        )}
-                                      </TableCell>
-                                      <TableCell>
-                                        <div className="text-sm">
-                                          <p>{cls.daysOfWeek.map(d => getDayName(d)).join(', ')}</p>
-                                          <p className="text-gray-500">{cls.startTime} - {cls.endTime}</p>
-                                        </div>
-                                      </TableCell>
-                                      <TableCell>
-                                        <div className="text-sm">
-                                          <p>{formatDate(cls.startDate)}</p>
-                                          <p className="text-gray-500">ถึง {formatDate(cls.endDate)}</p>
-                                        </div>
-                                      </TableCell>
-                                      <TableCell className="text-center">
-                                        <Badge 
-                                          variant={isFull ? 'destructive' : 'secondary'}
-                                        >
-                                          {cls.enrolledCount}/{cls.maxStudents}
-                                        </Badge>
-                                      </TableCell>
-                                      <TableCell className="text-right">
-                                        <div>
-                                          <p className="font-medium">{formatCurrency(cls.pricing.totalPrice)}</p>
-                                          <p className="text-sm text-gray-500">{cls.totalSessions} ครั้ง</p>
-                                        </div>
-                                      </TableCell>
-                                    </TableRow>
-                                  );
-                                })}
-                              </TableBody>
-                            </Table>
-                          </div>
+                          <DataTable
+                            storageKey="enrollment-form-classes"
+                            columns={classColumns}
+                            data={filteredClasses}
+                            getRowId={(cls) => cls.id}
+                            onRowClick={(cls) => {
+                              const { isAgeAppropriate, isFull } = classRowState(cls);
+                              if (isAgeAppropriate && !isFull) {
+                                handleClassSelect(cls);
+                              }
+                            }}
+                            rowClassName={(cls) => {
+                              const { isAgeAppropriate, isFull, isSelected } = classRowState(cls);
+                              return `transition-all ${
+                                isSelected 
+                                  ? 'bg-green-100 border-2 border-green-500' 
+                                  : !isAgeAppropriate || isFull
+                                  ? 'bg-gray-100 opacity-50 cursor-not-allowed'
+                                  : 'hover:bg-green-50 hover:border hover:border-green-300'
+                              }`;
+                            }}
+                            emptyMessage="ไม่มีคลาสที่เปิดรับสมัครในสาขานี้"
+                            emptyIcon={School}
+                            hideFooter
+                          />
                         </CardContent>
                       </Card>
                     )}

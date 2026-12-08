@@ -23,14 +23,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { DataTable, type DataTableColumn } from '@/components/ui/data-table';
 import {
   ChevronLeft,
   Edit,
@@ -172,6 +165,28 @@ export default function EventDetailPage() {
       setStatusChanging(false);
     }
   };
+
+  const conversionColumns: DataTableColumn<EventConversion['convertedList'][number]>[] = [
+    {
+      key: 'parent', label: 'ผู้ปกครอง', alwaysVisible: true, defaultWidth: 200,
+      sortValue: (c) => c.parentName,
+      render: (c) => (
+        <div>
+          <p className="font-medium">{c.parentName}</p>
+          <a href={`tel:${c.parentPhone}`} className="text-sm text-blue-600 hover:underline">
+            {c.parentPhone}
+          </a>
+        </div>
+      ),
+    },
+    { key: 'student', label: 'นักเรียน', defaultWidth: 160, sortValue: (c) => c.studentName, render: (c) => c.studentName || '-' },
+    { key: 'class', label: 'คลาสที่สมัคร', defaultWidth: 200, sortValue: (c) => c.className, render: (c) => c.className || '-' },
+    {
+      key: 'enrolledAt', label: 'วันที่สมัคร', align: 'right', defaultWidth: 120,
+      sortValue: (c) => c.enrolledAt,
+      render: (c) => <span className="text-gray-500">{formatDate(new Date(c.enrolledAt), 'short')}</span>,
+    },
+  ];
 
   if (loading) {
     return <SectionLoading text="กำลังโหลดข้อมูล..." />;
@@ -580,34 +595,14 @@ export default function EventDetailPage() {
                 </div>
 
                 {conversion.convertedList.length > 0 ? (
-                  <div className="mt-4 overflow-hidden rounded-lg border">
-                    <Table>
-                      <TableHeader>
-                        <TableRow>
-                          <TableHead>ผู้ปกครอง</TableHead>
-                          <TableHead>นักเรียน</TableHead>
-                          <TableHead>คลาสที่สมัคร</TableHead>
-                          <TableHead className="text-right">วันที่สมัคร</TableHead>
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        {conversion.convertedList.map((c) => (
-                          <TableRow key={c.registrationId}>
-                            <TableCell>
-                              <p className="font-medium">{c.parentName}</p>
-                              <a href={`tel:${c.parentPhone}`} className="text-xs text-blue-600 hover:underline">
-                                {c.parentPhone}
-                              </a>
-                            </TableCell>
-                            <TableCell>{c.studentName || '-'}</TableCell>
-                            <TableCell className="text-sm">{c.className || '-'}</TableCell>
-                            <TableCell className="text-right text-sm text-gray-500">
-                              {formatDate(new Date(c.enrolledAt), 'short')}
-                            </TableCell>
-                          </TableRow>
-                        ))}
-                      </TableBody>
-                    </Table>
+                  <div className="mt-4">
+                    <DataTable
+                      storageKey="event-detail-conversions"
+                      columns={conversionColumns}
+                      data={conversion.convertedList}
+                      getRowId={(c) => `${c.registrationId}-${c.studentName ?? ''}-${c.className ?? ''}-${c.enrolledAt}`}
+                      hideFooter
+                    />
                   </div>
                 ) : (
                   <p className="mt-3 text-sm text-gray-500">

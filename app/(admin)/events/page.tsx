@@ -12,15 +12,7 @@ import { useBranch } from '@/contexts/BranchContext';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { SearchInput } from '@/components/ui/search-input';
-import { EmptyState } from '@/components/ui/empty-state';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { DataTable, type DataTableColumn } from '@/components/ui/data-table';
 import { Badge } from "@/components/ui/badge";
 import {
   Select,
@@ -293,6 +285,225 @@ export default function EventsPage() {
     return { first, last: null };
   };
 
+  const columns: DataTableColumn<EventWithStats>[] = [
+    {
+      key: 'event', label: 'Event', alwaysVisible: true, defaultWidth: 340,
+      sortValue: (event) => event.name,
+      render: (event) => (
+          <div className="flex items-center gap-3">
+            {event.imageUrl && !brokenImages[event.id] ? (
+              <button
+                type="button"
+                onClick={() => setLightboxEvent(event)}
+                className="shrink-0 rounded-md focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-1"
+                aria-label={`ดูรูป ${event.name}`}
+              >
+                {/* Natural ratio: fixed height, width follows the image. */}
+                <img
+                  src={event.imageUrl}
+                  alt=""
+                  className="h-12 w-auto rounded-md border border-gray-200 object-contain bg-gray-50 transition-opacity hover:opacity-80"
+                  onError={() => markImageBroken(event.id)}
+                  // A decode that yields 0 width is unusable even though the
+                  // request resolved. The ref also catches images that finished
+                  // loading before React attached the handlers.
+                  ref={(node) => {
+                    if (node?.complete && node.naturalWidth === 0) {
+                      markImageBroken(event.id);
+                    }
+                  }}
+                  onLoad={(e) => {
+                    if (e.currentTarget.naturalWidth === 0) markImageBroken(event.id);
+                  }}
+                />
+              </button>
+            ) : (
+              <div className="flex h-12 w-16 shrink-0 items-center justify-center rounded-md border border-gray-200 bg-gray-100 text-gray-300">
+                <ImageIcon className="h-5 w-5" />
+              </div>
+            )}
+            <div className="min-w-0">
+              <Link
+                href={`/events/${event.id}`}
+                className="font-medium text-gray-900 hover:text-primary hover:underline"
+              >
+                {event.name}
+              </Link>
+              <div className="flex flex-wrap items-center gap-1 mt-1.5">
+                {event.branchIds.length > 0 ? (
+                  event.branchIds.map((branchId) => (
+                    <Badge key={branchId} variant="outline" className="text-sm font-normal">
+                      {getBranchName(branchId)}
+                    </Badge>
+                  ))
+                ) : (
+                  <div className="flex items-center gap-1 text-gray-500 text-sm">
+                    <MapPin className="h-3 w-3 shrink-0" />
+                    <span className="truncate max-w-[260px]">{event.location}</span>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+      ),
+    },
+    {
+      key: 'type', label: 'ประเภท', defaultWidth: 120,
+      sortValue: (event) => getEventTypeLabel(event.eventType),
+      render: (event) => (
+          <Badge
+            className={cn(
+              'px-2 py-0.5 text-sm font-normal',
+              getEventTypeColor(event.eventType)
+            )}
+          >
+            {getEventTypeLabel(event.eventType)}
+          </Badge>
+      ),
+    },
+    {
+      key: 'date', label: 'วันที่จัด', defaultWidth: 150,
+      sortValue: (event) => event.firstEventDate ?? null,
+      render: (event) => (
+        <>
+          {(() => {
+            const eventDate = formatEventDate(event);
+            if (!eventDate) return <span className="text-gray-400">-</span>;
+            return (
+              <div className="flex items-start gap-1 whitespace-nowrap">
+                <Calendar className="h-3.5 w-3.5 text-gray-400 shrink-0 mt-0.5" />
+                <div>
+                  <p>{eventDate.first}</p>
+                  {eventDate.last && (
+                    <p className="text-gray-500">- {eventDate.last}</p>
+                  )}
+                </div>
+              </div>
+            );
+          })()}
+        </>
+      ),
+    },
+    {
+      key: 'seats', label: 'ที่นั่ง (แยกสาขา)', defaultWidth: 200,
+      sortValue: (event) => event.totalAttendees ?? 0,
+      render: (event) => (
+          <div className="space-y-1">
+            {getBranchSeats(event).map((b) => (
+              <div key={b.branchId} className="flex items-center gap-1.5 text-sm whitespace-nowrap">
+                <span
+                  className={cn(
+                    'h-2 w-2 rounded-full shrink-0',
+                    !b.hasCapacity
+                      ? 'bg-gray-300'
+                      : b.isFull
+                      ? 'bg-red-500'
+                      : 'bg-green-500'
+                  )}
+                />
+                <span className="text-gray-600">{b.name}</span>
+                <span
+                  className={cn(
+                    'font-medium tabular-nums',
+                    b.isFull ? 'text-red-600' : 'text-gray-900'
+                  )}
+                >
+                  {b.registered}
+                  {b.hasCapacity ? `/${b.capacity}` : ''}
+                </span>
+                {b.isFull && (
+                  <span className="text-sm text-red-500">เต็ม</span>
+                )}
+              </div>
+            ))}
+            {getBranchSeats(event).length === 0 && (
+              <span className="text-gray-400 text-sm">-</span>
+            )}
+          </div>
+      ),
+    },
+    {
+      key: 'registration', label: 'รับลงทะเบียน', defaultWidth: 150,
+      sortValue: (event) => event.registrationStartDate,
+      render: (event) => (
+          <div className="text-sm whitespace-nowrap">
+            <p>{formatDate(event.registrationStartDate, 'short')}</p>
+            <p className="text-gray-500">
+              ถึง {formatDate(event.registrationEndDate, 'short')}
+            </p>
+          </div>
+      ),
+    },
+    {
+      key: 'status', label: 'สถานะ', defaultWidth: 110,
+      sortValue: (event) => getStatusText(event.status),
+      render: (event) => (
+          <Badge className={getStatusColor(event.status)}>
+            {getStatusText(event.status)}
+          </Badge>
+      ),
+    },
+    {
+      key: 'actions', label: 'จัดการ', align: 'right', defaultWidth: 80, sortable: false, stopPropagation: true,
+      render: (event) => (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" size="sm" className="h-8 w-8 p-0">
+                <MoreHorizontal className="h-4 w-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-48">
+              <DropdownMenuItem onClick={() => router.push(`/events/${event.id}`)}>
+                <Eye className="h-4 w-4 mr-2" />
+                ดูรายละเอียด
+              </DropdownMenuItem>
+
+              <PermissionGuard action="update">
+                <DropdownMenuItem onClick={() => router.push(`/events/${event.id}/edit`)}>
+                  <Edit className="h-4 w-4 mr-2" />
+                  แก้ไข
+                </DropdownMenuItem>
+              </PermissionGuard>
+
+              {event.status === 'published' && (
+                <DropdownMenuItem onClick={() => copyRegistrationLink(event.id)}>
+                  {copiedEventId === event.id ? (
+                    <CheckCircle2 className="h-4 w-4 mr-2 text-green-600" />
+                  ) : (
+                    <LinkIcon className="h-4 w-4 mr-2" />
+                  )}
+                  คัดลอกลิงก์ลงทะเบียน
+                </DropdownMenuItem>
+              )}
+
+              <PermissionGuard action="create">
+                <DropdownMenuItem
+                  onClick={() => handleDuplicate(event.id)}
+                  disabled={duplicatingEventId === event.id}
+                >
+                  <Copy className="h-4 w-4 mr-2" />
+                  คัดลอก Event
+                </DropdownMenuItem>
+              </PermissionGuard>
+
+              {isSuperAdmin() && (
+                <>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem
+                    onClick={() => setDeleteEventId(event.id)}
+                    className="text-red-600 focus:text-red-600"
+                  >
+                    <Trash2 className="h-4 w-4 mr-2" />
+                    ลบ
+                  </DropdownMenuItem>
+                </>
+              )}
+            </DropdownMenuContent>
+          </DropdownMenu>
+      ),
+    },
+  ];
+
   if (loading) {
     return <SectionLoading text="กำลังโหลดข้อมูล..." />;
   }
@@ -361,242 +572,35 @@ export default function EventsPage() {
       {/* Events Table */}
       <Card>
         <CardContent className="p-0">
-          {filteredEvents.length === 0 ? (
-            <EmptyState
-              icon={CalendarX}
-              title={
-                searchTerm || statusFilter !== 'all' || typeFilter !== 'all'
-                  ? 'ไม่พบ Event ที่ค้นหา'
-                  : 'ยังไม่มี Event'
-              }
-              description={
-                searchTerm || statusFilter !== 'all' || typeFilter !== 'all'
-                  ? 'ลองค้นหาด้วยคำค้นอื่น'
-                  : 'เริ่มต้นด้วยการสร้าง Event ใหม่'
-              }
-              action={
-                !searchTerm && statusFilter === 'all' && typeFilter === 'all' ? (
-                  <PermissionGuard action="create">
-                    <Link href="/events/new">
-                      <ActionButton action="create" className="bg-red-500 hover:bg-red-600">
-                        <Plus className="h-4 w-4 mr-2" />
-                        สร้าง Event ใหม่
-                      </ActionButton>
-                    </Link>
-                  </PermissionGuard>
-                ) : undefined
-              }
-            />
-          ) : (
-            <div className="overflow-x-auto">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Event</TableHead>
-                    <TableHead>ประเภท</TableHead>
-                    <TableHead>วันที่จัด</TableHead>
-                    <TableHead>ที่นั่ง (แยกสาขา)</TableHead>
-                    <TableHead>รับลงทะเบียน</TableHead>
-                    <TableHead>สถานะ</TableHead>
-                    <TableHead className="text-right">จัดการ</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {filteredEvents.map((event) => (
-                    <TableRow key={event.id}>
-                      <TableCell>
-                        <div className="flex items-center gap-3">
-                          {event.imageUrl && !brokenImages[event.id] ? (
-                            <button
-                              type="button"
-                              onClick={() => setLightboxEvent(event)}
-                              className="shrink-0 rounded-md focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-1"
-                              aria-label={`ดูรูป ${event.name}`}
-                            >
-                              {/* Natural ratio: fixed height, width follows the image. */}
-                              <img
-                                src={event.imageUrl}
-                                alt=""
-                                className="h-12 w-auto rounded-md border border-gray-200 object-contain bg-gray-50 transition-opacity hover:opacity-80"
-                                onError={() => markImageBroken(event.id)}
-                                // A decode that yields 0 width is unusable even though the
-                                // request resolved. The ref also catches images that finished
-                                // loading before React attached the handlers.
-                                ref={(node) => {
-                                  if (node?.complete && node.naturalWidth === 0) {
-                                    markImageBroken(event.id);
-                                  }
-                                }}
-                                onLoad={(e) => {
-                                  if (e.currentTarget.naturalWidth === 0) markImageBroken(event.id);
-                                }}
-                              />
-                            </button>
-                          ) : (
-                            <div className="flex h-12 w-16 shrink-0 items-center justify-center rounded-md border border-gray-200 bg-gray-100 text-gray-300">
-                              <ImageIcon className="h-5 w-5" />
-                            </div>
-                          )}
-                          <div className="min-w-0">
-                            <Link
-                              href={`/events/${event.id}`}
-                              className="font-medium text-gray-900 hover:text-primary hover:underline"
-                            >
-                              {event.name}
-                            </Link>
-                            <div className="flex flex-wrap items-center gap-1 mt-1.5">
-                              {event.branchIds.length > 0 ? (
-                                event.branchIds.map((branchId) => (
-                                  <Badge key={branchId} variant="outline" className="text-xs font-normal">
-                                    {getBranchName(branchId)}
-                                  </Badge>
-                                ))
-                              ) : (
-                                <div className="flex items-center gap-1 text-gray-500 text-sm">
-                                  <MapPin className="h-3 w-3 shrink-0" />
-                                  <span className="truncate max-w-[260px]">{event.location}</span>
-                                </div>
-                              )}
-                            </div>
-                          </div>
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <Badge
-                          className={cn(
-                            'px-2 py-0.5 text-xs font-normal',
-                            getEventTypeColor(event.eventType)
-                          )}
-                        >
-                          {getEventTypeLabel(event.eventType)}
-                        </Badge>
-                      </TableCell>
-                      <TableCell>
-                        {(() => {
-                          const eventDate = formatEventDate(event);
-                          if (!eventDate) return <span className="text-gray-400">-</span>;
-                          return (
-                            <div className="flex items-start gap-1 whitespace-nowrap">
-                              <Calendar className="h-3.5 w-3.5 text-gray-400 shrink-0 mt-0.5" />
-                              <div>
-                                <p>{eventDate.first}</p>
-                                {eventDate.last && (
-                                  <p className="text-gray-500">- {eventDate.last}</p>
-                                )}
-                              </div>
-                            </div>
-                          );
-                        })()}
-                      </TableCell>
-                      <TableCell>
-                        <div className="space-y-1">
-                          {getBranchSeats(event).map((b) => (
-                            <div key={b.branchId} className="flex items-center gap-1.5 text-sm whitespace-nowrap">
-                              <span
-                                className={cn(
-                                  'h-2 w-2 rounded-full shrink-0',
-                                  !b.hasCapacity
-                                    ? 'bg-gray-300'
-                                    : b.isFull
-                                    ? 'bg-red-500'
-                                    : 'bg-green-500'
-                                )}
-                              />
-                              <span className="text-gray-600">{b.name}</span>
-                              <span
-                                className={cn(
-                                  'font-medium tabular-nums',
-                                  b.isFull ? 'text-red-600' : 'text-gray-900'
-                                )}
-                              >
-                                {b.registered}
-                                {b.hasCapacity ? `/${b.capacity}` : ''}
-                              </span>
-                              {b.isFull && (
-                                <span className="text-xs text-red-500">เต็ม</span>
-                              )}
-                            </div>
-                          ))}
-                          {getBranchSeats(event).length === 0 && (
-                            <span className="text-gray-400 text-sm">-</span>
-                          )}
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <div className="text-sm whitespace-nowrap">
-                          <p>{formatDate(event.registrationStartDate, 'short')}</p>
-                          <p className="text-gray-500">
-                            ถึง {formatDate(event.registrationEndDate, 'short')}
-                          </p>
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <Badge className={getStatusColor(event.status)}>
-                          {getStatusText(event.status)}
-                        </Badge>
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" size="sm" className="h-8 w-8 p-0">
-                              <MoreHorizontal className="h-4 w-4" />
-                            </Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end" className="w-48">
-                            <DropdownMenuItem onClick={() => router.push(`/events/${event.id}`)}>
-                              <Eye className="h-4 w-4 mr-2" />
-                              ดูรายละเอียด
-                            </DropdownMenuItem>
-
-                            <PermissionGuard action="update">
-                              <DropdownMenuItem onClick={() => router.push(`/events/${event.id}/edit`)}>
-                                <Edit className="h-4 w-4 mr-2" />
-                                แก้ไข
-                              </DropdownMenuItem>
-                            </PermissionGuard>
-
-                            {event.status === 'published' && (
-                              <DropdownMenuItem onClick={() => copyRegistrationLink(event.id)}>
-                                {copiedEventId === event.id ? (
-                                  <CheckCircle2 className="h-4 w-4 mr-2 text-green-600" />
-                                ) : (
-                                  <LinkIcon className="h-4 w-4 mr-2" />
-                                )}
-                                คัดลอกลิงก์ลงทะเบียน
-                              </DropdownMenuItem>
-                            )}
-
-                            <PermissionGuard action="create">
-                              <DropdownMenuItem
-                                onClick={() => handleDuplicate(event.id)}
-                                disabled={duplicatingEventId === event.id}
-                              >
-                                <Copy className="h-4 w-4 mr-2" />
-                                คัดลอก Event
-                              </DropdownMenuItem>
-                            </PermissionGuard>
-
-                            {isSuperAdmin() && (
-                              <>
-                                <DropdownMenuSeparator />
-                                <DropdownMenuItem
-                                  onClick={() => setDeleteEventId(event.id)}
-                                  className="text-red-600 focus:text-red-600"
-                                >
-                                  <Trash2 className="h-4 w-4 mr-2" />
-                                  ลบ
-                                </DropdownMenuItem>
-                              </>
-                            )}
-                          </DropdownMenuContent>
-                        </DropdownMenu>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
-          )}
+          <DataTable
+            storageKey="events-list"
+            columns={columns}
+            data={filteredEvents}
+            getRowId={(event) => event.id}
+            emptyIcon={CalendarX}
+            emptyMessage={
+              searchTerm || statusFilter !== 'all' || typeFilter !== 'all'
+                ? 'ไม่พบ Event ที่ค้นหา'
+                : 'ยังไม่มี Event'
+            }
+            emptyDescription={
+              searchTerm || statusFilter !== 'all' || typeFilter !== 'all'
+                ? 'ลองค้นหาด้วยคำค้นอื่น'
+                : 'เริ่มต้นด้วยการสร้าง Event ใหม่'
+            }
+            emptyAction={
+              !searchTerm && statusFilter === 'all' && typeFilter === 'all' ? (
+                <PermissionGuard action="create">
+                  <Link href="/events/new">
+                    <ActionButton action="create" className="bg-red-500 hover:bg-red-600">
+                      <Plus className="h-4 w-4 mr-2" />
+                      สร้าง Event ใหม่
+                    </ActionButton>
+                  </Link>
+                </PermissionGuard>
+              ) : undefined
+            }
+          />
         </CardContent>
       </Card>
 

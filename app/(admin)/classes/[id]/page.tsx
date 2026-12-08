@@ -54,14 +54,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 import RescheduleHistoryDialog from '@/components/classes/reschedule-history-dialog';
 import { SectionLoading } from '@/components/ui/loading';
 import {
@@ -382,6 +375,218 @@ export default function ClassDetailPage() {
   const paidCount = activeStudents.filter(s => s.paymentStatus === 'paid').length;
   const unpaidCount = activeStudents.filter(s => s.paymentStatus !== 'paid').length;
   const collected = activeStudents.reduce((sum, s) => sum + (s.paidAmount || 0), 0);
+
+  type EnrolledStudentRow = (typeof enrolledStudents)[number];
+  const studentAge = (student: EnrolledStudentRow) =>
+    Math.floor((Date.now() - student.birthdate.getTime()) / (365.25 * 24 * 60 * 60 * 1000));
+  const paymentRank = { paid: 0, partial: 1, pending: 2 } as const;
+  const studentColumns: DataTableColumn<EnrolledStudentRow>[] = [
+    {
+      key: 'index',
+      label: '#',
+      align: 'center',
+      defaultWidth: 56,
+      sortable: false,
+      render: (_student, index) => <span className="text-gray-500">{index + 1}</span>,
+    },
+    {
+      key: 'student',
+      label: 'นักเรียน',
+      alwaysVisible: true,
+      sortValue: (student) => student.name,
+      render: (student) => (
+        <>
+          <div className="flex items-center gap-2">
+            <span className="font-medium">{student.name}</span>
+            {student.enrollmentStatus === 'paused' && (
+              <Badge className="bg-amber-100 text-amber-700">พักเรียน</Badge>
+            )}
+          </div>
+          <div className="text-sm text-gray-600">
+            {[
+              student.nickname && `(${student.nickname})`,
+              `${studentAge(student)} ปี`,
+            ].filter(Boolean).join(' · ')}
+          </div>
+          {student.schoolName && (
+            <div className="text-sm text-gray-400">{student.schoolName}</div>
+          )}
+        </>
+      ),
+    },
+    {
+      key: 'parent',
+      label: 'ผู้ปกครอง',
+      sortValue: (student) => student.parentName,
+      stopPropagation: true,
+      render: (student) => (
+        <>
+          <ParentBadge name={student.parentName} size="sm" className="[&_.font-medium]:font-normal" />
+          {student.parentPhone && (
+            <div className="mt-0.5">
+              <a href={`tel:${student.parentPhone}`} className="text-sm text-blue-600 hover:underline">
+                {student.parentPhone}
+              </a>
+            </div>
+          )}
+        </>
+      ),
+    },
+    {
+      key: 'payment',
+      label: 'การชำระเงิน',
+      sortValue: (student) => paymentRank[student.paymentStatus],
+      render: (student) => (
+        <>
+          {student.paymentStatus === 'paid' && (
+            <Badge className="bg-green-100 text-green-700">ชำระแล้ว</Badge>
+          )}
+          {student.paymentStatus === 'partial' && (
+            <Badge className="bg-yellow-100 text-yellow-700">
+              ชำระบางส่วน ({formatCurrency(student.paidAmount)})
+            </Badge>
+          )}
+          {student.paymentStatus === 'pending' && (
+            <Badge className="bg-red-100 text-red-700">ยังไม่ชำระ</Badge>
+          )}
+        </>
+      ),
+    },
+    {
+      key: 'actions',
+      label: 'จัดการ',
+      align: 'right',
+      defaultWidth: 72,
+      sortable: false,
+      stopPropagation: true,
+      render: (student) => (
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="ghost" size="icon" aria-label="จัดการนักเรียน" disabled={resumingId === student.enrollmentId}>
+              {resumingId === student.enrollmentId
+                ? <Loader2 className="h-4 w-4 animate-spin" />
+                : <MoreHorizontal className="h-4 w-4" />}
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            {student.enrollmentStatus === 'paused' ? (
+              <DropdownMenuItem
+                onClick={() => handleResume(student.enrollmentId, student.nickname || student.name)}
+                className="text-green-700 focus:text-green-700"
+              >
+                <PlayCircle className="h-4 w-4 mr-2" />
+                กลับมาเรียน
+              </DropdownMenuItem>
+            ) : (
+              <DropdownMenuItem
+                onClick={() => openPauseDialog(student.enrollmentId, student.nickname || student.name)}
+                className="text-amber-700 focus:text-amber-700"
+              >
+                <PauseCircle className="h-4 w-4 mr-2" />
+                พักเรียนชั่วคราว
+              </DropdownMenuItem>
+            )}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      ),
+    },
+  ];
+
+  // Per-session flags shared by the row highlight and the status cell.
+  const scheduleFlags = (schedule: ClassSchedule) => {
+    const scheduleDate = new Date(schedule.sessionDate);
+    scheduleDate.setHours(0, 0, 0, 0);
+    const isPast = scheduleDate.getTime() < todayStart.getTime();
+    const isToday = scheduleDate.getTime() === todayStart.getTime();
+    const isNextUp = nextSession?.id === schedule.id;
+    // Past-or-today scheduled sessions that still need attendance recorded.
+    const needsCheck = schedule.status === 'scheduled' && (isToday || isPast);
+    return { isToday, isNextUp, needsCheck };
+  };
+  const scheduleColumns: DataTableColumn<ClassSchedule>[] = [
+    {
+      key: 'index',
+      label: '#',
+      align: 'center',
+      defaultWidth: 56,
+      sortable: false,
+      render: (_schedule, index) => index + 1,
+    },
+    {
+      key: 'date',
+      label: 'วันที่',
+      alwaysVisible: true,
+      sortValue: (schedule) => new Date(schedule.sessionDate).getTime(),
+      render: (schedule) => {
+        const { isToday, isNextUp } = scheduleFlags(schedule);
+        return (
+          <>
+            <span className={isToday || isNextUp ? 'font-semibold' : ''}>
+              {formatDate(schedule.sessionDate, 'short')}
+            </span>
+            {schedule.originalDate && (
+              <span className="block text-sm text-gray-400">
+                (จาก {formatDate(schedule.originalDate, 'short')})
+              </span>
+            )}
+          </>
+        );
+      },
+    },
+    {
+      key: 'status',
+      label: 'สถานะ',
+      stopPropagation: true,
+      sortValue: (schedule) => schedule.status,
+      render: (schedule) => {
+        const { isNextUp, needsCheck } = scheduleFlags(schedule);
+        // Past/today unchecked → open the เช็คชื่อ modal in place of a status badge
+        if (needsCheck) {
+          return (
+            <Button
+              size="sm"
+              className="bg-blue-600 hover:bg-blue-700"
+              onClick={() => setAttendanceScheduleId(schedule.id)}
+            >
+              <Calendar className="mr-1 h-3 w-3" />
+              เช็คชื่อ
+            </Button>
+          );
+        }
+        return (
+          <>
+            {schedule.status === 'completed' && (
+              <Badge className="bg-green-100 text-green-700">เรียนแล้ว</Badge>
+            )}
+            {schedule.status === 'cancelled' && (
+              <Badge variant="destructive">ยกเลิก</Badge>
+            )}
+            {schedule.status === 'rescheduled' && (
+              <Badge className="bg-orange-100 text-orange-700">เลื่อน</Badge>
+            )}
+            {schedule.status === 'scheduled' && (
+              <Badge
+                variant="outline"
+                className={isNextUp ? 'border-primary text-primary' : ''}
+              >
+                {isNextUp ? 'คาบถัดไป' : 'รอเรียน'}
+              </Badge>
+            )}
+          </>
+        );
+      },
+    },
+  ];
+  const scheduleRowClass = (schedule: ClassSchedule) => {
+    const { isToday, isNextUp, needsCheck } = scheduleFlags(schedule);
+    return isToday
+      ? 'bg-blue-50/70'
+      : needsCheck
+      ? 'bg-amber-50/60'
+      : isNextUp
+      ? 'bg-primary/5'
+      : '';
+  };
 
   return (
     <div>
@@ -871,101 +1076,16 @@ export default function ClassDetailPage() {
                   ยังไม่มีนักเรียนลงทะเบียน
                 </div>
               ) : (
-                <div className="overflow-x-auto">
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead className="w-10">#</TableHead>
-                        <TableHead>นักเรียน</TableHead>
-                        <TableHead>ผู้ปกครอง</TableHead>
-                        <TableHead>การชำระเงิน</TableHead>
-                        <TableHead className="w-10"></TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {enrolledStudents.map((student, index) => {
-                        const age = Math.floor(
-                          (Date.now() - student.birthdate.getTime()) / (365.25 * 24 * 60 * 60 * 1000)
-                        );
-                        return (
-                          <TableRow key={student.id} className={student.enrollmentStatus === 'paused' ? 'bg-amber-50/60' : ''}>
-                            <TableCell className="text-center text-gray-500">{index + 1}</TableCell>
-                            <TableCell>
-                              <div className="flex items-center gap-2">
-                                <span className="font-medium">{student.name}</span>
-                                {student.enrollmentStatus === 'paused' && (
-                                  <Badge className="bg-amber-100 text-amber-700">พักเรียน</Badge>
-                                )}
-                              </div>
-                              <div className="text-sm text-gray-600">
-                                {[
-                                  student.nickname && `(${student.nickname})`,
-                                  `${age} ปี`,
-                                ].filter(Boolean).join(' · ')}
-                              </div>
-                              {student.schoolName && (
-                                <div className="text-xs text-gray-400">{student.schoolName}</div>
-                              )}
-                            </TableCell>
-                            <TableCell>
-                              <ParentBadge name={student.parentName} size="sm" className="[&_.font-medium]:font-normal" />
-                              {student.parentPhone && (
-                                <div className="mt-0.5">
-                                  <a href={`tel:${student.parentPhone}`} className="text-xs text-blue-600 hover:underline">
-                                    {student.parentPhone}
-                                  </a>
-                                </div>
-                              )}
-                            </TableCell>
-                            <TableCell>
-                              {student.paymentStatus === 'paid' && (
-                                <Badge className="bg-green-100 text-green-700">ชำระแล้ว</Badge>
-                              )}
-                              {student.paymentStatus === 'partial' && (
-                                <Badge className="bg-yellow-100 text-yellow-700">
-                                  ชำระบางส่วน ({formatCurrency(student.paidAmount)})
-                                </Badge>
-                              )}
-                              {student.paymentStatus === 'pending' && (
-                                <Badge className="bg-red-100 text-red-700">ยังไม่ชำระ</Badge>
-                              )}
-                            </TableCell>
-                            <TableCell className="text-right">
-                              <DropdownMenu>
-                                <DropdownMenuTrigger asChild>
-                                  <Button variant="ghost" className="h-8 w-8 p-0" disabled={resumingId === student.enrollmentId}>
-                                    {resumingId === student.enrollmentId
-                                      ? <Loader2 className="h-4 w-4 animate-spin" />
-                                      : <MoreHorizontal className="h-4 w-4" />}
-                                  </Button>
-                                </DropdownMenuTrigger>
-                                <DropdownMenuContent align="end">
-                                  {student.enrollmentStatus === 'paused' ? (
-                                    <DropdownMenuItem
-                                      onClick={() => handleResume(student.enrollmentId, student.nickname || student.name)}
-                                      className="text-green-700 focus:text-green-700"
-                                    >
-                                      <PlayCircle className="h-4 w-4 mr-2" />
-                                      กลับมาเรียน
-                                    </DropdownMenuItem>
-                                  ) : (
-                                    <DropdownMenuItem
-                                      onClick={() => openPauseDialog(student.enrollmentId, student.nickname || student.name)}
-                                      className="text-amber-700 focus:text-amber-700"
-                                    >
-                                      <PauseCircle className="h-4 w-4 mr-2" />
-                                      พักเรียนชั่วคราว
-                                    </DropdownMenuItem>
-                                  )}
-                                </DropdownMenuContent>
-                              </DropdownMenu>
-                            </TableCell>
-                          </TableRow>
-                        );
-                      })}
-                    </TableBody>
-                  </Table>
-                </div>
+                <DataTable
+                  storageKey="class-detail-students"
+                  columns={studentColumns}
+                  data={enrolledStudents}
+                  getRowId={(student) => student.enrollmentId}
+                  rowClassName={(student) => (student.enrollmentStatus === 'paused' ? 'bg-amber-50/60' : '')}
+                  emptyMessage="ยังไม่มีนักเรียนลงทะเบียน"
+                  emptyIcon={Users}
+                  hideFooter
+                />
               )}
             </CardContent>
           </Card>
@@ -1092,86 +1212,16 @@ export default function ClassDetailPage() {
               )}
               <div>
                 <div className="max-h-[640px] overflow-y-auto">
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead className="w-10 text-xs">#</TableHead>
-                        <TableHead className="text-xs">วันที่</TableHead>
-                        <TableHead className="text-xs">สถานะ</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {sortedSchedules.map((schedule, index) => {
-                          const scheduleDate = new Date(schedule.sessionDate);
-                          scheduleDate.setHours(0, 0, 0, 0);
-                          const isPast = scheduleDate.getTime() < todayStart.getTime();
-                          const isToday = scheduleDate.getTime() === todayStart.getTime();
-                          const isNextUp = nextSession?.id === schedule.id;
-                          // Past-or-today scheduled sessions that still need attendance recorded.
-                          const needsCheck = schedule.status === 'scheduled' && (isToday || isPast);
-
-                          return (
-                            <TableRow
-                              key={schedule.id}
-                              className={
-                                isToday
-                                  ? 'bg-blue-50/70'
-                                  : needsCheck
-                                  ? 'bg-amber-50/60'
-                                  : isNextUp
-                                  ? 'bg-primary/5'
-                                  : ''
-                              }
-                            >
-                              <TableCell className="text-center text-xs">{index + 1}</TableCell>
-                              <TableCell className="text-xs">
-                                <span className={isToday || isNextUp ? 'font-semibold' : ''}>
-                                  {formatDate(schedule.sessionDate, 'short')}
-                                </span>
-                                {schedule.originalDate && (
-                                  <span className="block text-xs text-gray-400">
-                                    (จาก {formatDate(schedule.originalDate, 'short')})
-                                  </span>
-                                )}
-                              </TableCell>
-                              <TableCell>
-                                {/* Past/today unchecked → open the เช็คชื่อ modal in place of a status badge */}
-                                {needsCheck ? (
-                                  <Button
-                                    size="sm"
-                                    className="h-7 bg-blue-600 px-2 text-xs hover:bg-blue-700"
-                                    onClick={() => setAttendanceScheduleId(schedule.id)}
-                                  >
-                                    <Calendar className="mr-1 h-3 w-3" />
-                                    เช็คชื่อ
-                                  </Button>
-                                ) : (
-                                  <>
-                                    {schedule.status === 'completed' && (
-                                      <Badge className="bg-green-100 text-green-700 text-xs">เรียนแล้ว</Badge>
-                                    )}
-                                    {schedule.status === 'cancelled' && (
-                                      <Badge variant="destructive" className="text-xs">ยกเลิก</Badge>
-                                    )}
-                                    {schedule.status === 'rescheduled' && (
-                                      <Badge className="bg-orange-100 text-orange-700 text-xs">เลื่อน</Badge>
-                                    )}
-                                    {schedule.status === 'scheduled' && (
-                                      <Badge
-                                        variant="outline"
-                                        className={isNextUp ? 'border-primary text-primary text-xs' : 'text-xs'}
-                                      >
-                                        {isNextUp ? 'คาบถัดไป' : 'รอเรียน'}
-                                      </Badge>
-                                    )}
-                                  </>
-                                )}
-                              </TableCell>
-                            </TableRow>
-                          );
-                        })}
-                    </TableBody>
-                  </Table>
+                  <DataTable
+                    storageKey="class-detail-schedules"
+                    columns={scheduleColumns}
+                    data={sortedSchedules}
+                    getRowId={(schedule) => schedule.id}
+                    rowClassName={scheduleRowClass}
+                    emptyMessage="ยังไม่มีตารางเรียน"
+                    emptyIcon={Calendar}
+                    hideFooter
+                  />
                 </div>
               </div>
             </CardContent>

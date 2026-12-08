@@ -40,14 +40,6 @@ import { StatusFilterTabs } from '@/components/ui/status-filter-tabs';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/hooks/useAuth';
 import { toast } from 'sonner';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { formatDate, formatDateCompact, formatCurrency } from '@/lib/utils';
 import {
   Select,
@@ -89,7 +81,8 @@ import { useBranch } from '@/contexts/BranchContext';
 import { PermissionGuard } from '@/components/auth/permission-guard';
 import { ActionButton } from '@/components/ui/action-button';
 import { SectionLoading, InlineLoading } from '@/components/ui/loading';
-import { Pagination, usePagination } from '@/components/ui/pagination';
+import { usePagination } from '@/components/ui/pagination';
+import { DataTable, type DataTableColumn } from '@/components/ui/data-table';
 import { Tooltip } from '@/components/ui/tooltip';
 
 const statusColors = {
@@ -167,8 +160,6 @@ export default function EnrollmentsPage() {
     handlePageChange,
     handlePageSizeChange,
     resetPagination,
-    getPaginatedData,
-    totalPages: calculateTotalPages
   } = usePagination(20);
 
   const isSearchMode = debouncedSearchTerm.length > 0;
@@ -373,25 +364,6 @@ export default function EnrollmentsPage() {
     };
   }, [hasActiveFilters, allEnrollments, selectedStatus, selectedSubject, dateRange, isSearchMode, debouncedSearchTerm, getStudentInfo, getClassInfo]);
 
-  const paginatedSearchResults = useMemo(() => {
-    if (!hasActiveFilters) return enrollmentsToDisplay;
-    return getPaginatedData(enrollmentsToDisplay);
-  }, [hasActiveFilters, enrollmentsToDisplay, getPaginatedData]);
-
-  const displayedEnrollments = hasActiveFilters ? paginatedSearchResults : enrollmentsToDisplay;
-
-  const totalPages = useMemo(() => {
-    if (hasActiveFilters) {
-      return calculateTotalPages(enrollmentsToDisplay.length);
-    } else {
-      // Use paginatedData.total which is already filtered
-      if (paginatedData?.total !== undefined) {
-        return Math.ceil(paginatedData.total / pageSize);
-      }
-      return paginatedData?.hasMore ? currentPage + 1 : currentPage;
-    }
-  }, [hasActiveFilters, enrollmentsToDisplay.length, calculateTotalPages, paginatedData?.total, pageSize, paginatedData?.hasMore, currentPage]);
-
   // ============================================
   // 🎯 Reset pagination on filter change
   // ============================================
@@ -444,6 +416,322 @@ export default function EnrollmentsPage() {
 
   const handlePrintReceipt = () => {
     toast.info('ฟังก์ชันพิมพ์ใบเสร็จจะเพิ่มในภายหลัง');
+  };
+
+  // ============================================
+  // 🎯 Table columns (central DataTable)
+  // Normal mode pages on the server; filter/search mode holds every row → pages + sorts on the client.
+  // ============================================
+  const isUpcomingEnrollment = (enrollment: Enrollment) => {
+    const classInfo = getClassInfo(enrollment.classId);
+    return enrollment.status === 'active' && !!classInfo?.startDate && new Date(classInfo.startDate) > new Date();
+  };
+
+  const renderPaymentBadge = (enrollment: Enrollment) => (
+    // Cancelled enrollments carry a stale payment_status (kept for audit)
+    // but must not read as รอชำระ/ชำระบางส่วน — show "-".
+    enrollment.status === 'dropped' ? (
+      <Badge className="text-sm whitespace-nowrap bg-gray-100 text-gray-400">-</Badge>
+    ) : (
+      <Badge className={`text-sm whitespace-nowrap ${paymentStatusColors[enrollment.payment.status]}`}>
+        {paymentStatusLabels[enrollment.payment.status]}
+      </Badge>
+    )
+  );
+
+  const renderStatusBadge = (enrollment: Enrollment) => {
+    const isUpcoming = isUpcomingEnrollment(enrollment);
+    return (
+      <Badge className={`text-sm whitespace-nowrap ${isUpcoming ? 'bg-yellow-100 text-yellow-700' : statusColors[enrollment.status]}`}>
+        {isUpcoming ? 'รอเริ่มเรียน' : statusLabels[enrollment.status]}
+      </Badge>
+    );
+  };
+
+  const renderActions = (enrollment: Enrollment) => {
+    const student = getStudentInfo(enrollment.studentId);
+    return (
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button variant="ghost" size="sm" onClick={(e) => e.stopPropagation()}>
+            <MoreVertical className="h-4 w-4" />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end">
+          <DropdownMenuLabel>จัดการ</DropdownMenuLabel>
+          <DropdownMenuSeparator />
+
+          {enrollment.payment.status === 'paid' && (
+            <DropdownMenuItem onClick={(e) => { e.stopPropagation(); handlePrintReceipt(); }}>
+              <Printer className="h-4 w-4 mr-2" />
+              พิมพ์ใบเสร็จ
+            </DropdownMenuItem>
+          )}
+
+          <PermissionGuard requiredRole={['super_admin', 'branch_admin']}>
+            {enrollment.status !== 'dropped' && enrollment.payment.status !== 'paid' && (
+              <Link href={`/enrollments/${enrollment.id}`} onClick={(e) => e.stopPropagation()}>
+                <DropdownMenuItem className="text-green-600">
+                  <CreditCard className="h-4 w-4 mr-2" />
+                  ชำระเพิ่ม
+                </DropdownMenuItem>
+              </Link>
+            )}
+
+            {enrollment.status !== 'dropped' && (
+              <Link href={`/enrollments/${enrollment.id}/edit`} onClick={(e) => e.stopPropagation()}>
+                <DropdownMenuItem>
+                  <Edit className="h-4 w-4 mr-2" />
+                  แก้ไข
+                </DropdownMenuItem>
+              </Link>
+            )}
+
+            {enrollment.status === 'active' && (
+              <>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setSelectedEnrollment(enrollment);
+                    setCancelReason('');
+                    setShowCancelDialog(true);
+                  }}
+                  className="text-orange-600"
+                >
+                  <XCircle className="h-4 w-4 mr-2" />
+                  ยกเลิกการลงทะเบียน
+                </DropdownMenuItem>
+              </>
+            )}
+
+            <DropdownMenuSeparator />
+
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <DropdownMenuItem
+                  className="text-red-600"
+                  onSelect={(e) => e.preventDefault()}
+                >
+                  <Trash2 className="h-4 w-4 mr-2" />
+                  ลบ
+                </DropdownMenuItem>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>ยืนยันการลบ</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    คุณแน่ใจหรือไม่ที่จะลบการลงทะเบียนของ {student?.nickname}?
+                    การกระทำนี้ไม่สามารถย้อนกลับได้
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>ยกเลิก</AlertDialogCancel>
+                  <AlertDialogAction
+                    onClick={() => handleDeleteEnrollment(enrollment.id)}
+                    className="bg-red-500 hover:bg-red-600"
+                    disabled={deletingId === enrollment.id}
+                  >
+                    {deletingId === enrollment.id ? (
+                      <>
+                        <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                        กำลังลบ...
+                      </>
+                    ) : (
+                      'ลบ'
+                    )}
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          </PermissionGuard>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    );
+  };
+
+  const columns: DataTableColumn<Enrollment>[] = [
+    {
+      key: 'student',
+      label: 'นักเรียน',
+      alwaysVisible: true,
+      defaultWidth: 230,
+      sortValue: (e) => {
+        const s = getStudentInfo(e.studentId);
+        return s?.nickname || s?.name;
+      },
+      render: (enrollment) => {
+        const student = getStudentInfo(enrollment.studentId);
+        if (loadingStudents) return <InlineLoading />;
+        if (!student) return <p className="font-medium text-gray-400">Unknown</p>;
+        return (
+          <div className="min-w-0">
+            <p className="font-medium text-base truncate">{student.nickname || student.name}</p>
+            <div className="flex items-center gap-1 text-sm text-gray-500 min-w-0">
+              <span className="shrink-0">ผปค.</span>
+              <ParentBadge name={student.parentName} imageUrl={student.parentPictureUrl} size="sm" />
+            </div>
+            {(student.schoolName || student.gradeLevel) && (
+              <p className="text-sm text-gray-400 line-clamp-2">
+                {[student.schoolName, student.gradeLevel].filter(Boolean).join(' / ')}
+              </p>
+            )}
+          </div>
+        );
+      },
+    },
+    {
+      key: 'class',
+      label: 'คลาส',
+      defaultWidth: 340,
+      sortValue: (e) => getClassInfo(e.classId)?.name,
+      render: (enrollment) => {
+        const classInfo = getClassInfo(enrollment.classId);
+        const subject = classInfo ? subjectsMap.get(classInfo.subjectId) : undefined;
+        if (loadingClasses) return <InlineLoading />;
+        if (!classInfo) return <p className="text-sm text-gray-400">Unknown</p>;
+        return (
+          <div className="min-w-0">
+            <Tooltip label={classInfo.name}><p className="text-sm text-gray-700 truncate">{classInfo.name}</p></Tooltip>
+            <p className="text-sm text-gray-500">
+              {subject?.name || ''}{' '}
+              <span className="text-gray-400">
+                {classInfo.daysOfWeek.map(d => dayLabels[d]).join(',')}{' '}
+                {classInfo.startTime?.substring(0, 5)}-{classInfo.endTime?.substring(0, 5)}
+              </span>
+            </p>
+            <p className="text-sm text-gray-400">
+              {formatDateCompact(classInfo.startDate)} - {formatDateCompact(classInfo.endDate)}
+            </p>
+          </div>
+        );
+      },
+    },
+    ...(isAllBranches ? [{
+      key: 'branch',
+      label: 'สาขา',
+      defaultWidth: 90,
+      sortValue: (e: Enrollment) => getBranchName(e.branchId),
+      render: (e: Enrollment) => (loadingBranches ? <InlineLoading /> : <span className="text-sm">{getBranchName(e.branchId)}</span>),
+    }] : []),
+    {
+      key: 'enrolledAt',
+      label: 'ลงทะเบียน',
+      defaultWidth: 130,
+      sortValue: (e) => e.enrolledAt,
+      render: (enrollment) => {
+        const classInfo = getClassInfo(enrollment.classId);
+        return (
+          <div>
+            <p className="text-sm whitespace-nowrap">{formatDate(enrollment.enrolledAt)}</p>
+            {classInfo && (
+              <p className="text-sm text-gray-400 whitespace-nowrap">
+                เริ่ม: {formatDateCompact(classInfo.startDate)}
+              </p>
+            )}
+          </div>
+        );
+      },
+    },
+    {
+      key: 'price',
+      label: 'ค่าเรียน',
+      align: 'right',
+      defaultWidth: 110,
+      sortValue: (e) => e.pricing.finalPrice,
+      render: (enrollment) => (
+        <div>
+          <p className="font-medium text-sm whitespace-nowrap">{formatCurrency(enrollment.pricing.finalPrice)}</p>
+          {enrollment.pricing.discount > 0 && (
+            <p className="text-sm text-green-600 whitespace-nowrap">
+              -{formatCurrency(enrollment.pricing.discount)}
+            </p>
+          )}
+        </div>
+      ),
+    },
+    {
+      key: 'payment',
+      label: 'ชำระเงิน',
+      align: 'center',
+      defaultWidth: 120,
+      sortValue: (e) => (e.status === 'dropped' ? null : paymentStatusLabels[e.payment.status]),
+      render: (enrollment) => (
+        enrollment.status === 'dropped' ? renderPaymentBadge(enrollment) : (
+          <div className="inline-flex flex-col items-center gap-0.5">
+            {renderPaymentBadge(enrollment)}
+            {enrollment.payment.status === 'partial' && (
+              <span className="flex flex-col items-center text-sm leading-tight text-gray-500 whitespace-nowrap">
+                <span>จ่าย <span className="tabular-nums">{formatCurrency(enrollment.payment.paidAmount)}</span></span>
+                <span>ค้าง <span className="tabular-nums text-orange-600">{formatCurrency(Math.max(0, enrollment.pricing.finalPrice - enrollment.payment.paidAmount))}</span></span>
+              </span>
+            )}
+          </div>
+        )
+      ),
+    },
+    {
+      key: 'status',
+      label: 'สถานะ',
+      align: 'center',
+      defaultWidth: 110,
+      sortValue: (e) => (isUpcomingEnrollment(e) ? 'รอเริ่มเรียน' : statusLabels[e.status]),
+      render: (enrollment) => renderStatusBadge(enrollment),
+    },
+    {
+      key: 'actions',
+      label: 'จัดการ',
+      align: 'right',
+      defaultWidth: 60,
+      sortable: false,
+      resizable: false,
+      stopPropagation: true,
+      render: (enrollment) => renderActions(enrollment),
+    },
+  ];
+
+  // Phone card — compact layout kept from the old md:hidden list
+  const renderMobileCard = (enrollment: Enrollment) => {
+    const student = getStudentInfo(enrollment.studentId);
+    const classInfo = getClassInfo(enrollment.classId);
+    const subject = classInfo ? subjectsMap.get(classInfo.subjectId) : undefined;
+    return (
+      <div>
+        <div className="flex items-start justify-between gap-2">
+          <div className="min-w-0 flex-1">
+            <p className="font-semibold text-base truncate">
+              {student?.nickname || student?.name || 'Unknown'}
+            </p>
+            <p className="text-sm text-gray-500 truncate">
+              {subject?.name || ''} {classInfo ? `${classInfo.daysOfWeek.map(d => dayLabels[d]).join(',')} ${classInfo.startTime?.substring(0, 5)}-${classInfo.endTime?.substring(0, 5)}` : ''}
+            </p>
+            {student && (student.schoolName || student.gradeLevel) && (
+              <p className="text-sm text-gray-400 truncate">
+                {[student.schoolName, student.gradeLevel].filter(Boolean).join(' / ')}
+              </p>
+            )}
+          </div>
+          <div className="text-right shrink-0">
+            <p className="font-semibold text-sm">{formatCurrency(enrollment.pricing.finalPrice)}</p>
+            <p className="text-sm text-gray-400">{formatDate(enrollment.enrolledAt)}</p>
+          </div>
+        </div>
+        <div className="flex items-center gap-2 mt-1.5">
+          {renderPaymentBadge(enrollment)}
+          {renderStatusBadge(enrollment)}
+          {isAllBranches && (
+            <span className="text-sm text-gray-400">{getBranchName(enrollment.branchId)}</span>
+          )}
+        </div>
+        {enrollment.status !== 'dropped' && enrollment.payment.status === 'partial' && (
+          <div className="mt-1 text-sm text-gray-500">
+            จ่าย <span className="tabular-nums">{formatCurrency(enrollment.payment.paidAmount)}</span>
+            {' · '}
+            ค้าง <span className="tabular-nums text-orange-600">{formatCurrency(Math.max(0, enrollment.pricing.finalPrice - enrollment.payment.paidAmount))}</span>
+          </div>
+        )}
+      </div>
+    );
   };
 
   // ============================================
@@ -562,327 +850,30 @@ export default function EnrollmentsPage() {
       {/* Enrollments Table */}
       <Card>
         <CardContent className="p-0">
-          {isLoadingTable ? (
-            <SectionLoading />
-          ) : displayedEnrollments.length === 0 ? (
-            <div className="text-center py-12 px-4">
-              <Users className="h-12 w-12 text-gray-300 mx-auto mb-4" />
-              <h3 className="text-lg font-medium text-gray-900 mb-2">
-                ไม่พบข้อมูลการลงทะเบียน
-              </h3>
-              <p className="text-gray-600 mb-4">
-                {searchTerm || selectedStatus !== 'all' || selectedPaymentStatus !== 'all' || selectedSubject
-                  ? 'ลองปรับเงื่อนไขการค้นหา'
-                  : 'เริ่มต้นด้วยการลงทะเบียนนักเรียนคนแรก'}
-              </p>
-            </div>
-          ) : (
-            <>
-              {/* Mobile: Card List */}
-              <div className="divide-y md:hidden">
-                {displayedEnrollments.map((enrollment) => {
-                  const student = getStudentInfo(enrollment.studentId);
-                  const classInfo = getClassInfo(enrollment.classId);
-                  const subject = classInfo ? subjectsMap.get(classInfo.subjectId) : undefined;
-                  const isUpcoming = enrollment.status === 'active' && classInfo?.startDate && new Date(classInfo.startDate) > new Date();
-
-                  return (
-                    <Link key={enrollment.id} href={`/enrollments/${enrollment.id}`} className="block px-4 py-3 hover:bg-gray-50 active:bg-gray-100">
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0 flex-1">
-                          <p className="font-semibold text-base truncate">
-                            {student?.nickname || student?.name || 'Unknown'}
-                          </p>
-                          <p className="text-sm text-gray-500 truncate">
-                            {subject?.name || ''} {classInfo ? `${classInfo.daysOfWeek.map(d => dayLabels[d]).join(',')} ${classInfo.startTime?.substring(0, 5)}-${classInfo.endTime?.substring(0, 5)}` : ''}
-                          </p>
-                          {student && (student.schoolName || student.gradeLevel) && (
-                            <p className="text-xs text-gray-400 truncate">
-                              {[student.schoolName, student.gradeLevel].filter(Boolean).join(' / ')}
-                            </p>
-                          )}
-                        </div>
-                        <div className="text-right shrink-0">
-                          <p className="font-semibold text-sm">{formatCurrency(enrollment.pricing.finalPrice)}</p>
-                          <p className="text-xs text-gray-400">{formatDate(enrollment.enrolledAt)}</p>
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-2 mt-1.5">
-                        {/* Cancelled enrollments carry a stale payment_status (kept
-                            for audit) but must not read as รอชำระ/ชำระบางส่วน — show "-". */}
-                        {enrollment.status === 'dropped' ? (
-                          <Badge className="text-[11px] bg-gray-100 text-gray-400">-</Badge>
-                        ) : (
-                          <Badge className={`text-[11px] ${paymentStatusColors[enrollment.payment.status]}`}>
-                            {paymentStatusLabels[enrollment.payment.status]}
-                          </Badge>
-                        )}
-                        <Badge className={`text-[11px] ${isUpcoming ? 'bg-yellow-100 text-yellow-700' : statusColors[enrollment.status]}`}>
-                          {isUpcoming ? 'รอเริ่มเรียน' : statusLabels[enrollment.status]}
-                        </Badge>
-                        {isAllBranches && (
-                          <span className="text-xs text-gray-400">{getBranchName(enrollment.branchId)}</span>
-                        )}
-                      </div>
-                      {enrollment.status !== 'dropped' && enrollment.payment.status === 'partial' && (
-                        <div className="mt-1 text-[11px] text-gray-500">
-                          จ่าย <span className="tabular-nums">{formatCurrency(enrollment.payment.paidAmount)}</span>
-                          {' · '}
-                          ค้าง <span className="tabular-nums text-orange-600">{formatCurrency(Math.max(0, enrollment.pricing.finalPrice - enrollment.payment.paidAmount))}</span>
-                        </div>
-                      )}
-                    </Link>
-                  );
-                })}
-              </div>
-
-              {/* Desktop: Table */}
-              <div className="hidden md:block overflow-x-auto">
-                <Table className="table-fixed w-full">
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead className="w-[20%]">นักเรียน</TableHead>
-                      <TableHead className="w-[30%]">คลาส</TableHead>
-                      {isAllBranches && <TableHead className="w-[7%]">สาขา</TableHead>}
-                      <TableHead className="w-[11%]">ลงทะเบียน</TableHead>
-                      <TableHead className="w-[9%] text-right">ค่าเรียน</TableHead>
-                      <TableHead className="w-[7%] text-center">ชำระเงิน</TableHead>
-                      <TableHead className="w-[7%] text-center">สถานะ</TableHead>
-                      <TableHead className="w-[36px] text-right">
-                        <span className="sr-only">จัดการ</span>
-                      </TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {displayedEnrollments.map((enrollment) => {
-                      const student = getStudentInfo(enrollment.studentId);
-                      const classInfo = getClassInfo(enrollment.classId);
-                      const subject = classInfo ? subjectsMap.get(classInfo.subjectId) : undefined;
-
-                      return (
-                        <TableRow key={enrollment.id} className="cursor-pointer" onClick={() => router.push(`/enrollments/${enrollment.id}`)}>
-                          <TableCell className="py-2">
-                            {loadingStudents ? (
-                              <InlineLoading />
-                            ) : student ? (
-                              <div className="min-w-0">
-                                <p className="font-medium text-base truncate">{student.nickname || student.name}</p>
-                                <div className="flex items-center gap-1 text-sm text-gray-500 min-w-0">
-                                  <span className="shrink-0">ผปค.</span>
-                                  <ParentBadge name={student.parentName} imageUrl={(student as any).parentPictureUrl} size="sm" />
-                                </div>
-                                {(student.schoolName || student.gradeLevel) && (
-                                  <p className="text-xs text-gray-400 line-clamp-2">
-                                    {[student.schoolName, student.gradeLevel].filter(Boolean).join(' / ')}
-                                  </p>
-                                )}
-                              </div>
-                            ) : (
-                              <div>
-                                <p className="font-medium text-gray-400">Unknown</p>
-                              </div>
-                            )}
-                          </TableCell>
-                          <TableCell className="py-2">
-                            {loadingClasses ? (
-                              <InlineLoading />
-                            ) : classInfo ? (
-                              <div className="min-w-0">
-                                <Tooltip label={classInfo.name}><p className="text-sm text-gray-700 truncate">{classInfo.name}</p></Tooltip>
-                                <p className="text-sm text-gray-500">
-                                  {subject?.name || ''}{' '}
-                                  <span className="text-gray-400">
-                                    {classInfo.daysOfWeek.map(d => dayLabels[d]).join(',')}{' '}
-                                    {classInfo.startTime?.substring(0, 5)}-{classInfo.endTime?.substring(0, 5)}
-                                  </span>
-                                </p>
-                                <p className="text-xs text-gray-400">
-                                  {formatDateCompact(classInfo.startDate)} - {formatDateCompact(classInfo.endDate)}
-                                </p>
-                              </div>
-                            ) : (
-                              <div>
-                                <p className="text-sm text-gray-400">Unknown</p>
-                              </div>
-                            )}
-                          </TableCell>
-                          {isAllBranches && (
-                            <TableCell className="py-2">
-                              {loadingBranches ? (
-                                <InlineLoading />
-                              ) : (
-                                <span className="text-sm">{getBranchName(enrollment.branchId)}</span>
-                              )}
-                            </TableCell>
-                          )}
-                          <TableCell className="py-2">
-                            <div>
-                              <p className="text-sm whitespace-nowrap">{formatDate(enrollment.enrolledAt)}</p>
-                              {classInfo && (
-                                <p className="text-xs text-gray-400 whitespace-nowrap">
-                                  เริ่ม: {formatDateCompact(classInfo.startDate)}
-                                </p>
-                              )}
-                            </div>
-                          </TableCell>
-                          <TableCell className="text-right py-2">
-                            <div>
-                              <p className="font-medium text-sm whitespace-nowrap">{formatCurrency(enrollment.pricing.finalPrice)}</p>
-                              {enrollment.pricing.discount > 0 && (
-                                <p className="text-xs text-green-600 whitespace-nowrap">
-                                  -{formatCurrency(enrollment.pricing.discount)}
-                                </p>
-                              )}
-                            </div>
-                          </TableCell>
-                          <TableCell className="text-center py-2">
-                            {/* Cancelled rows keep a stale payment_status (audit) → show "-". */}
-                            {enrollment.status === 'dropped' ? (
-                              <Badge className="text-[11px] whitespace-nowrap bg-gray-100 text-gray-400">-</Badge>
-                            ) : (
-                              <div className="inline-flex flex-col items-center gap-0.5">
-                                <Badge className={`text-[11px] whitespace-nowrap ${paymentStatusColors[enrollment.payment.status]}`}>
-                                  {paymentStatusLabels[enrollment.payment.status]}
-                                </Badge>
-                                {enrollment.payment.status === 'partial' && (
-                                  <span className="flex flex-col items-center text-[10px] leading-tight text-gray-500 whitespace-nowrap">
-                                    <span>จ่าย <span className="tabular-nums">{formatCurrency(enrollment.payment.paidAmount)}</span></span>
-                                    <span>ค้าง <span className="tabular-nums text-orange-600">{formatCurrency(Math.max(0, enrollment.pricing.finalPrice - enrollment.payment.paidAmount))}</span></span>
-                                  </span>
-                                )}
-                              </div>
-                            )}
-                          </TableCell>
-                          <TableCell className="text-center py-2">
-                            {(() => {
-                              const isUpcoming = enrollment.status === 'active' && classInfo?.startDate && new Date(classInfo.startDate) > new Date();
-                              return (
-                                <Badge className={`text-[11px] whitespace-nowrap ${isUpcoming ? 'bg-yellow-100 text-yellow-700' : statusColors[enrollment.status]}`}>
-                                  {isUpcoming ? 'รอเริ่มเรียน' : statusLabels[enrollment.status]}
-                                </Badge>
-                              );
-                            })()}
-                          </TableCell>
-                          <TableCell className="text-right py-2">
-                            <DropdownMenu>
-                              <DropdownMenuTrigger asChild>
-                                <Button variant="ghost" size="sm" onClick={(e) => e.stopPropagation()}>
-                                  <MoreVertical className="h-4 w-4" />
-                                </Button>
-                              </DropdownMenuTrigger>
-                              <DropdownMenuContent align="end">
-                                <DropdownMenuLabel>จัดการ</DropdownMenuLabel>
-                                <DropdownMenuSeparator />
-
-                                {enrollment.payment.status === 'paid' && (
-                                  <DropdownMenuItem onClick={(e) => { e.stopPropagation(); handlePrintReceipt(); }}>
-                                    <Printer className="h-4 w-4 mr-2" />
-                                    พิมพ์ใบเสร็จ
-                                  </DropdownMenuItem>
-                                )}
-
-                                <PermissionGuard requiredRole={['super_admin', 'branch_admin']}>
-                                  {enrollment.status !== 'dropped' && enrollment.payment.status !== 'paid' && (
-                                    <Link href={`/enrollments/${enrollment.id}`} onClick={(e) => e.stopPropagation()}>
-                                      <DropdownMenuItem className="text-green-600">
-                                        <CreditCard className="h-4 w-4 mr-2" />
-                                        ชำระเพิ่ม
-                                      </DropdownMenuItem>
-                                    </Link>
-                                  )}
-
-                                  {enrollment.status !== 'dropped' && (
-                                    <Link href={`/enrollments/${enrollment.id}/edit`} onClick={(e) => e.stopPropagation()}>
-                                      <DropdownMenuItem>
-                                        <Edit className="h-4 w-4 mr-2" />
-                                        แก้ไข
-                                      </DropdownMenuItem>
-                                    </Link>
-                                  )}
-
-                                  {enrollment.status === 'active' && (
-                                    <>
-                                      <DropdownMenuSeparator />
-                                      <DropdownMenuItem
-                                        onClick={(e) => {
-                                          e.stopPropagation();
-                                          setSelectedEnrollment(enrollment);
-                                          setCancelReason('');
-                                          setShowCancelDialog(true);
-                                        }}
-                                        className="text-orange-600"
-                                      >
-                                        <XCircle className="h-4 w-4 mr-2" />
-                                        ยกเลิกการลงทะเบียน
-                                      </DropdownMenuItem>
-                                    </>
-                                  )}
-
-                                  <DropdownMenuSeparator />
-
-                                  <AlertDialog>
-                                    <AlertDialogTrigger asChild>
-                                      <DropdownMenuItem
-                                        className="text-red-600"
-                                        onSelect={(e) => e.preventDefault()}
-                                      >
-                                        <Trash2 className="h-4 w-4 mr-2" />
-                                        ลบ
-                                      </DropdownMenuItem>
-                                    </AlertDialogTrigger>
-                                    <AlertDialogContent>
-                                      <AlertDialogHeader>
-                                        <AlertDialogTitle>ยืนยันการลบ</AlertDialogTitle>
-                                        <AlertDialogDescription>
-                                          คุณแน่ใจหรือไม่ที่จะลบการลงทะเบียนของ {student?.nickname}?
-                                          การกระทำนี้ไม่สามารถย้อนกลับได้
-                                        </AlertDialogDescription>
-                                      </AlertDialogHeader>
-                                      <AlertDialogFooter>
-                                        <AlertDialogCancel>ยกเลิก</AlertDialogCancel>
-                                        <AlertDialogAction
-                                          onClick={() => handleDeleteEnrollment(enrollment.id)}
-                                          className="bg-red-500 hover:bg-red-600"
-                                          disabled={deletingId === enrollment.id}
-                                        >
-                                          {deletingId === enrollment.id ? (
-                                            <>
-                                              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                                              กำลังลบ...
-                                            </>
-                                          ) : (
-                                            'ลบ'
-                                          )}
-                                        </AlertDialogAction>
-                                      </AlertDialogFooter>
-                                    </AlertDialogContent>
-                                  </AlertDialog>
-                                </PermissionGuard>
-                              </DropdownMenuContent>
-                            </DropdownMenu>
-                          </TableCell>
-                        </TableRow>
-                      );
-                    })}
-                  </TableBody>
-                </Table>
-              </div>
-
-              {/* Pagination Component */}
-              {displayedEnrollments.length > 0 && (
-                <Pagination
-                  currentPage={currentPage}
-                  totalPages={totalPages}
-                  pageSize={pageSize}
-                  totalItems={isSearchMode ? enrollmentsToDisplay.length : paginatedData?.total || 0}
-                  onPageChange={handlePageChange}
-                  onPageSizeChange={handlePageSizeChange}
-                  pageSizeOptions={[10, 20, 50, 100]}
-                  showFirstLastButtons={false}
-                />
-              )}
-            </>
-          )}
+          <DataTable
+            storageKey={isAllBranches ? 'enrollments-list-all' : 'enrollments-list'}
+            columns={columns}
+            data={enrollmentsToDisplay}
+            getRowId={(e) => e.id}
+            loading={isLoadingTable}
+            refreshing={!hasActiveFilters && fetchingEnrollments && !loadingEnrollments}
+            onRowClick={(e) => router.push(`/enrollments/${e.id}`)}
+            mobileCardRender={(e) => renderMobileCard(e)}
+            pageSize={hasActiveFilters ? 20 : undefined}
+            pageSizeOptions={[10, 20, 50, 100]}
+            serverPaging={hasActiveFilters ? undefined : {
+              page: currentPage,
+              pageSize,
+              totalRecords: paginatedData?.total ?? 0,
+              onPageChange: handlePageChange,
+              onPageSizeChange: handlePageSizeChange,
+            }}
+            emptyIcon={Users}
+            emptyMessage="ไม่พบข้อมูลการลงทะเบียน"
+            emptyDescription={searchTerm || selectedStatus !== 'all' || selectedPaymentStatus !== 'all' || selectedSubject
+              ? 'ลองปรับเงื่อนไขการค้นหา'
+              : 'เริ่มต้นด้วยการลงทะเบียนนักเรียนคนแรก'}
+          />
         </CardContent>
       </Card>
 

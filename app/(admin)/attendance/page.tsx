@@ -16,14 +16,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { DataTable, type DataTableColumn } from '@/components/ui/data-table';
 import { useAuth } from '@/hooks/useAuth';
 import { useBranch } from '@/contexts/BranchContext';
 import { getClasses, getClassSchedules } from '@/lib/services/classes';
@@ -364,6 +357,122 @@ export default function AttendancePage() {
     }
   };
   
+  const columns: DataTableColumn<ClassWithDetails>[] = [
+    {
+      key: 'time', label: 'เวลา', defaultWidth: 140,
+      sortValue: (cls) => cls.startTime,
+      render: (cls) => (
+        <div className="flex items-center gap-2 font-medium">
+          <Clock className="h-4 w-4 text-muted-foreground" />
+          <span>{formatTime(cls.startTime)} - {formatTime(cls.endTime)}</span>
+        </div>
+      ),
+    },
+    {
+      key: 'class', label: 'คลาสเรียน', alwaysVisible: true, defaultWidth: 260,
+      sortValue: (cls) => cls.subject?.name,
+      render: (cls) => (
+        <div className="space-y-1">
+          <div className="flex items-center gap-2">
+            <div
+              className="w-2 h-2 rounded-full flex-shrink-0"
+              style={{ backgroundColor: cls.subject?.color || '#ccc' }}
+            />
+            <span className="font-medium">
+              {cls.subject?.name} ครั้งที่ {cls.todaySchedule?.sessionNumber}
+            </span>
+          </div>
+          <div className="text-sm text-muted-foreground">
+            {cls.name}
+          </div>
+        </div>
+      ),
+    },
+    ...(isAllBranches ? [{
+      key: 'branch', label: 'สาขา', defaultWidth: 120,
+      sortValue: (cls: ClassWithDetails) => cls.branch?.name,
+      render: (cls: ClassWithDetails) => (
+        <Badge variant="outline">
+          {cls.branch?.name}
+        </Badge>
+      ),
+    }] : []),
+    {
+      key: 'teacher', label: 'ครู / ห้อง', defaultWidth: 180,
+      sortValue: (cls) => (cls.actualTeacher || cls.teacher)?.nickname || (cls.actualTeacher || cls.teacher)?.name,
+      render: (cls) => (
+        <div className="space-y-1">
+          <div className="flex items-center gap-2 flex-wrap">
+            <Users className="h-4 w-4 text-muted-foreground shrink-0" />
+            {cls.actualTeacher ? (
+              <>
+                {/* Substitute actually taught this session */}
+                <TeacherBadge
+                  name={cls.actualTeacher.nickname || cls.actualTeacher.name}
+                  imageUrl={cls.actualTeacher.profileImage}
+                  size="sm"
+                />
+                <Badge variant="outline" className="text-sm border-amber-300 text-amber-700">แทน</Badge>
+                <span className="text-sm text-muted-foreground line-through">
+                  {cls.teacher?.nickname || cls.teacher?.name}
+                </span>
+              </>
+            ) : (
+              <TeacherBadge
+                name={cls.teacher?.nickname || cls.teacher?.name}
+                imageUrl={cls.teacher?.profileImage}
+                size="sm"
+              />
+            )}
+          </div>
+          <div className="flex items-center gap-2">
+            <MapPin className="h-4 w-4 text-muted-foreground" />
+            <span className="text-sm">{cls.room?.name}</span>
+          </div>
+        </div>
+      ),
+    },
+    {
+      key: 'students', label: 'นักเรียน', align: 'center', defaultWidth: 100,
+      sortValue: (cls) => cls.actualEnrolledCount ?? cls.enrolledCount,
+      render: (cls) => (
+        <Badge variant="outline">
+          {cls.actualEnrolledCount ?? cls.enrolledCount} คน
+        </Badge>
+      ),
+    },
+    {
+      key: 'status', label: 'สถานะ', defaultWidth: 160,
+      sortValue: (cls) => getAttendanceStatus(cls.todaySchedule).label,
+      render: (cls) => {
+        const attendanceStatus = getAttendanceStatus(cls.todaySchedule);
+        return (
+          <Badge className={cn('gap-1 border-0', attendanceStatus.className)}>
+            {attendanceStatus.icon === 'check' && <CheckCircle className="h-3 w-3" />}
+            {attendanceStatus.icon === 'alert' && <AlertCircle className="h-3 w-3" />}
+            {attendanceStatus.icon === 'cancel' && <XCircle className="h-3 w-3" />}
+            {attendanceStatus.label}
+          </Badge>
+        );
+      },
+    },
+    {
+      key: 'actions', label: 'จัดการ', align: 'center', defaultWidth: 80, sortable: false, stopPropagation: true,
+      render: (cls) => (
+        <Tooltip label="เช็คชื่อ"><Button
+          size="icon"
+          variant="ghost"
+          onClick={(e) => {
+            e.stopPropagation();
+            openAttendance(cls);
+          }}
+        >
+          <ClipboardCheck className="h-4 w-4" />
+        </Button></Tooltip>
+      ),
+    },
+  ];
+
   const clearFilters = () => {
     setSearchTerm('');
     setSelectedSubject('all');
@@ -532,137 +641,19 @@ export default function AttendancePage() {
         </CardContent>
       </Card>
       
-      {filteredClasses.length === 0 ? (
-        <Card>
-          <CardContent className="py-12">
-            <div className="text-center text-muted-foreground">
-              <CalendarIcon className="h-12 w-12 mx-auto mb-4 text-gray-300" />
-              <p className="text-lg">
-                {hasActiveFilters ? 'ไม่พบคลาสที่ตรงกับเงื่อนไข' : `ไม่มีคลาสเรียนใน${isToday ? 'วันนี้' : 'วันที่เลือก'}`}
-              </p>
-            </div>
-          </CardContent>
-        </Card>
-      ) : (
-        <Card>
-          <CardContent className="p-0">
-            <div className="overflow-x-auto">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead className="min-w-[120px]">เวลา</TableHead>
-                    <TableHead className="min-w-[250px]">คลาสเรียน</TableHead>
-                    {isAllBranches && <TableHead className="min-w-[100px]">สาขา</TableHead>}
-                    <TableHead className="min-w-[150px]">ครู / ห้อง</TableHead>
-                    <TableHead className="text-center min-w-[100px]">นักเรียน</TableHead>
-                    <TableHead className="min-w-[150px]">สถานะ</TableHead>
-                    <TableHead className="text-center min-w-[80px]">จัดการ</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {filteredClasses.map((cls) => {
-                    const attendanceStatus = getAttendanceStatus(cls.todaySchedule);
-                    
-                    return (
-                      <TableRow 
-                        key={cls.id}
-                        className="cursor-pointer hover:bg-gray-50"
-                        onClick={() => openAttendance(cls)}
-                      >
-                        <TableCell className="font-medium">
-                          <div className="flex items-center gap-2">
-                            <Clock className="h-4 w-4 text-muted-foreground" />
-                            <span>{formatTime(cls.startTime)} - {formatTime(cls.endTime)}</span>
-                          </div>
-                        </TableCell>
-                        <TableCell>
-                          <div className="space-y-1">
-                            <div className="flex items-center gap-2">
-                              <div 
-                                className="w-2 h-2 rounded-full flex-shrink-0" 
-                                style={{ backgroundColor: cls.subject?.color || '#ccc' }}
-                              />
-                              <span className="font-medium">
-                                {cls.subject?.name} ครั้งที่ {cls.todaySchedule?.sessionNumber}
-                              </span>
-                            </div>
-                            <div className="text-sm text-muted-foreground">
-                              {cls.name}
-                            </div>
-                          </div>
-                        </TableCell>
-                        {isAllBranches && (
-                          <TableCell>
-                            <Badge variant="outline">
-                              {cls.branch?.name}
-                            </Badge>
-                          </TableCell>
-                        )}
-                        <TableCell>
-                          <div className="space-y-1">
-                            <div className="flex items-center gap-2 flex-wrap">
-                              <Users className="h-4 w-4 text-muted-foreground shrink-0" />
-                              {cls.actualTeacher ? (
-                                <>
-                                  {/* Substitute actually taught this session */}
-                                  <TeacherBadge
-                                    name={cls.actualTeacher.nickname || cls.actualTeacher.name}
-                                    imageUrl={cls.actualTeacher.profileImage}
-                                    size="sm"
-                                  />
-                                  <Badge variant="outline" className="text-xs border-amber-300 text-amber-700">แทน</Badge>
-                                  <span className="text-xs text-muted-foreground line-through">
-                                    {cls.teacher?.nickname || cls.teacher?.name}
-                                  </span>
-                                </>
-                              ) : (
-                                <TeacherBadge
-                                  name={cls.teacher?.nickname || cls.teacher?.name}
-                                  imageUrl={cls.teacher?.profileImage}
-                                  size="sm"
-                                />
-                              )}
-                            </div>
-                            <div className="flex items-center gap-2">
-                              <MapPin className="h-4 w-4 text-muted-foreground" />
-                              <span className="text-sm">{cls.room?.name}</span>
-                            </div>
-                          </div>
-                        </TableCell>
-                        <TableCell className="text-center">
-                          <Badge variant="outline">
-                            {cls.actualEnrolledCount ?? cls.enrolledCount} คน
-                          </Badge>
-                        </TableCell>
-                        <TableCell>
-                          <Badge className={cn('gap-1 border-0', attendanceStatus.className)}>
-                            {attendanceStatus.icon === 'check' && <CheckCircle className="h-3 w-3" />}
-                            {attendanceStatus.icon === 'alert' && <AlertCircle className="h-3 w-3" />}
-                            {attendanceStatus.icon === 'cancel' && <XCircle className="h-3 w-3" />}
-                            {attendanceStatus.label}
-                          </Badge>
-                        </TableCell>
-                        <TableCell className="text-center">
-                          <Tooltip label="เช็คชื่อ"><Button
-                            size="icon"
-                            variant="ghost"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              openAttendance(cls);
-                            }}
-                          >
-                            <ClipboardCheck className="h-4 w-4" />
-                          </Button></Tooltip>
-                        </TableCell>
-                      </TableRow>
-                    );
-                  })}
-                </TableBody>
-              </Table>
-            </div>
-          </CardContent>
-        </Card>
-      )}
+      <Card>
+        <CardContent className="p-0">
+          <DataTable<ClassWithDetails>
+            storageKey={isAllBranches ? 'attendance-list-all' : 'attendance-list'}
+            columns={columns}
+            data={filteredClasses}
+            getRowId={(cls) => cls.id}
+            onRowClick={openAttendance}
+            emptyIcon={CalendarIcon}
+            emptyMessage={hasActiveFilters ? 'ไม่พบคลาสที่ตรงกับเงื่อนไข' : `ไม่มีคลาสเรียนใน${isToday ? 'วันนี้' : 'วันที่เลือก'}`}
+          />
+        </CardContent>
+      </Card>
 
       {/* Attendance modal */}
       {attClass?.todaySchedule && (
