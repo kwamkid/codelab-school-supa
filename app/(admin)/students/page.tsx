@@ -7,10 +7,9 @@ import { getAllStudentsWithParents, deleteStudent } from '@/lib/services/parents
 import { getActiveBranches } from '@/lib/services/branches';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { SearchInput } from '@/components/ui/search-input';
-import { EmptyState } from '@/components/ui/empty-state';
-import { SectionLoading, InlineLoading } from '@/components/ui/loading';
+import { InlineLoading } from '@/components/ui/loading';
 import { Button } from '@/components/ui/button';
-import { Pagination, usePagination } from '@/components/ui/pagination';
+import { DataTable, type DataTableColumn } from '@/components/ui/data-table';
 import {
   User,
   Cake,
@@ -50,14 +49,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { Tooltip } from '@/components/ui/tooltip';
 
 type StudentWithInfo = Student & { 
@@ -80,19 +71,6 @@ export default function StudentsPage() {
   const [filterStatus, setFilterStatus] = useState<string>('active');
   const [filterAllergy, setFilterAllergy] = useState<string>('all');
   const [deletingId, setDeletingId] = useState<string | null>(null);
-
-  // ============================================
-  // 🎯 Pagination Hook
-  // ============================================
-  const {
-    currentPage,
-    pageSize,
-    handlePageChange,
-    handlePageSizeChange,
-    resetPagination,
-    getPaginatedData,
-    totalPages,
-  } = usePagination(20);
 
   // ============================================
   // 🎯 Query 1: Students (Load First - Priority)
@@ -122,11 +100,6 @@ export default function StudentsPage() {
   useEffect(() => {
     // Debug logs removed
   }, [students, loadingStudents]);
-
-  // Reset page when filters change
-  useEffect(() => {
-    resetPagination();
-  }, [searchTerm, filterGender, filterStatus, filterAllergy, resetPagination]);
 
   // Filter students
   const filteredStudents = useMemo(() => {
@@ -163,11 +136,6 @@ export default function StudentsPage() {
     return filtered;
   }, [students, searchTerm, filterGender, filterStatus, filterAllergy]);
 
-  // Paginated data
-  const paginatedStudents = useMemo(() => {
-    return getPaginatedData(filteredStudents);
-  }, [filteredStudents, getPaginatedData]);
-
   // Statistics - นับจากข้อมูลจริง ไม่ขึ้นกับ filter
   const stats = useMemo(() => {
     return {
@@ -199,7 +167,183 @@ export default function StudentsPage() {
     }
   };
 
-  const calculatedTotalPages = totalPages(filteredStudents.length);
+  // ============================================
+  // 📋 Table columns (central DataTable)
+  // ============================================
+  const columns: DataTableColumn<StudentWithInfo>[] = [
+    {
+      key: 'student',
+      label: 'ข้อมูลนักเรียน',
+      alwaysVisible: true,
+      defaultWidth: 260,
+      sortValue: (student) => student.name,
+      render: (student) => (
+        <div className="flex items-start gap-3">
+          {student.profileImage ? (
+            <img
+              src={student.profileImage}
+              alt={student.name}
+              className="w-12 h-12 rounded-full object-cover flex-shrink-0"
+            />
+          ) : (
+            <div className={cn(
+              'w-12 h-12 rounded-full flex items-center justify-center flex-shrink-0',
+              student.gender === 'M' ? 'bg-blue-100 text-blue-500' : 'bg-pink-100 text-pink-500'
+            )}>
+              <User className="h-6 w-6" />
+            </div>
+          )}
+          <div className="min-w-0">
+            {student.studentCode && (
+              <p className="font-mono text-sm text-red-600">{student.studentCode}</p>
+            )}
+            <p className="font-medium truncate">{student.name}</p>
+            <p className="text-gray-600 truncate">{student.nickname || '-'}</p>
+            {!student.isActive && (
+              <Badge variant="destructive" className="mt-1">ไม่ใช้งาน</Badge>
+            )}
+          </div>
+        </div>
+      ),
+    },
+    {
+      key: 'genderAge',
+      label: 'เพศ / อายุ',
+      defaultWidth: 120,
+      sortValue: (student) => (student.birthdate ? calculateAge(student.birthdate) : null),
+      render: (student) => (
+        <div className="space-y-1">
+          <Badge
+            className={student.gender === 'M'
+              ? 'bg-blue-100 text-blue-700'
+              : 'bg-pink-100 text-pink-700'
+            }
+          >
+            {student.gender === 'M' ? 'ชาย' : 'หญิง'}
+          </Badge>
+          <p className="flex items-center gap-1">
+            <Cake className="h-3 w-3 text-gray-400" />
+            {calculateAge(student.birthdate)} ปี
+          </p>
+        </div>
+      ),
+    },
+    {
+      key: 'school',
+      label: 'โรงเรียน',
+      defaultWidth: 180,
+      sortValue: (student) => student.schoolName || null,
+      render: (student) => student.schoolName ? (
+        <div className="min-w-0">
+          <Tooltip label={student.schoolName}><p className="font-medium flex items-center gap-1">
+            <School className="h-3 w-3 text-gray-400 flex-shrink-0" />
+            <span className="truncate">{student.schoolName}</span>
+          </p></Tooltip>
+          {student.gradeLevel && (
+            <p className="text-gray-500 truncate">{student.gradeLevel}</p>
+          )}
+        </div>
+      ) : (
+        <span className="text-gray-400">-</span>
+      ),
+    },
+    {
+      key: 'parent',
+      label: 'ผู้ปกครอง',
+      defaultWidth: 180,
+      stopPropagation: true,
+      sortValue: (student) => student.parentName,
+      render: (student) => (
+        <div className="min-w-0">
+          <Tooltip label={student.parentName}><Link
+            href={`/parents/${student.parentId}`}
+            className="font-medium text-blue-600 hover:underline block truncate"
+          >
+            {student.parentName}
+          </Link></Tooltip>
+          <p className="text-gray-500 flex items-center gap-1">
+            <Phone className="h-3 w-3 flex-shrink-0" />
+            <span className="truncate">{student.parentPhone}</span>
+          </p>
+        </div>
+      ),
+    },
+    {
+      key: 'allergies',
+      label: 'ประวัติแพ้',
+      align: 'center',
+      defaultWidth: 100,
+      sortValue: (student) => !!student.allergies,
+      render: (student) => student.allergies ? (
+        <Tooltip label={`แพ้: ${student.allergies}`}>
+          <Badge variant="destructive">
+            <AlertCircle className="h-3 w-3 mr-1" />
+            มี
+          </Badge>
+        </Tooltip>
+      ) : (
+        <span className="text-gray-400">-</span>
+      ),
+      mobileRender: (student) => student.allergies
+        ? <span className="text-red-600">{student.allergies}</span>
+        : <span className="text-gray-400">-</span>,
+    },
+    {
+      key: 'actions',
+      label: 'จัดการ',
+      align: 'right',
+      defaultWidth: 100,
+      sortable: false,
+      stopPropagation: true,
+      render: (student) => (
+        <div className="flex items-center justify-end gap-1">
+          <Link href={`/parents/${student.parentId}/students/${student.id}/edit`}>
+            <Button size="sm" variant="ghost">
+              <Edit className="h-4 w-4" />
+            </Button>
+          </Link>
+          {isSuperAdmin && (
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button size="sm" variant="ghost" className="text-red-500 hover:text-red-700 hover:bg-red-50">
+                  <Trash2 className="h-4 w-4" />
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>ยืนยันการลบนักเรียน</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    คุณต้องการลบ <strong>{student.nickname || student.name}</strong> ใช่หรือไม่?
+                    <br /><br />
+                    <span className="text-red-500">
+                      หมายเหตุ: ไม่สามารถลบนักเรียนที่มีประวัติการลงทะเบียนเรียนได้
+                    </span>
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>ยกเลิก</AlertDialogCancel>
+                  <AlertDialogAction
+                    onClick={() => handleDeleteStudent(student)}
+                    className="bg-red-500 hover:bg-red-600"
+                    disabled={deletingId === student.id}
+                  >
+                    {deletingId === student.id ? (
+                      <>
+                        <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                        กำลังลบ...
+                      </>
+                    ) : (
+                      'ลบนักเรียน'
+                    )}
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          )}
+        </div>
+      ),
+    },
+  ];
 
   // ============================================
   // 🎨 Loading States (Progressive - แสดงทีละส่วน)
@@ -308,201 +452,38 @@ export default function StudentsPage() {
           </div>
         </CardHeader>
         <CardContent className="p-0">
-          {loadingStudents ? (
-            <SectionLoading />
-          ) : paginatedStudents.length === 0 ? (
-            <EmptyState
-              icon={Users}
-              title="ไม่พบข้อมูลนักเรียน"
-              description={
-                searchTerm || filterGender !== 'all' || filterStatus !== 'active' || filterAllergy !== 'all'
-                  ? 'ลองปรับเงื่อนไขการค้นหา'
-                  : 'ยังไม่มีนักเรียนในระบบ'
-              }
-            />
-          ) : (
-            <>
-              <div className="overflow-x-auto">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead className="min-w-[200px]">ข้อมูลนักเรียน</TableHead>
-                      <TableHead className="w-[120px]">เพศ / อายุ</TableHead>
-                      <TableHead className="w-[180px]">โรงเรียน</TableHead>
-                      <TableHead className="w-[180px]">ผู้ปกครอง</TableHead>
-                      <TableHead className="text-center w-[100px]">ประวัติแพ้</TableHead>
-                      <TableHead className="text-right w-[80px]">จัดการ</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {paginatedStudents.map((student) => (
-                      <TableRow key={student.id} className={!student.isActive ? 'opacity-60' : ''}>
-                        <TableCell>
-                          <div className="flex items-start gap-3">
-                            {student.profileImage ? (
-                              <img
-                                src={student.profileImage}
-                                alt={student.name}
-                                className="w-12 h-12 rounded-full object-cover flex-shrink-0"
-                              />
-                            ) : (
-                              <div className={cn(
-                                'w-12 h-12 rounded-full flex items-center justify-center flex-shrink-0',
-                                student.gender === 'M' ? 'bg-blue-100 text-blue-500' : 'bg-pink-100 text-pink-500'
-                              )}>
-                                <User className="h-6 w-6" />
-                              </div>
-                            )}
-                            <div className="min-w-0">
-                              {student.studentCode && (
-                                <p className="font-mono text-xs text-red-600">{student.studentCode}</p>
-                              )}
-                              <p className="font-medium truncate">{student.name}</p>
-                              <p className="text-gray-600 truncate">{student.nickname || '-'}</p>
-                              {!student.isActive && (
-                                <Badge variant="destructive" className="text-xs mt-1">ไม่ใช้งาน</Badge>
-                              )}
-                            </div>
-                          </div>
-                        </TableCell>
-                        <TableCell>
-                          <div className="space-y-1">
-                            <Badge 
-                              className={student.gender === 'M' 
-                                ? 'bg-blue-100 text-blue-700 text-xs' 
-                                : 'bg-pink-100 text-pink-700 text-xs'
-                              }
-                            >
-                              {student.gender === 'M' ? 'ชาย' : 'หญิง'}
-                            </Badge>
-                            <p className="flex items-center gap-1">
-                              <Cake className="h-3 w-3 text-gray-400" />
-                              {calculateAge(student.birthdate)} ปี
-                            </p>
-                          </div>
-                        </TableCell>
-                        <TableCell>
-                          {student.schoolName ? (
-                            <div>
-                              <Tooltip label={student.schoolName}><p className="font-medium flex items-center gap-1">
-                                <School className="h-3 w-3 text-gray-400 flex-shrink-0" />
-                                <span className="truncate">{student.schoolName}</span>
-                              </p></Tooltip>
-                              {student.gradeLevel && (
-                                <p className="text-gray-500 truncate">{student.gradeLevel}</p>
-                              )}
-                            </div>
-                          ) : (
-                            <span className="text-gray-400">-</span>
-                          )}
-                        </TableCell>
-                        <TableCell>
-                          <div className="min-w-0">
-                            <Tooltip label={student.parentName}><Link 
-                              href={`/parents/${student.parentId}`}
-                              className="font-medium text-blue-600 hover:underline block truncate"
-                            >
-                              {student.parentName}
-                            </Link></Tooltip>
-                            <p className="text-gray-500 flex items-center gap-1">
-                              <Phone className="h-3 w-3 flex-shrink-0" />
-                              <span className="truncate">{student.parentPhone}</span>
-                            </p>
-                          </div>
-                        </TableCell>
-                        <TableCell className="text-center">
-                          {student.allergies ? (
-                            <Badge variant="destructive" className="text-xs">
-                              <AlertCircle className="h-3 w-3 mr-1" />
-                              มี
-                            </Badge>
-                          ) : (
-                            <span className="text-gray-400">-</span>
-                          )}
-                        </TableCell>
-                        <TableCell className="text-right">
-                          <div className="flex items-center justify-end gap-1">
-                            <Link href={`/parents/${student.parentId}/students/${student.id}/edit`}>
-                              <Button size="sm" variant="ghost">
-                                <Edit className="h-4 w-4" />
-                              </Button>
-                            </Link>
-                            {isSuperAdmin && (
-                              <AlertDialog>
-                                <AlertDialogTrigger asChild>
-                                  <Button size="sm" variant="ghost" className="text-red-500 hover:text-red-700 hover:bg-red-50">
-                                    <Trash2 className="h-4 w-4" />
-                                  </Button>
-                                </AlertDialogTrigger>
-                                <AlertDialogContent>
-                                  <AlertDialogHeader>
-                                    <AlertDialogTitle>ยืนยันการลบนักเรียน</AlertDialogTitle>
-                                    <AlertDialogDescription>
-                                      คุณต้องการลบ <strong>{student.nickname || student.name}</strong> ใช่หรือไม่?
-                                      <br /><br />
-                                      <span className="text-red-500">
-                                        หมายเหตุ: ไม่สามารถลบนักเรียนที่มีประวัติการลงทะเบียนเรียนได้
-                                      </span>
-                                    </AlertDialogDescription>
-                                  </AlertDialogHeader>
-                                  <AlertDialogFooter>
-                                    <AlertDialogCancel>ยกเลิก</AlertDialogCancel>
-                                    <AlertDialogAction
-                                      onClick={() => handleDeleteStudent(student)}
-                                      className="bg-red-500 hover:bg-red-600"
-                                      disabled={deletingId === student.id}
-                                    >
-                                      {deletingId === student.id ? (
-                                        <>
-                                          <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                                          กำลังลบ...
-                                        </>
-                                      ) : (
-                                        'ลบนักเรียน'
-                                      )}
-                                    </AlertDialogAction>
-                                  </AlertDialogFooter>
-                                </AlertDialogContent>
-                              </AlertDialog>
-                            )}
-                          </div>
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </div>
-
-              {/* Pagination Component */}
-              {filteredStudents.length > 0 && (
-                <Pagination
-                  currentPage={currentPage}
-                  totalPages={calculatedTotalPages}
-                  pageSize={pageSize}
-                  totalItems={filteredStudents.length}
-                  onPageChange={handlePageChange}
-                  onPageSizeChange={handlePageSizeChange}
-                  pageSizeOptions={[10, 20, 50, 100]}
-                  showFirstLastButtons={false}
-                />
-              )}
-            </>
-          )}
+          <DataTable<StudentWithInfo>
+            storageKey="students-list"
+            columns={columns}
+            data={filteredStudents}
+            getRowId={(student) => student.id}
+            loading={loadingStudents}
+            rowClassName={(student) => (!student.isActive ? 'opacity-60' : '')}
+            pageSize={20}
+            pageSizeOptions={[10, 20, 50, 100]}
+            emptyIcon={Users}
+            emptyMessage="ไม่พบข้อมูลนักเรียน"
+            emptyDescription={
+              searchTerm || filterGender !== 'all' || filterStatus !== 'active' || filterAllergy !== 'all'
+                ? 'ลองปรับเงื่อนไขการค้นหา'
+                : 'ยังไม่มีนักเรียนในระบบ'
+            }
+          />
         </CardContent>
       </Card>
 
       {/* Allergies Details - แสดงเฉพาะเมื่อมีข้อมูลแล้ว */}
-      {!loadingStudents && paginatedStudents.some(s => s.allergies) && (
+      {!loadingStudents && filteredStudents.some(s => s.allergies) && (
         <Card className="mt-6">
           <CardHeader>
             <CardTitle className="text-red-600 flex items-center gap-2">
               <AlertCircle className="h-5 w-5" />
-              รายละเอียดการแพ้อาหาร/ยา (หน้านี้)
+              รายละเอียดการแพ้อาหาร/ยา (ตามตัวกรอง)
             </CardTitle>
           </CardHeader>
           <CardContent>
             <div className="space-y-2">
-              {paginatedStudents
+              {filteredStudents
                 .filter(s => s.allergies)
                 .map(student => (
                   <div key={student.id} className="flex items-start gap-4 p-3 bg-red-50 rounded-lg">
@@ -511,7 +492,7 @@ export default function StudentsPage() {
                       <p className="text-sm text-red-600">แพ้: {student.allergies}</p>
                     </div>
                     {student.specialNeeds && (
-                      <Badge variant="outline" className="text-xs flex-shrink-0">
+                      <Badge variant="outline" className="flex-shrink-0">
                         มีความต้องการพิเศษ
                       </Badge>
                     )}

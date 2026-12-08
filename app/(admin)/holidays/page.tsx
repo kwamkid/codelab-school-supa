@@ -13,14 +13,7 @@ import { toast } from 'sonner';
 import { Badge } from "@/components/ui/badge";
 import { formatDate } from '@/lib/utils';
 import HolidayDialog from '@/components/holidays/holiday-dialog';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { DataTable, type DataTableColumn } from '@/components/ui/data-table';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -233,6 +226,71 @@ export default function HolidaysPage() {
   const currentYear = new Date().getFullYear();
   const yearOptions = [currentYear - 1, currentYear, currentYear + 1];
 
+  const holidayColumns: DataTableColumn<Holiday>[] = [
+    {
+      key: 'date', label: 'วันที่', alwaysVisible: true, defaultWidth: 220,
+      sortValue: (holiday) => new Date(holiday.date).toISOString(),
+      render: (holiday) => <span className="font-medium">{formatDate(holiday.date, 'long')}</span>,
+    },
+    {
+      key: 'name', label: 'ชื่อวันหยุด', defaultWidth: 240,
+      sortValue: (holiday) => holiday.name,
+      render: (holiday) => holiday.name,
+    },
+    {
+      key: 'type', label: 'ประเภท', defaultWidth: 140,
+      sortValue: (holiday) => holiday.type,
+      render: (holiday) => (
+        <Badge variant={holiday.type === 'national' ? 'default' : 'secondary'}>
+          {holiday.type === 'national' ? 'ทุกสาขา' : 'ประจำสาขา'}
+        </Badge>
+      ),
+    },
+    {
+      key: 'branches', label: 'สาขาที่หยุด', defaultWidth: 260, sortable: false,
+      render: (holiday) => holiday.type === 'national' ? (
+        <Badge variant="outline">ทุกสาขา</Badge>
+      ) : (
+        <div className="flex flex-wrap gap-1">
+          {holiday.branches?.map(branchId => {
+            const branch = branches.find(b => b.id === branchId);
+            return branch ? (
+              <Badge key={branchId} variant="outline">
+                {branch.name}
+              </Badge>
+            ) : null;
+          })}
+        </div>
+      ),
+    },
+    {
+      key: 'actions', label: 'จัดการ', alwaysVisible: true, sortable: false, stopPropagation: true,
+      align: 'right', defaultWidth: 120,
+      render: (holiday) => (
+        <div className="flex justify-end gap-2">
+          <PermissionGuard action="update">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => handleEditHoliday(holiday)}
+            >
+              <Edit className="h-4 w-4" />
+            </Button>
+          </PermissionGuard>
+          <PermissionGuard action="delete">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => handleDeleteHoliday(holiday)}
+            >
+              <Trash2 className="h-4 w-4" />
+            </Button>
+          </PermissionGuard>
+        </div>
+      ),
+    },
+  ];
+
   if (loading) {
     return <SectionLoading text="กำลังโหลดข้อมูล..." />;
   }
@@ -401,74 +459,16 @@ export default function HolidaysPage() {
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>วันที่</TableHead>
-                        <TableHead>ชื่อวันหยุด</TableHead>
-                        <TableHead>ประเภท</TableHead>
-                        <TableHead>สาขาที่หยุด</TableHead>
-                        <TableHead className="text-right">จัดการ</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {monthHolidays
-                        .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())
-                        .map((holiday) => (
-                          <TableRow key={holiday.id}>
-                            <TableCell className="font-medium">
-                              {formatDate(holiday.date, 'long')}
-                            </TableCell>
-                            <TableCell>{holiday.name}</TableCell>
-                            <TableCell>
-                              <Badge variant={
-                                holiday.type === 'national' ? 'default' : 'secondary'
-                              }>
-                                {holiday.type === 'national' ? 'ทุกสาขา' : 'ประจำสาขา'}
-                              </Badge>
-                            </TableCell>
-                            <TableCell>
-                              {holiday.type === 'national' ? (
-                                <Badge variant="outline">ทุกสาขา</Badge>
-                              ) : (
-                                <div className="flex flex-wrap gap-1">
-                                  {holiday.branches?.map(branchId => {
-                                    const branch = branches.find(b => b.id === branchId);
-                                    return branch ? (
-                                      <Badge key={branchId} variant="outline" className="text-xs">
-                                        {branch.name}
-                                      </Badge>
-                                    ) : null;
-                                  })}
-                                </div>
-                              )}
-                            </TableCell>
-                            <TableCell className="text-right">
-                              <div className="flex justify-end gap-2">
-                                <PermissionGuard action="update">
-                                  <Button
-                                    variant="ghost"
-                                    size="sm"
-                                    onClick={() => handleEditHoliday(holiday)}
-                                  >
-                                    <Edit className="h-4 w-4" />
-                                  </Button>
-                                </PermissionGuard>
-                                <PermissionGuard action="delete">
-                                  <Button
-                                    variant="ghost"
-                                    size="sm"
-                                    onClick={() => handleDeleteHoliday(holiday)}
-                                  >
-                                    <Trash2 className="h-4 w-4" />
-                                  </Button>
-                                </PermissionGuard>
-                              </div>
-                            </TableCell>
-                          </TableRow>
-                        ))}
-                    </TableBody>
-                  </Table>
+                  <DataTable
+                    storageKey="holidays-list"
+                    columns={holidayColumns}
+                    data={[...monthHolidays].sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())}
+                    getRowId={(holiday) => holiday.id}
+                    loading={loading}
+                    emptyIcon={Calendar}
+                    emptyMessage="ไม่มีวันหยุดในเดือนนี้"
+                    hideFooter
+                  />
                 </CardContent>
               </Card>
             ))}

@@ -20,18 +20,10 @@ import {
 } from 'lucide-react';
 import { SectionLoading } from '@/components/ui/loading';
 import { toast } from 'sonner';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { DataTable, type DataTableColumn } from '@/components/ui/data-table';
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { SearchInput } from '@/components/ui/search-input';
-import { EmptyState } from '@/components/ui/empty-state';
 import RoomDialog from '@/components/rooms/room-dialog';
 import {
   Dialog,
@@ -271,6 +263,102 @@ export default function RoomsPage() {
     !allRooms.some(room => room.branchId === branch.id && room.isActive)
   ).length;
 
+  const columns: DataTableColumn<RoomWithBranch>[] = [
+    ...(isAllBranches ? [{
+      key: 'branch', label: 'สาขา', defaultWidth: 200,
+      sortValue: (room: RoomWithBranch) => room.branchName,
+      render: (room: RoomWithBranch) => (
+        <div className="flex items-center gap-2">
+          <MapPin className="h-4 w-4 text-gray-400" />
+          <div>
+            <div className="font-medium">{room.branchName}</div>
+            <div className="text-gray-500">{room.branchCode}</div>
+          </div>
+        </div>
+      ),
+    }] : []),
+    {
+      key: 'name', label: 'ชื่อห้อง', alwaysVisible: true, defaultWidth: 180,
+      sortValue: (room) => room.name,
+      render: (room) => <span className="font-medium">{room.name}</span>,
+    },
+    {
+      key: 'floor', label: 'ชั้น', defaultWidth: 100,
+      sortValue: (room) => room.floor || '',
+      render: (room) => room.floor || '-',
+    },
+    {
+      key: 'capacity', label: 'ความจุ', align: 'center', defaultWidth: 100,
+      sortValue: (room) => room.capacity,
+      render: (room) => <span className="num">{room.capacity} คน</span>,
+    },
+    {
+      key: 'equipment', label: 'อุปกรณ์', align: 'center', defaultWidth: 220,
+      sortable: false,
+      render: (room) => (
+        <div className="flex justify-center gap-2">
+          {room.hasProjector && (
+            <Badge variant="secondary">
+              Projector
+            </Badge>
+          )}
+          {room.hasWhiteboard && (
+            <Badge variant="secondary">
+              Whiteboard
+            </Badge>
+          )}
+        </div>
+      ),
+    },
+    {
+      key: 'activeClasses', label: 'คลาส active', align: 'center', defaultWidth: 120,
+      sortValue: (room) => (classCountByRoom.get(room.id) || []).length,
+      render: (room) => {
+        const count = (classCountByRoom.get(room.id) || []).length;
+        if (count === 0) return <span className="text-gray-400">-</span>;
+        return <Badge variant="secondary">{count} คลาส</Badge>;
+      },
+    },
+    {
+      key: 'status', label: 'สถานะ', align: 'center', defaultWidth: 120,
+      sortValue: (room) => (room.isActive ? 1 : 0),
+      render: (room) => room.isActive ? (
+        <Badge className="bg-green-100 text-green-700">ใช้งานได้</Badge>
+      ) : (
+        <Badge variant="destructive">ปิดใช้งาน</Badge>
+      ),
+    },
+    {
+      key: 'actions', label: 'จัดการ', alwaysVisible: true, align: 'right', defaultWidth: 120,
+      sortable: false, stopPropagation: true,
+      render: (room) => (
+        <PermissionGuard requiredRole={['super_admin', 'branch_admin']}>
+          {canAccessBranch(room.branchId) && (
+            <div className="flex items-center justify-end gap-1">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => handleEditRoom(room)}
+              >
+                <Edit className="h-4 w-4" />
+              </Button>
+              {room.isActive && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => handleDeactivateRoom(room)}
+                  className="text-red-500 hover:text-red-700 hover:bg-red-50"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </Button>
+              )}
+            </div>
+          )}
+        </PermissionGuard>
+      ),
+    },
+  ];
+
   if (loading) {
     return <SectionLoading text="กำลังโหลดข้อมูล..." />;
   }
@@ -350,121 +438,28 @@ export default function RoomsPage() {
           <CardTitle>รายการห้องเรียน ({filteredRooms.length} ห้อง)</CardTitle>
         </CardHeader>
         <CardContent>
-          {filteredRooms.length === 0 ? (
-            allRooms.length === 0 ? (
-              <EmptyState
-                icon={DoorOpen}
-                title="ยังไม่มีห้องเรียน"
-                description="เริ่มต้นด้วยการเพิ่มห้องเรียนแรก"
-                action={
-                  <PermissionGuard requiredRole={['super_admin', 'branch_admin']}>
-                    <ActionButton
-                      action="create"
-                      onClick={handleAddRoom}
-                      className="bg-red-500 hover:bg-red-600"
-                    >
-                      <Plus className="h-4 w-4 mr-2" />
-                      เพิ่มห้องเรียน
-                    </ActionButton>
-                  </PermissionGuard>
-                }
-              />
-            ) : (
-              <EmptyState
-                icon={Search}
-                title="ไม่พบข้อมูลที่ค้นหา"
-                description="ลองปรับเงื่อนไขการค้นหาใหม่"
-              />
-            )
-          ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  {isAllBranches && <TableHead>สาขา</TableHead>}
-                  <TableHead>ชื่อห้อง</TableHead>
-                  <TableHead>ชั้น</TableHead>
-                  <TableHead className="text-center">ความจุ</TableHead>
-                  <TableHead className="text-center">อุปกรณ์</TableHead>
-                  <TableHead className="text-center">คลาส active</TableHead>
-                  <TableHead className="text-center">สถานะ</TableHead>
-                  <TableHead className="text-right">จัดการ</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {filteredRooms.map((room) => (
-                  <TableRow key={`${room.branchId}-${room.id}`} className={!room.isActive ? 'opacity-60' : ''}>
-                    {isAllBranches && (
-                      <TableCell>
-                        <div className="flex items-center gap-2">
-                          <MapPin className="h-4 w-4 text-gray-400" />
-                          <div>
-                            <div className="font-medium">{room.branchName}</div>
-                            <div className="text-gray-500">{room.branchCode}</div>
-                          </div>
-                        </div>
-                      </TableCell>
-                    )}
-                    <TableCell className="font-medium">{room.name}</TableCell>
-                    <TableCell>{room.floor || '-'}</TableCell>
-                    <TableCell className="text-center">{room.capacity} คน</TableCell>
-                    <TableCell className="text-center">
-                      <div className="flex justify-center gap-2">
-                        {room.hasProjector && (
-                          <Badge variant="secondary" className="text-xs">
-                            Projector
-                          </Badge>
-                        )}
-                        {room.hasWhiteboard && (
-                          <Badge variant="secondary" className="text-xs">
-                            Whiteboard
-                          </Badge>
-                        )}
-                      </div>
-                    </TableCell>
-                    <TableCell className="text-center">
-                      {(() => {
-                        const count = (classCountByRoom.get(room.id) || []).length;
-                        if (count === 0) return <span className="text-gray-400">-</span>;
-                        return <Badge variant="secondary">{count} คลาส</Badge>;
-                      })()}
-                    </TableCell>
-                    <TableCell className="text-center">
-                      {room.isActive ? (
-                        <Badge className="bg-green-100 text-green-700">ใช้งานได้</Badge>
-                      ) : (
-                        <Badge variant="destructive">ปิดใช้งาน</Badge>
-                      )}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <PermissionGuard requiredRole={['super_admin', 'branch_admin']}>
-                        {canAccessBranch(room.branchId) && (
-                          <div className="flex items-center justify-end gap-1">
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => handleEditRoom(room)}
-                            >
-                              <Edit className="h-4 w-4" />
-                            </Button>
-                            {room.isActive && (
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                onClick={() => handleDeactivateRoom(room)}
-                                className="text-red-500 hover:text-red-700 hover:bg-red-50"
-                              >
-                                <Trash2 className="h-4 w-4" />
-                              </Button>
-                            )}
-                          </div>
-                        )}
-                      </PermissionGuard>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          )}
+          <DataTable
+            storageKey={isAllBranches ? 'rooms-list-all' : 'rooms-list'}
+            columns={columns}
+            data={filteredRooms}
+            getRowId={(room) => `${room.branchId}-${room.id}`}
+            rowClassName={(room) => (!room.isActive ? 'opacity-60' : '')}
+            emptyIcon={allRooms.length === 0 ? DoorOpen : Search}
+            emptyMessage={allRooms.length === 0 ? 'ยังไม่มีห้องเรียน' : 'ไม่พบข้อมูลที่ค้นหา'}
+            emptyDescription={allRooms.length === 0 ? 'เริ่มต้นด้วยการเพิ่มห้องเรียนแรก' : 'ลองปรับเงื่อนไขการค้นหาใหม่'}
+            emptyAction={allRooms.length === 0 ? (
+              <PermissionGuard requiredRole={['super_admin', 'branch_admin']}>
+                <ActionButton
+                  action="create"
+                  onClick={handleAddRoom}
+                  className="bg-red-500 hover:bg-red-600"
+                >
+                  <Plus className="h-4 w-4 mr-2" />
+                  เพิ่มห้องเรียน
+                </ActionButton>
+              </PermissionGuard>
+            ) : undefined}
+          />
         </CardContent>
       </Card>
 

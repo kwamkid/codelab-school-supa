@@ -11,17 +11,9 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { Badge } from "@/components/ui/badge";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { DataTable, type DataTableColumn } from '@/components/ui/data-table';
 import { PermissionGuard } from '@/components/auth/permission-guard';
 import { ActionButton } from '@/components/ui/action-button';
-import { EmptyState } from '@/components/ui/empty-state';
 import { useAuth } from '@/hooks/useAuth';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 
@@ -85,6 +77,86 @@ export default function SubjectsPage() {
     acc[subject.category] = (acc[subject.category] || 0) + 1;
     return acc;
   }, {} as Record<string, number>);
+
+  const canEdit = isSuperAdmin() || adminUser?.role === 'branch_admin';
+
+  const columns: DataTableColumn<Subject>[] = [
+    {
+      key: 'code', label: 'รหัสวิชา', defaultWidth: 130,
+      sortValue: (s) => s.code,
+      render: (s) => <span className="font-medium">{s.code}</span>,
+    },
+    {
+      key: 'name', label: 'ชื่อวิชา', alwaysVisible: true, defaultWidth: 260, grow: true,
+      sortValue: (s) => s.name,
+      render: (s) => (
+        <div className="flex items-center gap-2">
+          <div
+            className="w-3 h-3 rounded-full"
+            style={{ backgroundColor: s.color }}
+          />
+          {s.name}
+        </div>
+      ),
+    },
+    {
+      key: 'category', label: 'หมวดหมู่', defaultWidth: 140,
+      sortValue: (s) => s.category,
+      render: (s) => {
+        const CategoryIcon = categoryIcons[s.category as keyof typeof categoryIcons];
+        return (
+          <Badge className={categoryColors[s.category as keyof typeof categoryColors]}>
+            {CategoryIcon && <CategoryIcon className="h-3 w-3 mr-1" />}
+            {s.category}
+          </Badge>
+        );
+      },
+    },
+    {
+      key: 'level', label: 'ระดับ', defaultWidth: 140,
+      sortValue: (s) => s.level,
+      render: (s) => (
+        <Badge
+          variant="secondary"
+          className={levelColors[s.level as keyof typeof levelColors]}
+        >
+          {s.level}
+        </Badge>
+      ),
+    },
+    {
+      key: 'ageRange', label: 'ช่วงอายุ', align: 'center', defaultWidth: 120,
+      sortValue: (s) => s.ageRange.min,
+      render: (s) => <>{s.ageRange.min}-{s.ageRange.max} ปี</>,
+    },
+    {
+      key: 'status', label: 'สถานะ', align: 'center', defaultWidth: 110,
+      sortValue: (s) => (s.isActive ? 1 : 0),
+      render: (s) => s.isActive ? (
+        <Badge className="bg-green-100 text-green-700">เปิดสอน</Badge>
+      ) : (
+        <Badge variant="destructive">ปิด</Badge>
+      ),
+    },
+    {
+      key: 'actions', label: 'จัดการ', alwaysVisible: true, align: 'right', defaultWidth: 110,
+      sortable: false, stopPropagation: true,
+      render: (s) => (
+        <>
+          <PermissionGuard requiredRole={['super_admin', 'branch_admin']}>
+            <Link href={`/subjects/${s.id}/edit`}>
+              <Button variant="ghost" size="sm">
+                <Edit className="h-4 w-4" />
+              </Button>
+            </Link>
+          </PermissionGuard>
+          {!canEdit && (
+            <span className="text-gray-400">ดูอย่างเดียว</span>
+          )}
+        </>
+      ),
+    },
+  ];
 
   if (loading) {
     return <SectionLoading text="กำลังโหลดข้อมูล..." />;
@@ -163,93 +235,26 @@ export default function SubjectsPage() {
           </CardTitle>
         </CardHeader>
         <CardContent>
-          {filteredSubjects.length === 0 ? (
-            <EmptyState
-              icon={BookOpen}
-              title={selectedCategory === 'all' ? 'ยังไม่มีวิชา' : `ยังไม่มีวิชา ${selectedCategory}`}
-              description="เริ่มต้นด้วยการเพิ่มวิชาแรก"
-              action={
-                <PermissionGuard requiredRole={['super_admin', 'branch_admin']}>
-                  <Link href="/subjects/new">
-                    <ActionButton action="create" className="bg-red-500 hover:bg-red-600">
-                      <Plus className="h-4 w-4 mr-2" />
-                      เพิ่มวิชาใหม่
-                    </ActionButton>
-                  </Link>
-                </PermissionGuard>
-              }
-            />
-          ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>รหัสวิชา</TableHead>
-                  <TableHead>ชื่อวิชา</TableHead>
-                  <TableHead>หมวดหมู่</TableHead>
-                  <TableHead>ระดับ</TableHead>
-                  <TableHead className="text-center">ช่วงอายุ</TableHead>
-                  <TableHead className="text-center">สถานะ</TableHead>
-                  <TableHead className="text-right">จัดการ</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {filteredSubjects.map((subject) => {
-                  const CategoryIcon = categoryIcons[subject.category as keyof typeof categoryIcons];
-                  
-                  return (
-                    <TableRow key={subject.id} className={!subject.isActive ? 'opacity-60' : ''}>
-                      <TableCell className="font-medium">{subject.code}</TableCell>
-                      <TableCell>
-                        <div className="flex items-center gap-2">
-                          <div 
-                            className="w-3 h-3 rounded-full" 
-                            style={{ backgroundColor: subject.color }}
-                          />
-                          {subject.name}
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <Badge className={categoryColors[subject.category as keyof typeof categoryColors]}>
-                          <CategoryIcon className="h-3 w-3 mr-1" />
-                          {subject.category}
-                        </Badge>
-                      </TableCell>
-                      <TableCell>
-                        <Badge 
-                          variant="secondary"
-                          className={levelColors[subject.level as keyof typeof levelColors]}
-                        >
-                          {subject.level}
-                        </Badge>
-                      </TableCell>
-                      <TableCell className="text-center">
-                        {subject.ageRange.min}-{subject.ageRange.max} ปี
-                      </TableCell>
-                      <TableCell className="text-center">
-                        {subject.isActive ? (
-                          <Badge className="bg-green-100 text-green-700">เปิดสอน</Badge>
-                        ) : (
-                          <Badge variant="destructive">ปิด</Badge>
-                        )}
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <PermissionGuard requiredRole={['super_admin', 'branch_admin']}>
-                          <Link href={`/subjects/${subject.id}/edit`}>
-                            <Button variant="ghost" size="sm">
-                              <Edit className="h-4 w-4" />
-                            </Button>
-                          </Link>
-                        </PermissionGuard>
-                        {!isSuperAdmin() && adminUser?.role !== 'branch_admin' && (
-                          <span className="text-gray-400">ดูอย่างเดียว</span>
-                        )}
-                      </TableCell>
-                    </TableRow>
-                  );
-                })}
-              </TableBody>
-            </Table>
-          )}
+          <DataTable
+            storageKey="subjects-list"
+            columns={columns}
+            data={filteredSubjects}
+            getRowId={(subject) => subject.id}
+            rowClassName={(subject) => (!subject.isActive ? 'opacity-60' : '')}
+            emptyIcon={BookOpen}
+            emptyMessage={selectedCategory === 'all' ? 'ยังไม่มีวิชา' : `ยังไม่มีวิชา ${selectedCategory}`}
+            emptyDescription="เริ่มต้นด้วยการเพิ่มวิชาแรก"
+            emptyAction={
+              <PermissionGuard requiredRole={['super_admin', 'branch_admin']}>
+                <Link href="/subjects/new">
+                  <ActionButton action="create" className="bg-red-500 hover:bg-red-600">
+                    <Plus className="h-4 w-4 mr-2" />
+                    เพิ่มวิชาใหม่
+                  </ActionButton>
+                </Link>
+              </PermissionGuard>
+            }
+          />
         </CardContent>
       </Card>
     </div>

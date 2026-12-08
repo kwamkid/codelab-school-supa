@@ -8,20 +8,12 @@ import { getActiveSubjects } from '@/lib/services/subjects';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { SearchInput } from '@/components/ui/search-input';
-import { EmptyState } from '@/components/ui/empty-state';
+import { DataTable, type DataTableColumn } from '@/components/ui/data-table';
 import { Plus, Edit, Phone, Mail, MapPin, BookOpen, Users, Key, Trash2 } from 'lucide-react';
 import Link from 'next/link';
 import { toast } from 'sonner';
 import { Badge } from "@/components/ui/badge";
 import { TeacherBadge } from "@/components/ui/teacher-badge";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { formatCurrency } from '@/lib/utils';
 import { useBranch } from '@/contexts/BranchContext';
 import { SectionLoading } from '@/components/ui/loading';
@@ -29,7 +21,6 @@ import { PermissionGuard } from '@/components/auth/permission-guard';
 import { ActionButton } from '@/components/ui/action-button';
 import { getClient } from '@/lib/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
-import { Pagination, usePagination } from '@/components/ui/pagination';
 import { Tooltip } from '@/components/ui/tooltip';
 
 import { useConfirm } from '@/components/ui/confirm-dialog';
@@ -44,16 +35,6 @@ export default function TeachersPage() {
   const [loading, setLoading] = useState(true);
   const [deletingTeacherId, setDeletingTeacherId] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
-
-  const {
-    currentPage,
-    pageSize,
-    handlePageChange,
-    handlePageSizeChange,
-    resetPagination,
-    getPaginatedData,
-    totalPages: calculateTotalPages
-  } = usePagination(20);
 
   useEffect(() => {
     loadData();
@@ -106,20 +87,6 @@ export default function TeachersPage() {
     );
   }, [teachers, searchTerm, getSubjectName, getBranchName]);
 
-  // Paginate filtered data
-  const paginatedTeachers = useMemo(() => {
-    return getPaginatedData(filteredTeachers);
-  }, [filteredTeachers, getPaginatedData]);
-
-  const totalPages = useMemo(() => {
-    return calculateTotalPages(filteredTeachers.length);
-  }, [filteredTeachers.length, calculateTotalPages]);
-
-  // Reset pagination on search/branch change
-  useEffect(() => {
-    resetPagination();
-  }, [searchTerm, selectedBranchId, resetPagination]);
-
   const handleResetPassword = async (teacher: Teacher) => {
     if (!await confirm(`ส่งลิงก์รีเซ็ตรหัสผ่านไปที่ ${teacher.email}?`)) return;
 
@@ -168,6 +135,163 @@ export default function TeachersPage() {
       setDeletingTeacherId(null);
     }
   };
+
+  // ============================================
+  // 📋 Table columns (central DataTable)
+  // ============================================
+  const columns: DataTableColumn<Teacher>[] = [
+    {
+      key: 'name',
+      label: 'ชื่อ-นามสกุล',
+      alwaysVisible: true,
+      defaultWidth: 220,
+      sortValue: (teacher) => teacher.name,
+      render: (teacher) => (
+        <div>
+          <TeacherBadge name={teacher.name} imageUrl={teacher.profileImage} size="md" />
+          {teacher.nickname && (
+            <p className="text-gray-500">({teacher.nickname})</p>
+          )}
+        </div>
+      ),
+    },
+    {
+      key: 'contact',
+      label: 'ติดต่อ',
+      defaultWidth: 220,
+      sortValue: (teacher) => teacher.email || null,
+      render: (teacher) => (
+        <div className="space-y-1">
+          <div className="flex items-center gap-1">
+            <Phone className="h-3 w-3" />
+            {teacher.phone}
+          </div>
+          <div className="flex items-center gap-1">
+            <Mail className="h-3 w-3" />
+            {teacher.email}
+          </div>
+        </div>
+      ),
+    },
+    {
+      key: 'subjects',
+      label: 'วิชาที่สอน',
+      defaultWidth: 240,
+      sortValue: (teacher) => teacher.specialties.length,
+      render: (teacher) => (
+        <div className="flex flex-wrap gap-1">
+          {teacher.specialties.slice(0, 3).map((subjectId) => {
+            const subject = getSubject(subjectId);
+            return (
+              <Badge
+                key={subjectId}
+                className="border-0"
+                style={{
+                  backgroundColor: subject?.color ? `${subject.color}15` : '#f3f4f6',
+                  color: subject?.color || '#6b7280',
+                  borderLeft: `3px solid ${subject?.color || '#9ca3af'}`
+                }}
+              >
+                {getSubjectName(subjectId)}
+              </Badge>
+            );
+          })}
+          {teacher.specialties.length > 3 && (
+            <Badge variant="secondary">
+              +{teacher.specialties.length - 3}
+            </Badge>
+          )}
+        </div>
+      ),
+    },
+    {
+      key: 'branches',
+      label: 'สาขาที่สอน',
+      defaultWidth: 180,
+      sortValue: (teacher) => teacher.availableBranches.length,
+      render: (teacher) => (
+        <div className="flex flex-wrap gap-1">
+          {!isAllBranches ? (
+            // ถ้าเลือกสาขาเฉพาะ แสดงแค่ badge ของสาขานั้น
+            <Badge variant="outline">
+              {getBranchName(selectedBranchId!)}
+            </Badge>
+          ) : (
+            // ถ้าดูทุกสาขา แสดงทุกสาขาที่ครูสอน
+            <>
+              {teacher.availableBranches.slice(0, 2).map((branchId) => (
+                <Badge key={branchId} variant="outline">
+                  {getBranchName(branchId)}
+                </Badge>
+              ))}
+              {teacher.availableBranches.length > 2 && (
+                <Badge variant="outline">
+                  +{teacher.availableBranches.length - 2}
+                </Badge>
+              )}
+            </>
+          )}
+        </div>
+      ),
+    },
+    {
+      key: 'status',
+      label: 'สถานะ',
+      align: 'center',
+      defaultWidth: 110,
+      sortValue: (teacher) => teacher.isActive,
+      render: (teacher) => teacher.isActive ? (
+        <Badge className="bg-green-100 text-green-700">พร้อมสอน</Badge>
+      ) : (
+        <Badge variant="destructive">ไม่พร้อม</Badge>
+      ),
+    },
+    {
+      key: 'actions',
+      label: 'จัดการ',
+      align: 'right',
+      defaultWidth: 140,
+      sortable: false,
+      stopPropagation: true,
+      render: (teacher) => (
+        <div className="flex items-center justify-end gap-1">
+          <PermissionGuard action="update">
+            <Link href={`/teachers/${teacher.id}/edit`}>
+              <Tooltip label="แก้ไขข้อมูล"><Button variant="ghost" size="sm">
+                <Edit className="h-4 w-4" />
+              </Button></Tooltip>
+            </Link>
+          </PermissionGuard>
+
+          <PermissionGuard action="update">
+            <Tooltip label="Reset Password"><Button
+              variant="ghost"
+              size="sm"
+              onClick={() => handleResetPassword(teacher)}
+            >
+              <Key className="h-4 w-4" />
+            </Button></Tooltip>
+          </PermissionGuard>
+
+          {adminUser?.role === 'super_admin' && teacher.isActive && (
+            <Tooltip label="ลบครูผู้สอน (Soft Delete)"><Button
+              variant="ghost"
+              size="sm"
+              onClick={() => handleDeleteTeacher(teacher)}
+              disabled={deletingTeacherId === teacher.id}
+              className="text-red-600 hover:text-red-700 hover:bg-red-50"
+            >
+              {deletingTeacherId === teacher.id ? (
+                <div className="h-4 w-4 border-2 border-red-600 border-t-transparent rounded-full animate-spin" />
+              ) : (
+                <Trash2 className="h-4 w-4" />
+              )}
+            </Button></Tooltip>
+          )}
+        </div>
+      ),
+    },
+  ];
 
   if (loading) {
     return <SectionLoading text="กำลังโหลดข้อมูล..." />;
@@ -262,176 +386,31 @@ export default function TeachersPage() {
             )}
           </CardTitle>
         </CardHeader>
-        <CardContent>
-          {filteredTeachers.length === 0 ? (
-            <EmptyState
-              icon={Users}
-              title={searchTerm ? 'ไม่พบครูที่ตรงกับคำค้นหา' : !isAllBranches ? 'ไม่มีครูที่สอนในสาขานี้' : 'ยังไม่มีครูผู้สอน'}
-              description={searchTerm ? 'ลองเปลี่ยนคำค้นหาใหม่' : !isAllBranches ? 'ครูจะแสดงเมื่อกำหนดให้สอนในสาขานี้' : 'เริ่มต้นด้วยการเพิ่มครูคนแรก'}
-              action={
-                !searchTerm && isAllBranches ? (
-                  <PermissionGuard action="create">
-                    <Link href="/teachers/new">
-                      <ActionButton action="create" className="bg-red-500 hover:bg-red-600">
-                        <Plus className="h-4 w-4 mr-2" />
-                        เพิ่มครูใหม่
-                      </ActionButton>
-                    </Link>
-                  </PermissionGuard>
-                ) : undefined
-              }
-            />
-          ) : (
-            <>
-            <div className="overflow-x-auto">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>ชื่อ-นามสกุล</TableHead>
-                    <TableHead>ติดต่อ</TableHead>
-                    <TableHead>วิชาที่สอน</TableHead>
-                    <TableHead>สาขาที่สอน</TableHead>
-                    <TableHead className="text-center">สถานะ</TableHead>
-                    <TableHead className="text-right">จัดการ</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {paginatedTeachers.map((teacher) => (
-                    <TableRow key={teacher.id} className={!teacher.isActive ? 'opacity-60' : ''}>
-                      <TableCell>
-                        <div>
-                          <TeacherBadge name={teacher.name} imageUrl={teacher.profileImage} size="md" />
-                          {teacher.nickname && (
-                            <p className="text-gray-500">({teacher.nickname})</p>
-                          )}
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <div className="space-y-1">
-                          <div className="flex items-center gap-1">
-                            <Phone className="h-3 w-3" />
-                            {teacher.phone}
-                          </div>
-                          <div className="flex items-center gap-1">
-                            <Mail className="h-3 w-3" />
-                            {teacher.email}
-                          </div>
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex flex-wrap gap-1">
-                          {teacher.specialties.slice(0, 3).map((subjectId) => {
-                            const subject = getSubject(subjectId);
-                            return (
-                              <Badge
-                                key={subjectId}
-                                className="text-xs border-0"
-                                style={{
-                                  backgroundColor: subject?.color ? `${subject.color}15` : '#f3f4f6',
-                                  color: subject?.color || '#6b7280',
-                                  borderLeft: `3px solid ${subject?.color || '#9ca3af'}`
-                                }}
-                              >
-                                {getSubjectName(subjectId)}
-                              </Badge>
-                            );
-                          })}
-                          {teacher.specialties.length > 3 && (
-                            <Badge variant="secondary" className="text-xs">
-                              +{teacher.specialties.length - 3}
-                            </Badge>
-                          )}
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex flex-wrap gap-1">
-                          {!isAllBranches ? (
-                            // ถ้าเลือกสาขาเฉพาะ แสดงแค่ badge ของสาขานั้น
-                            <Badge variant="outline" className="text-xs">
-                              {getBranchName(selectedBranchId!)}
-                            </Badge>
-                          ) : (
-                            // ถ้าดูทุกสาขา แสดงทุกสาขาที่ครูสอน
-                            <>
-                              {teacher.availableBranches.slice(0, 2).map((branchId) => (
-                                <Badge key={branchId} variant="outline" className="text-xs">
-                                  {getBranchName(branchId)}
-                                </Badge>
-                              ))}
-                              {teacher.availableBranches.length > 2 && (
-                                <Badge variant="outline" className="text-xs">
-                                  +{teacher.availableBranches.length - 2}
-                                </Badge>
-                              )}
-                            </>
-                          )}
-                        </div>
-                      </TableCell>
-                      <TableCell className="text-center">
-                        {teacher.isActive ? (
-                          <Badge className="bg-green-100 text-green-700">พร้อมสอน</Badge>
-                        ) : (
-                          <Badge variant="destructive">ไม่พร้อม</Badge>
-                        )}
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <div className="flex items-center justify-end gap-1">
-                          <PermissionGuard action="update">
-                            <Link href={`/teachers/${teacher.id}/edit`}>
-                              <Tooltip label="แก้ไขข้อมูล"><Button variant="ghost" size="sm">
-                                <Edit className="h-4 w-4" />
-                              </Button></Tooltip>
-                            </Link>
-                          </PermissionGuard>
-
-                          <PermissionGuard action="update">
-                            <Tooltip label="Reset Password"><Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => handleResetPassword(teacher)}
-                            >
-                              <Key className="h-4 w-4" />
-                            </Button></Tooltip>
-                          </PermissionGuard>
-
-                          {adminUser?.role === 'super_admin' && teacher.isActive && (
-                            <Tooltip label="ลบครูผู้สอน (Soft Delete)"><Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => handleDeleteTeacher(teacher)}
-                              disabled={deletingTeacherId === teacher.id}
-                              className="text-red-600 hover:text-red-700 hover:bg-red-50"
-                            >
-                              {deletingTeacherId === teacher.id ? (
-                                <div className="h-4 w-4 border-2 border-red-600 border-t-transparent rounded-full animate-spin" />
-                              ) : (
-                                <Trash2 className="h-4 w-4" />
-                              )}
-                            </Button></Tooltip>
-                          )}
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
-
-              {/* Pagination */}
-              {filteredTeachers.length > 0 && (
-                <Pagination
-                  currentPage={currentPage}
-                  totalPages={totalPages}
-                  pageSize={pageSize}
-                  totalItems={filteredTeachers.length}
-                  onPageChange={handlePageChange}
-                  onPageSizeChange={handlePageSizeChange}
-                  pageSizeOptions={[10, 20, 50]}
-                  showFirstLastButtons={false}
-                />
-              )}
-          </>
-          )}
+        <CardContent className="p-0">
+          <DataTable<Teacher>
+            storageKey="teachers-list"
+            columns={columns}
+            data={filteredTeachers}
+            getRowId={(teacher) => teacher.id}
+            rowClassName={(teacher) => (!teacher.isActive ? 'opacity-60' : '')}
+            pageSize={20}
+            pageSizeOptions={[10, 20, 50]}
+            emptyIcon={Users}
+            emptyMessage={searchTerm ? 'ไม่พบครูที่ตรงกับคำค้นหา' : !isAllBranches ? 'ไม่มีครูที่สอนในสาขานี้' : 'ยังไม่มีครูผู้สอน'}
+            emptyDescription={searchTerm ? 'ลองเปลี่ยนคำค้นหาใหม่' : !isAllBranches ? 'ครูจะแสดงเมื่อกำหนดให้สอนในสาขานี้' : 'เริ่มต้นด้วยการเพิ่มครูคนแรก'}
+            emptyAction={
+              !searchTerm && isAllBranches ? (
+                <PermissionGuard action="create">
+                  <Link href="/teachers/new">
+                    <ActionButton action="create" className="bg-red-500 hover:bg-red-600">
+                      <Plus className="h-4 w-4 mr-2" />
+                      เพิ่มครูใหม่
+                    </ActionButton>
+                  </Link>
+                </PermissionGuard>
+              ) : undefined
+            }
+          />
         </CardContent>
       </Card>
     </div>
