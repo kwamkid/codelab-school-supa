@@ -18,6 +18,7 @@ import { getAllStudentsWithParents } from '@/lib/services/parents';
 import { getSubjects } from '@/lib/services/subjects';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { PageHeader } from '@/components/ui/page-header';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { ParentBadge } from '@/components/ui/parent-badge';
@@ -748,26 +749,27 @@ export default function EnrollmentsPage() {
   return (
     <div>
       {/* Header */}
-      <div className="flex justify-between items-center mb-6">
-        <div>
-          <h1 className="text-xl sm:text-3xl font-bold text-gray-900">
-            ลงทะเบียน
-            {!isAllBranches && <span className="text-red-600 text-base sm:text-lg ml-2">(เฉพาะสาขาที่เลือก)</span>}
-          </h1>
-          <p className="text-sm text-gray-600 mt-1">
+      <PageHeader
+        title="ลงทะเบียน"
+        className="mb-6"
+        badge={!isAllBranches && <span className="text-red-600 text-base sm:text-lg">(เฉพาะสาขาที่เลือก)</span>}
+        description={
+          <span className="text-sm">
             จัดการข้อมูลการลงทะเบียนเรียนทั้งหมด
             {isSearchMode && <span className="text-orange-500 ml-2">(โหมดค้นหา)</span>}
-          </p>
-        </div>
-        <PermissionGuard requiredRole={['super_admin', 'branch_admin']}>
-          <Link href="/enrollments/new">
-            <ActionButton action="create" size="sm" className="bg-red-500 hover:bg-red-600">
-              <Plus className="h-4 w-4 mr-2" />
-              ลงทะเบียนใหม่
-            </ActionButton>
-          </Link>
-        </PermissionGuard>
-      </div>
+          </span>
+        }
+        action={
+          <PermissionGuard requiredRole={['super_admin', 'branch_admin']}>
+            <Link href="/enrollments/new">
+              <ActionButton action="create" size="sm" className="bg-red-500 hover:bg-red-600">
+                <Plus className="h-4 w-4 mr-2" />
+                ลงทะเบียนใหม่
+              </ActionButton>
+            </Link>
+          </PermissionGuard>
+        }
+      />
 
       {/* Payment Status Tabs — "ยกเลิก" filters by enrollment status (dropped);
           the rest filter by payment status. Map both states to one active value. */}

@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { QRCodeSVG } from 'qrcode.react';
 import { Button } from '@/components/ui/button';
+import { PageHeader } from '@/components/ui/page-header';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { SearchInput } from '@/components/ui/search-input';
@@ -144,26 +145,26 @@ export default function QuizzesPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex justify-between items-center">
-        <div>
-          <h1 className="text-xl sm:text-3xl font-bold flex items-center gap-2">
-            <FileText className="h-7 w-7 text-sky-500" />
-            ข้อสอบ (Quiz)
-          </h1>
-          <p className="text-gray-600 mt-1">สร้างข้อสอบ แชร์ให้นักเรียน และดูคะแนน</p>
-        </div>
-        <div className="flex gap-2">
-          <Link href="/quizzes/categories">
-            <Button variant="outline"><FolderCog className="h-4 w-4 mr-2 text-amber-500" />หมวดหมู่</Button>
-          </Link>
-          <Link href="/quizzes/scores">
-            <Button variant="outline"><BarChart3 className="h-4 w-4 mr-2 text-indigo-500" />ดูคะแนน</Button>
-          </Link>
-          <Link href="/quizzes/new">
-            <Button className="bg-red-500 hover:bg-red-600"><Plus className="h-4 w-4 mr-2" />สร้างข้อสอบ</Button>
-          </Link>
-        </div>
-      </div>
+      <PageHeader
+        title="ข้อสอบ (Quiz)"
+        icon={FileText}
+        iconColor="text-sky-500"
+        className="mb-0"
+        description="สร้างข้อสอบ แชร์ให้นักเรียน และดูคะแนน"
+        action={
+          <>
+            <Link href="/quizzes/categories">
+              <Button variant="outline"><FolderCog className="h-4 w-4 mr-2 text-amber-500" />หมวดหมู่</Button>
+            </Link>
+            <Link href="/quizzes/scores">
+              <Button variant="outline"><BarChart3 className="h-4 w-4 mr-2 text-indigo-500" />ดูคะแนน</Button>
+            </Link>
+            <Link href="/quizzes/new">
+              <Button className="bg-red-500 hover:bg-red-600"><Plus className="h-4 w-4 mr-2" />สร้างข้อสอบ</Button>
+            </Link>
+          </>
+        }
+      />
 
       <Card>
         <CardHeader>

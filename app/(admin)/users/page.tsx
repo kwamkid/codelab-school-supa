@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
+import { PageHeader } from '@/components/ui/page-header';
 import { SearchInput } from '@/components/ui/search-input';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { DataTable, type DataTableColumn } from '@/components/ui/data-table';
@@ -416,42 +417,42 @@ export default function UsersPage() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex justify-between items-center">
-        <div>
-          <h1 className="text-xl sm:text-3xl font-bold flex items-center gap-2">
-            <Shield className="h-8 w-8 text-red-500" />
-            จัดการผู้ใช้งาน
-          </h1>
-          <p className="text-gray-600 mt-1">จัดการผู้ใช้งานและสิทธิ์การเข้าถึง (Super Admin Only)</p>
-        </div>
-        <div className="flex gap-2">
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button className="bg-red-500 hover:bg-red-600">
-                <Plus className="h-4 w-4 mr-2" />
-                เพิ่มผู้ใช้งาน
-                <ChevronDown className="h-4 w-4 ml-2" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-52">
-              <DropdownMenuLabel>สร้างลิงก์เชิญสำหรับ</DropdownMenuLabel>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem onClick={() => { setInviteRole('super_admin'); setShowInviteDialog(true); }}>
-                <Shield className="h-4 w-4 mr-2 text-red-500" />
-                Super Admin
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => { setInviteRole('branch_admin'); setShowInviteDialog(true); }}>
-                <Building2 className="h-4 w-4 mr-2 text-blue-500" />
-                Branch Admin
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => { setInviteRole('teacher'); setShowInviteDialog(true); }}>
-                <UserCog className="h-4 w-4 mr-2 text-green-500" />
-                ครูผู้สอน
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
-      </div>
+      <PageHeader
+        title="จัดการผู้ใช้งาน"
+        icon={Shield}
+        iconColor="text-red-500"
+        className="mb-0"
+        description="จัดการผู้ใช้งานและสิทธิ์การเข้าถึง (Super Admin Only)"
+        action={
+          <>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button className="bg-red-500 hover:bg-red-600">
+                  <Plus className="h-4 w-4 mr-2" />
+                  เพิ่มผู้ใช้งาน
+                  <ChevronDown className="h-4 w-4 ml-2" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-52">
+                <DropdownMenuLabel>สร้างลิงก์เชิญสำหรับ</DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={() => { setInviteRole('super_admin'); setShowInviteDialog(true); }}>
+                  <Shield className="h-4 w-4 mr-2 text-red-500" />
+                  Super Admin
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => { setInviteRole('branch_admin'); setShowInviteDialog(true); }}>
+                  <Building2 className="h-4 w-4 mr-2 text-blue-500" />
+                  Branch Admin
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => { setInviteRole('teacher'); setShowInviteDialog(true); }}>
+                  <UserCog className="h-4 w-4 mr-2 text-green-500" />
+                  ครูผู้สอน
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </>
+        }
+      />
 
       {/* Stats Cards — full-colour */}
       <div className="grid gap-4 md:grid-cols-4">

@@ -8,6 +8,7 @@ import { getBranches, getActiveBranches } from '@/lib/services/branches';
 import { getClasses, updateClass } from '@/lib/services/classes';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { PageHeader } from '@/components/ui/page-header';
 import {
   Plus,
   Edit,
@@ -365,29 +366,25 @@ export default function RoomsPage() {
 
   return (
     <div>
-      <div className="flex justify-between items-center mb-8">
-        <div>
-          <h1 className="text-xl sm:text-3xl font-bold text-gray-900">
-            จัดการห้องเรียน
-            {!isAllBranches && (
-              <span className="text-red-600 text-lg ml-2">(เฉพาะสาขาที่เลือก)</span>
-            )}
-          </h1>
-          <p className="text-gray-600 mt-1">
-            {isAllBranches ? 'จัดการห้องเรียนทุกสาขา' : 'จัดการห้องเรียนในสาขา'}
-          </p>
-        </div>
-        <PermissionGuard requiredRole={['super_admin', 'branch_admin']}>
-          <ActionButton 
-            action="create"
-            onClick={handleAddRoom}
-            className="bg-red-500 hover:bg-red-600"
-          >
-            <Plus className="h-4 w-4 mr-2" />
-            เพิ่มห้องเรียน
-          </ActionButton>
-        </PermissionGuard>
-      </div>
+      <PageHeader
+        title="จัดการห้องเรียน"
+        badge={!isAllBranches && (
+          <span className="text-red-600 text-lg">(เฉพาะสาขาที่เลือก)</span>
+        )}
+        description={isAllBranches ? 'จัดการห้องเรียนทุกสาขา' : 'จัดการห้องเรียนในสาขา'}
+        action={
+          <PermissionGuard requiredRole={['super_admin', 'branch_admin']}>
+            <ActionButton 
+              action="create"
+              onClick={handleAddRoom}
+              className="bg-red-500 hover:bg-red-600"
+            >
+              <Plus className="h-4 w-4 mr-2" />
+              เพิ่มห้องเรียน
+            </ActionButton>
+          </PermissionGuard>
+        }
+      />
 
       {/* Warning if branches without rooms */}
       {branchesWithoutRooms > 0 && (

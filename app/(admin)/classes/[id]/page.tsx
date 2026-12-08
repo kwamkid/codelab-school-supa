@@ -840,8 +840,8 @@ export default function ClassDetailPage() {
 
       {/* Class Header */}
       <div className="mb-8">
-        <div className="flex items-start justify-between gap-4">
-          <div className="min-w-0 max-w-md">
+        <div className="flex flex-wrap items-start justify-between gap-4 gap-y-3">
+          <div className="min-w-0 flex-[1_1_14rem] max-w-md">
             <h1 className="text-xl sm:text-3xl font-bold text-gray-900 flex items-start gap-3">
               <div
                 className="mt-1.5 h-4 w-4 shrink-0 rounded-full"

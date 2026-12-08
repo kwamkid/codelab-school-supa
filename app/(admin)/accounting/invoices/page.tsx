@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { PageHeader } from '@/components/ui/page-header';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -274,26 +275,29 @@ export default function TaxInvoicesPage() {
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-6">
-        <h1 className="text-2xl font-bold text-gray-900">ใบกำกับภาษี</h1>
-        <div className="flex items-center gap-3">
-          {selectedIds.size > 0 && (
-            <Button
-              onClick={handleBulkPrint}
-              disabled={bulkPrinting}
-              className="bg-blue-600 hover:bg-blue-700"
-            >
-              {bulkPrinting ? (
-                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-              ) : (
-                <Printer className="h-4 w-4 mr-2" />
-              )}
-              พิมพ์ {selectedIds.size} ใบ
-            </Button>
-          )}
-          <span className="text-base text-gray-500">{filteredInvoices.length} รายการ</span>
-        </div>
-      </div>
+      <PageHeader
+        title="ใบกำกับภาษี"
+        className="mb-6"
+        action={
+          <>
+            {selectedIds.size > 0 && (
+              <Button
+                onClick={handleBulkPrint}
+                disabled={bulkPrinting}
+                className="bg-blue-600 hover:bg-blue-700"
+              >
+                {bulkPrinting ? (
+                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                ) : (
+                  <Printer className="h-4 w-4 mr-2" />
+                )}
+                พิมพ์ {selectedIds.size} ใบ
+              </Button>
+            )}
+            <span className="text-base text-gray-500">{filteredInvoices.length} รายการ</span>
+          </>
+        }
+      />
 
       {companies.length > 1 && (
         <div className="flex gap-1 mb-4 border-b">

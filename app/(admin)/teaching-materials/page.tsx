@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useAuth } from '@/hooks/useAuth';
 import { useQuery } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
+import { PageHeader } from '@/components/ui/page-header';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { 
@@ -153,12 +154,7 @@ export default function TeachingMaterialsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex justify-between items-center">
-        <div>
-          <h1 className="text-xl sm:text-3xl font-bold">จัดการสื่อการสอน</h1>
-          <p className="text-gray-600 mt-1">เลือกวิชาเพื่อจัดการ Slides และเนื้อหาการสอน</p>
-        </div>
-      </div>
+      <PageHeader title="จัดการสื่อการสอน" description="เลือกวิชาเพื่อจัดการ Slides และเนื้อหาการสอน" className="mb-0" />
 
       {/* Filters */}
       <Card>

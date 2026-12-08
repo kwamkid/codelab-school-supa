@@ -8,6 +8,7 @@ import { getClasses, deleteClass, batchUpdateClassStatuses } from '@/lib/service
 import { getClassLookupData } from '@/lib/services/lookup';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { PageHeader } from '@/components/ui/page-header';
 import {
   Plus,
   Calendar,
@@ -485,43 +486,44 @@ export default function ClassesPage() {
 
   return (
     <div>
-      <div className="flex justify-between items-center mb-6">
-        <div>
-          <h1 className="text-xl sm:text-3xl font-bold text-gray-900">
-            คลาสเรียน
-            {!isAllBranches && (
-              <span className="text-red-600 text-base sm:text-lg ml-2">(เฉพาะสาขาที่เลือก)</span>
-            )}
-          </h1>
-          <p className="text-sm text-gray-600 mt-1">
+      <PageHeader
+        title="คลาสเรียน"
+        className="mb-6"
+        badge={!isAllBranches && (
+          <span className="text-red-600 text-base sm:text-lg">(เฉพาะสาขาที่เลือก)</span>
+        )}
+        description={
+          <span className="text-sm">
             จัดการตารางเรียนและคลาสทั้งหมด
             {(loadingLookup || loadingLookup || loadingLookup) && (
               <span className="text-orange-500 ml-2">(กำลังโหลดข้อมูลเพิ่มเติม...)</span>
             )}
-          </p>
-        </div>
-        <div className="flex gap-2">
-          {isSuperAdmin() && (
-            <Tooltip label="อัปเดตสถานะคลาส"><Button
-              variant="outline"
-              size="icon"
-              onClick={handleUpdateClassStatuses}
-              disabled={updatingStatus}
-              className="h-9 w-9"
-            >
-              <RefreshCw className={`h-4 w-4 ${updatingStatus ? 'animate-spin' : ''}`} />
-            </Button></Tooltip>
-          )}
-          <PermissionGuard requiredRole={['super_admin', 'branch_admin']}>
-            <Link href="/classes/new">
-              <ActionButton action="create" size="sm" className="bg-red-500 hover:bg-red-600">
-                <Plus className="h-4 w-4 mr-2" />
-                สร้างคลาสใหม่
-              </ActionButton>
-            </Link>
-          </PermissionGuard>
-        </div>
-      </div>
+          </span>
+        }
+        action={
+          <>
+            {isSuperAdmin() && (
+              <Tooltip label="อัปเดตสถานะคลาส"><Button
+                variant="outline"
+                size="icon"
+                onClick={handleUpdateClassStatuses}
+                disabled={updatingStatus}
+                className="h-9 w-9"
+              >
+                <RefreshCw className={`h-4 w-4 ${updatingStatus ? 'animate-spin' : ''}`} />
+              </Button></Tooltip>
+            )}
+            <PermissionGuard requiredRole={['super_admin', 'branch_admin']}>
+              <Link href="/classes/new">
+                <ActionButton action="create" size="sm" className="bg-red-500 hover:bg-red-600">
+                  <Plus className="h-4 w-4 mr-2" />
+                  สร้างคลาสใหม่
+                </ActionButton>
+              </Link>
+            </PermissionGuard>
+          </>
+        }
+      />
 
       {/* Show update result */}
       {updateResult && (

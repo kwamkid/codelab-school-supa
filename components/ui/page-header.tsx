@@ -5,7 +5,7 @@ import { cn } from '@/lib/utils'
 
 interface PageHeaderProps {
   title: string
-  description?: string
+  description?: React.ReactNode
   icon?: LucideIcon
   iconColor?: string
   badge?: React.ReactNode
@@ -26,8 +26,11 @@ export function PageHeader({
   className,
 }: PageHeaderProps) {
   return (
-    <div className={cn('flex flex-col gap-4 mb-8 sm:flex-row sm:justify-between sm:items-center', className)}>
-      <div className="flex min-w-0 items-center gap-1 sm:gap-2">
+    // Wraps instead of squeezing (aoocommerce 5486347ad): the title block keeps ≥14rem, actions drop
+    // under it when there is no room. Never wrap PageHeader in your own justify-between row with
+    // buttons beside it — buttons go in `action` (owner 8 Dec 2026: titles one word per line on phones).
+    <div className={cn('flex flex-wrap items-center justify-between gap-x-4 gap-y-3 mb-8', className)}>
+      <div className="flex min-w-0 flex-[1_1_14rem] items-center gap-1 sm:gap-2">
         {backHref && (
           <Button asChild variant="ghost" size="icon" className="shrink-0 -ml-2">
             <Link href={backHref} aria-label="ย้อนกลับ">
@@ -35,14 +38,14 @@ export function PageHeader({
             </Link>
           </Button>
         )}
-        <div>
+        <div className="min-w-0">
           <h1 className="text-xl sm:text-3xl font-bold text-gray-900 flex items-center gap-3">
             {Icon && <Icon className={cn('h-8 w-8', iconColor)} />}
             {title}
             {badge}
           </h1>
           {description && (
-            <p className="text-gray-600 mt-1">{description}</p>
+            <div className="text-gray-600 mt-1">{description}</div>
           )}
         </div>
       </div>

@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { PageHeader } from '@/components/ui/page-header';
 import { Badge } from '@/components/ui/badge';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { 
@@ -110,32 +111,32 @@ export default function WebhookLogsPage() {
 
   return (
     <div className="p-6 max-w-6xl mx-auto space-y-6">
-      <div className="flex justify-between items-center">
-        <div>
-          <h1 className="text-xl sm:text-3xl font-bold flex items-center gap-2">
-            <MessageSquare className="h-8 w-8 text-red-500" />
-            Webhook Logs & User IDs
-          </h1>
-          <p className="text-gray-600 mt-1">ดู logs จาก LINE Webhook และค้นหา User ID</p>
-        </div>
-        <div className="flex items-center gap-2">
-          <label className="flex items-center gap-2">
-            <Checkbox
-              checked={autoRefresh}
-              onCheckedChange={(v) => setAutoRefresh(v === true)}
-            />
-            <span className="text-sm">Auto refresh (5s)</span>
-          </label>
-          <Button
-            onClick={loadLogs}
-            variant="outline"
-            disabled={loading}
-          >
-            <RefreshCw className={`h-4 w-4 mr-2 ${loading ? 'animate-spin' : ''}`} />
-            รีเฟรช
-          </Button>
-        </div>
-      </div>
+      <PageHeader
+        title="Webhook Logs & User IDs"
+        icon={MessageSquare}
+        iconColor="text-red-500"
+        className="mb-0"
+        description="ดู logs จาก LINE Webhook และค้นหา User ID"
+        action={
+          <>
+            <label className="flex items-center gap-2">
+              <Checkbox
+                checked={autoRefresh}
+                onCheckedChange={(v) => setAutoRefresh(v === true)}
+              />
+              <span className="text-sm">Auto refresh (5s)</span>
+            </label>
+            <Button
+              onClick={loadLogs}
+              variant="outline"
+              disabled={loading}
+            >
+              <RefreshCw className={`h-4 w-4 mr-2 ${loading ? 'animate-spin' : ''}`} />
+              รีเฟรช
+            </Button>
+          </>
+        }
+      />
 
       {/* Instructions */}
     <Alert>

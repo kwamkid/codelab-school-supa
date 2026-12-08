@@ -5,6 +5,7 @@
 import { useState, useMemo } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
+import { PageHeader } from '@/components/ui/page-header';
 import { Badge } from '@/components/ui/badge';
 import { ParentBadge } from '@/components/ui/parent-badge';
 import { DataTable, type DataTableColumn } from '@/components/ui/data-table';
@@ -542,27 +543,22 @@ export default function TrialBookingsPage() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex justify-between items-center">
-        <div>
-          <h1 className="text-xl sm:text-3xl font-bold flex items-center gap-2">
-            {/* <TestTube className="h-8 w-8 text-red-500" /> */}
-            ทดลองเรียน
-            {/* {!isAllBranches && (
-              <span className="text-lg font-normal text-gray-500">(เฉพาะสาขาที่เลือก)</span>
-            )} */}
-          </h1>
-          <p className="text-gray-600 mt-1">จัดการการจองทดลองเรียนทั้งหมด</p>
-        </div>
-        <PermissionGuard requiredRole={['super_admin', 'branch_admin']}>
-          <Button 
-            onClick={() => router.push('/trial/new')}
-            className="bg-red-500 hover:bg-red-600"
-          >
-            <Plus className="h-4 w-4 mr-2" />
-            จองทดลองเรียน
-          </Button>
-        </PermissionGuard>
-      </div>
+      <PageHeader
+        title="ทดลองเรียน"
+        className="mb-0"
+        description="จัดการการจองทดลองเรียนทั้งหมด"
+        action={
+          <PermissionGuard requiredRole={['super_admin', 'branch_admin']}>
+            <Button 
+              onClick={() => router.push('/trial/new')}
+              className="bg-red-500 hover:bg-red-600"
+            >
+              <Plus className="h-4 w-4 mr-2" />
+              จองทดลองเรียน
+            </Button>
+          </PermissionGuard>
+        }
+      />
 
       {/* Status filter — shared component (dropdown on mobile, cards on sm+) */}
       <StatusFilterTabs

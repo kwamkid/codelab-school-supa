@@ -6,6 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { PageLoading } from '@/components/ui/loading';
+import { PageHeader } from '@/components/ui/page-header';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import {
   Dialog,
@@ -320,22 +321,12 @@ export default function AttendanceSessionSelectPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <Button
-          variant="ghost"
-          onClick={() => router.push('/attendance')}
-          className="mb-4"
-        >
-          ← กลับ
-        </Button>
-        
-        <div className="flex justify-between items-start">
-          <div>
-            <h1 className="text-xl sm:text-3xl font-bold tracking-tight">{classData.name}</h1>
-            <p className="text-muted-foreground">
-              {subject?.name} • รหัสคลาส: {classData.code}
-            </p>
-          </div>
+      <PageHeader
+        title={classData.name}
+        backHref="/attendance"
+        className="mb-0"
+        description={<>{subject?.name} • รหัสคลาส: {classData.code}</>}
+        action={
           <Button
             variant="outline"
             onClick={() => setShowQR(true)}
@@ -344,8 +335,8 @@ export default function AttendanceSessionSelectPage() {
             <QrCodeIcon className="h-4 w-4" />
             QR Code
           </Button>
-        </div>
-      </div>
+        }
+      />
 
       <Alert>
         <Info className="h-4 w-4" />

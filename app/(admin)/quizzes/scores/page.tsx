@@ -2,15 +2,15 @@
 
 import { useEffect, useState, useMemo, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
-import Link from 'next/link';
 import { Button } from '@/components/ui/button';
+import { PageHeader } from '@/components/ui/page-header';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { SearchInput } from '@/components/ui/search-input';
 import { FormSelect } from '@/components/ui/form-select';
 import { DataTable, type DataTableColumn } from '@/components/ui/data-table';
 import { SectionLoading } from '@/components/ui/loading';
-import { ArrowLeft, Download, Users, Trophy, Target, BarChart3 } from 'lucide-react';
+import { Download, Users, Trophy, Target, BarChart3 } from 'lucide-react';
 import { QuizIcon } from '@/components/quiz/quiz-icons';
 import { getQuizResults, getQuizzes, getClassRoster } from '@/lib/services/quiz';
 import { getClasses } from '@/lib/services/classes';
@@ -228,15 +228,18 @@ function ScoresInner() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <Link href="/quizzes"><Button variant="ghost" size="icon"><ArrowLeft className="h-5 w-5" /></Button></Link>
-          <h1 className="text-xl sm:text-2xl font-bold flex items-center gap-2"><BarChart3 className="h-6 w-6 text-indigo-500" />คะแนนนักเรียน</h1>
-        </div>
-        <Button variant="outline" onClick={exportCsv} disabled={classMode ? rosterRows.length === 0 : filteredAttempts.length === 0}>
-          <Download className="h-4 w-4 mr-2" />Export CSV
-        </Button>
-      </div>
+      <PageHeader
+        title="คะแนนนักเรียน"
+        icon={BarChart3}
+        iconColor="text-indigo-500"
+        backHref="/quizzes"
+        className="mb-0"
+        action={
+          <Button variant="outline" onClick={exportCsv} disabled={classMode ? rosterRows.length === 0 : filteredAttempts.length === 0}>
+            <Download className="h-4 w-4 mr-2" />Export CSV
+          </Button>
+        }
+      />
 
       {/* filters */}
       <Card>

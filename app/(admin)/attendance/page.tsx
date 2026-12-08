@@ -17,6 +17,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { DataTable, type DataTableColumn } from '@/components/ui/data-table';
+import { PageHeader } from '@/components/ui/page-header';
 import { useAuth } from '@/hooks/useAuth';
 import { useBranch } from '@/contexts/BranchContext';
 import { getClasses, getClassSchedules } from '@/lib/services/classes';
@@ -512,12 +513,7 @@ export default function AttendancePage() {
   if (!selectedBranchId && !isAllBranches) {
     return (
       <div className="space-y-6">
-        <div className="flex justify-between items-center">
-          <div>
-            <h1 className="text-xl sm:text-3xl font-bold tracking-tight">เช็คชื่อนักเรียน</h1>
-            <p className="text-muted-foreground">เลือกสาขาเพื่อดูคลาสเรียน</p>
-          </div>
-        </div>
+        <PageHeader title="เช็คชื่อนักเรียน" description="เลือกสาขาเพื่อดูคลาสเรียน" className="mb-0" />
         
         <Card>
           <CardContent className="py-12">
@@ -533,15 +529,16 @@ export default function AttendancePage() {
   
   return (
     <div className="space-y-6">
-      <div className="flex justify-between items-center">
-        <div>
-          <h1 className="text-xl sm:text-3xl font-bold tracking-tight">เช็คชื่อนักเรียน</h1>
-          <p className="text-muted-foreground">
+      <PageHeader
+        title="เช็คชื่อนักเรียน"
+        className="mb-0"
+        description={
+          <>
             {isToday ? 'วันนี้' : ''} {getDayName(selectedDate.getDay())} {format(selectedDate, 'd MMMM yyyy', { locale: th })}
             {isAllBranches && ' - ทุกสาขา'}
-          </p>
-        </div>
-      </div>
+          </>
+        }
+      />
       
       {/* Filters */}
       <Card>

@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useAuth } from '@/hooks/useAuth';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { PageHeader } from '@/components/ui/page-header';
 import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import {
@@ -121,12 +122,7 @@ export default function ProfilePage() {
     return (
       <div className="max-w-4xl mx-auto space-y-6">
         {/* Header */}
-        <div className="flex justify-between items-start">
-          <div>
-            <h1 className="text-xl sm:text-3xl font-bold">โปรไฟล์ของฉัน</h1>
-            <p className="text-gray-600 mt-1">ข้อมูลส่วนตัวและการตั้งค่า</p>
-          </div>
-        </div>
+        <PageHeader title="โปรไฟล์ของฉัน" description="ข้อมูลส่วนตัวและการตั้งค่า" className="mb-0" />
 
         {/* Admin Profile Card */}
         <Card>
@@ -275,12 +271,7 @@ export default function ProfilePage() {
   return (
     <div className="max-w-4xl mx-auto space-y-6">
       {/* Header */}
-      <div className="flex justify-between items-start">
-        <div>
-          <h1 className="text-xl sm:text-3xl font-bold">โปรไฟล์ของฉัน</h1>
-          <p className="text-gray-600 mt-1">ข้อมูลส่วนตัวและการตั้งค่า</p>
-        </div>
-      </div>
+      <PageHeader title="โปรไฟล์ของฉัน" description="ข้อมูลส่วนตัวและการตั้งค่า" className="mb-0" />
 
       {/* Profile Card */}
       <Card>

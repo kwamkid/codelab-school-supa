@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useCallback } from 'react';
 import { Button } from '@/components/ui/button';
+import { PageHeader } from '@/components/ui/page-header';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
@@ -108,15 +109,14 @@ export default function SchoolsSettingsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex justify-between items-center">
-        <div>
-          <h1 className="text-xl sm:text-3xl font-bold flex items-center gap-2">
-            <SchoolIcon className="h-7 w-7 text-indigo-500" /> จัดการโรงเรียน
-          </h1>
-          <p className="text-gray-600 mt-1">ชื่อหลัก + ชื่ออังกฤษ / ตัวย่อ / ชื่อรอง (alias) — ใช้รองรับทั้งชื่อเต็มและชื่อย่อตอนค้นหา/เข้าทำ quiz</p>
-        </div>
-        <Button onClick={openCreate} className="bg-red-500 hover:bg-red-600"><Plus className="h-4 w-4 mr-2" />เพิ่มโรงเรียน</Button>
-      </div>
+      <PageHeader
+        title="จัดการโรงเรียน"
+        icon={SchoolIcon}
+        iconColor="text-indigo-500"
+        className="mb-0"
+        description="ชื่อหลัก + ชื่ออังกฤษ / ตัวย่อ / ชื่อรอง (alias) — ใช้รองรับทั้งชื่อเต็มและชื่อย่อตอนค้นหา/เข้าทำ quiz"
+        action={<Button onClick={openCreate} className="bg-red-500 hover:bg-red-600"><Plus className="h-4 w-4 mr-2" />เพิ่มโรงเรียน</Button>}
+      />
 
       <Card>
         <CardHeader>

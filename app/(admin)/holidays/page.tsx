@@ -6,6 +6,7 @@ import { getHolidays, deleteHoliday, deleteAllHolidays } from '@/lib/services/ho
 import { getActiveBranches } from '@/lib/services/branches';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { PageHeader } from '@/components/ui/page-header';
 import { Plus, Calendar, Edit, Trash2, AlertTriangle, RefreshCw, Loader2, ChevronDown, ChevronUp, Check } from 'lucide-react';
 import { SectionLoading } from '@/components/ui/loading';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -297,39 +298,37 @@ export default function HolidaysPage() {
 
   return (
     <div>
-      <div className="flex justify-between items-center mb-8">
-        <div>
-          <h1 className="text-xl sm:text-3xl font-bold text-gray-900">
-            จัดการวันหยุด
-            {!isAllBranches && (
-              <span className="text-red-600 text-lg ml-2">(เฉพาะสาขาที่เลือก)</span>
-            )}
-          </h1>
-          <p className="text-gray-600 mt-1">กำหนดวันหยุดประจำปีและวันหยุดพิเศษของแต่ละสาขา</p>
-        </div>
-        <div className="flex gap-2">
-          <PermissionGuard requiredRole={['super_admin', 'branch_admin']}>
-            <Button 
-              variant="outline"
-              onClick={handleOpenRescheduleDialog}
-              className="border-blue-300 text-blue-600 hover:bg-blue-50 hover:text-blue-700 hover:border-blue-400"
-            >
-              <RefreshCw className="h-4 w-4 mr-2" />
-              จัดตารางใหม่ทั้งหมด
-            </Button>
-          </PermissionGuard>
-          <PermissionGuard action="create">
-            <ActionButton 
-              action="create"
-              onClick={handleAddHoliday}
-              className="bg-red-500 hover:bg-red-600"
-            >
-              <Plus className="h-4 w-4 mr-2" />
-              เพิ่มวันหยุด
-            </ActionButton>
-          </PermissionGuard>
-        </div>
-      </div>
+      <PageHeader
+        title="จัดการวันหยุด"
+        badge={!isAllBranches && (
+          <span className="text-red-600 text-lg">(เฉพาะสาขาที่เลือก)</span>
+        )}
+        description="กำหนดวันหยุดประจำปีและวันหยุดพิเศษของแต่ละสาขา"
+        action={
+          <>
+            <PermissionGuard requiredRole={['super_admin', 'branch_admin']}>
+              <Button 
+                variant="outline"
+                onClick={handleOpenRescheduleDialog}
+                className="border-blue-300 text-blue-600 hover:bg-blue-50 hover:text-blue-700 hover:border-blue-400"
+              >
+                <RefreshCw className="h-4 w-4 mr-2" />
+                จัดตารางใหม่ทั้งหมด
+              </Button>
+            </PermissionGuard>
+            <PermissionGuard action="create">
+              <ActionButton 
+                action="create"
+                onClick={handleAddHoliday}
+                className="bg-red-500 hover:bg-red-600"
+              >
+                <Plus className="h-4 w-4 mr-2" />
+                เพิ่มวันหยุด
+              </ActionButton>
+            </PermissionGuard>
+          </>
+        }
+      />
 
       {/* Filters */}
       <div className="flex gap-4 mb-6">

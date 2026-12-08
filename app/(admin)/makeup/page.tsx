@@ -6,6 +6,7 @@ import { MakeupClass } from '@/types/models';
 import { getMakeupClasses, deleteMakeupClass, recordMakeupAttendance } from '@/lib/services/makeup';
 import { getActiveBranches } from '@/lib/services/branches';
 import { Button } from '@/components/ui/button';
+import { PageHeader } from '@/components/ui/page-header';
 import { SearchInput } from '@/components/ui/search-input';
 import { Badge } from '@/components/ui/badge';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -631,24 +632,21 @@ export default function MakeupPage() {
 
   return (
     <div>
-      <div className="flex justify-between items-center mb-8">
-        <div>
-          <h1 className="text-xl sm:text-3xl font-bold text-gray-900">
-            การลา และชดเชย
-            {/* {!isAllBranches && <span className="text-red-600 text-lg ml-2">(เฉพาะสาขาที่เลือก)</span>} */}
-          </h1>
-          <p className="text-gray-600 mt-1">การลา เรียนชดเชย Makeup Class</p>
-        </div>
-        <PermissionGuard requiredRole={['super_admin', 'branch_admin']}>
-          <Button
-            onClick={() => setShowCreateDialog(true)}
-            className="bg-red-500 hover:bg-red-600"
-          >
-            <Plus className="h-4 w-4 mr-2" />
-            สร้าง Makeup
-          </Button>
-        </PermissionGuard>
-      </div>
+      <PageHeader
+        title="การลา และชดเชย"
+        description="การลา เรียนชดเชย Makeup Class"
+        action={
+          <PermissionGuard requiredRole={['super_admin', 'branch_admin']}>
+            <Button
+              onClick={() => setShowCreateDialog(true)}
+              className="bg-red-500 hover:bg-red-600"
+            >
+              <Plus className="h-4 w-4 mr-2" />
+              สร้าง Makeup
+            </Button>
+          </PermissionGuard>
+        }
+      />
 
       {/* Status filter — shared component (dropdown on mobile, cards on sm+) */}
       <StatusFilterTabs

@@ -7,6 +7,7 @@ import { getActiveBranches } from '@/lib/services/branches';
 import { getActiveSubjects } from '@/lib/services/subjects';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { PageHeader } from '@/components/ui/page-header';
 import { SearchInput } from '@/components/ui/search-input';
 import { DataTable, type DataTableColumn } from '@/components/ui/data-table';
 import { Plus, Edit, Phone, Mail, MapPin, BookOpen, Users, Key, Trash2 } from 'lucide-react';
@@ -301,30 +302,27 @@ export default function TeachersPage() {
 
   return (
     <div>
-      <div className="flex justify-between items-center mb-8">
-        <div>
-          <h1 className="text-xl sm:text-3xl font-bold text-gray-900">
-            จัดการครูผู้สอน
-            {!isAllBranches && (
-              <span className="text-red-600 text-lg ml-2">(เฉพาะสาขาที่เลือก)</span>
-            )}
-          </h1>
-          <p className="text-gray-600 mt-1">
-            {isAllBranches 
-              ? 'จัดการข้อมูลครูผู้สอนทั้งหมด'
-              : 'แสดงเฉพาะครูที่สอนในสาขานี้'
-            }
-          </p>
-        </div>
-        <PermissionGuard action="create">
-          <Link href="/teachers/new">
-            <ActionButton action="create" className="bg-red-500 hover:bg-red-600">
-              <Plus className="h-4 w-4 mr-2" />
-              เพิ่มครูใหม่
-            </ActionButton>
-          </Link>
-        </PermissionGuard>
-      </div>
+      <PageHeader
+        title="จัดการครูผู้สอน"
+        badge={!isAllBranches && (
+          <span className="text-red-600 text-lg">(เฉพาะสาขาที่เลือก)</span>
+        )}
+        description={
+          isAllBranches 
+            ? 'จัดการข้อมูลครูผู้สอนทั้งหมด'
+            : 'แสดงเฉพาะครูที่สอนในสาขานี้'
+        }
+        action={
+          <PermissionGuard action="create">
+            <Link href="/teachers/new">
+              <ActionButton action="create" className="bg-red-500 hover:bg-red-600">
+                <Plus className="h-4 w-4 mr-2" />
+                เพิ่มครูใหม่
+              </ActionButton>
+            </Link>
+          </PermissionGuard>
+        }
+      />
 
       {/* Summary Cards */}
       <div className="grid grid-cols-2 md:grid-cols-3 gap-6 mb-8">

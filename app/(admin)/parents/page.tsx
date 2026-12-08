@@ -8,6 +8,7 @@ import { getActiveBranches } from '@/lib/services/branches';
 import { getClasses } from '@/lib/services/classes';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { PageHeader } from '@/components/ui/page-header';
 import { ParentViewDialog } from '@/components/parents/parent-view-dialog';
 import { SearchInput } from '@/components/ui/search-input';
 import { FormSelect } from '@/components/ui/form-select';
@@ -676,41 +677,41 @@ export default function ParentsPage() {
 
   return (
     <div>
-      <div className="flex justify-between items-center mb-8">
-        <div>
-          <h1 className="text-xl sm:text-3xl font-bold text-gray-900 flex items-center gap-3">
-            <Globe className="h-8 w-8 text-blue-500" />
-            ผู้ปกครอง
-          </h1>
-          <p className="text-gray-600 mt-1">
+      <PageHeader
+        title="ผู้ปกครอง"
+        icon={Globe}
+        description={
+          <>
             ข้อมูลผู้ปกครองและนักเรียนทั้งหมด
             {(loadingBranches || loadingClasses) && (
               <span className="text-orange-500 ml-2">(กำลังโหลดข้อมูลเพิ่มเติม...)</span>
             )}
-          </p>
-        </div>
-        <PermissionGuard requiredRole={['super_admin', 'branch_admin']}>
-          <div className="flex items-center gap-2">
-            <Button variant="outline" onClick={scanFriendship} disabled={scanning}>
-              {scanning ? (
-                <>
-                  <Loader2 className="h-4 w-4 mr-2 animate-spin" /> กำลังตรวจสอบ...
-                </>
-              ) : (
-                <>
-                  <RefreshCw className="h-4 w-4 mr-2" /> ตรวจสอบสถานะ LINE
-                </>
-              )}
-            </Button>
-            <Link href="/parents/new">
-              <ActionButton action="create" className="bg-red-500 hover:bg-red-600">
-                <Plus className="h-4 w-4 mr-2" />
-                เพิ่มผู้ปกครองใหม่
-              </ActionButton>
-            </Link>
-          </div>
-        </PermissionGuard>
-      </div>
+          </>
+        }
+        action={
+          <PermissionGuard requiredRole={['super_admin', 'branch_admin']}>
+            <div className="flex items-center gap-2">
+              <Button variant="outline" onClick={scanFriendship} disabled={scanning}>
+                {scanning ? (
+                  <>
+                    <Loader2 className="h-4 w-4 mr-2 animate-spin" /> กำลังตรวจสอบ...
+                  </>
+                ) : (
+                  <>
+                    <RefreshCw className="h-4 w-4 mr-2" /> ตรวจสอบสถานะ LINE
+                  </>
+                )}
+              </Button>
+              <Link href="/parents/new">
+                <ActionButton action="create" className="bg-red-500 hover:bg-red-600">
+                  <Plus className="h-4 w-4 mr-2" />
+                  เพิ่มผู้ปกครองใหม่
+                </ActionButton>
+              </Link>
+            </div>
+          </PermissionGuard>
+        }
+      />
 
       {/* Summary Cards — คลิกเพื่อกรอง (กดใบเดิมซ้ำ = ล้างตัวกรอง).
           ใบที่ไม่มี filter (นักเรียนทั้งหมด) เป็นตัวเลขอย่างเดียว กดไม่ได้ */}

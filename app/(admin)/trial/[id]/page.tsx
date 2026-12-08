@@ -6,6 +6,7 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { PageHeader } from '@/components/ui/page-header';
 import { Badge } from '@/components/ui/badge';
 import { ParentBadge } from '@/components/ui/parent-badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -27,7 +28,6 @@ import {
 } from "@/components/ui/select";
 import {
   TestTube,
-  ArrowLeft,
   Phone,
   Mail,
   User,
@@ -403,32 +403,23 @@ export default function TrialBookingDetailPage({ params }: { params: { id: strin
   return (
     <div className="p-6 max-w-7xl mx-auto">
       {/* Header */}
-      <div className="mb-6">
-        <Button
-          variant="ghost"
-          onClick={() => router.push('/trial')}
-          className="mb-4"
-        >
-          <ArrowLeft className="h-4 w-4 mr-2" />
-          กลับ
-        </Button>
-        
-        <div className="flex items-start justify-between">
-          <div>
-            <h1 className="text-xl sm:text-3xl font-bold flex items-center gap-2">
-              <TestTube className="h-8 w-8 text-red-500" />
-              รายละเอียดการจองทดลองเรียน
-            </h1>
-            <div className="flex items-center gap-2 mt-1">
-              <p className="text-gray-600">
-                จองเมื่อ {formatDate(booking.createdAt, 'full')}
-              </p>
-              {getSourceBadge(booking.source)}
-              {getStatusBadge(booking.status)}
-            </div>
+      <PageHeader
+        title="รายละเอียดการจองทดลองเรียน"
+        icon={TestTube}
+        iconColor="text-red-500"
+        backHref="/trial"
+        className="mb-6"
+        description={
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="text-gray-600">
+              จองเมื่อ {formatDate(booking.createdAt, 'full')}
+            </p>
+            {getSourceBadge(booking.source)}
+            {getStatusBadge(booking.status)}
           </div>
-          {/* Action buttons - changes by status */}
-          <div className="flex items-center gap-2 shrink-0">
+        }
+        action={
+          <>
             {booking.status === 'new' && (
               <Button
                 onClick={() => handleStatusUpdate('contacted')}
@@ -470,9 +461,9 @@ export default function TrialBookingDetailPage({ params }: { params: { id: strin
                 ยกเลิก
               </Button>
             )}
-          </div>
-        </div>
-      </div>
+          </>
+        }
+      />
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Left Column - Booking Info */}

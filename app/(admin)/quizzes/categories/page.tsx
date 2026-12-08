@@ -1,8 +1,8 @@
 'use client';
 
 import { useEffect, useState, useCallback } from 'react';
-import Link from 'next/link';
 import { Button } from '@/components/ui/button';
+import { PageHeader } from '@/components/ui/page-header';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
@@ -16,7 +16,7 @@ import {
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { SectionLoading } from '@/components/ui/loading';
-import { ArrowLeft, Plus, Edit, Trash2, FolderCog } from 'lucide-react';
+import { Plus, Edit, Trash2, FolderCog } from 'lucide-react';
 import { QuizIcon, IconPicker, CATEGORY_COLORS } from '@/components/quiz/quiz-icons';
 import { getCategories, createCategory, updateCategory, deleteCategory } from '@/lib/services/quiz';
 import { toast } from 'sonner';
@@ -68,13 +68,14 @@ export default function QuizCategoriesPage() {
 
   return (
     <div className="space-y-6 max-w-3xl">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <Link href="/quizzes"><Button variant="ghost" size="icon"><ArrowLeft className="h-5 w-5" /></Button></Link>
-          <h1 className="text-xl sm:text-2xl font-bold flex items-center gap-2"><FolderCog className="h-6 w-6 text-amber-500" />จัดการหมวดหมู่</h1>
-        </div>
-        <Button onClick={openCreate} className="bg-red-500 hover:bg-red-600"><Plus className="h-4 w-4 mr-2" />เพิ่มหมวด</Button>
-      </div>
+      <PageHeader
+        title="จัดการหมวดหมู่"
+        icon={FolderCog}
+        iconColor="text-amber-500"
+        backHref="/quizzes"
+        className="mb-0"
+        action={<Button onClick={openCreate} className="bg-red-500 hover:bg-red-600"><Plus className="h-4 w-4 mr-2" />เพิ่มหมวด</Button>}
+      />
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         {categories.map((c) => (

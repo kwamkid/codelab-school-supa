@@ -11,6 +11,7 @@ import { getSubject } from '@/lib/services/subjects';
 import { getTeacher } from '@/lib/services/teachers';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { PageHeader } from '@/components/ui/page-header';
 import { Badge } from '@/components/ui/badge';
 import { ParentBadge } from '@/components/ui/parent-badge';
 import { 
@@ -807,22 +808,18 @@ export default function EnrollmentDetailPage() {
       </div>
 
       {/* Title */}
-      <div className="mb-8">
-        <div className="flex items-start justify-between">
-          <div>
-            <h1 className="text-xl sm:text-3xl font-bold text-gray-900">รายละเอียดการลงทะเบียน</h1>
-            <p className="text-gray-600 mt-1">วันที่ลงทะเบียน: {formatDate(enrollment.enrolledAt, 'long')}</p>
-          </div>
-          {(() => {
-            const isUpcoming = enrollment.status === 'active' && classData?.startDate && new Date(classData.startDate) > new Date();
-            return (
-              <Badge className={isUpcoming ? 'bg-yellow-100 text-yellow-700' : statusColors[enrollment.status]}>
-                {isUpcoming ? 'รอเริ่มเรียน' : statusLabels[enrollment.status]}
-              </Badge>
-            );
-          })()}
-        </div>
-      </div>
+      <PageHeader
+        title="รายละเอียดการลงทะเบียน"
+        description={`วันที่ลงทะเบียน: ${formatDate(enrollment.enrolledAt, 'long')}`}
+        action={(() => {
+          const isUpcoming = enrollment.status === 'active' && classData?.startDate && new Date(classData.startDate) > new Date();
+          return (
+            <Badge className={isUpcoming ? 'bg-yellow-100 text-yellow-700' : statusColors[enrollment.status]}>
+              {isUpcoming ? 'รอเริ่มเรียน' : statusLabels[enrollment.status]}
+            </Badge>
+          );
+        })()}
+      />
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Main Info */}

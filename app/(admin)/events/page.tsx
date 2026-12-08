@@ -11,6 +11,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { useBranch } from '@/contexts/BranchContext';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { PageHeader } from '@/components/ui/page-header';
 import { SearchInput } from '@/components/ui/search-input';
 import { DataTable, type DataTableColumn } from '@/components/ui/data-table';
 import { Badge } from "@/components/ui/badge";
@@ -510,24 +511,20 @@ export default function EventsPage() {
 
   return (
     <div>
-      <div className="flex justify-between items-center mb-8">
-        <div>
-          <h1 className="text-xl sm:text-3xl font-bold text-gray-900">
-            จัดการ Events
-          </h1>
-          <p className="text-gray-600 mt-1">
-            จัดการงานและกิจกรรมต่างๆ ของโรงเรียน
-          </p>
-        </div>
-        <PermissionGuard action="create">
-          <Link href="/events/new">
-            <ActionButton action="create" className="bg-red-500 hover:bg-red-600">
-              <Plus className="h-4 w-4 mr-2" />
-              สร้าง Event ใหม่
-            </ActionButton>
-          </Link>
-        </PermissionGuard>
-      </div>
+      <PageHeader
+        title="จัดการ Events"
+        description="จัดการงานและกิจกรรมต่างๆ ของโรงเรียน"
+        action={
+          <PermissionGuard action="create">
+            <Link href="/events/new">
+              <ActionButton action="create" className="bg-red-500 hover:bg-red-600">
+                <Plus className="h-4 w-4 mr-2" />
+                สร้าง Event ใหม่
+              </ActionButton>
+            </Link>
+          </PermissionGuard>
+        }
+      />
 
       {/* Status filter cards (clickable) */}
       <StatusFilterTabs

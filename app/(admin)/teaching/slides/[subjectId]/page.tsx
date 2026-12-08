@@ -3,11 +3,11 @@
 import { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
+import { PageHeader } from '@/components/ui/page-header';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import {
-  ArrowLeft,
   Clock,
   Play,
   Search,
@@ -83,40 +83,31 @@ export default function SubjectMaterialsPage() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div>
-        <Button
-          onClick={() => router.push('/teaching/slides')}
-          variant="outline"
-          className="mb-4"
-        >
-          <ArrowLeft className="h-4 w-4 mr-2" />
-          กลับไปเลือกวิชา
-        </Button>
-        
-        <div className="flex items-start justify-between">
-          <div>
-            <h1 className="text-xl sm:text-3xl font-bold">{subject.name}</h1>
-            <div className="flex items-center gap-4 mt-2">
-              <span className="text-gray-600">{subject.code}</span>
-              <Badge 
-                variant="secondary"
-                style={{ 
-                  backgroundColor: subject.color + '20',
-                  color: subject.color 
-                }}
-              >
-                {subject.category}
-              </Badge>
-              <Badge variant="outline">
-                {subject.level}
-              </Badge>
-              <span className="text-sm text-gray-500">
-                {materials.length} บทเรียน
-              </span>
-            </div>
+      <PageHeader
+        title={subject.name}
+        backHref="/teaching/slides"
+        className="mb-0"
+        description={
+          <div className="flex flex-wrap items-center gap-4 mt-1">
+            <span className="text-gray-600">{subject.code}</span>
+            <Badge 
+              variant="secondary"
+              style={{ 
+                backgroundColor: subject.color + '20',
+                color: subject.color 
+              }}
+            >
+              {subject.category}
+            </Badge>
+            <Badge variant="outline">
+              {subject.level}
+            </Badge>
+            <span className="text-sm text-gray-500">
+              {materials.length} บทเรียน
+            </span>
           </div>
-        </div>
-      </div>
+        }
+      />
 
       {/* Search */}
       <Card>
