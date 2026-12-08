@@ -28,7 +28,6 @@ import {
   LogOut,
   Menu,
   X,
-  Building2,
   UserCog,
   CalendarDays,
   CalendarClock,
@@ -45,7 +44,6 @@ import {
   Loader2,
   Bell,
   Play,
-  Shield,
   BarChart3,
   Key,
   User as UserIcon,
@@ -972,8 +970,8 @@ function AdminLayoutContent({ children }: { children: ReactNode }) {
           )}
         >
           <div className="flex h-full flex-col">
-            {/* Logo */}
-            <div className={cn('flex h-16 items-center justify-between border-b border-[#efe9e6] dark:border-border px-6', sidebarCollapsed && 'lg:justify-center lg:px-2')}>
+            {/* Logo + collapse toggle (inside the sidebar, aoo pattern) */}
+            <div className={cn('group/logo flex h-14 items-center justify-between border-b border-[#efe9e6] dark:border-border pl-6 pr-3', sidebarCollapsed && 'lg:justify-center lg:px-2')}>
               {/* Wordmark — hidden on desktop when collapsed (still shown in mobile drawer) */}
               <div className={cn('flex items-center', sidebarCollapsed && 'lg:hidden')}>
                 <Image
@@ -993,16 +991,31 @@ function AdminLayoutContent({ children }: { children: ReactNode }) {
                   priority
                 />
               </div>
-              {/* Collapsed (desktop): small logo mark */}
+              {/* Collapsed (desktop): logo mark, swaps to the expand button on hover */}
               {sidebarCollapsed && (
                 <Image
                   src="/logo-just-logo.svg"
                   alt="CodeLab"
                   width={32}
                   height={32}
-                  className="hidden lg:block h-8 w-8"
+                  className="hidden lg:block lg:group-hover/logo:hidden h-8 w-8"
                 />
               )}
+              {/* Desktop collapse/expand toggle */}
+              <Tooltip label={sidebarCollapsed ? 'ขยายเมนู' : 'ย่อเมนู'} side="right">
+                <Button
+                  variant="bare"
+                  size="icon"
+                  onClick={() => setSidebarCollapsed((v) => !v)}
+                  className={cn(
+                    'hidden lg:inline-flex w-9 text-[#a99f99] hover:text-foreground',
+                    sidebarCollapsed && 'lg:hidden lg:group-hover/logo:inline-flex'
+                  )}
+                  aria-label={sidebarCollapsed ? 'ขยายเมนู' : 'ย่อเมนู'}
+                >
+                  {sidebarCollapsed ? <PanelLeftOpen className="h-5 w-5" /> : <PanelLeftClose className="h-5 w-5" />}
+                </Button>
+              </Tooltip>
               {/* Mobile close */}
               <button
                 onClick={() => setSidebarOpen(false)}
@@ -1152,8 +1165,8 @@ function AdminLayoutContent({ children }: { children: ReactNode }) {
         {/* Main content area */}
         <div className="flex-1 flex flex-col overflow-hidden">
           {/* Top bar */}
-          <header className="admin-topbar h-16 bg-card border-b border-border shadow-sm px-4 flex items-center justify-between">
-            <div className="flex items-center gap-4">
+          <header className="admin-topbar h-14 bg-card border-b border-border px-4 lg:px-6 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
               <button
                 onClick={() => setSidebarOpen(true)}
                 className="lg:hidden"
@@ -1161,49 +1174,14 @@ function AdminLayoutContent({ children }: { children: ReactNode }) {
                 <Menu className="h-6 w-6 text-muted-foreground" />
               </button>
 
-              {/* Desktop sidebar collapse/expand toggle */}
-              <Tooltip label={sidebarCollapsed ? 'ขยายเมนู' : 'ย่อเมนู'}>
-                <button
-                  onClick={() => setSidebarCollapsed((v) => !v)}
-                  className="hidden lg:inline-flex text-muted-foreground hover:text-foreground"
-                  aria-label={sidebarCollapsed ? 'ขยายเมนู' : 'ย่อเมนู'}
-                >
-                  {sidebarCollapsed ? <PanelLeftOpen className="h-6 w-6" /> : <PanelLeftClose className="h-6 w-6" />}
-                </button>
-              </Tooltip>
-
               {/* Branch Selector - Desktop */}
-              <div className="hidden lg:flex items-center gap-4">
+              <div className="hidden lg:flex items-center gap-2">
                 <BranchSelector />
-
-                {/* Role Indicator */}
-                {adminUser && (
-                  <>
-                    {adminUser.role === 'super_admin' && (
-                      <div className="text-sm font-medium px-3 py-1 rounded-md flex items-center gap-1.5 bg-primary/10 text-primary border border-primary/20">
-                        <Shield className="h-3.5 w-3.5" />
-                        Super Admin
-                      </div>
-                    )}
-                    {adminUser.role === 'branch_admin' && (
-                      <div className="text-sm font-medium px-3 py-1 rounded-md flex items-center gap-1.5 bg-accent text-accent-foreground border border-border">
-                        <Building2 className="h-3.5 w-3.5" />
-                        Branch Admin
-                      </div>
-                    )}
-                    {adminUser.role === 'teacher' && (
-                      <div className="text-sm font-medium px-3 py-1 rounded-md flex items-center gap-1.5 bg-muted text-muted-foreground border border-border">
-                        <UserCog className="h-3.5 w-3.5" />
-                        Teacher
-                      </div>
-                    )}
-                  </>
-                )}
               </div>
             </div>
 
             {/* Mobile Branch Selector and Right Side Items */}
-            <div className="flex items-center gap-4 ml-auto">
+            <div className="flex items-center gap-1 ml-auto">
               {/* Branch Selector - Mobile */}
               <div className="lg:hidden">
                 <BranchSelector />
