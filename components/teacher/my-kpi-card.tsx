@@ -10,12 +10,12 @@ import { authFetch } from '@/lib/auth-fetch'
 import { Card, CardContent } from '@/components/ui/card'
 import { KpiCard } from '@/components/ui/kpi-card'
 import { Pill } from '@/components/ui/pill'
-import { MonthPicker, currentMonthStr } from '@/components/ui/calendar'
+import { MonthPicker } from '@/components/ui/calendar'
 import { cn } from '@/lib/utils'
 import { type TeacherRow, type Advice, dayLabel, pct, grade, teacherAdvice } from '@/lib/teacher-kpi'
 import { CalendarCheck, UserCheck, MessageSquare, Users, AlertCircle, AlertTriangle, CheckCircle2, Loader2, Trophy } from 'lucide-react'
 
-interface MyKpi {
+export interface MyKpi {
   month: string
   partial: boolean
   cutoff: string
@@ -60,18 +60,14 @@ function AdviceItem({ a, onPickDate }: { a: Advice; onPickDate?: (date: string) 
   )
 }
 
-export default function MyKpiCard({ teacherId, teacherLabel, onPickDate }: {
-  /** executive view: whose numbers to show (omit = the signed-in teacher) */
-  teacherId?: string
-  teacherLabel?: string
-  onPickDate?: (date: string) => void
-}) {
-  const [month, setMonth] = useState(currentMonthStr())
+/** Loads the KPI once; the page passes the result to both cards below. */
+export function useTeacherKpi(teacherId: string | undefined, month: string) {
   const [data, setData] = useState<MyKpi | null>(null)
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
     let active = true
+    if (!teacherId) { setData(null); setLoading(false); return }
     setLoading(true)
     ;(async () => {
       try {
@@ -87,12 +83,23 @@ export default function MyKpiCard({ teacherId, teacherLabel, onPickDate }: {
     return () => { active = false }
   }, [month, teacherId])
 
+  return { data, loading }
+}
+
+/** Top of the teacher page: month picker + grade + 4 KPI tiles. */
+export function TeacherKpiSummary({ data, loading, month, onMonthChange, teacherLabel }: {
+  data: MyKpi | null
+  loading: boolean
+  month: string
+  onMonthChange: (m: string) => void
+  /** executive view: whose numbers these are (omit = "ของฉัน") */
+  teacherLabel?: string
+}) {
   const r = data?.row
   const g = r ? grade(r) : null
-  const advice = r ? teacherAdvice(r) : []
 
   return (
-    <Card>
+    <Card className="py-0">
       <CardContent className="p-4 sm:p-6 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div>
@@ -105,7 +112,7 @@ export default function MyKpiCard({ teacherId, teacherLabel, onPickDate }: {
               นับคาบที่สอนจริงถึงวันนี้{data?.partial ? ' (เดือนนี้ยังไม่จบ)' : ''} · ผลประเมินดูจากสัดส่วนคาบที่ส่ง Feedback
             </p>
           </div>
-          <MonthPicker value={month} onChange={setMonth} />
+          <MonthPicker value={month} onChange={onMonthChange} />
         </div>
 
         {loading && !data ? (
@@ -113,24 +120,34 @@ export default function MyKpiCard({ teacherId, teacherLabel, onPickDate }: {
         ) : !r ? (
           <p className="text-gray-500 py-6 text-center">เดือนนี้ยังไม่มีคาบสอน</p>
         ) : (
-          <div className={cn('space-y-4', loading && 'opacity-60')}>
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-              <KpiCard icon={CalendarCheck} gradient="indigo" label="คาบที่สอน" value={r.sessions}
-                sub={<>ชดเชย {r.makeupTotal} · ทดลอง {r.trialTotal}</>} />
-              <KpiCard icon={UserCheck} gradient="violet" label="เช็คชื่อเอง" value={<>{pct(r.selfChecked, r.sessions)}%</>}
-                sub={<>{r.selfChecked}/{r.sessions} คาบ · ยังไม่เช็ค {r.sessions - r.checked}</>} />
-              <KpiCard icon={MessageSquare} gradient="emerald" label="คาบที่ส่ง Feedback" value={<>{pct(r.fbSessions, r.sessions)}%</>}
-                sub={<>{r.fbSessions}/{r.sessions} คาบ · มีรูป {r.photoSessions}</>} />
-              <KpiCard icon={Users} gradient="rose" label="เด็กที่ได้ Feedback" value={<>{pct(r.fbStudents, r.attended)}%</>}
-                sub={<>{r.fbStudents}/{r.attended} คนที่มาเรียน</>} />
-            </div>
-
-            <div className="space-y-2">
-              <h3 className="font-semibold">{advice[0]?.tone === 'good' ? 'สรุป' : 'สิ่งที่ควรปรับ'}</h3>
-              {advice.map((a, i) => <AdviceItem key={i} a={a} onPickDate={onPickDate} />)}
-            </div>
+          <div className={cn('grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4', loading && 'opacity-60')}>
+            <KpiCard icon={CalendarCheck} gradient="indigo" label="คาบที่สอน" value={r.sessions}
+              sub={<>ชดเชย {r.makeupTotal} · ทดลอง {r.trialTotal}</>} />
+            <KpiCard icon={UserCheck} gradient="violet" label="เช็คชื่อเอง" value={<>{pct(r.selfChecked, r.sessions)}%</>}
+              sub={<>{r.selfChecked}/{r.sessions} คาบ · ยังไม่เช็ค {r.sessions - r.checked}</>} />
+            <KpiCard icon={MessageSquare} gradient="emerald" label="คาบที่ส่ง Feedback" value={<>{pct(r.fbSessions, r.sessions)}%</>}
+              sub={<>{r.fbSessions}/{r.sessions} คาบ · มีรูป {r.photoSessions}</>} />
+            <KpiCard icon={Users} gradient="rose" label="เด็กที่ได้ Feedback" value={<>{pct(r.fbStudents, r.attended)}%</>}
+              sub={<>{r.fbStudents}/{r.attended} คนที่มาเรียน</>} />
           </div>
         )}
+      </CardContent>
+    </Card>
+  )
+}
+
+/** Bottom of the teacher page: what to fix this month (nothing when no data). */
+export function TeacherKpiAdvice({ data, onPickDate }: {
+  data: MyKpi | null
+  onPickDate?: (date: string) => void
+}) {
+  const advice = data?.row ? teacherAdvice(data.row) : []
+  if (!advice.length) return null
+  return (
+    <Card className="py-0">
+      <CardContent className="p-4 sm:p-6 space-y-2">
+        <h2 className="text-lg font-semibold">{advice[0].tone === 'good' ? 'สรุปเดือนนี้' : 'สิ่งที่ควรปรับ'}</h2>
+        {advice.map((a, i) => <AdviceItem key={i} a={a} onPickDate={onPickDate} />)}
       </CardContent>
     </Card>
   )

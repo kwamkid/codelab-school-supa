@@ -60,8 +60,9 @@ sess as (
   where (p_branch_id is null or c.branch_id = p_branch_id)
     and cs.session_date between u.bday - 2 and u.bday + 2
     and cs.session_date >= t.d
-    -- teacher home: only sessions this teacher actually teaches (substitute aware)
-    and (p_teacher_id is null or coalesce(cs.actual_teacher_id, c.teacher_id) = p_teacher_id)
+    -- teacher home: only kids the teacher looks after = classes they own, or
+    -- a session they substitute in
+    and (p_teacher_id is null or c.teacher_id = p_teacher_id or cs.actual_teacher_id = p_teacher_id)
   group by u.id
 )
 select coalesce(jsonb_agg(jsonb_build_object(

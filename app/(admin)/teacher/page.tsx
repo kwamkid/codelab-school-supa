@@ -18,7 +18,10 @@ import {
   GraduationCap,
   Presentation,
   ClipboardCheck,
+  CalendarRange,
 } from 'lucide-react';
+import { Pill, type PillTone } from '@/components/ui/pill';
+import { thaiDateLabel } from '@/lib/format';
 import { toast } from 'sonner';
 import { AttendanceDialog } from '@/components/attendance/attendance-dialog';
 import {
@@ -32,7 +35,8 @@ import { recordMakeupAttendance, updateMakeupAttendance } from '@/lib/services/m
 import { Check, X } from 'lucide-react';
 import { Tooltip } from '@/components/ui/tooltip';
 import BirthdayCard from '@/components/dashboard/birthday-card';
-import MyKpiCard from '@/components/teacher/my-kpi-card';
+import { useTeacherKpi, TeacherKpiSummary, TeacherKpiAdvice } from '@/components/teacher/my-kpi-card';
+import { currentMonthStr } from '@/components/ui/calendar';
 import { TeacherSelect } from '@/components/ui/teacher-select';
 
 const PICK_KEY = 'teacher-page:view-id';
@@ -68,6 +72,11 @@ interface TeacherScheduleItem {
   students: TeacherStudent[];
 }
 
+interface ScheduleDay {
+  date: string;
+  items: TeacherScheduleItem[];
+}
+
 // --- Helpers ---
 
 function toDateStr(d: Date): string {
@@ -90,9 +99,9 @@ function formatDateThai(dateStr: string): string {
   return `วัน${days[date.getDay()]}ที่ ${date.getDate()} ${months[date.getMonth()]} ${date.getFullYear() + 543}`;
 }
 
-const TYPE_BADGE: Record<string, { label: string; className: string }> = {
-  makeup: { label: 'เรียนชดเชย', className: 'bg-purple-100 text-purple-700' },
-  trial: { label: 'ทดลองเรียน', className: 'bg-orange-100 text-orange-700' },
+const TYPE_BADGE: Record<string, { label: string; className: string; tone: PillTone }> = {
+  makeup: { label: 'เรียนชดเชย', className: 'bg-purple-100 text-purple-700', tone: 'violet' },
+  trial: { label: 'ทดลองเรียน', className: 'bg-orange-100 text-orange-700', tone: 'orange' },
 };
 
 // --- Class Card ---
@@ -211,6 +220,67 @@ function ScheduleCard({
   );
 }
 
+// --- Next days (compact) ---
+
+const SHORT_DAYS = ['อา.', 'จ.', 'อ.', 'พ.', 'พฤ.', 'ศ.', 'ส.'];
+
+function UpcomingDays({ days, onPickDay }: { days: ScheduleDay[]; onPickDay: (date: string) => void }) {
+  return (
+    <Card className="py-0">
+      <CardContent className="p-4 sm:p-6">
+        <h2 className="text-lg font-semibold mb-3 flex items-center gap-2">
+          <CalendarRange className="h-5 w-5 text-orange-500" />
+          อีก 6 วันข้างหน้า
+        </h2>
+        <div className="divide-y">
+          {days.map((d) => {
+            const dt = new Date(d.date + 'T00:00:00');
+            return (
+              <div key={d.date} className="flex gap-3 sm:gap-4 py-3">
+                <button
+                  type="button"
+                  onClick={() => onPickDay(d.date)}
+                  className="press-flat w-14 shrink-0 rounded-lg py-1 text-center hover:bg-orange-50"
+                >
+                  <div className="text-sm text-gray-500">{SHORT_DAYS[dt.getDay()]}</div>
+                  <div className="text-xl font-bold text-gray-900 leading-tight">{dt.getDate()}</div>
+                  <div className="text-sm text-gray-500">{thaiDateLabel(d.date, { year: false }).split(' ')[1]}</div>
+                </button>
+                <div className="flex-1 min-w-0 space-y-1.5 self-center">
+                  {d.items.length === 0 ? (
+                    <p className="text-gray-400">ไม่มีสอน</p>
+                  ) : (
+                    d.items.map((it) => {
+                      const badge = TYPE_BADGE[it.type];
+                      const who = it.type === 'class'
+                        ? `${it.students.length} คน`
+                        : it.students.map((s) => s.nickname || s.name).join(', ');
+                      return (
+                        <div key={`${it.type}-${it.schedule_id}`} className="flex items-center gap-2 flex-wrap">
+                          <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: it.subject_color }} />
+                          <span className="font-semibold tabular-nums">{it.start_time}–{it.end_time}</span>
+                          <span className="font-medium text-gray-900 truncate">{it.subject_name}</span>
+                          {badge && <Pill tone={badge.tone}>{badge.label}</Pill>}
+                          {it.session_number != null && (
+                            <span className="text-sm text-gray-500">ครั้งที่ {it.session_number}{it.total_sessions != null && `/${it.total_sessions}`}</span>
+                          )}
+                          <span className="text-sm text-gray-500">
+                            {[it.room_name, it.branch_name, who].filter(Boolean).join(' · ')}
+                          </span>
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
 // --- Stat card ---
 
 function StatCard({ icon, label, value }: { icon: React.ReactNode; label: string; value: string | number }) {
@@ -251,9 +321,18 @@ export default function TeacherHomePage() {
     localStorage.setItem(PICK_NAME_KEY, name);
   };
   const teacherId = isExec ? pickedId || undefined : adminUser?.teacherId;
+  const [kpiMonth, setKpiMonth] = useState(currentMonthStr());
+  const kpi = useTeacherKpi(teacherId, kpiMonth);
   const [selectedDate, setSelectedDate] = useState<string>(toDateStr(new Date()));
   const [loading, setLoading] = useState(true);
-  const [items, setItems] = useState<TeacherScheduleItem[]>([]);
+  const [days, setDays] = useState<ScheduleDay[]>([]);
+  const items = useMemo(() => days[0]?.items || [], [days]);
+  const upcoming = days.slice(1);
+  const upcomingCount = upcoming.reduce((n, d) => n + d.items.length, 0);
+  const jumpToDay = (d: string) => {
+    setSelectedDate(d);
+    document.querySelector('main')?.scrollTo({ top: 0, behavior: 'smooth' });
+  };
 
   const isToday = selectedDate === toDateStr(new Date());
   const teacherLabel = isExec ? pickedName : teacher?.nickname || teacher?.name || adminUser?.displayName || '';
@@ -264,19 +343,21 @@ export default function TeacherHomePage() {
   const loadSchedule = useCallback(async () => {
     if (!teacherId) {
       setLoading(false);
-      setItems([]);
+      setDays([]);
       return;
     }
     setLoading(true);
     try {
       const supabase = getClient();
-      const { data, error } = await (supabase as any).rpc('get_teacher_daily_schedule', {
+      // selected day + next 6, one round-trip (wraps get_teacher_daily_schedule)
+      const { data, error } = await (supabase as any).rpc('get_teacher_schedule_range', {
         p_teacher_id: teacherId,
-        p_date: selectedDate,
+        p_from: selectedDate,
+        p_days: 7,
         p_branch_id: selectedBranchId || null,
       });
       if (error) throw error;
-      setItems((data as TeacherScheduleItem[]) || []);
+      setDays((data as ScheduleDay[]) || []);
     } catch (error) {
       console.error('Error loading teacher schedule:', error);
       toast.error('ไม่สามารถโหลดตารางสอนได้');
@@ -343,11 +424,22 @@ export default function TeacherHomePage() {
         </div>
       </div>
 
+      {teacherId && (
+        <TeacherKpiSummary
+          data={kpi.data}
+          loading={kpi.loading}
+          month={kpiMonth}
+          onMonthChange={setKpiMonth}
+          teacherLabel={isExec ? teacherLabel : undefined}
+        />
+      )}
+
       {/* Stats */}
       {teacherId && (
-      <div className="grid grid-cols-2 gap-3 sm:gap-4">
-        <StatCard icon={<CalendarDays className="h-5 w-5" />} label="คลาสที่ต้องสอน" value={items.length} />
+      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4">
+        <StatCard icon={<CalendarDays className="h-5 w-5" />} label={isToday ? 'คลาสที่ต้องสอนวันนี้' : 'คลาสที่ต้องสอนวันนั้น'} value={items.length} />
         <StatCard icon={<Users className="h-5 w-5" />} label="นักเรียนที่ต้องดูแล" value={totalStudents} />
+        <StatCard icon={<CalendarRange className="h-5 w-5" />} label="อีก 6 วันข้างหน้า (คาบ)" value={upcomingCount} />
       </div>
       )}
 
@@ -362,8 +454,13 @@ export default function TeacherHomePage() {
       ) : (<>
       <BirthdayCard teacherId={teacherId} />
 
-      {/* Schedule list */}
-      {loading ? (
+      {/* Selected day (today by default) — full cards */}
+      <h2 className="flex items-center gap-2 text-xl font-bold text-gray-900">
+        <span className="h-6 w-1.5 rounded-full bg-orange-500" />
+        {isToday ? 'วันนี้' : 'วันที่เลือก'}
+        <span className="text-base font-normal text-gray-500">{formatDateThai(selectedDate)}</span>
+      </h2>
+      {loading && days.length === 0 ? (
         <Card>
           <CardContent className="flex items-center justify-center py-20">
             <Loader2 className="h-8 w-8 animate-spin text-orange-500" />
@@ -389,9 +486,11 @@ export default function TeacherHomePage() {
         </div>
       )}
 
-      <MyKpiCard
-        teacherId={isExec ? teacherId : undefined}
-        teacherLabel={isExec ? teacherLabel : undefined}
+      {/* Next 6 days — compact */}
+      {upcoming.length > 0 && <UpcomingDays days={upcoming} onPickDay={jumpToDay} />}
+
+      <TeacherKpiAdvice
+        data={kpi.data}
         onPickDate={(d) => {
           setSelectedDate(d);
           document.querySelector('main')?.scrollTo({ top: 0, behavior: 'smooth' });
