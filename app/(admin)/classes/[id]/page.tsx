@@ -12,14 +12,17 @@ import { getSubject } from '@/lib/services/subjects';
 import { getTeacher } from '@/lib/services/teachers';
 import { getRoom } from '@/lib/services/rooms';
 import { Student } from '@/types/models';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Section } from '@/components/ui/section';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
+import { Pill, type PillTone } from '@/components/ui/pill';
+import { SubjectBadge } from '@/components/ui/subject-badge';
+import { PageHeader } from '@/components/ui/page-header';
+import { DetailPanel, DetailSection } from '@/components/ui/detail-panel';
+import { ParentInfo, StudentInfo } from '@/components/ui/person-info';
+import { Tooltip } from '@/components/ui/tooltip';
+import { Progress } from '@/components/ui/progress';
 import { TeacherBadge } from '@/components/ui/teacher-badge';
-import { ParentBadge } from '@/components/ui/parent-badge';
 import {
-  ChevronLeft,
   Edit,
   Trash2,
   Calendar,
@@ -36,6 +39,7 @@ import {
   CreditCard,
   CalendarClock,
   Undo2,
+  Info,
 } from 'lucide-react';
 import Link from 'next/link';
 import { toast } from 'sonner';
@@ -76,12 +80,12 @@ import { Input } from '@/components/ui/input';
 import { DateRangePicker } from '@/components/ui/date-range-picker';
 import { BranchBadge } from '@/components/ui/branch-badge';
 
-const statusColors = {
-  'draft': 'bg-gray-100 text-gray-700',
-  'published': 'bg-blue-100 text-blue-700',
-  'started': 'bg-green-100 text-green-700',
-  'completed': 'bg-gray-100 text-gray-700',
-  'cancelled': 'bg-red-100 text-red-700',
+const statusTones: Record<string, PillTone> = {
+  'draft': 'gray',
+  'published': 'blue',
+  'started': 'green',
+  'completed': 'gray',
+  'cancelled': 'red',
 };
 
 const statusLabels = {
@@ -91,6 +95,16 @@ const statusLabels = {
   'completed': 'จบแล้ว',
   'cancelled': 'ยกเลิก',
 };
+
+/** One label + value in the class facts grid. */
+function Fact({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="min-w-0">
+      <dt className="text-sm text-gray-500">{label}</dt>
+      <dd className="mt-0.5 font-medium">{children}</dd>
+    </div>
+  );
+}
 
 export default function ClassDetailPage() {
   const params = useParams();
@@ -379,8 +393,6 @@ export default function ClassDetailPage() {
   const collected = activeStudents.reduce((sum, s) => sum + (s.paidAmount || 0), 0);
 
   type EnrolledStudentRow = (typeof enrolledStudents)[number];
-  const studentAge = (student: EnrolledStudentRow) =>
-    Math.floor((Date.now() - student.birthdate.getTime()) / (365.25 * 24 * 60 * 60 * 1000));
   const paymentRank = { paid: 0, partial: 1, pending: 2 } as const;
   const studentColumns: DataTableColumn<EnrolledStudentRow>[] = [
     {
@@ -397,23 +409,16 @@ export default function ClassDetailPage() {
       alwaysVisible: true,
       sortValue: (student) => student.name,
       render: (student) => (
-        <>
-          <div className="flex items-center gap-2">
-            <span className="font-medium">{student.name}</span>
-            {student.enrollmentStatus === 'paused' && (
-              <Badge className="bg-amber-100 text-amber-700">พักเรียน</Badge>
-            )}
-          </div>
-          <div className="text-sm text-gray-600">
-            {[
-              student.nickname && `(${student.nickname})`,
-              `${studentAge(student)} ปี`,
-            ].filter(Boolean).join(' · ')}
-          </div>
-          {student.schoolName && (
-            <div className="text-sm text-gray-400">{student.schoolName}</div>
+        <div className="flex min-w-0 items-center gap-2">
+          <StudentInfo
+            student={{ name: student.name, nickname: student.nickname, birthdate: student.birthdate, schoolName: student.schoolName, gradeLevel: student.gradeLevel }}
+            show={['nickname', 'age', 'school']}
+            size="sm"
+          />
+          {student.enrollmentStatus === 'paused' && (
+            <Pill tone="amber" size="sm" className="shrink-0">พักเรียน</Pill>
           )}
-        </>
+        </div>
       ),
     },
     {
@@ -422,16 +427,12 @@ export default function ClassDetailPage() {
       sortValue: (student) => student.parentName,
       stopPropagation: true,
       render: (student) => (
-        <>
-          <ParentBadge name={student.parentName} size="sm" className="[&_.font-medium]:font-normal" />
-          {student.parentPhone && (
-            <div className="mt-0.5">
-              <a href={`tel:${student.parentPhone}`} className="text-sm text-blue-600 hover:underline">
-                {student.parentPhone}
-              </a>
-            </div>
-          )}
-        </>
+        <ParentInfo
+          name={student.parentName}
+          phone={student.parentPhone}
+          href={student.parentId ? `/parents/${student.parentId}` : undefined}
+          size="sm"
+        />
       ),
     },
     {
@@ -441,15 +442,15 @@ export default function ClassDetailPage() {
       render: (student) => (
         <>
           {student.paymentStatus === 'paid' && (
-            <Badge className="bg-green-100 text-green-700">ชำระแล้ว</Badge>
+            <Pill tone="green" size="sm">ชำระแล้ว</Pill>
           )}
           {student.paymentStatus === 'partial' && (
-            <Badge className="bg-yellow-100 text-yellow-700">
+            <Pill tone="amber" size="sm">
               ชำระบางส่วน ({formatCurrency(student.paidAmount)})
-            </Badge>
+            </Pill>
           )}
           {student.paymentStatus === 'pending' && (
-            <Badge className="bg-red-100 text-red-700">ยังไม่ชำระ</Badge>
+            <Pill tone="red" size="sm">ยังไม่ชำระ</Pill>
           )}
         </>
       ),
@@ -546,11 +547,10 @@ export default function ClassDetailPage() {
         if (needsCheck) {
           return (
             <Button
-              size="sm"
               className="bg-blue-600 hover:bg-blue-700"
               onClick={() => setAttendanceScheduleId(schedule.id)}
             >
-              <Calendar className="mr-1 h-3 w-3" />
+              <Calendar className="h-4 w-4" />
               เช็คชื่อ
             </Button>
           );
@@ -558,21 +558,18 @@ export default function ClassDetailPage() {
         return (
           <>
             {schedule.status === 'completed' && (
-              <Badge className="bg-green-100 text-green-700">เรียนแล้ว</Badge>
+              <Pill tone="green" size="sm">เรียนแล้ว</Pill>
             )}
             {schedule.status === 'cancelled' && (
-              <Badge variant="destructive">ยกเลิก</Badge>
+              <Pill tone="red" size="sm">ยกเลิก</Pill>
             )}
             {schedule.status === 'rescheduled' && (
-              <Badge className="bg-orange-100 text-orange-700">เลื่อน</Badge>
+              <Pill tone="orange" size="sm">เลื่อน</Pill>
             )}
             {schedule.status === 'scheduled' && (
-              <Badge
-                variant="outline"
-                className={isNextUp ? 'border-primary text-primary' : ''}
-              >
+              <Pill tone={isNextUp ? 'indigo' : 'gray'} size="sm">
                 {isNextUp ? 'คาบถัดไป' : 'รอเรียน'}
-              </Badge>
+              </Pill>
             )}
           </>
         );
@@ -590,86 +587,358 @@ export default function ClassDetailPage() {
       : '';
   };
 
+  const time = `${classData.startTime.slice(0, 5)} - ${classData.endTime.slice(0, 5)} น.`;
+  const statusKey = classData.status as keyof typeof statusLabels;
+
   return (
-    <div>
-      <div className="mb-6 flex justify-between items-center">
-        <Link 
-          href="/classes" 
-          className="inline-flex items-center text-sm text-gray-600 hover:text-gray-900"
-        >
-          <ChevronLeft className="h-4 w-4 mr-1" />
-          กลับไปหน้ารายการคลาส
-        </Link>
-        
-        <div className="flex gap-2">
-          {isEditable && (
-            <Link href={`/classes/${classId}/edit`}>
-              <Button variant="outline">
-                <Edit className="h-4 w-4 mr-2" />
-                แก้ไข
+    <div className="max-w-7xl mx-auto space-y-6">
+      <PageHeader
+        title={classData.name}
+        backHref="/classes"
+        className="mb-0"
+        description={
+          <div className="flex flex-wrap items-center gap-2">
+            <Pill tone={statusTones[statusKey] ?? 'gray'} size="sm">{statusLabels[statusKey]}</Pill>
+            <SubjectBadge name={subject.name} color={subject.color} size="sm" />
+            <BranchBadge branchId={branch.id} name={branch.name} size="sm" />
+            <span className="num text-gray-500">รหัส {classData.code}</span>
+          </div>
+        }
+        action={
+          <>
+            <Button asChild className="bg-blue-600 hover:bg-blue-700 text-white">
+              <Link href={`/attendance/${classId}`}>
+                <Calendar className="h-4 w-4" />
+                เช็คชื่อ
+              </Link>
+            </Button>
+            <ClassPrintMenu
+              classId={classData.id}
+              teacherId={classData.teacherId}
+              isCompleted={classData.status === 'completed'}
+              students={enrolledStudents.map((s) => ({
+                id: s.id,
+                name: s.name,
+                nickname: s.nickname,
+                parentName: s.parentName,
+              }))}
+            />
+            {isEditable && (
+              <Button asChild variant="outline">
+                <Link href={`/classes/${classId}/edit`}>
+                  <Edit className="h-4 w-4" />
+                  แก้ไข
+                </Link>
               </Button>
-            </Link>
-          )}
+            )}
 
-          {/* All the infrequent actions live in one ⋯ menu */}
-          {hasMenuActions && (
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="outline" className="h-10 w-10 p-0" disabled={deleting}>
-                  {deleting ? <Loader2 className="h-4 w-4 animate-spin" /> : <MoreHorizontal className="h-4 w-4" />}
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-52">
-                {isActive && (
-                  <DropdownMenuItem onClick={() => setChangeResourceOpen(true)}>
-                    <ArrowLeftRight className="h-4 w-4 mr-2" />
-                    เปลี่ยนครู/ห้อง
-                  </DropdownMenuItem>
-                )}
-
-                {isActive && (
-                  classData.pauseTo ? (
-                    <DropdownMenuItem onClick={() => setResumeClassOpen(true)} className="text-green-700 focus:text-green-700">
-                      <PlayCircle className="h-4 w-4 mr-2" />
-                      กลับมาเรียน
+            {/* All the infrequent actions live in one ⋯ menu */}
+            {hasMenuActions && (
+              <DropdownMenu>
+                <Tooltip label="จัดการคลาส" box="inline-flex">
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="outline" size="icon" aria-label="จัดการคลาส" disabled={deleting}>
+                      {deleting ? <Loader2 className="h-4 w-4 animate-spin" /> : <MoreHorizontal className="h-4 w-4" />}
+                    </Button>
+                  </DropdownMenuTrigger>
+                </Tooltip>
+                <DropdownMenuContent align="end" className="w-52">
+                  {isActive && (
+                    <DropdownMenuItem onClick={() => setChangeResourceOpen(true)}>
+                      <ArrowLeftRight className="h-4 w-4 mr-2" />
+                      เปลี่ยนครู/ห้อง
                     </DropdownMenuItem>
+                  )}
+
+                  {isActive && (
+                    classData.pauseTo ? (
+                      <DropdownMenuItem onClick={() => setResumeClassOpen(true)} className="text-green-700 focus:text-green-700">
+                        <PlayCircle className="h-4 w-4 mr-2" />
+                        กลับมาเรียน
+                      </DropdownMenuItem>
+                    ) : (
+                      <DropdownMenuItem onClick={() => setPauseClassOpen(true)} className="text-amber-700 focus:text-amber-700">
+                        <PauseCircle className="h-4 w-4 mr-2" />
+                        พักทั้งคลาส
+                      </DropdownMenuItem>
+                    )
+                  )}
+
+                  {canEndNow && (
+                    <DropdownMenuItem onClick={handleOpenEndClassDialog} className="text-orange-600 focus:text-orange-600">
+                      <CheckCircle className="h-4 w-4 mr-2" />
+                      จบคลาสเลย
+                    </DropdownMenuItem>
+                  )}
+
+                  {canCancel && (
+                    <DropdownMenuItem
+                      onClick={() => setCancelClassOpen(true)}
+                      className="text-red-600 focus:text-red-600"
+                    >
+                      <AlertCircle className="h-4 w-4 mr-2" />
+                      ยกเลิกคลาส
+                    </DropdownMenuItem>
+                  )}
+
+                  {isDeletable && (
+                    <DropdownMenuItem
+                      onClick={() => setDeleteClassOpen(true)}
+                      className="text-red-600 focus:text-red-600"
+                    >
+                      <Trash2 className="h-4 w-4 mr-2" />
+                      ลบคลาส
+                    </DropdownMenuItem>
+                  )}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            )}
+          </>
+        }
+      />
+
+      {/* Paused banner */}
+      {classData.pauseTo && (
+        <div className="flex items-center gap-2 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-amber-800">
+          <PauseCircle className="h-4 w-4 shrink-0" />
+          <span>
+            คลาสนี้กำลังพักอยู่
+            {classData.pauseFrom && (
+              <> ตั้งแต่ {formatDate(classData.pauseFrom)}</>
+            )}
+            {' '}ถึง {formatDate(classData.pauseTo)} — กด “กลับมาเรียน” เพื่อจัดคาบที่เหลือใหม่
+          </span>
+        </div>
+      )}
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="min-w-0 lg:col-span-2 space-y-6">
+          <DetailPanel>
+            {/* At-a-glance class health */}
+            <section className="grid grid-cols-2 divide-y lg:grid-cols-4 lg:divide-x lg:divide-y-0">
+              <div className="p-4 sm:p-5">
+                <div className="flex items-center gap-1.5 text-sm text-gray-500">
+                  <TrendingUp className="h-4 w-4 text-primary" />
+                  ความคืบหน้า
+                </div>
+                <p className="num mt-1 text-2xl font-bold">
+                  {completedCount}
+                  <span className="text-base font-normal text-gray-400">/{totalForProgress} ครั้ง</span>
+                </p>
+                <Progress value={progressPct} className="mt-2 h-1.5 bg-gray-200" aria-label="ความคืบหน้า" />
+              </div>
+
+              <div className="p-4 sm:p-5">
+                <div className="flex items-center gap-1.5 text-sm text-gray-500">
+                  <Users className="h-4 w-4 text-primary" />
+                  ที่นั่ง
+                </div>
+                <p className="num mt-1 text-2xl font-bold">
+                  {classData.enrolledCount}
+                  <span className="text-base font-normal text-gray-400">/{classData.maxStudents} คน</span>
+                </p>
+                <p className="mt-0.5 text-sm">
+                  {isFull ? (
+                    <span className="font-medium text-red-600">เต็มแล้ว</span>
                   ) : (
-                    <DropdownMenuItem onClick={() => setPauseClassOpen(true)} className="text-amber-700 focus:text-amber-700">
-                      <PauseCircle className="h-4 w-4 mr-2" />
-                      พักทั้งคลาส
-                    </DropdownMenuItem>
-                  )
-                )}
+                    <span className="text-green-600">ว่างอีก {seatsLeft} ที่</span>
+                  )}
+                </p>
+              </div>
 
-                {canEndNow && (
-                  <DropdownMenuItem onClick={handleOpenEndClassDialog} className="text-orange-600 focus:text-orange-600">
-                    <CheckCircle className="h-4 w-4 mr-2" />
-                    จบคลาสเลย
-                  </DropdownMenuItem>
-                )}
+              <div className="p-4 sm:p-5">
+                <div className="flex items-center gap-1.5 text-sm text-gray-500">
+                  <CreditCard className="h-4 w-4 text-primary" />
+                  การชำระเงิน
+                </div>
+                <p className="num mt-1 text-2xl font-bold text-green-600">
+                  {paidCount}
+                  <span className="text-base font-normal text-gray-400">/{activeStudents.length} ชำระแล้ว</span>
+                </p>
+                <p className="mt-0.5 text-sm text-gray-500">
+                  {unpaidCount > 0
+                    ? <span className="text-red-600">ค้างชำระ {unpaidCount} คน</span>
+                    : <>เก็บแล้ว {formatCurrency(collected)}</>}
+                </p>
+              </div>
 
-                {canCancel && (
-                  <DropdownMenuItem
-                    onClick={() => setCancelClassOpen(true)}
-                    className="text-red-600 focus:text-red-600"
-                  >
-                    <AlertCircle className="h-4 w-4 mr-2" />
-                    ยกเลิกคลาส
-                  </DropdownMenuItem>
+              <div className="p-4 sm:p-5">
+                <div className="flex items-center gap-1.5 text-sm text-gray-500">
+                  <CalendarClock className="h-4 w-4 text-primary" />
+                  {todaySession ? 'คาบวันนี้' : 'คาบถัดไป'}
+                </div>
+                {todaySession ? (
+                  <>
+                    <p className="mt-1 text-base font-semibold text-blue-600">วันนี้</p>
+                    <p className="text-sm text-gray-500">{time}</p>
+                  </>
+                ) : nextSession ? (
+                  <>
+                    <p className="mt-1 text-base font-semibold leading-snug">
+                      {formatDate(nextSession.sessionDate, 'short')}
+                    </p>
+                    <p className="text-sm text-gray-500">{time}</p>
+                  </>
+                ) : (
+                  <p className="mt-1 text-base font-semibold text-gray-400">— ไม่มี —</p>
                 )}
+              </div>
+            </section>
 
-                {isDeletable && (
-                  <DropdownMenuItem
-                    onClick={() => setDeleteClassOpen(true)}
-                    className="text-red-600 focus:text-red-600"
-                  >
-                    <Trash2 className="h-4 w-4 mr-2" />
-                    ลบคลาส
-                  </DropdownMenuItem>
+            <DetailSection title="ข้อมูลคลาส" icon={Info}>
+              <dl className="grid grid-cols-2 gap-x-4 gap-y-4 md:grid-cols-3">
+                <Fact label="วิชา">
+                  <SubjectBadge name={subject.name} color={subject.color} size="sm" wrap />
+                </Fact>
+                <Fact label="ระดับ">{subject.level || '-'}</Fact>
+                <Fact label="ช่วงอายุ">{subject.ageRange.min}-{subject.ageRange.max} ปี</Fact>
+                <Fact label="ครูผู้สอน">
+                  <TeacherBadge name={teacher.nickname || teacher.name} imageUrl={teacher.profileImage} size="md" />
+                </Fact>
+                <Fact label="สาขา">
+                  <BranchBadge branchId={branch.id} name={branch.name} size="sm" />
+                </Fact>
+                <Fact label="ห้องเรียน">{room.name}</Fact>
+                <Fact label="วัน/เวลาเรียน">
+                  {classData.daysOfWeek.map(d => getDayName(d)).join(', ')}
+                  <span className="block text-gray-600">{time}</span>
+                </Fact>
+                <Fact label="วันเริ่ม - วันจบ">
+                  {formatDate(classData.startDate, 'short')} - {formatDate(classData.endDate, 'short')}
+                </Fact>
+                <Fact label="จำนวนครั้ง">{classData.totalSessions} ครั้ง</Fact>
+                <Fact label="จำนวนนักเรียน">
+                  <span className="num">{classData.enrolledCount}/{classData.maxStudents} คน</span>
+                  {classData.enrolledCount >= classData.maxStudents && (
+                    <span className="text-red-600 text-sm ml-2">(เต็ม)</span>
+                  )}
+                  {classData.enrolledCount < 0 && (
+                    <span className="text-red-600 text-sm ml-2">(ข้อมูลผิดพลาด)</span>
+                  )}
+                  {classData.enrolledCount < 0 && (
+                    <Button
+                      variant="outline"
+                      className="mt-2"
+                      onClick={async () => {
+                        try {
+                          await fixEnrolledCount(classId, 0);
+                          toast.success('แก้ไขจำนวนนักเรียนเรียบร้อยแล้ว');
+                          loadClassDetails();
+                        } catch (error) {
+                          toast.error('ไม่สามารถแก้ไขจำนวนนักเรียนได้');
+                        }
+                      }}
+                    >
+                      รีเซ็ตจำนวนนักเรียนเป็น 0
+                    </Button>
+                  )}
+                </Fact>
+                <Fact label="นักเรียนขั้นต่ำ / สูงสุด">
+                  <span className="num">{classData.minStudents} / {classData.maxStudents} คน</span>
+                </Fact>
+              </dl>
+              {classData.description && (
+                <div>
+                  <p className="text-sm text-gray-500">คำอธิบาย</p>
+                  <p className="mt-1">{classData.description}</p>
+                </div>
+              )}
+            </DetailSection>
+
+            <DetailSection title="ราคา" icon={CreditCard}>
+              <dl className="grid grid-cols-2 gap-x-4 gap-y-4 md:grid-cols-3">
+                <Fact label="ราคาคลาส">
+                  <span className="num text-2xl font-bold text-green-600">{formatCurrency(classData.pricing.totalPrice)}</span>
+                  <span className="num block text-sm font-normal text-gray-500">
+                    ({formatCurrency(classData.pricing.pricePerSession)}/ครั้ง)
+                  </span>
+                </Fact>
+                {classData.pricing.materialFee != null && classData.pricing.materialFee > 0 && (
+                  <Fact label="ค่าอุปกรณ์"><span className="num">{formatCurrency(classData.pricing.materialFee)}</span></Fact>
                 )}
-              </DropdownMenuContent>
-            </DropdownMenu>
-          )}
+                {classData.pricing.registrationFee != null && classData.pricing.registrationFee > 0 && (
+                  <Fact label="ค่าลงทะเบียน"><span className="num">{formatCurrency(classData.pricing.registrationFee)}</span></Fact>
+                )}
+              </dl>
+            </DetailSection>
+          </DetailPanel>
+
+          {/* Enrolled Students */}
+          <Section
+            title="นักเรียนที่ลงทะเบียน"
+            icon={Users}
+            count={enrolledStudents.length}
+            action={
+              <Button asChild variant="outline">
+                <Link href={`/enrollments/by-class/${classId}`}>จัดการนักเรียน</Link>
+              </Button>
+            }
+          >
+            {loadingStudents ? (
+              <div className="flex items-center justify-center py-8">
+                <Loader2 className="h-6 w-6 animate-spin text-gray-400" />
+              </div>
+            ) : enrolledStudents.length === 0 ? (
+              <div className="text-center py-6 text-gray-500">
+                ยังไม่มีนักเรียนลงทะเบียน
+              </div>
+            ) : (
+              <DataTable
+                storageKey="class-detail-students"
+                columns={studentColumns}
+                data={enrolledStudents}
+                getRowId={(student) => student.enrollmentId}
+                rowClassName={(student) => (student.enrollmentStatus === 'paused' ? 'bg-amber-50/60' : '')}
+                emptyMessage="ยังไม่มีนักเรียนลงทะเบียน"
+                emptyIcon={Users}
+                hideFooter
+              />
+            )}
+          </Section>
+        </div>
+
+        {/* Side — session-by-session list (tallest content) */}
+        <div className="min-w-0 space-y-6 lg:sticky lg:top-6 lg:self-start">
+          <Section
+            title="รายละเอียดแต่ละครั้ง"
+            icon={Calendar}
+            count={sortedSchedules.length}
+            action={schedules.some(s => s.status === 'rescheduled') && (
+              <Button variant="outline" onClick={() => setShowRescheduleHistory(true)}>
+                <History className="h-4 w-4" />
+                ประวัติเลื่อน
+              </Button>
+            )}
+          >
+            {/* ลายกคลาสไปแล้วแต่ยังไม่ถึงวันคาบที่ถูกยก → เสนอปุ่มยกเลิก (ผปค.เปลี่ยนใจ) */}
+            {classData.lastShiftDate && new Date(classData.lastShiftDate) >= todayStart && (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 dark:border-amber-800 dark:bg-amber-950/40">
+                <p className="text-amber-800 dark:text-amber-200">
+                  มีการลายกคลาส (คาบวันที่ {formatDate(classData.lastShiftDate, 'short')} ถูกเลื่อนออกไป)
+                </p>
+                <Button
+                  variant="outline"
+                  className="shrink-0"
+                  onClick={() => setUndoShiftOpen(true)}
+                >
+                  <Undo2 className="h-4 w-4" />
+                  ยกเลิกการเลื่อน
+                </Button>
+              </div>
+            )}
+            <div className="max-h-[640px] overflow-y-auto">
+              <DataTable
+                storageKey="class-detail-schedules"
+                columns={scheduleColumns}
+                data={sortedSchedules}
+                getRowId={(schedule) => schedule.id}
+                rowClassName={scheduleRowClass}
+                emptyMessage="ยังไม่มีตารางเรียน"
+                emptyIcon={Calendar}
+                hideFooter
+              />
+            </div>
+          </Section>
         </div>
       </div>
 
@@ -762,20 +1031,6 @@ export default function ClassDetailPage() {
         </AlertDialogContent>
       </AlertDialog>
 
-      {/* Paused banner */}
-      {classData.pauseTo && (
-        <div className="mb-4 flex items-center gap-2 rounded-md border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-800">
-          <PauseCircle className="h-4 w-4 shrink-0" />
-          <span>
-            คลาสนี้กำลังพักอยู่
-            {classData.pauseFrom && (
-              <> ตั้งแต่ {formatDate(classData.pauseFrom)}</>
-            )}
-            {' '}ถึง {formatDate(classData.pauseTo)} — กด “กลับมาเรียน” เพื่อจัดคาบที่เหลือใหม่
-          </span>
-        </div>
-      )}
-
       {/* End Class Dialog */}
       <AlertDialog open={endClassDialogOpen} onOpenChange={setEndClassDialogOpen}>
         <AlertDialogContent>
@@ -840,387 +1095,34 @@ export default function ClassDetailPage() {
         </AlertDialogContent>
       </AlertDialog>
 
-      {/* Class Header */}
-      <div className="mb-8">
-        <div className="flex flex-wrap items-start justify-between gap-4 gap-y-3">
-          <div className="min-w-0 flex-[1_1_14rem] max-w-md">
-            <h1 className="text-xl sm:text-3xl font-bold text-gray-900 flex items-start gap-3">
-              <div
-                className="mt-1.5 h-4 w-4 shrink-0 rounded-full"
-                style={{ backgroundColor: subject.color }}
-              />
-              <span className="line-clamp-2">{classData.name}</span>
-            </h1>
-            <p className="text-gray-600 mt-1 truncate">รหัสคลาส: {classData.code}</p>
-          </div>
-          <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
-            <Badge className={statusColors[classData.status as keyof typeof statusColors]}>
-              {statusLabels[classData.status as keyof typeof statusLabels]}
-            </Badge>
-            <ClassPrintMenu
-              classId={classData.id}
-              teacherId={classData.teacherId}
-              isCompleted={classData.status === 'completed'}
-              students={enrolledStudents.map((s) => ({
-                id: s.id,
-                name: s.name,
-                nickname: s.nickname,
-                parentName: s.parentName,
-              }))}
-            />
-            <Link href={`/attendance/${classId}`}>
-              <Button className="bg-blue-600 hover:bg-blue-700 text-white">
-                <Calendar className="h-4 w-4 mr-2" />
-                เช็คชื่อ
-              </Button>
-            </Link>
-          </div>
-        </div>
-      </div>
-
-      {/* Stat strip — at-a-glance class health */}
-      <Card className="mb-6">
-        <CardContent className="grid grid-cols-2 divide-y divide-gray-100 p-0 lg:grid-cols-4 lg:divide-x lg:divide-y-0">
-          {/* Learning progress */}
-          <div className="p-4">
-            <div className="flex items-center gap-1.5 text-sm text-gray-500">
-              <TrendingUp className="h-4 w-4 text-primary" />
-              ความคืบหน้า
-            </div>
-            <p className="mt-1 text-2xl font-bold">
-              {completedCount}
-              <span className="text-base font-normal text-gray-400">/{totalForProgress} ครั้ง</span>
-            </p>
-            <div className="mt-2 h-1.5 w-full rounded-full bg-gray-200">
-              <div className="h-1.5 rounded-full bg-primary transition-all" style={{ width: `${progressPct}%` }} />
-            </div>
-          </div>
-
-          {/* Seats */}
-          <div className="p-4">
-            <div className="flex items-center gap-1.5 text-sm text-gray-500">
-              <Users className="h-4 w-4 text-primary" />
-              ที่นั่ง
-            </div>
-            <p className="mt-1 text-2xl font-bold">
-              {classData.enrolledCount}
-              <span className="text-base font-normal text-gray-400">/{classData.maxStudents} คน</span>
-            </p>
-            <p className="mt-0.5 text-xs">
-              {isFull ? (
-                <span className="font-medium text-red-600">เต็มแล้ว</span>
-              ) : (
-                <span className="text-green-600">ว่างอีก {seatsLeft} ที่</span>
-              )}
-            </p>
-          </div>
-
-          {/* Payment */}
-          <div className="p-4">
-            <div className="flex items-center gap-1.5 text-sm text-gray-500">
-              <CreditCard className="h-4 w-4 text-primary" />
-              การชำระเงิน
-            </div>
-            <p className="mt-1 text-2xl font-bold text-green-600">
-              {paidCount}
-              <span className="text-base font-normal text-gray-400">/{activeStudents.length} ชำระแล้ว</span>
-            </p>
-            <p className="mt-0.5 text-xs text-gray-500">
-              {unpaidCount > 0
-                ? <span className="text-red-600">ค้างชำระ {unpaidCount} คน</span>
-                : <>เก็บแล้ว {formatCurrency(collected)}</>}
-            </p>
-          </div>
-
-          {/* Today / next session */}
-          <div className="p-4">
-            <div className="flex items-center gap-1.5 text-sm text-gray-500">
-              <CalendarClock className="h-4 w-4 text-primary" />
-              {todaySession ? 'คาบวันนี้' : 'คาบถัดไป'}
-            </div>
-            {todaySession ? (
-              <>
-                <p className="mt-1 text-base font-semibold text-blue-600">วันนี้</p>
-                <p className="text-xs text-gray-500">
-                  {classData.startTime.slice(0, 5)} - {classData.endTime.slice(0, 5)} น.
-                </p>
-              </>
-            ) : nextSession ? (
-              <>
-                <p className="mt-1 text-base font-semibold leading-snug">
-                  {formatDate(nextSession.sessionDate, 'short')}
-                </p>
-                <p className="text-xs text-gray-500">
-                  {classData.startTime.slice(0, 5)} - {classData.endTime.slice(0, 5)} น.
-                </p>
-              </>
-            ) : (
-              <p className="mt-1 text-base font-semibold text-gray-400">— ไม่มี —</p>
-            )}
-          </div>
-        </CardContent>
-      </Card>
-
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Main Info */}
-        <div className="lg:col-span-2 space-y-6">
-          {/* Basic Information */}
-          <Card>
-            <CardHeader>
-              <CardTitle>ข้อมูลทั่วไป</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="grid grid-cols-2 md:grid-cols-2 gap-4">
-                <div>
-                  <p className="text-sm text-gray-500">วิชา</p>
-                  <p className="font-medium">{subject.name}</p>
-                </div>
-                <div>
-                  <p className="text-sm text-gray-500">ระดับ</p>
-                  <p className="font-medium">{subject.level}</p>
-                </div>
-                <div>
-                  <p className="text-sm text-gray-500">สาขา</p>
-                  <BranchBadge branchId={branch.id} name={branch.name} />
-                </div>
-                <div>
-                  <p className="text-sm text-gray-500">ห้องเรียน</p>
-                  <p className="font-medium">{room.name}</p>
-                </div>
-                <div>
-                  <p className="text-sm text-gray-500">ครูผู้สอน</p>
-                  <TeacherBadge name={teacher.nickname || teacher.name} imageUrl={teacher.profileImage} size="md" />
-                </div>
-                <div>
-                  <p className="text-sm text-gray-500">จำนวนนักเรียน</p>
-                  <p className="font-medium">
-                    {classData.enrolledCount}/{classData.maxStudents} คน
-                    {classData.enrolledCount >= classData.maxStudents && (
-                      <span className="text-red-600 text-sm ml-2">(เต็ม)</span>
-                    )}
-                    {classData.enrolledCount < 0 && (
-                      <span className="text-red-600 text-sm ml-2">(ข้อมูลผิดพลาด)</span>
-                    )}
-                  </p>
-                  {classData.enrolledCount < 0 && (
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      className="mt-2"
-                      onClick={async () => {
-                        try {
-                          await fixEnrolledCount(classId, 0);
-                          toast.success('แก้ไขจำนวนนักเรียนเรียบร้อยแล้ว');
-                          loadClassDetails();
-                        } catch (error) {
-                          toast.error('ไม่สามารถแก้ไขจำนวนนักเรียนได้');
-                        }
-                      }}
-                    >
-                      รีเซ็ตจำนวนนักเรียนเป็น 0
-                    </Button>
-                  )}
-                </div>
-              </div>
-
-              {/* Schedule summary (moved in from sidebar) */}
-              <div className="grid grid-cols-2 gap-4 border-t pt-4 md:grid-cols-4">
-                <div>
-                  <p className="text-sm text-gray-500">วัน/เวลาเรียน</p>
-                  <p className="font-medium">{classData.daysOfWeek.map(d => getDayName(d)).join(', ')}</p>
-                  <p className="text-sm text-gray-600">{classData.startTime.slice(0, 5)} - {classData.endTime.slice(0, 5)} น.</p>
-                </div>
-                <div>
-                  <p className="text-sm text-gray-500">วันเริ่ม</p>
-                  <p className="font-medium">{formatDate(classData.startDate, 'short')}</p>
-                </div>
-                <div>
-                  <p className="text-sm text-gray-500">วันจบ</p>
-                  <p className="font-medium">{formatDate(classData.endDate, 'short')}</p>
-                </div>
-                <div>
-                  <p className="text-sm text-gray-500">จำนวนครั้ง</p>
-                  <p className="font-medium">{classData.totalSessions} ครั้ง</p>
-                </div>
-              </div>
-
-              {classData.description && (
-                <div>
-                  <p className="text-sm text-gray-500">คำอธิบาย</p>
-                  <p className="mt-1">{classData.description}</p>
-                </div>
-              )}
-            </CardContent>
-          </Card>
-
-          {/* Enrolled Students - moved up */}
-          <Section
-            title="นักเรียนที่ลงทะเบียน"
-            icon={Users}
-            count={enrolledStudents.length}
-            action={
-              <Link href={`/enrollments/by-class/${classId}`}>
-                <Button variant="outline" size="sm">
-                  จัดการนักเรียน
-                </Button>
-              </Link>
-            }
-          >
-            {loadingStudents ? (
-              <div className="flex items-center justify-center py-8">
-                <Loader2 className="h-6 w-6 animate-spin text-gray-400" />
-              </div>
-            ) : enrolledStudents.length === 0 ? (
-              <div className="text-center py-6 text-gray-500">
-                ยังไม่มีนักเรียนลงทะเบียน
-              </div>
-            ) : (
-              <DataTable
-                storageKey="class-detail-students"
-                columns={studentColumns}
-                data={enrolledStudents}
-                getRowId={(student) => student.enrollmentId}
-                rowClassName={(student) => (student.enrollmentStatus === 'paused' ? 'bg-amber-50/60' : '')}
-                emptyMessage="ยังไม่มีนักเรียนลงทะเบียน"
-                emptyIcon={Users}
-                hideFooter
-              />
-            )}
-          </Section>
-
-          {/* Pricing + Requirements side by side */}
-          <div className="grid gap-6 sm:grid-cols-2">
-            <Card>
-              <CardHeader>
-                <CardTitle>ข้อมูลราคา</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                <div>
-                  <p className="text-sm text-gray-500">ราคาคลาส</p>
-                  <p className="text-2xl font-bold text-green-600">
-                    {formatCurrency(classData.pricing.totalPrice)}
-                  </p>
-                  <p className="text-sm text-gray-500">
-                    ({formatCurrency(classData.pricing.pricePerSession)}/ครั้ง)
-                  </p>
-                </div>
-
-                {classData.pricing.materialFee != null && classData.pricing.materialFee > 0 && (
-                  <div>
-                    <p className="text-sm text-gray-500">ค่าอุปกรณ์</p>
-                    <p className="font-medium">{formatCurrency(classData.pricing.materialFee)}</p>
-                  </div>
-                )}
-
-                {classData.pricing.registrationFee != null && classData.pricing.registrationFee > 0 && (
-                  <div>
-                    <p className="text-sm text-gray-500">ค่าลงทะเบียน</p>
-                    <p className="font-medium">{formatCurrency(classData.pricing.registrationFee)}</p>
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader>
-                <CardTitle>ข้อกำหนด</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-2 text-sm">
-                <div className="flex justify-between">
-                  <span className="text-gray-500">นักเรียนขั้นต่ำ</span>
-                  <span className="font-medium">{classData.minStudents} คน</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-gray-500">นักเรียนสูงสุด</span>
-                  <span className="font-medium">{classData.maxStudents} คน</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-gray-500">ช่วงอายุ</span>
-                  <span className="font-medium">{subject.ageRange.min}-{subject.ageRange.max} ปี</span>
-                </div>
-              </CardContent>
-            </Card>
-          </div>
-        </div>
-
-        {/* Pause student dialog */}
-        <Dialog open={!!pauseTarget} onOpenChange={(o) => { if (!o) setPauseTarget(null); }}>
-          <DialogContent className="sm:max-w-md">
-            <DialogHeader>
-              <DialogTitle>พักเรียนชั่วคราว</DialogTitle>
-              <DialogDescription>
-                พักเรียนของ {pauseTarget?.studentName} ชั่วคราว — คาบตั้งแต่วันที่เลือกเป็นต้นไปจะกลายเป็นคาบชดเชย (makeup) ให้อัตโนมัติ และกลับมาเรียนได้ภายหลัง
-              </DialogDescription>
-            </DialogHeader>
-            <div className="space-y-3 py-2">
-              <div>
-                <label className="text-sm font-medium">พักตั้งแต่วันที่</label>
-                <DateRangePicker mode="single" value={pauseFrom} onChange={(d) => setPauseFrom(d || '')} placeholder="เลือกวันที่" className="mt-1" />
-              </div>
-              <div>
-                <label className="text-sm font-medium">เหตุผล</label>
-                <Input value={pauseReason} onChange={(e) => setPauseReason(e.target.value)} placeholder="เช่น ไปต่างประเทศ 1 เดือน" className="mt-1" />
-              </div>
-            </div>
-            <DialogFooter>
-              <Button variant="outline" onClick={() => setPauseTarget(null)} disabled={pauseBusy}>ยกเลิก</Button>
-              <Button onClick={handlePause} disabled={pauseBusy || !pauseFrom} className="bg-amber-600 hover:bg-amber-700">
-                {pauseBusy ? <><Loader2 className="h-4 w-4 mr-2 animate-spin" />กำลังพัก...</> : 'ยืนยันพักเรียน'}
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
-
-        {/* Side Info — session-by-session list (tallest content) */}
-        <div className="space-y-6 lg:sticky lg:top-6 lg:self-start">
-          {/* Sessions List */}
-          <Section
-            title="รายละเอียดแต่ละครั้ง"
-            action={schedules.some(s => s.status === 'rescheduled') && (
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setShowRescheduleHistory(true)}
-              >
-                <History className="h-3 w-3 mr-1" />
-                ประวัติเลื่อน
-              </Button>
-            )}
-          >
-            {/* ลายกคลาสไปแล้วแต่ยังไม่ถึงวันคาบที่ถูกยก → เสนอปุ่มยกเลิก (ผปค.เปลี่ยนใจ) */}
-            {classData.lastShiftDate && new Date(classData.lastShiftDate) >= todayStart && (
-              <div className="mb-3 flex items-center justify-between gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 dark:border-amber-800 dark:bg-amber-950/40">
-                <p className="text-sm text-amber-800 dark:text-amber-200">
-                  มีการลายกคลาส (คาบวันที่ {formatDate(classData.lastShiftDate, 'short')} ถูกเลื่อนออกไป)
-                </p>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="shrink-0"
-                  onClick={() => setUndoShiftOpen(true)}
-                >
-                  <Undo2 className="mr-1 h-3 w-3" />
-                  ยกเลิกการเลื่อน
-                </Button>
-              </div>
-            )}
+      {/* Pause student dialog */}
+      <Dialog open={!!pauseTarget} onOpenChange={(o) => { if (!o) setPauseTarget(null); }}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>พักเรียนชั่วคราว</DialogTitle>
+            <DialogDescription>
+              พักเรียนของ {pauseTarget?.studentName} ชั่วคราว — คาบตั้งแต่วันที่เลือกเป็นต้นไปจะกลายเป็นคาบชดเชย (makeup) ให้อัตโนมัติ และกลับมาเรียนได้ภายหลัง
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3 py-2">
             <div>
-              <div className="max-h-[640px] overflow-y-auto">
-                <DataTable
-                  storageKey="class-detail-schedules"
-                  columns={scheduleColumns}
-                  data={sortedSchedules}
-                  getRowId={(schedule) => schedule.id}
-                  rowClassName={scheduleRowClass}
-                  emptyMessage="ยังไม่มีตารางเรียน"
-                  emptyIcon={Calendar}
-                  hideFooter
-                />
-              </div>
+              <label className="text-sm font-medium">พักตั้งแต่วันที่</label>
+              <DateRangePicker mode="single" value={pauseFrom} onChange={(d) => setPauseFrom(d || '')} placeholder="เลือกวันที่" className="mt-1" />
             </div>
-          </Section>
-        </div>
-      </div>
+            <div>
+              <label className="text-sm font-medium">เหตุผล</label>
+              <Input value={pauseReason} onChange={(e) => setPauseReason(e.target.value)} placeholder="เช่น ไปต่างประเทศ 1 เดือน" className="mt-1" />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setPauseTarget(null)} disabled={pauseBusy}>ยกเลิก</Button>
+            <Button onClick={handlePause} disabled={pauseBusy || !pauseFrom} className="bg-amber-600 hover:bg-amber-700">
+              {pauseBusy ? <><Loader2 className="h-4 w-4 mr-2 animate-spin" />กำลังพัก...</> : 'ยืนยันพักเรียน'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
 
       {/* Reschedule History Dialog */}
       {classData && (

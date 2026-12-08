@@ -9,20 +9,22 @@ import { getParent, getStudent } from '@/lib/services/parents';
 import { getBranch } from '@/lib/services/branches';
 import { getSubject } from '@/lib/services/subjects';
 import { getTeacher } from '@/lib/services/teachers';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/ui/page-header';
-import { Badge } from '@/components/ui/badge';
-import { ParentBadge } from '@/components/ui/parent-badge';
-import { 
-  ChevronLeft, 
-  Edit, 
+import { DetailPanel, DetailSection, DetailRows, DetailRow } from '@/components/ui/detail-panel';
+import { ParentInfo, StudentInfo } from '@/components/ui/person-info';
+import { SubjectBadge } from '@/components/ui/subject-badge';
+import { Pill, type PillTone } from '@/components/ui/pill';
+import {
+  Edit,
   Printer,
   DollarSign,
   Calendar,
   Clock,
   User,
-  Users,
+  GraduationCap,
+  CalendarClock,
+  RotateCcw,
   School,
   Phone,
   Mail,
@@ -38,7 +40,7 @@ import {
 import Link from 'next/link';
 import { toast } from 'sonner';
 import { SectionLoading } from '@/components/ui/loading';
-import { formatDate, formatCurrency, getDayName, calculateAge } from '@/lib/utils';
+import { formatDate, formatCurrency, getDayName } from '@/lib/utils';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -94,11 +96,11 @@ import { Tooltip } from '@/components/ui/tooltip';
 import { authFetch } from '@/lib/auth-fetch';
 import { BranchBadge } from '@/components/ui/branch-badge';
 
-const statusColors = {
-  'active': 'bg-green-100 text-green-700',
-  'completed': 'bg-gray-100 text-gray-700',
-  'dropped': 'bg-red-100 text-red-700',
-  'transferred': 'bg-blue-100 text-blue-700',
+const statusTones: Record<string, PillTone> = {
+  'active': 'green',
+  'completed': 'gray',
+  'dropped': 'red',
+  'transferred': 'blue',
 };
 
 const statusLabels = {
@@ -108,10 +110,10 @@ const statusLabels = {
   'transferred': 'ย้ายคลาส',
 };
 
-const paymentStatusColors = {
-  'pending': 'bg-yellow-100 text-yellow-700',
-  'partial': 'bg-orange-100 text-orange-700',
-  'paid': 'bg-green-100 text-green-700',
+const paymentStatusTones: Record<string, PillTone> = {
+  'pending': 'amber',
+  'partial': 'orange',
+  'paid': 'green',
 };
 
 const paymentStatusLabels = {
@@ -562,791 +564,643 @@ export default function EnrollmentDetailPage() {
   }
 
   const isActive = enrollment.status === 'active';
+  const isUpcoming = isActive && !!classData.startDate && new Date(classData.startDate) > new Date();
+  const statusPill = isUpcoming
+    ? { label: 'รอเริ่มเรียน', tone: 'amber' as PillTone }
+    : { label: statusLabels[enrollment.status], tone: statusTones[enrollment.status] };
+  const creditNoteList = creditNotes.filter((cn: any) => cn.document_type !== 'refund-note');
+  const refundNoteList = creditNotes.filter((cn: any) => cn.document_type === 'refund-note');
+  const canAddPayment = enrollment.payment.status !== 'paid' && enrollment.status !== 'dropped';
 
   return (
-    <div>
-      {/* Header */}
-      <div className="mb-6 flex justify-between items-center">
-        <Link 
-          href="/enrollments" 
-          className="inline-flex items-center text-sm text-gray-600 hover:text-gray-900"
-        >
-          <ChevronLeft className="h-4 w-4 mr-1" />
-          กลับไปหน้ารายการลงทะเบียน
-        </Link>
-        
-        <div className="flex gap-2">
-          {/* Print Document Dropdown */}
-          {(invoices.length > 0 || creditNotes.length > 0) && (
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="outline">
-                  <Printer className="h-4 w-4 mr-2" />
-                  พิมพ์เอกสาร
+    <div className="max-w-7xl mx-auto space-y-6">
+      <PageHeader
+        title={student.nickname && student.nickname !== student.name ? `${student.name} (${student.nickname})` : student.name}
+        backHref="/enrollments"
+        className="mb-0"
+        description={
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-gray-600">ลงทะเบียนเมื่อ {formatDate(enrollment.enrolledAt, 'long')}</span>
+            <Pill tone={statusPill.tone}>{statusPill.label}</Pill>
+            {branch && <BranchBadge branchId={branch.id} name={branch.name} size="sm" />}
+          </div>
+        }
+        action={
+          <>
+            {canAddPayment && (
+              <PermissionGuard requiredRole={['super_admin', 'branch_admin']}>
+                <Button
+                  className="bg-green-600 hover:bg-green-700"
+                  onClick={() => setShowAddPaymentDialog(true)}
+                >
+                  <CreditCard className="h-4 w-4" />
+                  รับชำระเพิ่ม
                 </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                {/* Tax Invoice / Receipt (VAT) */}
-                {invoices.filter((d: any) => d.documentType === 'tax-invoice-receipt' || d.documentType === 'tax-invoice').length > 0 && (
-                  <>
-                    <DropdownMenuLabel className="text-xs text-gray-500">ใบกำกับภาษี</DropdownMenuLabel>
-                    {invoices
-                      .filter((d: any) => d.documentType === 'tax-invoice-receipt' || d.documentType === 'tax-invoice')
-                      .map((inv: any) => (
-                        <DropdownMenuItem key={inv.id} onClick={() => handlePrintReceipt(inv.id)}>
-                          {inv.documentType === 'tax-invoice-receipt' ? 'ใบกำกับภาษี/ใบเสร็จ' : 'ใบกำกับภาษี'} {inv.invoice_number}
-                        </DropdownMenuItem>
-                      ))
-                    }
-                  </>
-                )}
-                {/* Receipt (non-VAT) */}
-                {invoices.filter((d: any) => d.documentType === 'receipt').length > 0 && (
-                  <>
-                    <DropdownMenuLabel className="text-xs text-gray-500">ใบเสร็จรับเงิน</DropdownMenuLabel>
-                    {invoices
-                      .filter((d: any) => d.documentType === 'receipt')
-                      .map((inv: any) => (
-                        <DropdownMenuItem key={inv.id} onClick={() => handlePrintReceipt(inv.id)}>
-                          ใบเสร็จ {inv.invoice_number}
-                        </DropdownMenuItem>
-                      ))
-                    }
-                  </>
-                )}
-                {/* Credit Notes */}
-                {creditNotes.filter((cn: any) => cn.document_type !== 'refund-note').length > 0 && (
-                  <>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuLabel className="text-xs text-gray-500">ใบลดหนี้</DropdownMenuLabel>
-                    {creditNotes
-                      .filter((cn: any) => cn.document_type !== 'refund-note')
-                      .map((cn: any) => (
+              </PermissionGuard>
+            )}
+
+            {/* Print Document Dropdown */}
+            {(invoices.length > 0 || creditNotes.length > 0) && (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="outline">
+                    <Printer className="h-4 w-4" />
+                    พิมพ์เอกสาร
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  {/* Tax Invoice / Receipt (VAT) */}
+                  {invoices.filter((d: any) => d.documentType === 'tax-invoice-receipt' || d.documentType === 'tax-invoice').length > 0 && (
+                    <>
+                      <DropdownMenuLabel className="text-sm text-gray-500">ใบกำกับภาษี</DropdownMenuLabel>
+                      {invoices
+                        .filter((d: any) => d.documentType === 'tax-invoice-receipt' || d.documentType === 'tax-invoice')
+                        .map((inv: any) => (
+                          <DropdownMenuItem key={inv.id} onClick={() => handlePrintReceipt(inv.id)}>
+                            {inv.documentType === 'tax-invoice-receipt' ? 'ใบกำกับภาษี/ใบเสร็จ' : 'ใบกำกับภาษี'} {inv.invoice_number}
+                          </DropdownMenuItem>
+                        ))
+                      }
+                    </>
+                  )}
+                  {/* Receipt (non-VAT) */}
+                  {invoices.filter((d: any) => d.documentType === 'receipt').length > 0 && (
+                    <>
+                      <DropdownMenuLabel className="text-sm text-gray-500">ใบเสร็จรับเงิน</DropdownMenuLabel>
+                      {invoices
+                        .filter((d: any) => d.documentType === 'receipt')
+                        .map((inv: any) => (
+                          <DropdownMenuItem key={inv.id} onClick={() => handlePrintReceipt(inv.id)}>
+                            ใบเสร็จ {inv.invoice_number}
+                          </DropdownMenuItem>
+                        ))
+                      }
+                    </>
+                  )}
+                  {/* Credit Notes */}
+                  {creditNoteList.length > 0 && (
+                    <>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuLabel className="text-sm text-gray-500">ใบลดหนี้</DropdownMenuLabel>
+                      {creditNoteList.map((cn: any) => (
                         <DropdownMenuItem key={cn.id} onClick={() => print.printCreditNote(cn.id)}>
                           ใบลดหนี้ {cn.credit_note_number}
                         </DropdownMenuItem>
-                      ))
-                    }
-                  </>
-                )}
-                {/* Refund Notes */}
-                {creditNotes.filter((cn: any) => cn.document_type === 'refund-note').length > 0 && (
-                  <>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuLabel className="text-xs text-gray-500">ใบบันทึกคืนเงิน</DropdownMenuLabel>
-                    {creditNotes
-                      .filter((cn: any) => cn.document_type === 'refund-note')
-                      .map((cn: any) => (
+                      ))}
+                    </>
+                  )}
+                  {/* Refund Notes */}
+                  {refundNoteList.length > 0 && (
+                    <>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuLabel className="text-sm text-gray-500">ใบบันทึกคืนเงิน</DropdownMenuLabel>
+                      {refundNoteList.map((cn: any) => (
                         <DropdownMenuItem key={cn.id} onClick={() => print.printCreditNote(cn.id)}>
                           ใบบันทึกคืนเงิน {cn.credit_note_number}
                         </DropdownMenuItem>
-                      ))
-                    }
-                  </>
-                )}
-              </DropdownMenuContent>
-            </DropdownMenu>
-          )}
+                      ))}
+                    </>
+                  )}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            )}
 
-{/* Actions Dropdown */}
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="outline">
-                <MoreVertical className="h-4 w-4" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-48">
-              <DropdownMenuLabel>จัดการ</DropdownMenuLabel>
-              <DropdownMenuSeparator />
-              
-              {isActive && (
-                <PermissionGuard requiredRole={['super_admin', 'branch_admin']}>
-                  <Link href={`/enrollments/${enrollmentId}/edit`}>
-                    <DropdownMenuItem>
-                      <Edit className="h-4 w-4 mr-2" />
-                      แก้ไขข้อมูล
-                    </DropdownMenuItem>
-                  </Link>
-                  
+            {/* Actions Dropdown */}
+            <DropdownMenu>
+              <Tooltip label="จัดการ">
+                <DropdownMenuTrigger asChild>
+                  <Button variant="outline" size="icon" aria-label="จัดการ">
+                    <MoreVertical className="h-4 w-4" />
+                  </Button>
+                </DropdownMenuTrigger>
+              </Tooltip>
+              <DropdownMenuContent align="end" className="w-48">
+                <DropdownMenuLabel>จัดการ</DropdownMenuLabel>
+                <DropdownMenuSeparator />
+
+                {isActive && (
+                  <PermissionGuard requiredRole={['super_admin', 'branch_admin']}>
+                    <Link href={`/enrollments/${enrollmentId}/edit`}>
+                      <DropdownMenuItem>
+                        <Edit className="h-4 w-4 mr-2" />
+                        แก้ไขข้อมูล
+                      </DropdownMenuItem>
+                    </Link>
+
+                    <AlertDialog>
+                      <AlertDialogTrigger asChild>
+                        <DropdownMenuItem
+                          className="text-orange-600"
+                          onSelect={(e) => e.preventDefault()}
+                        >
+                          <XCircle className="h-4 w-4 mr-2" />
+                          ยกเลิกการลงทะเบียน
+                        </DropdownMenuItem>
+                      </AlertDialogTrigger>
+                      <AlertDialogContent>
+                        <AlertDialogHeader>
+                          <AlertDialogTitle>ยืนยันการยกเลิก</AlertDialogTitle>
+                          <AlertDialogDescription>
+                            คุณแน่ใจหรือไม่ที่จะยกเลิกการลงทะเบียนของ {student.nickname} ({student.name})?
+                          </AlertDialogDescription>
+                        </AlertDialogHeader>
+                        <div className="my-4 space-y-4">
+                          <div>
+                            <label className="font-medium">เหตุผลในการยกเลิก</label>
+                            <Textarea
+                              placeholder="กรุณาระบุเหตุผล..."
+                              value={cancelReason}
+                              onChange={(e) => setCancelReason(e.target.value)}
+                              className="mt-2"
+                            />
+                          </div>
+
+                          {/* Refund options - show if has payment */}
+                          {refundableAmount > 0 && (
+                            <div>
+                              <label className="font-medium">การคืนเงิน</label>
+                              <Select value={cancelRefundType} onValueChange={(v) => setCancelRefundType(v as any)}>
+                                <SelectTrigger className="mt-2">
+                                  <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  <SelectItem value="full">
+                                    คืนเต็มจำนวน ({formatCurrency(refundableAmount)})
+                                  </SelectItem>
+                                  <SelectItem value="partial">คืนบางส่วน</SelectItem>
+                                  <SelectItem value="none">ไม่คืนเงิน</SelectItem>
+                                </SelectContent>
+                              </Select>
+
+                              {cancelRefundType === 'partial' && (
+                                <div className="mt-2">
+                                  <label className="text-sm text-gray-500">
+                                    จำนวนเงินคืน (สูงสุด {formatCurrency(refundableAmount)})
+                                  </label>
+                                  <Input
+                                    type="number"
+                                    min={0}
+                                    max={refundableAmount}
+                                    value={cancelRefundAmount}
+                                    onChange={(e) => setCancelRefundAmount(e.target.value)}
+                                    placeholder="0"
+                                    className="mt-1"
+                                  />
+                                </div>
+                              )}
+
+                              {cancelRefundType !== 'none' && (
+                                <p className="text-sm text-orange-600 mt-2">
+                                  * ระบบจะบันทึกรายการคืนเงินอัตโนมัติ{invoices.length > 0 ? ' และออกใบลดหนี้' : ''}
+                                </p>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                        <AlertDialogFooter>
+                          <AlertDialogCancel>ไม่ยกเลิก</AlertDialogCancel>
+                          <AlertDialogAction
+                            onClick={handleCancelEnrollment}
+                            className="bg-red-500 hover:bg-red-600"
+                            disabled={cancelling || !cancelReason.trim()}
+                          >
+                            {cancelling ? 'กำลังยกเลิก...' : 'ยืนยันการยกเลิก'}
+                          </AlertDialogAction>
+                        </AlertDialogFooter>
+                      </AlertDialogContent>
+                    </AlertDialog>
+                  </PermissionGuard>
+                )}
+
+                {/* Delete Option - Super Admin Only */}
+                <PermissionGuard requiredRole={['super_admin']}>
+                  <DropdownMenuSeparator />
                   <AlertDialog>
                     <AlertDialogTrigger asChild>
-                      <DropdownMenuItem 
-                        className="text-orange-600"
+                      <DropdownMenuItem
+                        className="text-red-600"
                         onSelect={(e) => e.preventDefault()}
                       >
-                        <XCircle className="h-4 w-4 mr-2" />
-                        ยกเลิกการลงทะเบียน
+                        <Trash2 className="h-4 w-4 mr-2" />
+                        ลบการลงทะเบียน
                       </DropdownMenuItem>
                     </AlertDialogTrigger>
                     <AlertDialogContent>
                       <AlertDialogHeader>
-                        <AlertDialogTitle>ยืนยันการยกเลิก</AlertDialogTitle>
-                        <AlertDialogDescription>
-                          คุณแน่ใจหรือไม่ที่จะยกเลิกการลงทะเบียนของ {student.nickname} ({student.name})?
+                        <AlertDialogTitle>ยืนยันการลบ</AlertDialogTitle>
+                        <AlertDialogDescription asChild>
+                          <div className="space-y-2 text-sm text-muted-foreground">
+                            <p>คุณแน่ใจหรือไม่ที่จะลบการลงทะเบียนของ {student.nickname} ({student.name})?</p>
+                            <p className="font-medium text-red-600">ระบบจะลบข้อมูลทั้งหมดที่เกี่ยวข้อง:</p>
+                            <ul className="list-disc pl-5 text-red-600">
+                              <li>รายการชำระเงินทั้งหมด</li>
+                              <li>ใบเสร็จ / ใบลดหนี้</li>
+                              {enrollment?.status === 'active' && <li>คืนที่นั่งในคลาส</li>}
+                            </ul>
+                            <p className="font-medium">การกระทำนี้ไม่สามารถย้อนกลับได้</p>
+                          </div>
                         </AlertDialogDescription>
                       </AlertDialogHeader>
-                      <div className="my-4 space-y-4">
-                        <div>
-                          <label className="text-sm font-medium">เหตุผลในการยกเลิก</label>
-                          <Textarea
-                            placeholder="กรุณาระบุเหตุผล..."
-                            value={cancelReason}
-                            onChange={(e) => setCancelReason(e.target.value)}
-                            className="mt-2"
-                          />
-                        </div>
-
-                        {/* Refund options - show if has payment */}
-                        {refundableAmount > 0 && (
-                          <div>
-                            <label className="text-sm font-medium">การคืนเงิน</label>
-                            <Select value={cancelRefundType} onValueChange={(v) => setCancelRefundType(v as any)}>
-                              <SelectTrigger className="mt-2">
-                                <SelectValue />
-                              </SelectTrigger>
-                              <SelectContent>
-                                <SelectItem value="full">
-                                  คืนเต็มจำนวน ({formatCurrency(refundableAmount)})
-                                </SelectItem>
-                                <SelectItem value="partial">คืนบางส่วน</SelectItem>
-                                <SelectItem value="none">ไม่คืนเงิน</SelectItem>
-                              </SelectContent>
-                            </Select>
-
-                            {cancelRefundType === 'partial' && (
-                              <div className="mt-2">
-                                <label className="text-xs text-gray-500">
-                                  จำนวนเงินคืน (สูงสุด {formatCurrency(refundableAmount)})
-                                </label>
-                                <Input
-                                  type="number"
-                                  min={0}
-                                  max={refundableAmount}
-                                  value={cancelRefundAmount}
-                                  onChange={(e) => setCancelRefundAmount(e.target.value)}
-                                  placeholder="0"
-                                  className="mt-1"
-                                />
-                              </div>
-                            )}
-
-                            {cancelRefundType !== 'none' && (
-                              <p className="text-xs text-orange-600 mt-2">
-                                * ระบบจะบันทึกรายการคืนเงินอัตโนมัติ{invoices.length > 0 ? ' และออกใบลดหนี้' : ''}
-                              </p>
-                            )}
-                          </div>
-                        )}
-                      </div>
                       <AlertDialogFooter>
-                        <AlertDialogCancel>ไม่ยกเลิก</AlertDialogCancel>
+                        <AlertDialogCancel>ยกเลิก</AlertDialogCancel>
                         <AlertDialogAction
-                          onClick={handleCancelEnrollment}
+                          onClick={handleDeleteEnrollment}
                           className="bg-red-500 hover:bg-red-600"
-                          disabled={cancelling || !cancelReason.trim()}
+                          disabled={deleting}
                         >
-                          {cancelling ? 'กำลังยกเลิก...' : 'ยืนยันการยกเลิก'}
+                          {deleting ? (
+                            <>
+                              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                              กำลังลบ...
+                            </>
+                          ) : (
+                            'ลบการลงทะเบียน'
+                          )}
                         </AlertDialogAction>
                       </AlertDialogFooter>
                     </AlertDialogContent>
                   </AlertDialog>
                 </PermissionGuard>
-              )}
-              
-              {/* Delete Option - Super Admin Only */}
-              <PermissionGuard requiredRole={['super_admin']}>
-                <DropdownMenuSeparator />
-                <AlertDialog>
-                  <AlertDialogTrigger asChild>
-                    <DropdownMenuItem 
-                      className="text-red-600"
-                      onSelect={(e) => e.preventDefault()}
-                    >
-                      <Trash2 className="h-4 w-4 mr-2" />
-                      ลบการลงทะเบียน
-                    </DropdownMenuItem>
-                  </AlertDialogTrigger>
-                  <AlertDialogContent>
-                    <AlertDialogHeader>
-                      <AlertDialogTitle>ยืนยันการลบ</AlertDialogTitle>
-                      <AlertDialogDescription asChild>
-                        <div className="space-y-2 text-sm text-muted-foreground">
-                          <p>คุณแน่ใจหรือไม่ที่จะลบการลงทะเบียนของ {student.nickname} ({student.name})?</p>
-                          <p className="font-medium text-red-600">ระบบจะลบข้อมูลทั้งหมดที่เกี่ยวข้อง:</p>
-                          <ul className="list-disc pl-5 text-red-600">
-                            <li>รายการชำระเงินทั้งหมด</li>
-                            <li>ใบเสร็จ / ใบลดหนี้</li>
-                            {enrollment?.status === 'active' && <li>คืนที่นั่งในคลาส</li>}
-                          </ul>
-                          <p className="font-medium">การกระทำนี้ไม่สามารถย้อนกลับได้</p>
-                        </div>
-                      </AlertDialogDescription>
-                    </AlertDialogHeader>
-                    <AlertDialogFooter>
-                      <AlertDialogCancel>ยกเลิก</AlertDialogCancel>
-                      <AlertDialogAction 
-                        onClick={handleDeleteEnrollment}
-                        className="bg-red-500 hover:bg-red-600"
-                        disabled={deleting}
-                      >
-                        {deleting ? (
-                          <>
-                            <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                            กำลังลบ...
-                          </>
-                        ) : (
-                          'ลบการลงทะเบียน'
-                        )}
-                      </AlertDialogAction>
-                    </AlertDialogFooter>
-                  </AlertDialogContent>
-                </AlertDialog>
-              </PermissionGuard>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
-      </div>
-
-      {/* Title */}
-      <PageHeader
-        title="รายละเอียดการลงทะเบียน"
-        description={`วันที่ลงทะเบียน: ${formatDate(enrollment.enrolledAt, 'long')}`}
-        action={(() => {
-          const isUpcoming = enrollment.status === 'active' && classData?.startDate && new Date(classData.startDate) > new Date();
-          return (
-            <Badge className={isUpcoming ? 'bg-yellow-100 text-yellow-700' : statusColors[enrollment.status]}>
-              {isUpcoming ? 'รอเริ่มเรียน' : statusLabels[enrollment.status]}
-            </Badge>
-          );
-        })()}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </>
+        }
       />
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Main Info */}
-        <div className="lg:col-span-2 space-y-6">
-          {/* Student Information */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <User className="h-5 w-5" />
-                ข้อมูลนักเรียน
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="grid grid-cols-2 md:grid-cols-2 gap-4">
-                <div>
-                  <p className="text-sm text-gray-500">ชื่อ-นามสกุล</p>
-                  <p className="font-medium">{student.name}</p>
-                </div>
-                <div>
-                  <p className="text-sm text-gray-500">ชื่อเล่น</p>
-                  <p className="font-medium">{student.nickname}</p>
-                </div>
-                <div>
-                  <p className="text-sm text-gray-500">อายุ</p>
-                  <p className="font-medium">{calculateAge(student.birthdate)} ปี</p>
-                </div>
-                <div>
-                  <p className="text-sm text-gray-500">เพศ</p>
-                  <p className="font-medium">{student.gender === 'M' ? 'ชาย' : 'หญิง'}</p>
-                </div>
-                {student.schoolName && (
-                  <>
-                    <div>
-                      <p className="text-sm text-gray-500">โรงเรียน</p>
-                      <p className="font-medium">{student.schoolName}</p>
-                    </div>
-                    {student.gradeLevel && (
-                      <div>
-                        <p className="text-sm text-gray-500">ระดับชั้น</p>
-                        <p className="font-medium">{student.gradeLevel}</p>
-                      </div>
-                    )}
-                  </>
-                )}
-              </div>
-              
-              {(student.allergies || student.specialNeeds) && (
-                <div className="mt-4 pt-4 border-t space-y-2">
-                  {student.allergies && (
-                    <div className="flex items-start gap-2">
-                      <AlertCircle className="h-4 w-4 text-red-500 mt-0.5" />
-                      <div>
-                        <p className="text-sm font-medium text-red-600">ประวัติการแพ้</p>
-                        <p className="text-sm">{student.allergies}</p>
-                      </div>
-                    </div>
-                  )}
-                  {student.specialNeeds && (
-                    <div className="flex items-start gap-2">
-                      <AlertCircle className="h-4 w-4 text-orange-500 mt-0.5" />
-                      <div>
-                        <p className="text-sm font-medium text-orange-600">ความต้องการพิเศษ</p>
-                        <p className="text-sm">{student.specialNeeds}</p>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              )}
-            </CardContent>
-          </Card>
-
-          {/* Parent Information */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Users className="h-5 w-5" />
-                ข้อมูลผู้ปกครอง
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="grid grid-cols-2 md:grid-cols-2 gap-4">
-                <div>
-                  <p className="text-sm text-gray-500">ชื่อผู้ปกครอง</p>
-                  <ParentBadge name={parent.displayName} imageUrl={parent.pictureUrl} size="sm" />
-                </div>
-                <div>
-                  <p className="text-sm text-gray-500">เบอร์โทรหลัก</p>
-                  <div className="flex items-center gap-2">
-                    <Phone className="h-4 w-4 text-gray-400" />
-                    <p className="font-medium">{parent.phone}</p>
-                  </div>
-                </div>
-                {parent.emergencyPhone && (
-                  <div>
-                    <p className="text-sm text-gray-500">เบอร์โทรฉุกเฉิน</p>
-                    <div className="flex items-center gap-2">
-                      <Phone className="h-4 w-4 text-red-400" />
-                      <p className="font-medium">{parent.emergencyPhone}</p>
-                    </div>
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+        {/* Main sheet: who + which class + history */}
+        <DetailPanel className="lg:col-span-2">
+          <DetailSection title="นักเรียน" icon={GraduationCap}>
+            <div className="flex flex-wrap items-center gap-x-8 gap-y-2">
+              <StudentInfo
+                student={{
+                  name: student.name,
+                  nickname: student.nickname,
+                  birthdate: student.birthdate,
+                  schoolName: student.schoolName,
+                  gradeLevel: student.gradeLevel,
+                }}
+                size="lg"
+              />
+              <span className="text-gray-600">เพศ{student.gender === 'M' ? 'ชาย' : 'หญิง'}</span>
+            </div>
+            {(student.allergies || student.specialNeeds) && (
+              <div className="space-y-2">
+                {student.allergies && (
+                  <div className="flex items-start gap-2">
+                    <AlertCircle className="h-4 w-4 text-red-500 mt-1 shrink-0" />
+                    <p><span className="font-medium text-red-600">ประวัติการแพ้: </span>{student.allergies}</p>
                   </div>
                 )}
-                {parent.email && (
-                  <div>
-                    <p className="text-sm text-gray-500">อีเมล</p>
-                    <div className="flex items-center gap-2">
-                      <Mail className="h-4 w-4 text-gray-400" />
-                      <p className="font-medium">{parent.email}</p>
-                    </div>
+                {student.specialNeeds && (
+                  <div className="flex items-start gap-2">
+                    <AlertCircle className="h-4 w-4 text-orange-500 mt-1 shrink-0" />
+                    <p><span className="font-medium text-orange-600">ความต้องการพิเศษ: </span>{student.specialNeeds}</p>
                   </div>
                 )}
               </div>
-              
-              {parent.lineUserId && (
-                <div className="mt-4 pt-4 border-t">
-                  <Badge className="bg-green-100 text-green-700">
-                    <img src="/line-icon.svg" alt="LINE" className="w-4 h-4 mr-1" />
-                    เชื่อมต่อ LINE แล้ว
-                  </Badge>
-                </div>
-              )}
-            </CardContent>
-          </Card>
+            )}
+          </DetailSection>
 
-          {/* Class Information */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <School className="h-5 w-5" />
-                ข้อมูลคลาสเรียน
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-4">
-                <div>
-                  <p className="text-sm text-gray-500">ชื่อคลาส</p>
-                  <p className="font-medium text-lg">{classData.name}</p>
-                  <p className="text-sm text-gray-500">รหัส: {classData.code}</p>
-                </div>
-                
-                <div className="grid grid-cols-2 md:grid-cols-2 gap-4">
-                  <div>
-                    <p className="text-sm text-gray-500">วิชา</p>
-                    <div className="flex items-center gap-2">
-                      <div 
-                        className="w-3 h-3 rounded-full" 
-                        style={{ backgroundColor: subject?.color }}
-                      />
-                      <p className="font-medium">{subject?.name}</p>
-                    </div>
-                  </div>
-                  <div>
-                    <p className="text-sm text-gray-500">ระดับ</p>
-                    <p className="font-medium">{subject?.level}</p>
-                  </div>
-                  <div>
-                    <p className="text-sm text-gray-500">ครูผู้สอน</p>
-                    <p className="font-medium">{teacher?.nickname || teacher?.name}</p>
-                  </div>
-                  <div>
-                    <p className="text-sm text-gray-500">สาขา</p>
-                    <BranchBadge branchId={branch?.id} name={branch?.name} />
-                  </div>
-                </div>
-                
-                <div className="pt-4 border-t">
-                  <p className="text-sm text-gray-500 mb-2">ตารางเรียน</p>
-                  <div className="space-y-2">
-                    <div className="flex items-center gap-2">
-                      <Calendar className="h-4 w-4 text-gray-400" />
-                      <span>{classData.daysOfWeek.map(d => getDayName(d)).join(', ')}</span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <Clock className="h-4 w-4 text-gray-400" />
-                      <span>{classData.startTime?.substring(0, 5)} - {classData.endTime?.substring(0, 5)} น.</span>
-                    </div>
-                    <div className="text-sm text-gray-600">
-                      {formatDate(classData.startDate)} ถึง {formatDate(classData.endDate)}
-                      <span className="ml-2">({classData.totalSessions} ครั้ง)</span>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Makeup Classes Summary */}
-                {makeupClasses.length > 0 && (
-                  <div className="pt-4 border-t">
-                    <p className="text-sm text-gray-500 mb-2">ประวัติ Makeup Class</p>
-                    <div className="text-sm">
-                      <p>จำนวน Makeup ทั้งหมด: {makeupClasses.length} ครั้ง</p>
-                      <p>เสร็จสิ้นแล้ว: {makeupClasses.filter(m => m.status === 'completed').length} ครั้ง</p>
-                      <p>รอนัดเรียน: {makeupClasses.filter(m => m.status === 'pending').length} ครั้ง</p>
-                      <p>นัดแล้ว: {makeupClasses.filter(m => m.status === 'scheduled').length} ครั้ง</p>
-                    </div>
-                  </div>
-                )}
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-
-        {/* Side Info */}
-        <div className="space-y-6">
-          {/* Unified Payment Card */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center justify-between text-base">
-                <span className="flex items-center gap-2">
-                  <DollarSign className="h-5 w-5" />
-                  การชำระเงิน
+          <DetailSection title="ผู้ปกครอง" icon={User}>
+            <div className="flex flex-wrap items-center gap-x-8 gap-y-2">
+              <ParentInfo
+                name={parent.displayName}
+                phone={parent.phone}
+                imageUrl={parent.pictureUrl}
+                lineLinked={!!parent.lineUserId}
+                href={`/parents/${parent.id}`}
+                show={['phone', 'line']}
+                size="lg"
+              />
+              {parent.emergencyPhone && (
+                <span className="flex items-center gap-1.5 text-gray-600">
+                  <Phone className="h-4 w-4 text-red-400" />
+                  ฉุกเฉิน <span className="num">{parent.emergencyPhone}</span>
                 </span>
-                {/* Cancelled enrollment keeps a stale payment_status (audit) → show "-". */}
-                {enrollment.status === 'dropped' ? (
-                  <Badge className="bg-gray-100 text-gray-400">-</Badge>
-                ) : (
-                  <Badge className={paymentStatusColors[enrollment.payment.status as keyof typeof paymentStatusColors] || ''}>
-                    {paymentStatusLabels[enrollment.payment.status as keyof typeof paymentStatusLabels] || enrollment.payment.status}
-                  </Badge>
-                )}
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              {/* Pricing Summary */}
-              <div className="space-y-2 text-base">
-                <div className="flex justify-between">
-                  <span className="text-gray-500">ค่าเรียนปกติ</span>
-                  <span>{formatCurrency(enrollment.pricing.originalPrice)}</span>
-                </div>
-                {enrollment.pricing.discount > 0 && (
-                  <div className="flex justify-between text-green-600">
-                    <span>
-                      ส่วนลด
-                      {enrollment.pricing.discountType === 'percentage'
-                        ? ` (${enrollment.pricing.discount}%)`
-                        : ''}
-                    </span>
-                    <span>-{formatCurrency(
-                      enrollment.pricing.discountType === 'percentage'
-                        ? enrollment.pricing.originalPrice * (enrollment.pricing.discount / 100)
-                        : enrollment.pricing.discount
-                    )}</span>
-                  </div>
-                )}
-                {enrollment.pricing.promotionCode && (
-                  <div className="text-sm text-gray-500">
-                    โปรโมชั่น: <span className="font-medium">{enrollment.pricing.promotionCode}</span>
-                  </div>
-                )}
-                <div className="pt-2 border-t flex justify-between font-semibold">
-                  <span>ยอดที่ต้องชำระ</span>
-                  <span>{formatCurrency(enrollment.pricing.finalPrice)}</span>
-                </div>
+              )}
+              {parent.email && (
+                <span className="flex items-center gap-1.5 text-gray-600">
+                  <Mail className="h-4 w-4 text-gray-400" />
+                  {parent.email}
+                </span>
+              )}
+            </div>
+          </DetailSection>
+
+          <DetailSection title="คลาสเรียน" icon={School}>
+            <div className="space-y-1">
+              <p className="font-medium text-lg">{classData.name}</p>
+              <p className="text-sm text-gray-500">รหัส: {classData.code}</p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              {subject && <SubjectBadge name={subject.name} color={subject.color} size="sm" />}
+              {subject?.level && <Pill tone="gray" size="sm">{subject.level}</Pill>}
+              {branch && <BranchBadge branchId={branch.id} name={branch.name} size="sm" />}
+            </div>
+            <div className="grid gap-2 sm:grid-cols-2">
+              <span className="flex items-center gap-2">
+                <User className="h-4 w-4 text-gray-400" />
+                ครู{teacher?.nickname || teacher?.name || '-'}
+              </span>
+              <span className="flex items-center gap-2">
+                <Calendar className="h-4 w-4 text-gray-400" />
+                {classData.daysOfWeek.map(d => getDayName(d)).join(', ')}
+              </span>
+              <span className="flex items-center gap-2">
+                <Clock className="h-4 w-4 text-gray-400" />
+                {classData.startTime?.substring(0, 5)} - {classData.endTime?.substring(0, 5)} น.
+              </span>
+              <span className="text-gray-600">
+                {formatDate(classData.startDate)} ถึง {formatDate(classData.endDate)} ({classData.totalSessions} ครั้ง)
+              </span>
+            </div>
+          </DetailSection>
+
+          {/* Makeup Classes Summary */}
+          {makeupClasses.length > 0 && (
+            <DetailSection title={`เรียนชดเชย (${makeupClasses.length} ครั้ง)`} icon={CalendarClock}>
+              <div className="flex flex-wrap items-center gap-2">
+                <Pill tone="green">เสร็จสิ้นแล้ว {makeupClasses.filter(m => m.status === 'completed').length}</Pill>
+                <Pill tone="amber">รอนัดเรียน {makeupClasses.filter(m => m.status === 'pending').length}</Pill>
+                <Pill tone="blue">นัดแล้ว {makeupClasses.filter(m => m.status === 'scheduled').length}</Pill>
               </div>
+            </DetailSection>
+          )}
 
-              {/* Invoice List */}
-              {invoices.length > 0 && (
-                <div className="space-y-2">
-                  <p className="text-sm font-medium text-gray-500">เอกสาร / Documents</p>
-                  {invoices.map((inv: any) => {
-                    const invPaid = inv.paid_amount || inv.total_amount || 0;
-                    const isPartial = invPaid > 0 && invPaid < (inv.total_amount || 0);
-                    const needsFix = inv.paid_amount > 0 && inv.total_amount > inv.paid_amount;
-                    const docType = inv.documentType || 'receipt';
-                    const isTaxInv = docType === 'tax-invoice' || docType === 'tax-invoice-receipt';
-                    const isStandaloneTax = docType === 'tax-invoice';
-                    const isReceipt = docType === 'receipt';
-                    // Check if a tax invoice already exists referencing this receipt
-                    const hasTaxUpgrade = isReceipt && invoices.some(
-                      (other: any) => other.receipt_id === inv.id
-                    );
-                    // Can request tax invoice: company is VAT, this is a receipt, no existing tax upgrade
-                    const canRequestTax = invoiceCompany?.isVatRegistered && isReceipt && !hasTaxUpgrade;
+          {/* Cancellation info */}
+          {enrollment.status === 'dropped' && enrollment.droppedReason && (
+            <DetailSection title={<span className="text-red-600">เหตุผลที่ยกเลิก</span>} icon={XCircle}>
+              <p>{enrollment.droppedReason}</p>
+            </DetailSection>
+          )}
 
-                    return (
-                      <div key={inv.id} className={`rounded-lg px-3 py-2 ${isTaxInv ? 'bg-blue-50' : 'bg-gray-50'}`}>
-                        <div className="flex items-center justify-between">
-                          <div className="min-w-0">
-                            <div className="flex items-center gap-2 flex-wrap">
-                              <span className="font-medium text-base">{inv.invoice_number}</span>
-                              <span className="font-semibold text-base">{formatCurrency(invPaid)}</span>
-                              {isTaxInv ? (
-                                <Badge className="text-xs bg-blue-100 text-blue-700 hover:bg-blue-100">ใบกำกับภาษี</Badge>
-                              ) : (
-                                <Badge className="text-xs bg-green-100 text-green-700 hover:bg-green-100">ใบเสร็จ</Badge>
-                              )}
-                              {isPartial && (
-                                <Badge variant="outline" className="text-xs">มัดจำ</Badge>
-                              )}
-                              {hasTaxUpgrade && (
-                                <Badge variant="outline" className="text-xs text-blue-600 border-blue-300">มีใบกำกับแล้ว</Badge>
-                              )}
-                            </div>
-                            <p className="text-sm text-gray-500">
-                              {formatDate(inv.issued_at || inv.created_at, 'short')}
-                              {inv.payment_method && ` · ${paymentMethodLabels[inv.payment_method] || inv.payment_method}`}
-                              {isStandaloneTax && inv.receipt_id && (() => {
-                                const refRec = invoices.find((r: any) => r.id === inv.receipt_id);
-                                return refRec ? ` · อ้างอิง: ${refRec.invoice_number}` : '';
-                              })()}
-                            </p>
-                          </div>
-                          <div className="flex items-center gap-1">
-                            {canRequestTax && (
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                className="text-xs text-blue-600 border-blue-300 hover:bg-blue-50"
-                                onClick={() => {
-                                  setSelectedInvoiceForTax(inv);
-                                  setShowRequestTaxInvoiceDialog(true);
-                                }}
-                              >
-                                ขอใบกำกับภาษี
-                              </Button>
-                            )}
-                            <Tooltip label={isTaxInv ? 'พิมพ์ใบกำกับภาษี' : 'พิมพ์ใบเสร็จ'}><Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => handlePrintReceipt(inv.id)}
-                            >
-                              <Printer className="h-4 w-4" />
-                            </Button></Tooltip>
-                          </div>
-                        </div>
-                        {needsFix && (
-                          <div className="mt-1 flex items-center justify-between">
-                            <p className="text-xs text-orange-600">
-                              ใบเสร็จยอดไม่ตรง (แสดง {formatCurrency(inv.total_amount)} แต่ชำระ {formatCurrency(inv.paid_amount)})
-                            </p>
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              className="text-xs h-6 px-2 text-orange-600 border-orange-300"
-                              onClick={async () => {
-                                try {
-                                  const paidAmt = inv.paid_amount || 0;
-                                  const updatedItems = (inv.items || []).map((item: any) => ({
-                                    ...item,
-                                    amount: (inv.items || []).length > 1
-                                      ? Math.round(paidAmt / (inv.items || []).length)
-                                      : paidAmt,
-                                  }));
-                                  await adminMutation({
-                                    table: isReceipt ? 'receipts' : 'tax_invoices',
-                                    operation: 'update',
-                                    data: {
-                                      items: updatedItems,
-                                      subtotal: paidAmt,
-                                      discount_amount: 0,
-                                      discount_value: 0,
-                                      total_amount: paidAmt,
-                                    },
-                                    match: { id: inv.id },
-                                  });
-                                  // Optimistic update
-                                  setInvoices(prev => prev.map(i =>
-                                    i.id === inv.id
-                                      ? { ...i, total_amount: paidAmt, subtotal: paidAmt, discount_amount: 0, discount_value: 0, items: updatedItems }
-                                      : i
-                                  ));
-                                  toast.success('แก้ไขใบเสร็จเรียบร้อย');
-                                } catch {
-                                  toast.error('ไม่สามารถแก้ไขใบเสร็จได้');
-                                }
-                              }}
-                            >
-                              แก้ไขยอด
-                            </Button>
-                          </div>
-                        )}
+          {enrollment.status === 'transferred' && enrollment.transferHistory && enrollment.transferHistory.length > 0 && (
+            <DetailSection title="ประวัติการย้ายคลาส" icon={History}>
+              <DetailRows>
+                {enrollment.transferHistory.map((transfer, index) => (
+                  <DetailRow key={index} dotClassName="bg-blue-500">
+                    <p className="font-medium">ครั้งที่ {index + 1} · {formatDate(transfer.transferredAt, 'long')}</p>
+                    <p className="text-gray-600">เหตุผล: {transfer.reason}</p>
+                  </DetailRow>
+                ))}
+              </DetailRows>
+            </DetailSection>
+          )}
+        </DetailPanel>
+
+        {/* Side sheet: money + documents */}
+        <DetailPanel>
+          <DetailSection
+            title="การชำระเงิน"
+            icon={DollarSign}
+            action={
+              // Cancelled enrollment keeps a stale payment_status (audit) → show "-".
+              enrollment.status === 'dropped' ? (
+                <Pill tone="gray" size="sm">-</Pill>
+              ) : (
+                <Pill tone={paymentStatusTones[enrollment.payment.status] || 'gray'} size="sm">
+                  {paymentStatusLabels[enrollment.payment.status as keyof typeof paymentStatusLabels] || enrollment.payment.status}
+                </Pill>
+              )
+            }
+          >
+            <div className="space-y-2">
+              <div className="flex justify-between">
+                <span className="text-gray-500">ค่าเรียนปกติ</span>
+                <span className="num">{formatCurrency(enrollment.pricing.originalPrice)}</span>
+              </div>
+              {enrollment.pricing.discount > 0 && (
+                <div className="flex justify-between text-green-600">
+                  <span>
+                    ส่วนลด
+                    {enrollment.pricing.discountType === 'percentage'
+                      ? ` (${enrollment.pricing.discount}%)`
+                      : ''}
+                  </span>
+                  <span className="num">-{formatCurrency(
+                    enrollment.pricing.discountType === 'percentage'
+                      ? enrollment.pricing.originalPrice * (enrollment.pricing.discount / 100)
+                      : enrollment.pricing.discount
+                  )}</span>
+                </div>
+              )}
+              {enrollment.pricing.promotionCode && (
+                <div className="text-sm text-gray-500">
+                  โปรโมชั่น: <span className="font-medium">{enrollment.pricing.promotionCode}</span>
+                </div>
+              )}
+              <div className="flex justify-between font-semibold">
+                <span>ยอดที่ต้องชำระ</span>
+                <span className="num">{formatCurrency(enrollment.pricing.finalPrice)}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-gray-500">ชำระแล้ว</span>
+                <span className="num text-green-600 font-medium">{formatCurrency(paymentTotalPaid)}</span>
+              </div>
+              <div className="flex justify-between font-semibold">
+                <span>คงเหลือ</span>
+                <span className={paymentRemaining <= 0 ? 'text-green-600' : 'text-red-600'}>
+                  {paymentRemaining <= 0 ? (
+                    <span className="flex items-center gap-1">
+                      <CheckCircle className="h-4 w-4" /> ชำระครบแล้ว
+                    </span>
+                  ) : (
+                    <span className="num">{formatCurrency(paymentRemaining)}</span>
+                  )}
+                </span>
+              </div>
+            </div>
+          </DetailSection>
+
+          {/* Receipts / tax invoices */}
+          {invoices.length > 0 && (
+            <DetailSection title="เอกสาร" icon={FileText}>
+              <DetailRows>
+                {invoices.map((inv: any) => {
+                  const invPaid = inv.paid_amount || inv.total_amount || 0;
+                  const isPartial = invPaid > 0 && invPaid < (inv.total_amount || 0);
+                  const needsFix = inv.paid_amount > 0 && inv.total_amount > inv.paid_amount;
+                  const docType = inv.documentType || 'receipt';
+                  const isTaxInv = docType === 'tax-invoice' || docType === 'tax-invoice-receipt';
+                  const isStandaloneTax = docType === 'tax-invoice';
+                  const isReceipt = docType === 'receipt';
+                  // Check if a tax invoice already exists referencing this receipt
+                  const hasTaxUpgrade = isReceipt && invoices.some(
+                    (other: any) => other.receipt_id === inv.id
+                  );
+                  // Can request tax invoice: company is VAT, this is a receipt, no existing tax upgrade
+                  const canRequestTax = invoiceCompany?.isVatRegistered && isReceipt && !hasTaxUpgrade;
+
+                  return (
+                    <DetailRow
+                      key={inv.id}
+                      dotClassName={isTaxInv ? 'bg-blue-500' : 'bg-green-500'}
+                      right={
+                        <Tooltip label={isTaxInv ? 'พิมพ์ใบกำกับภาษี' : 'พิมพ์ใบเสร็จ'}>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            aria-label={isTaxInv ? 'พิมพ์ใบกำกับภาษี' : 'พิมพ์ใบเสร็จ'}
+                            onClick={() => handlePrintReceipt(inv.id)}
+                          >
+                            <Printer className="h-4 w-4" />
+                          </Button>
+                        </Tooltip>
+                      }
+                    >
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="font-medium">{inv.invoice_number}</span>
+                        <span className="num font-semibold">{formatCurrency(invPaid)}</span>
                       </div>
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <Pill tone={isTaxInv ? 'blue' : 'green'} size="sm">{isTaxInv ? 'ใบกำกับภาษี' : 'ใบเสร็จ'}</Pill>
+                        {isPartial && <Pill tone="gray" size="sm">มัดจำ</Pill>}
+                        {hasTaxUpgrade && <Pill tone="blue" size="sm">มีใบกำกับแล้ว</Pill>}
+                      </div>
+                      <p className="text-sm text-gray-500">
+                        {formatDate(inv.issued_at || inv.created_at, 'short')}
+                        {inv.payment_method && ` · ${paymentMethodLabels[inv.payment_method] || inv.payment_method}`}
+                        {isStandaloneTax && inv.receipt_id && (() => {
+                          const refRec = invoices.find((r: any) => r.id === inv.receipt_id);
+                          return refRec ? ` · อ้างอิง: ${refRec.invoice_number}` : '';
+                        })()}
+                      </p>
+                      {canRequestTax && (
+                        <Button
+                          variant="outline"
+                          className="text-blue-600 border-blue-300 hover:bg-blue-50"
+                          onClick={() => {
+                            setSelectedInvoiceForTax(inv);
+                            setShowRequestTaxInvoiceDialog(true);
+                          }}
+                        >
+                          ขอใบกำกับภาษี
+                        </Button>
+                      )}
+                      {needsFix && (
+                        <div className="space-y-2">
+                          <p className="text-sm text-orange-600">
+                            ใบเสร็จยอดไม่ตรง (แสดง {formatCurrency(inv.total_amount)} แต่ชำระ {formatCurrency(inv.paid_amount)})
+                          </p>
+                          <Button
+                            variant="outline"
+                            className="text-orange-600 border-orange-300"
+                            onClick={async () => {
+                              try {
+                                const paidAmt = inv.paid_amount || 0;
+                                const updatedItems = (inv.items || []).map((item: any) => ({
+                                  ...item,
+                                  amount: (inv.items || []).length > 1
+                                    ? Math.round(paidAmt / (inv.items || []).length)
+                                    : paidAmt,
+                                }));
+                                await adminMutation({
+                                  table: isReceipt ? 'receipts' : 'tax_invoices',
+                                  operation: 'update',
+                                  data: {
+                                    items: updatedItems,
+                                    subtotal: paidAmt,
+                                    discount_amount: 0,
+                                    discount_value: 0,
+                                    total_amount: paidAmt,
+                                  },
+                                  match: { id: inv.id },
+                                });
+                                // Optimistic update
+                                setInvoices(prev => prev.map(i =>
+                                  i.id === inv.id
+                                    ? { ...i, total_amount: paidAmt, subtotal: paidAmt, discount_amount: 0, discount_value: 0, items: updatedItems }
+                                    : i
+                                ));
+                                toast.success('แก้ไขใบเสร็จเรียบร้อย');
+                              } catch {
+                                toast.error('ไม่สามารถแก้ไขใบเสร็จได้');
+                              }
+                            }}
+                          >
+                            แก้ไขยอด
+                          </Button>
+                        </div>
+                      )}
+                    </DetailRow>
+                  );
+                })}
+              </DetailRows>
+            </DetailSection>
+          )}
+
+          {/* Credit notes / refund notes + issue buttons */}
+          {(creditNoteList.length > 0 || refundNoteList.length > 0 || (enrollment.status === 'dropped' && invoices.length > 0)) && (
+            <DetailSection title="คืนเงิน" icon={RotateCcw}>
+              {(creditNoteList.length > 0 || refundNoteList.length > 0) && (
+                <DetailRows>
+                  {[...creditNoteList, ...refundNoteList].map((cn: any) => {
+                    const isRefundNote = cn.document_type === 'refund-note';
+                    const label = isRefundNote ? 'พิมพ์ใบบันทึกคืนเงิน' : 'พิมพ์ใบลดหนี้';
+                    return (
+                      <DetailRow
+                        key={cn.id}
+                        dotClassName={isRefundNote ? 'bg-orange-500' : 'bg-red-500'}
+                        right={
+                          <Tooltip label={label}>
+                            <Button variant="ghost" size="icon" aria-label={label} onClick={() => print.printCreditNote(cn.id)}>
+                              <Printer className="h-4 w-4" />
+                            </Button>
+                          </Tooltip>
+                        }
+                      >
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="font-medium">{cn.credit_note_number}</span>
+                          <span className={`num font-semibold ${isRefundNote ? 'text-orange-600' : 'text-red-600'}`}>
+                            -{formatCurrency(cn.refund_amount)}
+                          </span>
+                          <Pill tone={isRefundNote ? 'orange' : 'red'} size="sm">
+                            {isRefundNote ? 'ใบบันทึกคืนเงิน' : 'ใบลดหนี้'}
+                          </Pill>
+                        </div>
+                        <p className="text-sm text-gray-500">
+                          {formatDate(cn.issued_date || cn.created_at, 'short')}
+                          {cn.reason && ` · ${cn.reason}`}
+                        </p>
+                      </DetailRow>
                     );
                   })}
-                </div>
-              )}
-
-              {/* Payment Summary */}
-              <div className="pt-2 border-t space-y-1 text-base">
-                <div className="flex justify-between">
-                  <span className="text-gray-500">ชำระแล้ว</span>
-                  <span className="text-green-600 font-medium">{formatCurrency(paymentTotalPaid)}</span>
-                </div>
-                <div className="flex justify-between font-semibold">
-                  <span>คงเหลือ</span>
-                  <span className={paymentRemaining <= 0 ? 'text-green-600' : 'text-red-600'}>
-                    {paymentRemaining <= 0 ? (
-                      <span className="flex items-center gap-1">
-                        <CheckCircle className="h-4 w-4" /> ชำระครบแล้ว
-                      </span>
-                    ) : (
-                      formatCurrency(paymentRemaining)
-                    )}
-                  </span>
-                </div>
-              </div>
-
-              {/* Add Payment Button */}
-              {enrollment.payment.status !== 'paid' && enrollment.status !== 'dropped' && (
-                <PermissionGuard requiredRole={['super_admin', 'branch_admin']}>
-                  <Button
-                    className="w-full bg-green-600 hover:bg-green-700 text-base"
-                    onClick={() => setShowAddPaymentDialog(true)}
-                  >
-                    <CreditCard className="h-4 w-4 mr-2" />
-                    รับชำระเพิ่ม
-                  </Button>
-                </PermissionGuard>
-              )}
-
-              {/* Credit Notes (ใบลดหนี้) */}
-              {creditNotes.filter((cn: any) => cn.document_type !== 'refund-note').length > 0 && (
-                <div className="pt-2 border-t space-y-2">
-                  <p className="text-sm font-medium text-red-600">ใบลดหนี้ / Credit Note</p>
-                  {creditNotes.filter((cn: any) => cn.document_type !== 'refund-note').map((cn: any) => (
-                    <div key={cn.id} className="flex items-center justify-between bg-red-50 rounded-lg px-3 py-2">
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-2">
-                          <span className="font-medium text-base text-red-600">{cn.credit_note_number}</span>
-                          <span className="font-semibold text-base text-red-600">-{formatCurrency(cn.refund_amount)}</span>
-                        </div>
-                        <p className="text-sm text-gray-500">
-                          {formatDate(cn.issued_date || cn.created_at, 'short')}
-                          {cn.reason && ` · ${cn.reason}`}
-                        </p>
-                      </div>
-                      <Tooltip label="พิมพ์ใบลดหนี้"><Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => print.printCreditNote(cn.id)}
-                      >
-                        <Printer className="h-4 w-4" />
-                      </Button></Tooltip>
-                    </div>
-                  ))}
-                </div>
-              )}
-
-              {/* Refund Notes (ใบบันทึกคืนเงิน) */}
-              {creditNotes.filter((cn: any) => cn.document_type === 'refund-note').length > 0 && (
-                <div className="pt-2 border-t space-y-2">
-                  <p className="text-sm font-medium text-orange-600">ใบบันทึกคืนเงิน / Refund Note</p>
-                  {creditNotes.filter((cn: any) => cn.document_type === 'refund-note').map((cn: any) => (
-                    <div key={cn.id} className="flex items-center justify-between bg-orange-50 rounded-lg px-3 py-2">
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-2">
-                          <span className="font-medium text-base text-orange-600">{cn.credit_note_number}</span>
-                          <span className="font-semibold text-base text-orange-600">-{formatCurrency(cn.refund_amount)}</span>
-                        </div>
-                        <p className="text-sm text-gray-500">
-                          {formatDate(cn.issued_date || cn.created_at, 'short')}
-                          {cn.reason && ` · ${cn.reason}`}
-                        </p>
-                      </div>
-                      <Tooltip label="พิมพ์ใบบันทึกคืนเงิน"><Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => print.printCreditNote(cn.id)}
-                      >
-                        <Printer className="h-4 w-4" />
-                      </Button></Tooltip>
-                    </div>
-                  ))}
-                </div>
+                </DetailRows>
               )}
 
               {/* Issue Credit Note / Refund Note Buttons */}
               {enrollment.status === 'dropped' && (
                 <PermissionGuard requiredRole={['super_admin', 'branch_admin']}>
-                  {/* VAT: ออกใบลดหนี้ */}
-                  {invoices.some((d: any) => d.documentType === 'tax-invoice' || d.documentType === 'tax-invoice-receipt') && (
-                    <Button
-                      variant="outline"
-                      className="w-full text-red-600 border-red-300 hover:bg-red-50 text-base"
-                      onClick={() => setShowIssueCNDialog(true)}
-                    >
-                      <Printer className="h-4 w-4 mr-2" />
-                      ออกใบลดหนี้
-                    </Button>
-                  )}
-                  {/* Non-VAT: ออกใบบันทึกคืนเงิน */}
-                  {invoices.some((d: any) => d.documentType === 'receipt') && (
-                    <Button
-                      variant="outline"
-                      className="w-full text-orange-600 border-orange-300 hover:bg-orange-50 text-base"
-                      onClick={() => setShowIssueRNDialog(true)}
-                    >
-                      <Printer className="h-4 w-4 mr-2" />
-                      ออกใบบันทึกคืนเงิน
-                    </Button>
-                  )}
+                  <div className="space-y-2">
+                    {/* VAT: ออกใบลดหนี้ */}
+                    {invoices.some((d: any) => d.documentType === 'tax-invoice' || d.documentType === 'tax-invoice-receipt') && (
+                      <Button
+                        variant="outline"
+                        className="w-full text-red-600 border-red-300 hover:bg-red-50"
+                        onClick={() => setShowIssueCNDialog(true)}
+                      >
+                        <Printer className="h-4 w-4" />
+                        ออกใบลดหนี้
+                      </Button>
+                    )}
+                    {/* Non-VAT: ออกใบบันทึกคืนเงิน */}
+                    {invoices.some((d: any) => d.documentType === 'receipt') && (
+                      <Button
+                        variant="outline"
+                        className="w-full text-orange-600 border-orange-300 hover:bg-orange-50"
+                        onClick={() => setShowIssueRNDialog(true)}
+                      >
+                        <Printer className="h-4 w-4" />
+                        ออกใบบันทึกคืนเงิน
+                      </Button>
+                    )}
+                  </div>
                 </PermissionGuard>
               )}
-            </CardContent>
-          </Card>
-
-          {/* Status Information */}
-          {enrollment.status === 'dropped' && enrollment.droppedReason && (
-            <Card className="border-red-200">
-              <CardHeader>
-                <CardTitle className="text-red-600">ข้อมูลการยกเลิก</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <p className="text-sm">{enrollment.droppedReason}</p>
-              </CardContent>
-            </Card>
+            </DetailSection>
           )}
-          
-          {enrollment.status === 'transferred' && enrollment.transferHistory && enrollment.transferHistory.length > 0 && (
-            <Card className="border-blue-200">
-              <CardHeader>
-                <CardTitle className="text-blue-600 flex items-center gap-2">
-                  <History className="h-5 w-5" />
-                  ประวัติการย้ายคลาส
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-3">
-                  {enrollment.transferHistory.map((transfer, index) => (
-                    <div key={index} className="text-sm space-y-1">
-                      <p className="font-medium">ครั้งที่ {index + 1}</p>
-                      <p>วันที่: {formatDate(transfer.transferredAt, 'long')}</p>
-                      <p>เหตุผล: {transfer.reason}</p>
-                    </div>
-                  ))}
-                </div>
-              </CardContent>
-            </Card>
-          )}
-        </div>
+        </DetailPanel>
       </div>
 
       {/* Add Payment Dialog */}

@@ -5,23 +5,19 @@ import { useParams, useRouter } from 'next/navigation';
 import { Parent, Student, Branch } from '@/types/models';
 import { getParentWithStudents, updateParent, checkParentPhoneExists } from '@/lib/services/parents';
 import { getBranch, getActiveBranches } from '@/lib/services/branches';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { ParentBadge } from '@/components/ui/parent-badge';
-import { StudentMiniCard } from '@/components/students/student-mini-card';
+import { PageHeader } from '@/components/ui/page-header';
+import { DetailPanel, DetailSection, DetailRows, DetailRow } from '@/components/ui/detail-panel';
+import { ParentInfo, StudentInfo } from '@/components/ui/person-info';
+import { BranchBadge } from '@/components/ui/branch-badge';
+import { Pill } from '@/components/ui/pill';
+import { Tooltip } from '@/components/ui/tooltip';
+import { FormSelect } from '@/components/ui/form-select';
 import { LineRecipientsCard } from '@/components/parents/line-recipients-card';
 import { AdSourceCard } from '@/components/shared/ad-source';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import {
   Dialog,
   DialogContent,
@@ -31,16 +27,10 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { 
-  ChevronLeft, 
   Edit, 
-  Phone, 
-  Mail, 
-  MapPin,
   Users,
   Plus,
   User,
-  Cake,
-  School,
   Home,
   CheckCircle,
   AlertCircle,
@@ -54,7 +44,7 @@ import {
 import Link from 'next/link';
 import { toast } from 'sonner';
 import { SectionLoading } from '@/components/ui/loading';
-import { formatDate, calculateAge } from '@/lib/utils';
+import { formatDate } from '@/lib/utils';
 import { QRCodeSVG } from 'qrcode.react';
 import { authFetch } from '@/lib/auth-fetch';
 
@@ -304,228 +294,83 @@ export default function ParentDetailPage() {
   }
 
   const activeStudents = students.filter(s => s.isActive);
+  const setAddress = (key: keyof typeof formData.address, value: string) =>
+    setFormData({ ...formData, address: { ...formData.address, [key]: value } });
+  const addressFields: { key: keyof typeof formData.address; label: string; placeholder: string; maxLength?: number }[] = [
+    { key: 'houseNumber', label: 'บ้านเลขที่', placeholder: '123/45' },
+    { key: 'street', label: 'ถนน', placeholder: 'ถนนสุขุมวิท' },
+    { key: 'subDistrict', label: 'แขวง/ตำบล', placeholder: 'คลองเตย' },
+    { key: 'district', label: 'เขต/อำเภอ', placeholder: 'คลองเตย' },
+    { key: 'province', label: 'จังหวัด', placeholder: 'กรุงเทพมหานคร' },
+    { key: 'postalCode', label: 'รหัสไปรษณีย์', placeholder: '10110', maxLength: 5 },
+  ];
 
   return (
-    <div>
-      <div className="mb-6 flex justify-between items-center">
-        <Link 
-          href="/parents" 
-          className="inline-flex items-center text-sm text-gray-600 hover:text-gray-900"
-        >
-          <ChevronLeft className="h-4 w-4 mr-1" />
-          กลับไปหน้ารายการผู้ปกครอง
-        </Link>
-        
-        <div className="flex gap-2">
-          <Button variant="outline" onClick={cancelEdit} disabled={saving}>
-            <X className="h-4 w-4 mr-2" />
-            ยกเลิก
-          </Button>
-          <Button className="bg-red-500 hover:bg-red-600" onClick={handleSave} disabled={saving}>
-            {saving ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Save className="h-4 w-4 mr-2" />}
-            บันทึก
-          </Button>
-        </div>
-      </div>
+    <div className="max-w-7xl mx-auto space-y-6">
+      <PageHeader
+        title={parent.displayName || 'ผู้ปกครอง'}
+        backHref="/parents"
+        className="mb-0"
+        description={
+          <div className="flex flex-wrap items-center gap-2">
+            {parent.phone && <a href={`tel:${parent.phone}`} className="num text-blue-600 hover:underline">{parent.phone}</a>}
+            {parent.lineUserId
+              ? <Pill tone="green">เชื่อมต่อ LINE แล้ว</Pill>
+              : <Pill tone="amber">ยังไม่เชื่อมต่อ LINE</Pill>}
+            {parent.preferredBranchId && (
+              <BranchBadge branchId={parent.preferredBranchId} name={preferredBranch?.name} size="sm" />
+            )}
+          </div>
+        }
+        action={
+          <>
+            <Button variant="outline" onClick={cancelEdit} disabled={saving}>
+              <X className="h-4 w-4" />
+              ยกเลิก
+            </Button>
+            <Button onClick={handleSave} disabled={saving}>
+              {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+              บันทึก
+            </Button>
+          </>
+        }
+      />
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
-        {/* Students column — right side; LINE/QR sits under it */}
-        <div className="lg:order-2 space-y-6">
-          <Card>
-            <CardHeader>
-              <CardTitle>ข้อมูลนักเรียน ({activeStudents.length})</CardTitle>
-            </CardHeader>
-            <CardContent>
-              {students.length === 0 ? (
-                <div className="text-center py-8">
-                  <User className="h-12 w-12 text-gray-300 mx-auto mb-3" />
-                  <p className="text-gray-600 mb-4">ยังไม่มีข้อมูลนักเรียน</p>
-                  <Link href={`/parents/${parentId}/students/new`}>
-                    <Button className="bg-red-500 hover:bg-red-600">
-                      <Plus className="h-4 w-4 mr-2" />
-                      เพิ่มนักเรียนคนแรก
-                    </Button>
-                  </Link>
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+        {/* Main sheet: contact → address → children */}
+        <DetailPanel className="lg:col-span-2">
+          <DetailSection title="ข้อมูลติดต่อ" icon={User}>
+            <ParentInfo
+              name={parent.displayName}
+              phone={parent.phone}
+              imageUrl={parent.pictureUrl}
+              lineLinked={!!parent.lineUserId}
+              show={['phone', 'line']}
+              size="lg"
+            />
+            {isEditing ? (
+              <div className="space-y-4">
+                <div className="space-y-1">
+                  <Label htmlFor="displayName">ชื่อ-นามสกุล *</Label>
+                  <Input id="displayName" value={formData.displayName}
+                    onChange={(e) => setFormData({ ...formData, displayName: e.target.value })}
+                    placeholder="ชื่อ-นามสกุล" />
                 </div>
-              ) : (
-                <div className="space-y-4">
-                  {students.map((student) => (
-                    <StudentMiniCard
-                      key={student.id}
-                      student={student}
-                      variant="full"
-                      editHref={`/parents/${parentId}/students/${student.id}/edit`}
-                    />
-                  ))}
-
-                  {/* Add-student button below the list */}
-                  <Link href={`/parents/${parentId}/students/new`} className="block">
-                    <Button
-                      variant="outline"
-                      className="w-full border-dashed border-red-300 text-red-600 hover:bg-red-50 hover:border-red-400 hover:text-red-700"
-                    >
-                      <Plus className="h-4 w-4 mr-2" />
-                      เพิ่มนักเรียน
-                    </Button>
-                  </Link>
-                </div>
-              )}
-            </CardContent>
-          </Card>
-
-          {/* LINE Connection — stacked directly under students */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <LinkIcon className="h-5 w-5" />
-                การเชื่อมต่อ LINE
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              {parent.lineUserId ? (
-                <div className="space-y-4">
-                  {/* Connected Status */}
-                  <div className="bg-green-50 border border-green-200 rounded-lg p-4">
-                    <div className="flex items-center gap-3">
-                      <CheckCircle className="h-5 w-5 text-green-600" />
-                      <div>
-                        <p className="font-medium text-green-900">เชื่อมต่อสำเร็จ</p>
-                        <p className="text-sm text-green-700">สามารถรับการแจ้งเตือนผ่าน LINE</p>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* LINE Profile */}
-                  <div className="space-y-3">
-                    <div className="flex items-center gap-3">
-                      <div>
-                        <ParentBadge
-                          name={parent.lineDisplayName || parent.displayName}
-                          imageUrl={parent.pictureUrl}
-                          size="lg"
-                        />
-                        <p className="text-xs text-gray-500 mt-1">LINE Display Name</p>
-                      </div>
-                    </div>
-
-                    <div className="pt-3 border-t">
-                      <div className="text-xs space-y-1">
-                        <p className="text-gray-500">LINE User ID</p>
-                        <p className="font-mono text-xs bg-gray-100 p-2 rounded break-all">
-                          {parent.lineUserId}
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Unlink Button */}
-                  <Button
-                    variant="outline"
-                    className="w-full text-red-600 hover:text-red-700 hover:bg-red-50"
-                    onClick={() => setShowUnlinkDialog(true)}
-                  >
-                    <Unlink className="h-4 w-4 mr-2" />
-                    ยกเลิกการเชื่อมต่อ
-                  </Button>
-                </div>
-              ) : (
-                <div className="space-y-4">
-                  <Alert className="border-orange-200 bg-orange-50">
-                    <AlertCircle className="h-4 w-4 text-orange-600" />
-                    <AlertDescription className="text-orange-800">
-                      ยังไม่ได้เชื่อมต่อ LINE
-                    </AlertDescription>
-                  </Alert>
-
-                  <div className="text-center py-6">
-                    <LinkIcon className="h-12 w-12 text-gray-300 mx-auto mb-4" />
-                    <p className="text-gray-600 mb-4">
-                      เชื่อมต่อ LINE เพื่อรับการแจ้งเตือน<br />
-                      และใช้งานระบบผ่าน LINE
-                    </p>
-
-                    <Button
-                      className="bg-green-600 hover:bg-green-700"
-                      onClick={handleGenerateQR}
-                      disabled={generatingQR}
-                    >
-                      {generatingQR ? (
-                        <>
-                          <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                          กำลังสร้าง...
-                        </>
-                      ) : (
-                        <>
-                          <QrCode className="h-4 w-4 mr-2" />
-                          สร้าง QR Code เชื่อมต่อ
-                        </>
-                      )}
-                    </Button>
-                  </div>
-                </div>
-              )}
-            </CardContent>
-          </Card>
-
-          {/* ผู้รับแจ้งเตือน LINE เพิ่มเติม (พ่อ/แม่คนที่ 2) */}
-          <LineRecipientsCard parentId={parentId} />
-
-          {/* มาจากโฆษณาไหน (ซ่อนเองถ้าไม่มี) */}
-          <AdSourceCard parentId={parentId} />
-        </div>
-
-        {/* Parent info column — left side (contact + address) */}
-        <div className="lg:order-1 space-y-6">
-          {/* Contact Information */}
-          <Card>
-            <CardHeader>
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <CardTitle>ข้อมูลติดต่อ</CardTitle>
-                  {parent.lineUserId && (
-                    <Badge className="bg-green-100 text-green-700 hover:bg-green-100 mt-2">
-                      <img src="/line-icon.svg" alt="LINE" className="w-3.5 h-3.5 mr-1" />
-                      เชื่อมต่อ LINE แล้ว
-                    </Badge>
-                  )}
-                </div>
-                {/* Profile picture — top-right of the card */}
-                {parent.pictureUrl ? (
-                  <img
-                    src={parent.pictureUrl}
-                    alt={parent.displayName}
-                    className="w-14 h-14 rounded-full object-cover shrink-0"
-                  />
-                ) : (
-                  <div className="w-14 h-14 rounded-full bg-gray-100 flex items-center justify-center shrink-0">
-                    <Users className="h-7 w-7 text-gray-400" />
-                  </div>
-                )}
-              </div>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              {isEditing ? (
-                <>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-1">
-                    <Label htmlFor="displayName">ชื่อ-นามสกุล *</Label>
-                    <Input id="displayName" value={formData.displayName}
-                      onChange={(e) => setFormData({ ...formData, displayName: e.target.value })}
-                      placeholder="ชื่อ-นามสกุล" />
+                    <Label htmlFor="phone">เบอร์โทรหลัก *</Label>
+                    <Input id="phone" value={formData.phone}
+                      onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+                      placeholder="08x-xxx-xxxx" />
                   </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div className="space-y-1">
-                      <Label htmlFor="phone">เบอร์โทรหลัก *</Label>
-                      <Input id="phone" value={formData.phone}
-                        onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                        placeholder="08x-xxx-xxxx" />
-                    </div>
-                    <div className="space-y-1">
-                      <Label htmlFor="emergencyPhone">เบอร์โทรฉุกเฉิน</Label>
-                      <Input id="emergencyPhone" value={formData.emergencyPhone}
-                        onChange={(e) => setFormData({ ...formData, emergencyPhone: e.target.value })}
-                        placeholder="08x-xxx-xxxx" />
-                    </div>
+                  <div className="space-y-1">
+                    <Label htmlFor="emergencyPhone">เบอร์โทรฉุกเฉิน</Label>
+                    <Input id="emergencyPhone" value={formData.emergencyPhone}
+                      onChange={(e) => setFormData({ ...formData, emergencyPhone: e.target.value })}
+                      placeholder="08x-xxx-xxxx" />
                   </div>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-1">
                     <Label htmlFor="email">อีเมล</Label>
                     <Input id="email" type="email" value={formData.email}
@@ -534,133 +379,208 @@ export default function ParentDetailPage() {
                   </div>
                   <div className="space-y-1">
                     <Label htmlFor="preferredBranchId">สาขาหลัก</Label>
-                    <Select
+                    <FormSelect
                       value={formData.preferredBranchId || 'none'}
                       onValueChange={(v) => setFormData({ ...formData, preferredBranchId: v === 'none' ? '' : v })}
-                    >
-                      <SelectTrigger><SelectValue placeholder="เลือกสาขา" /></SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="none">ไม่ระบุ</SelectItem>
-                        {branches.map((b) => (
-                          <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                      placeholder="เลือกสาขา"
+                      options={[
+                        { value: 'none', label: 'ไม่ระบุ' },
+                        ...branches.map((b) => ({ value: b.id, label: b.name })),
+                      ]}
+                    />
                   </div>
-                </>
-              ) : (
-                <>
-              {parent.phone && (
-                <div className="flex items-center gap-3">
-                  <Phone className="h-4 w-4 text-gray-400" />
+                </div>
+              </div>
+            ) : (
+              <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3">
+                {parent.emergencyPhone && (
                   <div>
-                    <p className="text-sm text-gray-500">เบอร์โทรหลัก</p>
-                    <p>{parent.phone}</p>
-                  </div>
-                </div>
-              )}
-
-              {parent.emergencyPhone && (
-                <div className="flex items-center gap-3">
-                  <Phone className="h-4 w-4 text-red-400" />
-                  <div>
-                    <p className="text-sm text-gray-500">เบอร์โทรฉุกเฉิน</p>
-                    <p>{parent.emergencyPhone}</p>
-                  </div>
-                </div>
-              )}
-
-              {parent.email && (
-                <div className="flex items-center gap-3">
-                  <Mail className="h-4 w-4 text-gray-400" />
-                  <span className="break-all">{parent.email}</span>
-                </div>
-              )}
-
-              {preferredBranch && (
-                <div className="flex items-center gap-3 pt-3 border-t">
-                  <MapPin className="h-4 w-4 text-gray-400" />
-                  <div>
-                    <p className="text-sm text-gray-500">สาขาหลัก</p>
-                    <p>{preferredBranch.name}</p>
-                  </div>
-                </div>
-              )}
-                </>
-              )}
-
-              {!isEditing && parent.lastLoginAt && (
-                <div className="pt-3 border-t">
-                  <p className="text-sm text-gray-500">เข้าใช้งานล่าสุด</p>
-                  <p className="text-sm">{formatDate(parent.lastLoginAt, 'long')}</p>
-                </div>
-              )}
-            </CardContent>
-          </Card>
-
-          {/* Address */}
-          {(isEditing || parent.address) && (
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Home className="h-5 w-5" />
-                  ที่อยู่
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                {isEditing ? (
-                  <div className="space-y-4">
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                      <div className="space-y-1">
-                        <Label>บ้านเลขที่</Label>
-                        <Input value={formData.address.houseNumber} placeholder="123/45"
-                          onChange={(e) => setFormData({ ...formData, address: { ...formData.address, houseNumber: e.target.value } })} />
-                      </div>
-                      <div className="space-y-1">
-                        <Label>ถนน</Label>
-                        <Input value={formData.address.street} placeholder="ถนนสุขุมวิท"
-                          onChange={(e) => setFormData({ ...formData, address: { ...formData.address, street: e.target.value } })} />
-                      </div>
-                    </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                      <div className="space-y-1">
-                        <Label>แขวง/ตำบล</Label>
-                        <Input value={formData.address.subDistrict} placeholder="คลองเตย"
-                          onChange={(e) => setFormData({ ...formData, address: { ...formData.address, subDistrict: e.target.value } })} />
-                      </div>
-                      <div className="space-y-1">
-                        <Label>เขต/อำเภอ</Label>
-                        <Input value={formData.address.district} placeholder="คลองเตย"
-                          onChange={(e) => setFormData({ ...formData, address: { ...formData.address, district: e.target.value } })} />
-                      </div>
-                    </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                      <div className="space-y-1">
-                        <Label>จังหวัด</Label>
-                        <Input value={formData.address.province} placeholder="กรุงเทพมหานคร"
-                          onChange={(e) => setFormData({ ...formData, address: { ...formData.address, province: e.target.value } })} />
-                      </div>
-                      <div className="space-y-1">
-                        <Label>รหัสไปรษณีย์</Label>
-                        <Input value={formData.address.postalCode} placeholder="10110" maxLength={5}
-                          onChange={(e) => setFormData({ ...formData, address: { ...formData.address, postalCode: e.target.value } })} />
-                      </div>
-                    </div>
-                  </div>
-                ) : parent.address && (
-                  <div className="space-y-1 text-sm">
-                    <p>
-                      {parent.address.houseNumber}
-                      {parent.address.street && ` ถ.${parent.address.street}`}
-                    </p>
-                    <p>แขวง/ตำบล {parent.address.subDistrict}</p>
-                    <p>เขต/อำเภอ {parent.address.district}</p>
-                    <p>จังหวัด {parent.address.province} {parent.address.postalCode}</p>
+                    <dt className="text-sm text-gray-500">เบอร์โทรฉุกเฉิน</dt>
+                    <dd className="num">{parent.emergencyPhone}</dd>
                   </div>
                 )}
-              </CardContent>
-            </Card>
+                {parent.email && (
+                  <div>
+                    <dt className="text-sm text-gray-500">อีเมล</dt>
+                    <dd className="break-all">{parent.email}</dd>
+                  </div>
+                )}
+                {preferredBranch && (
+                  <div>
+                    <dt className="text-sm text-gray-500">สาขาหลัก</dt>
+                    <dd><BranchBadge branchId={preferredBranch.id} name={preferredBranch.name} size="sm" /></dd>
+                  </div>
+                )}
+                {parent.lastLoginAt && (
+                  <div>
+                    <dt className="text-sm text-gray-500">เข้าใช้งานล่าสุด</dt>
+                    <dd>{formatDate(parent.lastLoginAt, 'long')}</dd>
+                  </div>
+                )}
+              </dl>
+            )}
+          </DetailSection>
+
+          {(isEditing || parent.address) && (
+            <DetailSection title="ที่อยู่" icon={Home}>
+              {isEditing ? (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  {addressFields.map((f) => (
+                    <div key={f.key} className="space-y-1">
+                      <Label>{f.label}</Label>
+                      <Input value={formData.address[f.key]} placeholder={f.placeholder} maxLength={f.maxLength}
+                        onChange={(e) => setAddress(f.key, e.target.value)} />
+                    </div>
+                  ))}
+                </div>
+              ) : parent.address && (
+                <p>
+                  {parent.address.houseNumber}
+                  {parent.address.street && ` ถ.${parent.address.street}`}
+                  {' '}แขวง/ตำบล {parent.address.subDistrict} เขต/อำเภอ {parent.address.district}
+                  {' '}จังหวัด {parent.address.province} {parent.address.postalCode}
+                </p>
+              )}
+            </DetailSection>
           )}
+
+          <DetailSection
+            title={`นักเรียน (${activeStudents.length})`}
+            icon={Users}
+            action={students.length > 0 && (
+              <Button asChild variant="outline">
+                <Link href={`/parents/${parentId}/students/new`}>
+                  <Plus className="h-4 w-4" />
+                  เพิ่มนักเรียน
+                </Link>
+              </Button>
+            )}
+          >
+            {students.length === 0 ? (
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <p className="text-gray-500">ยังไม่มีข้อมูลนักเรียน</p>
+                <Button asChild>
+                  <Link href={`/parents/${parentId}/students/new`}>
+                    <Plus className="h-4 w-4" />
+                    เพิ่มนักเรียนคนแรก
+                  </Link>
+                </Button>
+              </div>
+            ) : (
+              <DetailRows>
+                {students.map((student) => (
+                  <DetailRow
+                    key={student.id}
+                    dotClassName={student.isActive ? 'bg-emerald-500' : 'bg-gray-300'}
+                    muted={!student.isActive}
+                    right={
+                      <Tooltip label="แก้ไขข้อมูลนักเรียน">
+                        <Button asChild variant="ghost" size="icon">
+                          <Link href={`/parents/${parentId}/students/${student.id}/edit`} aria-label="แก้ไขข้อมูลนักเรียน">
+                            <Edit className="h-4 w-4" />
+                          </Link>
+                        </Button>
+                      </Tooltip>
+                    }
+                  >
+                    <StudentInfo
+                      student={{
+                        name: student.name,
+                        nickname: student.nickname,
+                        birthdate: student.birthdate,
+                        schoolName: student.schoolName,
+                        gradeLevel: student.gradeLevel,
+                      }}
+                      show={['nickname', 'age', 'school', 'grade']}
+                      size="lg"
+                    />
+                    <div className="flex flex-wrap items-center gap-2 text-sm text-gray-600">
+                      <span>เกิด {formatDate(student.birthdate)}</span>
+                      <Pill tone={student.gender === 'M' ? 'blue' : 'violet'} size="sm">
+                        {student.gender === 'M' ? 'ชาย' : 'หญิง'}
+                      </Pill>
+                      {!student.isActive && <Pill tone="gray" size="sm">ไม่ใช้งาน</Pill>}
+                      {student.allergies && <Pill tone="red" size="sm">แพ้: {student.allergies}</Pill>}
+                      {student.specialNeeds && <Pill tone="amber" size="sm">ความต้องการพิเศษ: {student.specialNeeds}</Pill>}
+                    </div>
+                    {(student.emergencyContact || student.emergencyPhone) && (
+                      <p className="text-sm text-gray-600">
+                        ติดต่อฉุกเฉิน: {student.emergencyContact}
+                        {student.emergencyPhone && ` - ${student.emergencyPhone}`}
+                      </p>
+                    )}
+                  </DetailRow>
+                ))}
+              </DetailRows>
+            )}
+          </DetailSection>
+        </DetailPanel>
+
+        {/* Side: LINE link + extra recipients, then ad source */}
+        <div className="min-w-0 space-y-6">
+          <DetailPanel>
+            <DetailSection title="การเชื่อมต่อ LINE" icon={LinkIcon}>
+              {parent.lineUserId ? (
+                <div className="space-y-3">
+                  <p className="flex items-center gap-2 text-green-700">
+                    <CheckCircle className="h-4 w-4 shrink-0" />
+                    เชื่อมต่อสำเร็จ — รับการแจ้งเตือนผ่าน LINE ได้
+                  </p>
+                  <div>
+                    <ParentInfo
+                      name={parent.lineDisplayName || parent.displayName}
+                      imageUrl={parent.pictureUrl}
+                      show={[]}
+                    />
+                    <p className="text-sm text-gray-500 mt-1">LINE Display Name</p>
+                  </div>
+                  <div>
+                    <p className="text-sm text-gray-500">LINE User ID</p>
+                    <p className="font-mono text-sm break-all">{parent.lineUserId}</p>
+                  </div>
+                  <Button
+                    variant="outline"
+                    className="w-full text-red-600 hover:text-red-700 hover:bg-red-50"
+                    onClick={() => setShowUnlinkDialog(true)}
+                  >
+                    <Unlink className="h-4 w-4" />
+                    ยกเลิกการเชื่อมต่อ
+                  </Button>
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  <p className="flex items-center gap-2 text-orange-700">
+                    <AlertCircle className="h-4 w-4 shrink-0" />
+                    ยังไม่ได้เชื่อมต่อ LINE
+                  </p>
+                  <p className="text-gray-600">เชื่อมต่อ LINE เพื่อรับการแจ้งเตือนและใช้งานระบบผ่าน LINE</p>
+                  <Button
+                    className="w-full bg-green-600 hover:bg-green-700"
+                    onClick={handleGenerateQR}
+                    disabled={generatingQR}
+                  >
+                    {generatingQR ? (
+                      <>
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                        กำลังสร้าง...
+                      </>
+                    ) : (
+                      <>
+                        <QrCode className="h-4 w-4" />
+                        สร้าง QR Code เชื่อมต่อ
+                      </>
+                    )}
+                  </Button>
+                </div>
+              )}
+            </DetailSection>
+
+            {/* ผู้รับแจ้งเตือน LINE เพิ่มเติม (พ่อ/แม่คนที่ 2) */}
+            <LineRecipientsCard parentId={parentId} />
+          </DetailPanel>
+
+          {/* มาจากโฆษณาไหน (ซ่อนเองถ้าไม่มี) */}
+          <AdSourceCard parentId={parentId} />
         </div>
       </div>
 
@@ -684,10 +604,9 @@ export default function ParentDetailPage() {
                 หรือคัดลอกลิงก์ด้านล่าง
               </p>
               <div className="flex gap-2">
-                <Input value={qrLink} readOnly className="text-xs" />
+                <Input value={qrLink} readOnly />
                 <Button 
                   variant="outline" 
-                  size="sm"
                   onClick={() => copyToClipboard(qrLink)}
                 >
                   คัดลอก
