@@ -36,6 +36,7 @@ import { BranchBadge } from '@/components/ui/branch-badge'
 import { KpiCard, type KpiGradient } from '@/components/ui/kpi-card'
 import { Section } from '@/components/ui/section'
 import { Notice } from '@/components/ui/notice'
+import { InfoTip } from '@/components/ui/info-tip'
 
 // ---------- types ----------
 
@@ -77,13 +78,13 @@ type AnyRow = TrialRow | AtRiskRow | EndingRow
 const KIND_META: Record<Kind, { label: string; icon: typeof TestTube; gradient: KpiGradient; who: string; todo: string }> = {
   trial: { label: 'ทดลองเรียนแล้วหายไป', icon: TestTube, gradient: 'violet',
     who: 'มาทดลองเรียนแล้ว แต่ครอบครัวยังไม่สมัครคอร์สไหนเลย (เทียบจากเบอร์โทร)',
-    todo: 'โทรถามว่าเด็กชอบไหม แล้วชวนสมัคร' },
+    todo: 'โทรชวนสมัคร' },
   at_risk: { label: 'เด็กเสี่ยงเลิกเรียน', icon: UserX, gradient: 'rose',
     who: 'เด็กที่ไม่ได้มาเรียน (ขาด / ลา / ป่วย) ติดกันหลายคาบล่าสุด',
-    todo: 'โทรถามสาเหตุ ก่อนเด็กหลุดไปเลย' },
+    todo: 'โทรถามสาเหตุ' },
   ending: { label: 'จะจบคอร์ส', icon: CalendarX2, gradient: 'amber',
     who: 'คลาสจะจบเร็ว ๆ นี้ และเด็กยังไม่ได้ลงคอร์สต่อ',
-    todo: 'โทรชวนลงคอร์สถัดไป (ลงต่อแล้วขึ้นป้ายเขียว ไม่ต้องโทร)' },
+    todo: 'โทรชวนลงคอร์สต่อ' },
 }
 
 const KINDS: Kind[] = ['trial', 'at_risk', 'ending']
@@ -316,7 +317,7 @@ function Followups() {
         title="ติดตามลูกค้า"
         icon={PhoneCall}
         iconColor="text-rose-500"
-        description="รายชื่อที่ต้องโทรหา 3 กลุ่ม — โทรแล้วกด “บันทึกการติดต่อ” ทุกครั้ง ทีมจะเห็นตรงกันว่าใครโทรแล้ว"
+        description="โทรแล้วกด “บันทึกการติดต่อ” ทุกครั้ง"
         action={
           <Button variant="outline" onClick={reload} disabled={loading}>
             <RefreshCw className={cn('h-4 w-4 mr-2', loading && 'animate-spin')} /> รีเฟรช
@@ -341,8 +342,8 @@ function Followups() {
                   icon={KIND_META[k].icon}
                   gradient={KIND_META[k].gradient}
                   label={KIND_META[k].label}
-                  value={s.pending ? `${s.pending} คน ยังไม่ได้โทร` : 'โทรครบแล้ว'}
-                  sub={<>ทั้งหมด {s.total} · โทรแล้ว {s.contacted} · ติดต่อไม่ได้ {s.no_answer}{k === 'ending' && ` · ลงต่อแล้ว ${s.renewed}`}</>}
+                  value={s.pending}
+                  sub={`ยังไม่ได้โทร จาก ${s.total} คน`}
                   className="h-full"
                 />
               </button>
@@ -352,16 +353,13 @@ function Followups() {
 
         {/* 2) รายชื่อของงานที่เลือก */}
         <Section
-          title={KIND_META[kind].label}
+          title={<span className="inline-flex items-center">{KIND_META[kind].label}<InfoTip text={KIND_META[kind].who} label="กลุ่มนี้คือใคร" /></span>}
           icon={KIND_META[kind].icon}
           count={t.total}
-          description={<>{KIND_META[kind].who} — <span className="font-medium text-gray-900">{KIND_META[kind].todo}</span></>}
+          description={KIND_META[kind].todo}
         >
           {kind === 'at_risk' && (
-            <Notice tone="amber" icon={ClipboardCheck} title="รายชื่อนี้คิดจากการเช็คชื่อ — ต้องเช็คชื่อให้ครบและถูกทุกคาบ">
-              ถ้าเด็กมาเรียนจริงแต่ขึ้นชื่ออยู่ตรงนี้ แปลว่าเช็คชื่อผิด (กดเป็นขาด) — กด &quot;ตรวจการเช็คชื่อ&quot; แล้วแก้เป็น &quot;มา&quot; ชื่อจะหายไปเอง ·
-              คาบที่ยังไม่ได้เช็คชื่อจะไม่ถูกนับเลย ถ้าไม่เช็คชื่อ รายชื่อนี้จะไม่ตรงกับความจริง
-            </Notice>
+            <Notice tone="amber" icon={ClipboardCheck} title="รายชื่อนี้มาจากการเช็คชื่อ — ต้องเช็คชื่อให้ครบและถูกทุกคาบ" />
           )}
 
           <StatusFilterTabs
@@ -404,7 +402,7 @@ function Followups() {
 
         {/* 3) ผู้บริหาร: ยังไม่ติดต่อแยกสาขา */}
         {isAllBranches && byBranch.length > 1 && (
-          <Section title="แยกตามสาขา" description="ยังไม่ติดต่อ / ทั้งหมด ของแต่ละงาน">
+          <Section title="ยังไม่ติดต่อ แยกตามสาขา">
             <DataTable
               storageKey="followups-by-branch"
               columns={branchColumns}
