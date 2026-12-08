@@ -39,7 +39,7 @@ export function getNameInitials(name: string): string {
   return name.trim().slice(0, 2).toUpperCase()
 }
 
-const SIZES = {
+export const PERSON_SIZES = {
   // name text never below text-sm (design rule); initials stay small to fit the circle
   sm: { avatar: 'h-6 w-6', fallback: 'text-[10px]', text: 'text-sm' },
   md: { avatar: 'h-8 w-8', fallback: 'text-xs', text: 'text-base' },
@@ -47,14 +47,14 @@ const SIZES = {
 }
 
 // Avatar circle only (photo, else coloured initials).
-function PersonAvatar({ name, imageUrl, size = 'sm', palette, ring }: {
+export function PersonAvatar({ name, imageUrl, size = 'sm', palette, ring }: {
   name: string
   imageUrl?: string | null
-  size?: keyof typeof SIZES
+  size?: keyof typeof PERSON_SIZES
   palette: string[]
   ring: string
 }) {
-  const s = SIZES[size]
+  const s = PERSON_SIZES[size]
   return (
     <Avatar className={cn('shrink-0 ring-1', ring, s.avatar)}>
       {imageUrl ? <AvatarImage src={imageUrl} alt={name} /> : null}
@@ -68,7 +68,7 @@ function PersonAvatar({ name, imageUrl, size = 'sm', palette, ring }: {
 const TEACHER_RING = 'ring-orange-200 dark:ring-orange-500/30'
 
 /** Teacher avatar alone (no name) — e.g. the icon of a TeacherSelect option */
-export function TeacherAvatar(props: { name: string; imageUrl?: string | null; size?: keyof typeof SIZES }) {
+export function TeacherAvatar(props: { name: string; imageUrl?: string | null; size?: keyof typeof PERSON_SIZES }) {
   return <PersonAvatar {...props} palette={TEACHER_PALETTE} ring={TEACHER_RING} />
 }
 
@@ -85,14 +85,14 @@ export function PersonBadge({
 }: {
   name?: string | null
   imageUrl?: string | null
-  size?: keyof typeof SIZES
+  size?: keyof typeof PERSON_SIZES
   showAvatar?: boolean
   palette: string[]
   ring: string
   className?: string
 }) {
   if (!name) return null
-  const s = SIZES[size]
+  const s = PERSON_SIZES[size]
   return (
     <span
       className={cn(
@@ -110,7 +110,7 @@ export function PersonBadge({
 export function TeacherBadge(props: {
   name?: string | null
   imageUrl?: string | null
-  size?: keyof typeof SIZES
+  size?: keyof typeof PERSON_SIZES
   showAvatar?: boolean
   className?: string
 }) {

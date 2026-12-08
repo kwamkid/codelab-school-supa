@@ -9,7 +9,7 @@ import { PageHeader } from '@/components/ui/page-header';
 import { Badge } from '@/components/ui/badge';
 import { Pill, type PillTone } from '@/components/ui/pill';
 import { SubjectBadge } from '@/components/ui/subject-badge';
-import { ParentBadge } from '@/components/ui/parent-badge';
+import { ParentInfo, StudentInfo } from '@/components/ui/person-info';
 import { DataTable, type DataTableColumn } from '@/components/ui/data-table';
 import { Tooltip } from '@/components/ui/tooltip';
 import {
@@ -25,7 +25,6 @@ import {
 import {
   TestTube,
   Plus,
-  Phone,
   Calendar,
   AlertCircle,
   Check,
@@ -33,8 +32,6 @@ import {
   UserPlus,
   PhoneCall,
   CalendarCheck,
-  Clock,
-  Baby
 } from 'lucide-react';
 import { CancelBookingDialog } from '@/components/trial/cancel-booking-dialog';
 import { ContactNoteDialog } from '@/components/trial/contact-note-dialog';
@@ -55,7 +52,7 @@ import {
 import { getActiveBranches } from '@/lib/services/branches';
 import { getSubjects } from '@/lib/services/subjects';
 import { getTeachers } from '@/lib/services/teachers';
-import { cn, formatDate, calculateAge, getShortDayName } from '@/lib/utils';
+import { formatDate, getShortDayName } from '@/lib/utils';
 import { toast } from 'sonner';
 import { useBranch } from '@/contexts/BranchContext';
 import { PermissionGuard } from '@/components/auth/permission-guard';
@@ -418,15 +415,7 @@ export default function TrialBookingsPage() {
     {
       key: 'parent', label: 'ผู้ปกครอง', alwaysVisible: true, defaultWidth: 185,
       sortValue: (b) => b.parentName,
-      render: (b) => (
-        <div className="min-w-0">
-          <ParentBadge name={b.parentName} size="sm" />
-          <div className="text-sm text-gray-600 flex items-center gap-1 mt-1">
-            <Phone className="h-3 w-3 shrink-0" />
-            <span className="truncate">{b.parentPhone}</span>
-          </div>
-        </div>
-      ),
+      render: (b) => <ParentInfo name={b.parentName} phone={b.parentPhone} size="sm" />,
     },
     {
       key: 'students', label: 'นักเรียน', defaultWidth: 200,
@@ -434,25 +423,7 @@ export default function TrialBookingsPage() {
       render: (b) => (
         <div className="space-y-2 min-w-0">
           {b.students.map((student, idx) => (
-            <div key={idx} className="min-w-0">
-              <div className="font-medium line-clamp-1 break-all">{student.name}</div>
-              <div className="space-y-0.5">
-                {student.birthdate && (
-                  <div className="text-sm text-gray-600 flex items-center gap-1">
-                    <Baby className="h-3 w-3 shrink-0" />
-                    <span className="truncate">{calculateAge(student.birthdate)} ปี</span>
-                  </div>
-                )}
-                {student.schoolName && (
-                  <Tooltip label={`${student.schoolName}${student.gradeLevel ? ` (${student.gradeLevel})` : ''}`}>
-                    <div className="text-sm text-gray-600 line-clamp-1 break-all">
-                      {student.schoolName}
-                      {student.gradeLevel && ` (${student.gradeLevel})`}
-                    </div>
-                  </Tooltip>
-                )}
-              </div>
-            </div>
+            <StudentInfo key={idx} student={student} show={['age', 'school', 'grade']} size="sm" />
           ))}
         </div>
       ),
@@ -516,28 +487,13 @@ export default function TrialBookingsPage() {
         <div>{getBranchBadge(booking.branchId)}</div>
       )}
 
-      {/* Parent info */}
-      <div>
-        <ParentBadge name={booking.parentName} size="sm" />
-        <div className="text-sm text-gray-600 flex items-center gap-1 mt-0.5">
-          <Phone className="h-3.5 w-3.5 shrink-0" />
-          <span>{booking.parentPhone}</span>
-        </div>
-      </div>
+      <ParentInfo name={booking.parentName} phone={booking.parentPhone} />
 
       {/* Students */}
       <div className="space-y-2">
         {booking.students.map((student, idx) => (
           <div key={idx} className="bg-gray-50 rounded-lg px-3 py-2">
-            <div className="flex items-center gap-2">
-              <span className="text-base font-medium text-gray-800">{student.name}</span>
-              {student.birthdate && (
-                <span className="text-sm text-gray-500 flex items-center gap-0.5">
-                  <Baby className="h-3 w-3" />
-                  {calculateAge(student.birthdate)} ปี
-                </span>
-              )}
-            </div>
+            <StudentInfo student={student} show={['age', 'school', 'grade']} size="sm" />
             {/* Subject interest badges */}
             {student.subjectInterests.length > 0 && (
               <div className="flex flex-wrap gap-1 mt-1.5">

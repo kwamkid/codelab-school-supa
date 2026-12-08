@@ -4,12 +4,9 @@
 
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/ui/page-header';
 import { Badge } from '@/components/ui/badge';
-import { ParentBadge } from '@/components/ui/parent-badge';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -20,20 +17,10 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
   TestTube,
-  Phone,
   Mail,
   User,
-  Calendar,
   Clock,
-  MapPin,
   GraduationCap,
   Plus,
   Edit,
@@ -47,9 +34,7 @@ import {
   MoreVertical,
   History,
   Save,
-  X as XIcon,
   Building2,
-  Baby,
   Loader2
 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -83,7 +68,6 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
@@ -101,6 +85,11 @@ import {
 } from '@/components/ui/alert-dialog';
 import { BranchBadge } from '@/components/ui/branch-badge';
 import { SubjectBadge } from '@/components/ui/subject-badge';
+import { ParentInfo, StudentInfo } from '@/components/ui/person-info';
+import { DetailPanel, DetailSection, DetailRows, DetailRow } from '@/components/ui/detail-panel';
+import { Pill, type PillTone } from '@/components/ui/pill';
+import { Tooltip } from '@/components/ui/tooltip';
+import Link from 'next/link';
 
 
 const statusConfig = {
@@ -402,53 +391,72 @@ export default function TrialBookingDetailPage({ params }: { params: { id: strin
     !sessions.some(session => session.studentName === student.name)
   );
 
+  const markSession = async (session: TrialSession, status: 'attended' | 'absent') => {
+    setSavingSessionId(session.id);
+    try {
+      await updateTrialSession(session.id, { status, attended: status === 'attended' });
+      const updated = sessions.map(s => s.id === session.id ? { ...s, status } : s);
+      if (updated.every(s => s.status === 'attended' || s.status === 'absent' || s.status === 'cancelled' || s.converted)) {
+        await updateBookingStatus(booking.id, 'completed');
+      }
+      toast.success(status === 'attended' ? 'บันทึกการเข้าเรียนสำเร็จ' : 'บันทึกว่าไม่มาเรียน');
+      loadData();
+    } catch { toast.error('เกิดข้อผิดพลาด'); } finally { setSavingSessionId(null); }
+  };
+
+  const toDateValue = (v: unknown): Date => (v instanceof Date ? v : new Date(((v as { seconds?: number })?.seconds ?? 0) * 1000));
+
+  const sessionState = (session: TrialSession, isPast: boolean): { label: string; tone: PillTone; dot: string } =>
+    session.converted ? { label: 'ลงทะเบียนแล้ว', tone: 'emerald', dot: 'bg-emerald-500' }
+      : session.status === 'attended' ? { label: 'เข้าเรียนแล้ว', tone: 'green', dot: 'bg-green-500' }
+      : session.status === 'absent' ? { label: 'ไม่มาเรียน', tone: 'red', dot: 'bg-red-500' }
+      : session.status === 'cancelled' ? { label: 'ยกเลิก', tone: 'gray', dot: 'bg-gray-300' }
+      : isPast ? { label: 'รอบันทึกการมาเรียน', tone: 'amber', dot: 'bg-amber-500' }
+      : { label: 'รอถึงวัน', tone: 'violet', dot: 'bg-violet-500' };
+
+  const branchName = booking.branchId ? branches.find(b => b.id === booking.branchId)?.name : undefined;
+
   return (
-    <div className="p-6 max-w-7xl mx-auto">
-      {/* Header */}
+    <div className="max-w-7xl mx-auto space-y-6">
+      {/* Header: who + where we are + what to do next */}
       <PageHeader
-        title="รายละเอียดการจองทดลองเรียน"
+        title={booking.parentName || 'การจองทดลองเรียน'}
         icon={TestTube}
         iconColor="text-red-500"
         backHref="/trial"
-        className="mb-6"
+        className="mb-0"
         description={
           <div className="flex flex-wrap items-center gap-2">
-            <p className="text-gray-600">
-              จองเมื่อ {formatDate(booking.createdAt, 'full')}
-            </p>
-            {getSourceBadge(booking.source)}
+            <span className="text-gray-600">จองทดลองเรียนเมื่อ {formatDate(booking.createdAt, 'full')}</span>
             {getStatusBadge(booking.status)}
+            {getSourceBadge(booking.source)}
+            {booking.branchId && <BranchBadge branchId={booking.branchId} name={branchName} size="sm" />}
           </div>
         }
         action={
           <>
             {booking.status === 'new' && (
-              <Button
-                onClick={() => handleStatusUpdate('contacted')}
-                variant="outline"
-                size="sm"
-              >
-                <PhoneCall className="h-4 w-4 mr-1" />
+              <Button onClick={() => handleStatusUpdate('contacted')}>
+                <PhoneCall className="h-4 w-4" />
                 บันทึกว่าติดต่อแล้ว
               </Button>
             )}
             {booking.status === 'contacted' && sessions.length > 0 && (
-              <Button
-                onClick={() => handleStatusUpdate('scheduled')}
-                variant="outline"
-                size="sm"
-              >
-                <CalendarCheck className="h-4 w-4 mr-1" />
+              <Button onClick={() => handleStatusUpdate('scheduled')}>
+                <CalendarCheck className="h-4 w-4" />
                 เปลี่ยนเป็นนัดหมายแล้ว
               </Button>
             )}
+            {booking.status === 'completed' && (
+              <Button asChild className="bg-emerald-600 hover:bg-emerald-700">
+                <Link href={`/enrollments/new?from=trial&bookingId=${booking.id}`}>
+                  <UserPlus className="h-4 w-4" />
+                  ลงทะเบียนเรียน
+                </Link>
+              </Button>
+            )}
             {booking.status === 'contacted' && (
-              <Button
-                onClick={() => handleStatusUpdate('new')}
-                variant="ghost"
-                size="sm"
-                className="text-gray-500"
-              >
+              <Button onClick={() => handleStatusUpdate('new')} variant="ghost" className="text-gray-500">
                 กลับเป็นใหม่
               </Button>
             )}
@@ -456,10 +464,9 @@ export default function TrialBookingDetailPage({ params }: { params: { id: strin
               <Button
                 onClick={() => setCancelDialogOpen(true)}
                 variant="outline"
-                size="sm"
                 className="text-red-600 hover:text-red-700 hover:bg-red-50 border-red-200"
               >
-                <XCircle className="h-4 w-4 mr-1" />
+                <XCircle className="h-4 w-4" />
                 ยกเลิก
               </Button>
             )}
@@ -467,467 +474,302 @@ export default function TrialBookingDetailPage({ params }: { params: { id: strin
         }
       />
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Left Column - Booking Info */}
-        <div className="lg:col-span-2 space-y-6">
-          {/* Parent Info */}
-          <Card>
-              <CardHeader className="pb-3">
-                <div className="flex items-center justify-between">
-                  <CardTitle className="text-base flex items-center gap-2">
-                    <User className="h-5 w-5 text-gray-400" />
-                    ผู้ปกครอง
-                  </CardTitle>
-                  {!editingParent && (
-                    <Button variant="ghost" size="icon" onClick={handleParentEdit}>
-                      <Edit className="h-4 w-4" />
-                    </Button>
-                  )}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+        {/* Left: one sheet — parent, then each student with their trial sessions */}
+        <DetailPanel className="lg:col-span-2">
+          <DetailSection
+            title="ผู้ปกครอง"
+            icon={User}
+            action={!editingParent && (
+              <Tooltip label="แก้ไขผู้ปกครอง">
+                <Button variant="ghost" size="icon" aria-label="แก้ไขผู้ปกครอง" onClick={handleParentEdit}>
+                  <Edit className="h-4 w-4" />
+                </Button>
+              </Tooltip>
+            )}
+          >
+            {editingParent ? (
+              <div className="space-y-3">
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div className="space-y-1">
+                    <Label>ชื่อ-นามสกุล</Label>
+                    <Input
+                      value={tempParentData.name}
+                      onChange={(e) => setTempParentData(prev => ({ ...prev, name: e.target.value }))}
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <Label>เบอร์โทรศัพท์</Label>
+                    <Input
+                      value={tempParentData.phone}
+                      onChange={(e) => setTempParentData(prev => ({ ...prev, phone: e.target.value }))}
+                    />
+                  </div>
                 </div>
-              </CardHeader>
-              <CardContent>
-                {editingParent ? (
+                <div className="flex gap-2">
+                  <Button onClick={handleParentSave}>
+                    <Save className="h-4 w-4" />
+                    บันทึก
+                  </Button>
+                  <Button variant="outline" onClick={() => setEditingParent(false)}>ยกเลิก</Button>
+                </div>
+              </div>
+            ) : (
+              <div className="flex flex-wrap items-center gap-x-8 gap-y-2">
+                <ParentInfo name={booking.parentName} phone={booking.parentPhone} size="lg" />
+                {booking.parentEmail && (
+                  <span className="flex items-center gap-1.5 text-gray-600">
+                    <Mail className="h-4 w-4 text-gray-400" />
+                    {booking.parentEmail}
+                  </span>
+                )}
+                {!booking.branchId && <Pill tone="amber">ยังไม่ได้เลือกสาขา</Pill>}
+              </div>
+            )}
+          </DetailSection>
+
+          {!booking.branchId && (
+            <DetailSection>
+              <Alert className="bg-amber-50 border-amber-200">
+                <AlertCircle className="h-4 w-4 text-amber-600" />
+                <AlertDescription className="text-amber-800">
+                  กรุณาเลือกสาขาก่อนจึงจะสามารถนัดหมายทดลองเรียนได้
+                </AlertDescription>
+              </Alert>
+            </DetailSection>
+          )}
+
+          {booking.branchId && booking.students.map((student, studentIdx) => {
+            const studentSessions = sessions.filter(s => s.studentName === student.name);
+            const openScheduler = () => { setSelectedStudent(student.name); setSessionModalOpen(true); };
+            return (
+              <DetailSection
+                key={studentIdx}
+                title={booking.students.length > 1 ? `นักเรียนคนที่ ${studentIdx + 1}` : 'นักเรียน'}
+                icon={GraduationCap}
+                action={
+                  <>
+                    <Tooltip label="แก้ไขนักเรียน">
+                      <Button variant="ghost" size="icon" aria-label="แก้ไขนักเรียน" onClick={() => handleStudentEdit(studentIdx)}>
+                        <Edit className="h-4 w-4" />
+                      </Button>
+                    </Tooltip>
+                    {isSuperAdmin && booking.students.length > 1 && (
+                      <Tooltip label="ลบนักเรียนออกจากการจอง">
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          aria-label="ลบนักเรียน"
+                          className="text-red-500 hover:text-red-700 hover:bg-red-50"
+                          onClick={() => setDeleteStudentIndex(studentIdx)}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </Tooltip>
+                    )}
+                  </>
+                }
+              >
+                {editingStudent === studentIdx ? (
                   <div className="space-y-3">
-                    <div>
-                      <Label className="text-xs">ชื่อ-นามสกุล</Label>
+                    <div className="grid gap-3 sm:grid-cols-2">
                       <Input
-                        value={tempParentData.name}
-                        onChange={(e) => setTempParentData(prev => ({ ...prev, name: e.target.value }))}
-                        className="h-9"
+                        placeholder="ชื่อ-นามสกุล"
+                        value={tempStudentData.name}
+                        onChange={(e) => setTempStudentData(prev => ({ ...prev, name: e.target.value }))}
                       />
-                    </div>
-                    <div>
-                      <Label className="text-xs">เบอร์โทรศัพท์</Label>
-                      <Input
-                        value={tempParentData.phone}
-                        onChange={(e) => setTempParentData(prev => ({ ...prev, phone: e.target.value }))}
-                        className="h-9"
+                      <div>
+                        <DateRangePicker
+                          mode="single"
+                          value={tempStudentData.birthdate}
+                          onChange={(date) => setTempStudentData(prev => ({ ...prev, birthdate: date || '' }))}
+                          maxDate={new Date()}
+                          placeholder="วันเกิด"
+                        />
+                        {tempStudentData.birthdate && (
+                          <p className="text-sm text-gray-500 mt-1">อายุ: {calculateAge(new Date(tempStudentData.birthdate))} ปี</p>
+                        )}
+                      </div>
+                      <SchoolNameCombobox
+                        placeholder="โรงเรียน"
+                        value={tempStudentData.schoolName}
+                        onChange={(value) => setTempStudentData(prev => ({ ...prev, schoolName: value }))}
+                      />
+                      <GradeLevelCombobox
+                        value={tempStudentData.gradeLevel}
+                        onChange={(value) => setTempStudentData(prev => ({ ...prev, gradeLevel: value }))}
+                        placeholder="ระดับชั้น..."
                       />
                     </div>
                     <div className="flex gap-2">
-                      <Button size="sm" onClick={handleParentSave} className="flex-1">
-                        <Save className="h-3 w-3 mr-1" />
-                        บันทึก
-                      </Button>
-                      <Button 
-                        size="sm" 
-                        variant="outline" 
-                        onClick={() => setEditingParent(false)}
-                        className="flex-1"
-                      >
-                        ยกเลิก
-                      </Button>
+                      <Button onClick={handleStudentSave}>บันทึก</Button>
+                      <Button variant="outline" onClick={() => setEditingStudent(null)}>ยกเลิก</Button>
                     </div>
                   </div>
                 ) : (
-                  <div className="flex flex-wrap items-center gap-x-6 gap-y-1">
-                    <div>
-                      <p className="text-xs text-gray-500">ชื่อ-นามสกุล</p>
-                      <ParentBadge name={booking.parentName} size="sm" />
-                    </div>
-                    <div>
-                      <p className="text-xs text-gray-500">เบอร์โทรศัพท์</p>
-                      <p className="font-medium flex items-center gap-1">
-                        <Phone className="h-3 w-3 text-gray-400" />
-                        {booking.parentPhone}
-                      </p>
-                    </div>
-                    {booking.parentEmail && (
-                      <div>
-                        <p className="text-xs text-gray-500">อีเมล</p>
-                        <p className="font-medium flex items-center gap-1">
-                          <Mail className="h-3 w-3 text-gray-400" />
-                          {booking.parentEmail}
-                        </p>
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <StudentInfo student={student} size="lg" />
+                    {student.subjectInterests.length > 0 && (
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="text-sm text-gray-500">สนใจ</span>
+                        {student.subjectInterests.map(subjectId => {
+                          const subject = subjects.find(s => s.id === subjectId);
+                          return subject ? <SubjectBadge key={subjectId} name={subject.name} color={subject.color} size="sm" /> : null;
+                        })}
                       </div>
                     )}
-                    <div>
-                      <p className="text-xs text-gray-500">สาขา</p>
-                      <p className="font-medium flex items-center gap-1">
-                        <MapPin className="h-3 w-3 text-gray-400" />
-                        {booking.branchId ? (branches.find(b => b.id === booking.branchId)?.name || booking.branchId) : <span className="text-amber-600">ยังไม่ได้เลือกสาขา</span>}
-                      </p>
-                    </div>
                   </div>
                 )}
-              </CardContent>
-            </Card>
 
-
-          {/* Trial Sessions - Grouped by Student */}
-          <Card>
-            <CardHeader className="pb-4">
-              <div className="flex items-center justify-between">
-                <div>
-                  <CardTitle className="text-lg">การทดลองเรียน</CardTitle>
-                  <CardDescription className="text-xs">
-                    จัดการนัดหมายทดลองเรียนสำหรับแต่ละนักเรียน
-                  </CardDescription>
-                </div>
-              </div>
-            </CardHeader>
-            <CardContent>
-              {!booking.branchId ? (
-                <Alert className="bg-amber-50 border-amber-200">
-                  <AlertCircle className="h-4 w-4 text-amber-600" />
-                  <AlertDescription className="text-amber-800">
-                    กรุณาเลือกสาขาก่อนจึงจะสามารถนัดหมายทดลองเรียนได้
-                  </AlertDescription>
-                </Alert>
-              ) : (
-                <div className="space-y-4">
-                  {booking.students.map((student, studentIdx) => {
-                    const studentSessions = sessions.filter(s => s.studentName === student.name);
-                    const hasSession = studentSessions.length > 0;
-
-                    return (
-                      <div key={studentIdx} className="border rounded-lg overflow-hidden">
-                        {/* Student header */}
-                        <div className="bg-gray-50 px-4 py-3 flex items-center justify-between">
-                          <div className="flex items-center gap-2 flex-wrap">
-                            <GraduationCap className="h-4 w-4 text-gray-500" />
-                            <span className="font-semibold text-base">{student.name}</span>
-                            {student.birthdate && (
-                              <span className="text-sm text-gray-500">({calculateAge(student.birthdate)} ปี)</span>
-                            )}
-                            {(student.schoolName || student.gradeLevel) && (
-                              <span className="text-sm text-gray-500">
-                                {[student.schoolName, student.gradeLevel].filter(Boolean).join(' / ')}
-                              </span>
-                            )}
-                          </div>
-                          <div className="flex items-center gap-2">
-                            {student.subjectInterests.map(subjectId => {
-                              const subject = subjects.find(s => s.id === subjectId);
-                              return subject ? (
-                                <SubjectBadge key={subjectId} name={subject.name} color={subject.color} size="sm" />
-                              ) : null;
-                            })}
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              className="h-6 w-6"
-                              onClick={() => handleStudentEdit(studentIdx)}
-                            >
-                              <Edit className="h-3 w-3" />
-                            </Button>
-                            {isSuperAdmin && booking.students.length > 1 && (
-                              <Button
-                                variant="ghost"
-                                size="icon"
-                                className="h-6 w-6 text-red-500 hover:text-red-700 hover:bg-red-50"
-                                onClick={() => setDeleteStudentIndex(studentIdx)}
-                              >
-                                <Trash2 className="h-3 w-3" />
-                              </Button>
-                            )}
-                          </div>
-                        </div>
-
-                        {/* Student edit form */}
-                        {editingStudent === studentIdx && (
-                          <div className="px-4 py-3 border-b bg-white space-y-3">
-                            {/* Row 1: ชื่อ + วันเกิด */}
-                            <div className="grid grid-cols-2 gap-3">
-                              <Input
-                                placeholder="ชื่อ-นามสกุล"
-                                value={tempStudentData.name}
-                                onChange={(e) => setTempStudentData(prev => ({ ...prev, name: e.target.value }))}
-                                className="text-base"
-                              />
-                              <div>
-                                <DateRangePicker
-                                  mode="single"
-                                  value={tempStudentData.birthdate}
-                                  onChange={(date) => setTempStudentData(prev => ({ ...prev, birthdate: date || '' }))}
-                                  maxDate={new Date()}
-                                  placeholder="วันเกิด"
-                                />
-                                {tempStudentData.birthdate && (
-                                  <p className="text-sm text-gray-500 mt-1">
-                                    อายุ: {calculateAge(new Date(tempStudentData.birthdate))} ปี
-                                  </p>
+                {/* Trial sessions — rows, not boxes */}
+                {studentSessions.length > 0 ? (
+                  <DetailRows className="rounded-lg bg-muted/40 px-3 py-3">
+                    {studentSessions.map((session) => {
+                      const subject = subjects.find(s => s.id === session.subjectId);
+                      const teacher = teachers.find(t => t.id === session.teacherId);
+                      const branch = branches.find(b => b.id === session.branchId);
+                      const room = rooms[session.branchId]?.find(r => r.id === session.roomId);
+                      const isPast = new Date(session.scheduledDate) < new Date();
+                      const state = sessionState(session, isPast);
+                      return (
+                        <DetailRow
+                          key={session.id}
+                          dotClassName={state.dot}
+                          muted={session.status === 'cancelled'}
+                          right={
+                            <DropdownMenu>
+                              <Tooltip label="จัดการนัดหมาย">
+                                <DropdownMenuTrigger asChild>
+                                  <Button variant="ghost" size="icon" aria-label="จัดการนัดหมาย">
+                                    <MoreVertical className="h-4 w-4" />
+                                  </Button>
+                                </DropdownMenuTrigger>
+                              </Tooltip>
+                              <DropdownMenuContent align="end" className="w-56 z-50">
+                                {session.converted ? (
+                                  <DropdownMenuItem disabled className="text-gray-400">
+                                    <CheckCircle className="h-4 w-4 mr-2" />
+                                    ลงทะเบียนเรียบร้อยแล้ว
+                                  </DropdownMenuItem>
+                                ) : (
+                                  <>
+                                    {(session.status === 'scheduled' || session.status === 'cancelled' || session.status === 'absent') && (
+                                      <DropdownMenuItem onSelect={() => { setSelectedSession(session); setRescheduleModalOpen(true); }}>
+                                        <Edit className="h-4 w-4 mr-2" />
+                                        {session.status === 'cancelled' ? 'นัดวันใหม่' : 'เลื่อนนัด'}
+                                      </DropdownMenuItem>
+                                    )}
+                                    <DropdownMenuSeparator />
+                                    <DropdownMenuItem
+                                      onSelect={() => router.push(`/enrollments/new?from=trial&bookingId=${booking.id}&sessionId=${session.id}`)}
+                                      className="text-green-600 focus:text-green-600"
+                                    >
+                                      <UserPlus className="h-4 w-4 mr-2" />
+                                      ลงทะเบียนเรียน
+                                    </DropdownMenuItem>
+                                    {session.status === 'scheduled' && !isPast && (
+                                      <>
+                                        <DropdownMenuSeparator />
+                                        <DropdownMenuItem className="text-red-600 focus:text-red-600" onSelect={() => setCancelSessionId(session.id)}>
+                                          <XCircle className="h-4 w-4 mr-2" />
+                                          ยกเลิกนัดหมาย
+                                        </DropdownMenuItem>
+                                      </>
+                                    )}
+                                  </>
                                 )}
-                              </div>
-                            </div>
-                            {/* Row 2: โรงเรียน + ระดับชั้น */}
-                            <div className="grid grid-cols-2 gap-3">
-                              <SchoolNameCombobox
-                                placeholder="โรงเรียน"
-                                value={tempStudentData.schoolName}
-                                onChange={(value) => setTempStudentData(prev => ({ ...prev, schoolName: value }))}
-                                className="text-base"
-                              />
-                              <GradeLevelCombobox
-                                value={tempStudentData.gradeLevel}
-                                onChange={(value) => setTempStudentData(prev => ({ ...prev, gradeLevel: value }))}
-                                placeholder="ระดับชั้น..."
-                                className="text-base"
-                              />
-                            </div>
-                            <div className="flex gap-2">
-                              <Button size="sm" onClick={handleStudentSave} className="text-base">บันทึก</Button>
-                              <Button size="sm" variant="outline" onClick={() => setEditingStudent(null)} className="text-base">ยกเลิก</Button>
-                            </div>
+                              </DropdownMenuContent>
+                            </DropdownMenu>
+                          }
+                        >
+                          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                            <span className="font-medium">{formatDate(session.scheduledDate)}</span>
+                            <span className="num text-gray-600">{session.startTime?.slice(0, 5)}–{session.endTime?.slice(0, 5)}</span>
+                            {subject && <SubjectBadge name={subject.name} color={subject.color} size="sm" />}
+                            <Pill tone={state.tone} size="sm">{state.label}</Pill>
                           </div>
-                        )}
-
-                        {/* Student sessions or schedule prompt */}
-                        <div className="p-4">
-                          {hasSession ? (
-                            <div className="space-y-3">
-                              {studentSessions.map((session) => {
-                                const subject = subjects.find(s => s.id === session.subjectId);
-                                const teacher = teachers.find(t => t.id === session.teacherId);
-                                const branch = branches.find(b => b.id === session.branchId);
-                                const room = rooms[session.branchId]?.find(r => r.id === session.roomId);
-                                const isPast = new Date(session.scheduledDate) < new Date();
-
-                                return (
-                                  <div
-                                    key={session.id}
-                                    className={`border rounded-lg p-3 ${session.status === 'cancelled' ? 'opacity-60 bg-gray-50' : 'hover:shadow-sm'}`}
-                                  >
-                                    {/* Subject + status + menu */}
-                                    <div className="flex items-center justify-between gap-3 mb-2">
-                                      <div className="flex items-center gap-2 flex-wrap min-w-0">
-                                        <Badge
-                                          className="text-xs"
-                                          style={{ backgroundColor: `${subject?.color || '#EF443A'}20`, color: subject?.color || '#EF443A', borderColor: `${subject?.color || '#EF443A'}40` }}
-                                        >
-                                          {subject?.name}
-                                        </Badge>
-                                        {session.converted && (
-                                          <Badge className="bg-emerald-100 text-emerald-700 text-xs">
-                                            <UserPlus className="h-3 w-3 mr-1" />
-                                            ลงทะเบียนแล้ว
-                                          </Badge>
-                                        )}
-                                      </div>
-                                      <DropdownMenu>
-                                        <DropdownMenuTrigger asChild>
-                                          <Button variant="ghost" size="sm" className="h-8 w-8 p-0 shrink-0">
-                                            <MoreVertical className="h-4 w-4" />
-                                          </Button>
-                                        </DropdownMenuTrigger>
-                                        <DropdownMenuContent align="end" className="w-56 z-50">
-                                          {session.converted ? (
-                                            <DropdownMenuItem disabled className="text-gray-400">
-                                              <CheckCircle className="h-4 w-4 mr-2" />
-                                              ลงทะเบียนเรียบร้อยแล้ว
-                                            </DropdownMenuItem>
-                                          ) : (
-                                            <>
-                                              {(session.status === 'scheduled' || session.status === 'cancelled' || session.status === 'absent') && (
-                                                <DropdownMenuItem onSelect={() => { setSelectedSession(session); setRescheduleModalOpen(true); }}>
-                                                  <Edit className="h-4 w-4 mr-2" />
-                                                  {session.status === 'cancelled' ? 'นัดวันใหม่' : 'เลื่อนนัด'}
-                                                </DropdownMenuItem>
-                                              )}
-                                              {!session.converted && (
-                                                <>
-                                                  <DropdownMenuSeparator />
-                                                  <DropdownMenuItem
-                                                    onSelect={() => router.push(`/enrollments/new?from=trial&bookingId=${booking.id}&sessionId=${session.id}`)}
-                                                    className="text-green-600 focus:text-green-600"
-                                                  >
-                                                    <UserPlus className="h-4 w-4 mr-2" />
-                                                    ลงทะเบียนเรียน
-                                                  </DropdownMenuItem>
-                                                </>
-                                              )}
-                                              {session.status === 'scheduled' && !isPast && (
-                                                <>
-                                                  <DropdownMenuSeparator />
-                                                  <DropdownMenuItem className="text-red-600 focus:text-red-600" onSelect={() => setCancelSessionId(session.id)}>
-                                                    <XCircle className="h-4 w-4 mr-2" />
-                                                    ยกเลิกนัดหมาย
-                                                  </DropdownMenuItem>
-                                                </>
-                                              )}
-                                            </>
-                                          )}
-                                        </DropdownMenuContent>
-                                      </DropdownMenu>
-                                    </div>
-
-                                    {/* Date/Time + Branch/Teacher/Room */}
-                                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-1 text-sm text-gray-600 mb-3">
-                                      <div className="flex items-center gap-1.5">
-                                        <Calendar className="h-3.5 w-3.5 text-gray-400 shrink-0" />
-                                        <span>{formatDate(session.scheduledDate)}</span>
-                                      </div>
-                                      <div className="flex items-center gap-1.5">
-                                        <Clock className="h-3.5 w-3.5 text-gray-400 shrink-0" />
-                                        <span>{session.startTime?.slice(0, 5)} - {session.endTime?.slice(0, 5)}</span>
-                                      </div>
-                                      <div className="flex items-center gap-1.5">
-                                        <BranchBadge branchId={branch?.id} name={branch?.name} size="sm" />
-                                      </div>
-                                      <div className="flex items-center gap-1.5">
-                                        <User className="h-3.5 w-3.5 text-gray-400 shrink-0" />
-                                        <span>ครู{teacher?.nickname || teacher?.name}</span>
-                                      </div>
-                                      <div className="flex items-center gap-1.5 col-span-2 sm:col-span-1">
-                                        <Building2 className="h-3.5 w-3.5 text-gray-400 shrink-0" />
-                                        <span>ห้อง {session.roomName || room?.name || '-'}</span>
-                                      </div>
-                                    </div>
-
-                                    {/* Attendance + Reschedule history */}
-                                    <div className="flex items-center justify-between flex-wrap gap-2">
-                                      <div>
-                                        {session.converted ? (
-                                          <Badge className="bg-emerald-100 text-emerald-700">
-                                            <UserPlus className="h-3 w-3 mr-1" />
-                                            ลงทะเบียนแล้ว
-                                          </Badge>
-                                        ) : session.status === 'scheduled' && isPast ? (
-                                          <div className="flex gap-2">
-                                            <Button
-                                              size="sm"
-                                              variant="outline"
-                                              className="bg-green-50 hover:bg-green-100 text-green-700 border-green-300 h-8"
-                                              disabled={savingSessionId === session.id}
-                                              onClick={async () => {
-                                                setSavingSessionId(session.id);
-                                                try {
-                                                  await updateTrialSession(session.id, { status: 'attended', attended: true });
-                                                  const updated = sessions.map(s => s.id === session.id ? { ...s, status: 'attended' as const } : s);
-                                                  if (updated.every(s => s.status === 'attended' || s.status === 'absent' || s.status === 'cancelled' || s.converted)) {
-                                                    await updateBookingStatus(booking.id, 'completed');
-                                                  }
-                                                  toast.success('บันทึกการเข้าเรียนสำเร็จ');
-                                                  loadData();
-                                                } catch { toast.error('เกิดข้อผิดพลาด'); } finally { setSavingSessionId(null); }
-                                              }}
-                                            >
-                                              {savingSessionId === session.id ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <CheckCircle className="h-4 w-4 mr-1" />}
-                                              มาเรียน
-                                            </Button>
-                                            <Button
-                                              size="sm"
-                                              variant="outline"
-                                              className="bg-red-50 hover:bg-red-100 text-red-700 border-red-300 h-8"
-                                              disabled={savingSessionId === session.id}
-                                              onClick={async () => {
-                                                setSavingSessionId(session.id);
-                                                try {
-                                                  await updateTrialSession(session.id, { status: 'absent', attended: false });
-                                                  const updated = sessions.map(s => s.id === session.id ? { ...s, status: 'absent' as const } : s);
-                                                  if (updated.every(s => s.status === 'attended' || s.status === 'absent' || s.status === 'cancelled' || s.converted)) {
-                                                    await updateBookingStatus(booking.id, 'completed');
-                                                  }
-                                                  toast.success('บันทึกว่าไม่มาเรียน');
-                                                  loadData();
-                                                } catch { toast.error('เกิดข้อผิดพลาด'); } finally { setSavingSessionId(null); }
-                                              }}
-                                            >
-                                              {savingSessionId === session.id ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <XCircle className="h-4 w-4 mr-1" />}
-                                              ไม่มา
-                                            </Button>
+                          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-gray-600">
+                            <span className="flex items-center gap-1.5"><User className="h-4 w-4 text-gray-400" />ครู{teacher?.nickname || teacher?.name || ' -'}</span>
+                            <span className="flex items-center gap-1.5"><Building2 className="h-4 w-4 text-gray-400" />ห้อง {session.roomName || room?.name || '-'}</span>
+                            {branch && branch.id !== booking.branchId && <BranchBadge branchId={branch.id} name={branch.name} size="sm" />}
+                            {session.rescheduleHistory && session.rescheduleHistory.length > 0 && (
+                              <Popover>
+                                <PopoverTrigger asChild>
+                                  <Button variant="link" className="h-auto p-0 text-gray-600">
+                                    <History className="h-4 w-4" />
+                                    เลื่อน {session.rescheduleHistory.length} ครั้ง
+                                  </Button>
+                                </PopoverTrigger>
+                                <PopoverContent className="w-80">
+                                  <div className="space-y-3">
+                                    <h4 className="font-medium flex items-center gap-2"><Clock className="h-4 w-4" />ประวัติการเลื่อนนัด</h4>
+                                    <div className="space-y-3 max-h-64 overflow-y-auto">
+                                      {session.rescheduleHistory.map((history, idx) => (
+                                        <div key={idx} className="text-sm border-l-2 border-gray-200 pl-3">
+                                          <div className="font-medium mb-1">ครั้งที่ {idx + 1}</div>
+                                          <div className="text-gray-600 space-y-0.5">
+                                            <div><span className="text-gray-500">จาก:</span> {formatDate(toDateValue(history.originalDate))} {history.originalTime}</div>
+                                            <div><span className="text-gray-500">เป็น:</span> {formatDate(toDateValue(history.newDate))} {history.newTime}</div>
+                                            <div><span className="text-gray-500">เหตุผล:</span> {history.reason}</div>
+                                            <div><span className="text-gray-500">เมื่อ:</span> {formatDate(toDateValue(history.rescheduledAt), 'full')}</div>
                                           </div>
-                                        ) : session.status === 'scheduled' && !isPast ? (
-                                          <Badge className="bg-purple-100 text-purple-700">รอถึงวัน</Badge>
-                                        ) : session.status === 'cancelled' ? (
-                                          <Badge className="bg-gray-100 text-gray-700">ยกเลิก</Badge>
-                                        ) : (
-                                          <Badge className={
-                                            session.status === 'attended' ? 'bg-green-100 text-green-700' :
-                                            session.status === 'absent' ? 'bg-red-100 text-red-700' :
-                                            'bg-gray-100 text-gray-700'
-                                          }>
-                                            {session.status === 'attended' ? 'เข้าเรียนแล้ว' : session.status === 'absent' ? 'ไม่มาเรียน' : 'ยกเลิก'}
-                                          </Badge>
-                                        )}
-                                      </div>
-                                      {session.rescheduleHistory && session.rescheduleHistory.length > 0 && (
-                                        <Popover>
-                                          <PopoverTrigger asChild>
-                                            <Button variant="outline" size="sm" className="h-7 text-xs px-2">
-                                              <History className="h-3 w-3 mr-1" />
-                                              เลื่อน {session.rescheduleHistory.length} ครั้ง
-                                            </Button>
-                                          </PopoverTrigger>
-                                          <PopoverContent className="w-80">
-                                            <div className="space-y-3">
-                                              <h4 className="font-medium text-sm flex items-center gap-2">
-                                                <Clock className="h-4 w-4" />
-                                                ประวัติการเลื่อนนัด
-                                              </h4>
-                                              <div className="space-y-3 max-h-64 overflow-y-auto">
-                                                {session.rescheduleHistory.map((history, idx) => {
-                                                  const originalDate = history.originalDate instanceof Date ? history.originalDate : new Date((history.originalDate as any).seconds * 1000);
-                                                  const newDate = history.newDate instanceof Date ? history.newDate : new Date((history.newDate as any).seconds * 1000);
-                                                  const rescheduledAt = history.rescheduledAt instanceof Date ? history.rescheduledAt : new Date((history.rescheduledAt as any).seconds * 1000);
-                                                  return (
-                                                    <div key={idx} className="text-sm border-l-2 border-gray-200 pl-3">
-                                                      <div className="font-medium mb-1">ครั้งที่ {idx + 1}</div>
-                                                      <div className="text-gray-600 space-y-0.5 text-xs">
-                                                        <div><span className="text-gray-500">จาก:</span> {formatDate(originalDate)} {history.originalTime}</div>
-                                                        <div><span className="text-gray-500">เป็น:</span> {formatDate(newDate)} {history.newTime}</div>
-                                                        <div><span className="text-gray-500">เหตุผล:</span> {history.reason}</div>
-                                                        <div><span className="text-gray-500">เมื่อ:</span> {formatDate(rescheduledAt, 'full')}</div>
-                                                      </div>
-                                                    </div>
-                                                  );
-                                                })}
-                                              </div>
-                                            </div>
-                                          </PopoverContent>
-                                        </Popover>
-                                      )}
+                                        </div>
+                                      ))}
                                     </div>
                                   </div>
-                                );
-                              })}
-                              {/* Add more sessions button for this student */}
+                                </PopoverContent>
+                              </Popover>
+                            )}
+                          </div>
+                          {!session.converted && session.status === 'scheduled' && isPast && (
+                            <div className="flex gap-2">
                               <Button
-                                variant="ghost"
-                                size="sm"
-                                className="text-gray-500 hover:text-gray-700"
-                                onClick={() => {
-                                  setSelectedStudent(student.name);
-                                  setSessionModalOpen(true);
-                                }}
-                              >
-                                <Plus className="h-3.5 w-3.5 mr-1" />
-                                เพิ่มนัดหมาย
-                              </Button>
-                            </div>
-                          ) : (
-                            /* No session yet - prompt to schedule */
-                            <div className="flex items-center justify-between py-2">
-                              <p className="text-gray-500 text-sm">ยังไม่มีนัดหมายทดลองเรียน</p>
-                              <Button
-                                size="sm"
                                 variant="outline"
-                                className="border-red-300 text-red-600 hover:bg-red-50"
-                                onClick={() => {
-                                  setSelectedStudent(student.name);
-                                  setSessionModalOpen(true);
-                                }}
+                                className="bg-green-50 hover:bg-green-100 text-green-700 border-green-300"
+                                disabled={savingSessionId === session.id}
+                                onClick={() => markSession(session, 'attended')}
                               >
-                                <CalendarCheck className="h-4 w-4 mr-1" />
-                                นัดเลยมั้ย?
+                                {savingSessionId === session.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle className="h-4 w-4" />}
+                                มาเรียน
+                              </Button>
+                              <Button
+                                variant="outline"
+                                className="bg-red-50 hover:bg-red-100 text-red-700 border-red-300"
+                                disabled={savingSessionId === session.id}
+                                onClick={() => markSession(session, 'absent')}
+                              >
+                                {savingSessionId === session.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <XCircle className="h-4 w-4" />}
+                                ไม่มา
                               </Button>
                             </div>
                           )}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </CardContent>
-          </Card>
-        </div>
+                        </DetailRow>
+                      );
+                    })}
+                  </DetailRows>
+                ) : null}
 
-        {/* Right Column - Actions & History */}
-        <div className="space-y-6">
-          {/* Contact History */}
-          <ContactHistorySection booking={booking} onUpdate={loadData} />
-        </div>
+                {studentSessions.length > 0 ? (
+                  <Button variant="ghost" className="text-gray-600" onClick={openScheduler}>
+                    <Plus className="h-4 w-4" />
+                    เพิ่มนัดหมาย
+                  </Button>
+                ) : (
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-red-50 px-4 py-3">
+                    <span className="text-red-700">ยังไม่มีนัดทดลองเรียน</span>
+                    <Button onClick={openScheduler}>
+                      <CalendarCheck className="h-4 w-4" />
+                      นัดทดลองเรียน
+                    </Button>
+                  </div>
+                )}
+              </DetailSection>
+            );
+          })}
+        </DetailPanel>
+
+        {/* Right: contact history */}
+        <ContactHistorySection booking={booking} onUpdate={loadData} />
       </div>
 
       {/* Modals */}

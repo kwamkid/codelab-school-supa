@@ -4,7 +4,7 @@
 // Trial detail page: contact history (shared panel, see contact-log.tsx).
 // Status new → contacted happens on the first note.
 
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { DetailPanel, DetailSection } from '@/components/ui/detail-panel';
 import { MessageSquareText } from 'lucide-react';
 import { TrialBooking } from '@/types/models';
 import { updateBookingStatus } from '@/lib/services/trial-bookings';
@@ -24,16 +24,10 @@ export default function ContactHistorySection({ booking, onUpdate }: ContactHist
   };
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <MessageSquareText className="h-5 w-5" />
-          ประวัติการติดต่อ
-        </CardTitle>
-      </CardHeader>
-      <CardContent>
+    <DetailPanel>
+      <DetailSection title="ประวัติการติดต่อ" icon={MessageSquareText}>
         <ContactLogPanel booking={booking} onAdded={handleAdded} />
-      </CardContent>
-    </Card>
+      </DetailSection>
+    </DetailPanel>
   );
 }
