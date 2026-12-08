@@ -1,31 +1,14 @@
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
-import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Badge } from '@/components/ui/badge';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from '@/components/ui/popover';
-import {
-  Command,
-  CommandEmpty,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-  CommandList,
-} from '@/components/ui/command';
-import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Search, Clock, Calendar, Users, AlertTriangle, Check, Filter } from 'lucide-react';
+import { FormSelect } from '@/components/ui/form-select';
+import { Pill } from '@/components/ui/pill';
+import { SubjectBadge } from '@/components/ui/subject-badge';
+import { Tooltip } from '@/components/ui/tooltip';
+import { FormSheet, FormSection, FormActions } from '@/components/ui/form-layout';
+import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Search, Clock, Calendar, Users, AlertTriangle, Check, BookOpen, GraduationCap } from 'lucide-react';
 import { toast } from 'sonner';
 import { StepProps } from '../enrollment-types';
 import { getClasses } from '@/lib/services/classes';
@@ -52,7 +35,6 @@ export default function ClassSelectionStep({ formData, setFormData, onNext, onBa
   const [enrolledClassIds, setEnrolledClassIds] = useState<Set<string>>(new Set());
   const [searchTerm, setSearchTerm] = useState('');
   const [subjectFilter, setSubjectFilter] = useState('all');
-  const [subjectPopoverOpen, setSubjectPopoverOpen] = useState(false);
   const [hideFull, setHideFull] = useState(false);
   const [hideStarted, setHideStarted] = useState(false);
   const [page, setPage] = useState(1);
@@ -163,10 +145,6 @@ export default function ClassSelectionStep({ formData, setFormData, onNext, onBa
     return ids.map(id => subjects.find(s => s.id === id)).filter(Boolean) as Subject[];
   }, [classes, subjects]);
 
-  const selectedSubjectLabel = subjectFilter === 'all'
-    ? 'ทุกวิชา'
-    : availableSubjects.find(s => s.id === subjectFilter)?.name || 'ทุกวิชา';
-
   const filteredClasses = useMemo(() => {
     return classes.filter(c => {
       if (subjectFilter !== 'all' && c.subjectId !== subjectFilter) return false;
@@ -249,297 +227,210 @@ export default function ClassSelectionStep({ formData, setFormData, onNext, onBa
   }
 
   return (
-    <div className="flex flex-col">
-      {/* Header: branch selector */}
-      <div className="flex items-center gap-2 mb-3">
-        <h2 className="text-xl font-semibold whitespace-nowrap">เลือกคลาสเรียนของ</h2>
-        <Select value={formData.branchId} onValueChange={handleBranchChange}>
-          <SelectTrigger className="w-48 text-base">
-            <SelectValue placeholder="เลือกสาขา" />
-          </SelectTrigger>
-          <SelectContent>
-            {branches.map(b => (
-              <SelectItem key={b.id} value={b.id} className="text-base">
-                {b.name}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
-
-      {formData.branchId && (
-        <>
-          {/* Filter bar */}
-          <div className="flex flex-wrap items-center gap-2 mb-3">
-            <div className="relative flex-1 min-w-[200px]">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
-              <Input
-                value={searchTerm}
-                onChange={e => setSearchTerm(e.target.value)}
-                placeholder="ค้นหาคลาส... (ชื่อ, รหัส, วิชา, ครู)"
-                className="pl-10 text-base h-9"
+    <div className="space-y-4">
+      <FormSheet>
+        {/* Header: branch selector + filters */}
+        <FormSection
+          title="เลือกคลาสเรียน"
+          icon={BookOpen}
+          action={
+            <FormSelect
+              value={formData.branchId}
+              onValueChange={handleBranchChange}
+              placeholder="เลือกสาขา"
+              className="w-56"
+              options={branches.map(b => ({ value: b.id, label: b.name }))}
+            />
+          }
+        >
+          {formData.branchId && (
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="relative flex-1 min-w-[200px]">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+                <Input
+                  type="search"
+                  autoComplete="off"
+                  value={searchTerm}
+                  onChange={e => setSearchTerm(e.target.value)}
+                  placeholder="ค้นหาคลาส... (รหัส, วิชา, ครู)"
+                  className="pl-10"
+                />
+              </div>
+              <FormSelect
+                value={subjectFilter}
+                onValueChange={setSubjectFilter}
+                className="w-52"
+                searchPlaceholder="ค้นหาวิชา..."
+                options={[
+                  { value: 'all', label: 'ทุกวิชา' },
+                  ...availableSubjects.map(s => ({ value: s.id, label: s.name, color: s.color })),
+                ]}
               />
+              <Button variant={hideFull ? 'default' : 'outline'} onClick={() => setHideFull(!hideFull)}>
+                ซ่อนคลาสเต็ม
+              </Button>
+              <Button variant={hideStarted ? 'default' : 'outline'} onClick={() => setHideStarted(!hideStarted)}>
+                เฉพาะยังไม่เริ่ม
+              </Button>
+            </div>
+          )}
+        </FormSection>
+
+        {/* Class list per student */}
+        {formData.branchId && formData.students.map((student, studentIndex) => (
+          <FormSection
+            key={studentIndex}
+            icon={GraduationCap}
+            title={`เลือกคลาสสำหรับ ${student.nickname || student.name || `นักเรียนคนที่ ${studentIndex + 1}`}`}
+            description={`${filteredClasses.length} คลาส`}
+          >
+            <div className="space-y-2">
+              {paginatedClasses.length === 0 ? (
+                <p className="text-gray-500 text-center py-8">
+                  ไม่พบคลาสที่ตรงกับเงื่อนไข
+                </p>
+              ) : (
+                paginatedClasses.map(cls => {
+                  const subject = getSubjectForClass(cls);
+                  const teacher = getTeacherForClass(cls);
+                  const ageWarning = getAgeWarning(cls, studentIndex);
+                  const availableSeats = cls.maxStudents - cls.enrolledCount;
+                  const completedSessions = getCompletedSessions(cls);
+                  const isSelected = student.classId === cls.id;
+                  const isFull = availableSeats <= 0;
+                  const isAlreadyEnrolled = enrolledClassIds.has(cls.id);
+                  const isDisabled = isFull || isAlreadyEnrolled;
+
+                  return (
+                    <button
+                      key={cls.id}
+                      type="button"
+                      disabled={isDisabled}
+                      className={cn(
+                        'press-flat block w-full rounded-lg border p-3 text-left transition-all',
+                        isSelected
+                          ? 'border-green-500 bg-green-50 ring-2 ring-green-500'
+                          : isDisabled
+                          ? 'border-dashed bg-gray-50 opacity-40 cursor-not-allowed'
+                          : 'hover:border-green-300 hover:bg-green-50'
+                      )}
+                      onClick={() => !isDisabled && selectClass(studentIndex, cls.id)}
+                    >
+                      <div className="flex justify-between items-start gap-4">
+                        <div className="min-w-0 flex-1 space-y-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            {isSelected && <Check className="h-5 w-5 text-green-600" />}
+                            <span className={cn('font-medium', isDisabled && 'line-through')}>{cls.name}</span>
+                            {subject && <SubjectBadge name={subject.name} color={subject.color} size="sm" />}
+                            {isAlreadyEnrolled && <Pill tone="gray" size="sm">ลงทะเบียนแล้ว</Pill>}
+                          </div>
+                          <div className="text-sm text-gray-500 flex flex-wrap gap-x-4 gap-y-0.5">
+                            <span className="inline-flex items-center gap-1">
+                              <Calendar className="h-3.5 w-3.5" />
+                              {cls.daysOfWeek.map(d => getDayName(d)).join(', ')}
+                            </span>
+                            <span className="num inline-flex items-center gap-1">
+                              <Clock className="h-3.5 w-3.5" />
+                              {cls.startTime?.slice(0, 5)} - {cls.endTime?.slice(0, 5)}
+                            </span>
+                            <span>ครู: {teacher?.nickname || teacher?.name}</span>
+                            <span>{formatDateCompact(cls.startDate)} - {formatDateCompact(cls.endDate)}</span>
+                            <span>เรียนไปแล้ว {completedSessions}/{cls.totalSessions} ครั้ง</span>
+                          </div>
+                          {ageWarning && (
+                            <div className="text-sm text-amber-600 flex items-center gap-1">
+                              <AlertTriangle className="h-3.5 w-3.5" />
+                              {ageWarning}
+                            </div>
+                          )}
+                        </div>
+                        <div className="shrink-0 text-right">
+                          <p className="num font-medium">{formatCurrency(cls.pricing.totalPrice)}</p>
+                          <p className={cn(
+                            'text-sm font-medium inline-flex items-center gap-1',
+                            isFull ? 'text-red-600' : availableSeats <= 2 ? 'text-orange-500' : 'text-gray-500'
+                          )}>
+                            <Users className="h-3.5 w-3.5" />
+                            {isFull ? 'เต็ม' : `${cls.enrolledCount}/${cls.maxStudents} ที่นั่ง`}
+                          </p>
+                        </div>
+                      </div>
+                    </button>
+                  );
+                })
+              )}
             </div>
 
-            {/* Searchable subject filter */}
-            <Popover open={subjectPopoverOpen} onOpenChange={setSubjectPopoverOpen}>
-              <PopoverTrigger asChild>
-                <Button variant="outline" className="h-9 w-44 justify-start text-base font-normal">
-                  <Filter className="h-3.5 w-3.5 mr-2 shrink-0" />
-                  <span className="truncate">{selectedSubjectLabel}</span>
-                </Button>
-              </PopoverTrigger>
-              <PopoverContent className="w-52 p-0" align="start">
-                <Command>
-                  {availableSubjects.length > 7 && (
-                    <CommandInput placeholder="ค้นหาวิชา..." className="text-base" />
-                  )}
-                  <CommandList>
-                    <CommandEmpty>ไม่พบวิชา</CommandEmpty>
-                    <CommandGroup>
-                      <CommandItem
-                        value="ทุกวิชา"
-                        onSelect={() => { setSubjectFilter('all'); setSubjectPopoverOpen(false); }}
-                        className="text-base"
-                      >
-                        <Check className={cn('mr-2 h-4 w-4', subjectFilter === 'all' ? 'opacity-100' : 'opacity-0')} />
-                        ทุกวิชา
-                      </CommandItem>
-                      {availableSubjects.map(s => (
-                        <CommandItem
-                          key={s.id}
-                          value={s.name}
-                          onSelect={() => { setSubjectFilter(s.id); setSubjectPopoverOpen(false); }}
-                          className="text-base"
-                        >
-                          <Check className={cn('mr-2 h-4 w-4', subjectFilter === s.id ? 'opacity-100' : 'opacity-0')} />
-                          {s.name}
-                        </CommandItem>
-                      ))}
-                    </CommandGroup>
-                  </CommandList>
-                </Command>
-              </PopoverContent>
-            </Popover>
+            {/* Pagination */}
+            {filteredClasses.length > 0 && (
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-3">
+                <div className="flex items-center gap-2 text-gray-600">
+                  <span>แสดง</span>
+                  <FormSelect
+                    value={String(pageSize)}
+                    onValueChange={(v) => setPageSize(Number(v))}
+                    className="w-20"
+                    options={PAGE_SIZE_OPTIONS.map(size => ({ value: String(size), label: String(size) }))}
+                  />
+                  <span>/ หน้า</span>
+                </div>
 
-            <Button
-              variant={hideFull ? 'default' : 'outline'}
-              size="sm"
-              className="text-base h-9"
-              onClick={() => setHideFull(!hideFull)}
-            >
-              ซ่อนคลาสเต็ม
-            </Button>
-            <Button
-              variant={hideStarted ? 'default' : 'outline'}
-              size="sm"
-              className="text-base h-9"
-              onClick={() => setHideStarted(!hideStarted)}
-            >
-              เฉพาะยังไม่เริ่ม
-            </Button>
-          </div>
+                <div className="flex flex-wrap items-center gap-1">
+                  <Tooltip label="หน้าแรก" box="inline-flex">
+                    <Button variant="ghost" size="icon" aria-label="หน้าแรก" disabled={page <= 1} onClick={() => setPage(1)}>
+                      <ChevronsLeft className="h-4 w-4" />
+                    </Button>
+                  </Tooltip>
+                  <Tooltip label="หน้าก่อน" box="inline-flex">
+                    <Button variant="ghost" size="icon" aria-label="หน้าก่อน" disabled={page <= 1} onClick={() => setPage(p => p - 1)}>
+                      <ChevronLeft className="h-4 w-4" />
+                    </Button>
+                  </Tooltip>
 
-          {/* Class list */}
-          <div>
-            {formData.students.map((student, studentIndex) => (
-              <div key={studentIndex} className="flex flex-col">
-                <h3 className="text-base font-medium mb-2">
-                  เลือกคลาสสำหรับ {student.nickname || student.name || `นักเรียนคนที่ ${studentIndex + 1}`}
-                  <span className="text-base text-gray-400 ml-2">
-                    ({filteredClasses.length} คลาส)
-                  </span>
-                </h3>
-
-                <Card className="flex flex-col">
-                  <div className="space-y-2 p-3">
-                    {paginatedClasses.length === 0 ? (
-                      <p className="text-base text-gray-500 text-center py-8">
-                        ไม่พบคลาสที่ตรงกับเงื่อนไข
-                      </p>
+                  {getPageNumbers().map((p, idx) =>
+                    p === '...' ? (
+                      <span key={`dots-${idx}`} className="px-1 text-gray-400">...</span>
                     ) : (
-                      paginatedClasses.map(cls => {
-                        const subject = getSubjectForClass(cls);
-                        const teacher = getTeacherForClass(cls);
-                        const ageWarning = getAgeWarning(cls, studentIndex);
-                        const availableSeats = cls.maxStudents - cls.enrolledCount;
-                        const completedSessions = getCompletedSessions(cls);
-                        const isSelected = student.classId === cls.id;
-                        const isFull = availableSeats <= 0;
-                        const isAlreadyEnrolled = enrolledClassIds.has(cls.id);
-                        const isDisabled = isFull || isAlreadyEnrolled;
-
-                        return (
-                          <div
-                            key={cls.id}
-                            className={cn(
-                              'p-3 rounded-lg transition-all',
-                              isSelected
-                                ? 'border border-transparent bg-green-200 ring-2 ring-green-500'
-                                : isDisabled
-                                ? 'border border-dashed border-gray-300 bg-gray-50 opacity-35 cursor-not-allowed'
-                                : 'border border-transparent bg-green-50 hover:bg-green-100 cursor-pointer'
-                            )}
-                            onClick={() => !isDisabled && selectClass(studentIndex, cls.id)}
-                          >
-                            <div className="flex justify-between items-start">
-                              <div className="flex-1">
-                                <div className="flex items-center gap-2">
-                                  {isSelected && <Check className="h-5 w-5 text-green-600" />}
-                                  <span className={cn('text-base font-medium', isDisabled && 'line-through')}>{cls.name}</span>
-                                  <Badge
-                                    variant="outline"
-                                    style={{ borderColor: subject?.color, color: subject?.color }}
-                                    className="text-xs"
-                                  >
-                                    {subject?.name}
-                                  </Badge>
-                                  {isAlreadyEnrolled && (
-                                    <Badge className="bg-gray-500 text-white text-xs">
-                                      ลงทะเบียนแล้ว
-                                    </Badge>
-                                  )}
-                                </div>
-                                <div className="text-sm text-gray-500 mt-1 flex flex-wrap gap-x-4 gap-y-0.5">
-                                  <span>
-                                    <Calendar className="h-3.5 w-3.5 inline mr-1" />
-                                    {cls.daysOfWeek.map(d => getDayName(d)).join(', ')}
-                                  </span>
-                                  <span>
-                                    <Clock className="h-3.5 w-3.5 inline mr-1" />
-                                    {cls.startTime?.slice(0, 5)} - {cls.endTime?.slice(0, 5)}
-                                  </span>
-                                  <span>ครู: {teacher?.nickname || teacher?.name}</span>
-                                  <span>{formatDateCompact(cls.startDate)} - {formatDateCompact(cls.endDate)}</span>
-                                  <span>เรียนไปแล้ว {completedSessions}/{cls.totalSessions} ครั้ง</span>
-                                </div>
-                              </div>
-                              <div className="text-right ml-4">
-                                <p className="text-base font-medium">{formatCurrency(cls.pricing.totalPrice)}</p>
-                                <p className={cn(
-                                  'text-sm font-medium',
-                                  isFull ? 'text-red-600' : availableSeats <= 2 ? 'text-orange-500' : 'text-gray-500'
-                                )}>
-                                  <Users className="h-3.5 w-3.5 inline mr-1" />
-                                  {isFull ? 'เต็ม' : `${cls.enrolledCount}/${cls.maxStudents} ที่นั่ง`}
-                                </p>
-                              </div>
-                            </div>
-                            {ageWarning && (
-                              <div className="mt-1 text-sm text-amber-600 flex items-center gap-1">
-                                <AlertTriangle className="h-3.5 w-3.5" />
-                                {ageWarning}
-                              </div>
-                            )}
-                          </div>
-                        );
-                      })
-                    )}
-                  </div>
-
-                  {/* Pagination footer inside card */}
-                  {filteredClasses.length > 0 && (
-                    <div className="flex items-center justify-between border-t px-4 py-2 bg-gray-50/50">
-                      {/* Left: rows per page */}
-                      <div className="flex items-center gap-2">
-                        <span className="text-base text-gray-600">แสดง</span>
-                        <Select
-                          value={String(pageSize)}
-                          onValueChange={(v) => setPageSize(Number(v))}
-                        >
-                          <SelectTrigger className="w-[70px] h-8 text-base">
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {PAGE_SIZE_OPTIONS.map(size => (
-                              <SelectItem key={size} value={String(size)} className="text-base">
-                                {size}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                        <span className="text-base text-gray-600">/ หน้า</span>
-                      </div>
-
-                      {/* Right: page numbers */}
-                      <div className="flex items-center gap-1">
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="h-8 w-8"
-                          disabled={page <= 1}
-                          onClick={() => setPage(1)}
-                        >
-                          <ChevronsLeft className="h-4 w-4" />
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="h-8 w-8"
-                          disabled={page <= 1}
-                          onClick={() => setPage(p => p - 1)}
-                        >
-                          <ChevronLeft className="h-4 w-4" />
-                        </Button>
-
-                        {getPageNumbers().map((p, idx) =>
-                          p === '...' ? (
-                            <span key={`dots-${idx}`} className="px-1 text-base text-gray-400">...</span>
-                          ) : (
-                            <Button
-                              key={p}
-                              variant={page === p ? 'default' : 'ghost'}
-                              size="icon"
-                              className={cn(
-                                'h-8 w-8 text-base',
-                                page === p && 'bg-red-500 hover:bg-red-600 text-white'
-                              )}
-                              onClick={() => setPage(p as number)}
-                            >
-                              {p}
-                            </Button>
-                          )
-                        )}
-
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="h-8 w-8"
-                          disabled={page >= totalPages}
-                          onClick={() => setPage(p => p + 1)}
-                        >
-                          <ChevronRight className="h-4 w-4" />
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="h-8 w-8"
-                          disabled={page >= totalPages}
-                          onClick={() => setPage(totalPages)}
-                        >
-                          <ChevronsRight className="h-4 w-4" />
-                        </Button>
-                      </div>
-                    </div>
+                      <Button
+                        key={p}
+                        variant={page === p ? 'default' : 'ghost'}
+                        size="icon"
+                        className="num"
+                        onClick={() => setPage(p as number)}
+                      >
+                        {p}
+                      </Button>
+                    )
                   )}
-                </Card>
+
+                  <Tooltip label="หน้าถัดไป" box="inline-flex">
+                    <Button variant="ghost" size="icon" aria-label="หน้าถัดไป" disabled={page >= totalPages} onClick={() => setPage(p => p + 1)}>
+                      <ChevronRight className="h-4 w-4" />
+                    </Button>
+                  </Tooltip>
+                  <Tooltip label="หน้าสุดท้าย" box="inline-flex">
+                    <Button variant="ghost" size="icon" aria-label="หน้าสุดท้าย" disabled={page >= totalPages} onClick={() => setPage(totalPages)}>
+                      <ChevronsRight className="h-4 w-4" />
+                    </Button>
+                  </Tooltip>
+                </div>
               </div>
-            ))}
-          </div>
-        </>
-      )}
+            )}
+          </FormSection>
+        ))}
+      </FormSheet>
 
       {/* Sticky navigation footer */}
-      <div className="flex justify-between pt-3 border-t">
-        <Button variant="outline" onClick={onBack} className="text-base">
-          <ChevronLeft className="h-4 w-4 mr-2" />
+      <FormActions className="justify-between">
+        <Button variant="outline" onClick={onBack}>
+          <ChevronLeft className="h-4 w-4" />
           ย้อนกลับ
         </Button>
-        <Button onClick={handleNext} className="bg-red-500 hover:bg-red-600 text-base">
+        <Button onClick={handleNext}>
           ถัดไป
-          <ChevronRight className="h-4 w-4 ml-2" />
+          <ChevronRight className="h-4 w-4" />
         </Button>
-      </div>
+      </FormActions>
     </div>
   );
 }

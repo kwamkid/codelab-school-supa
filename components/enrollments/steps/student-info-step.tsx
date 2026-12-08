@@ -1,19 +1,14 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Badge } from '@/components/ui/badge';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
-import { ChevronLeft, ChevronRight, Plus, Trash2, UserCheck } from 'lucide-react';
+import { FormSelect } from '@/components/ui/form-select';
+import { Pill } from '@/components/ui/pill';
+import { Tooltip } from '@/components/ui/tooltip';
+import { StudentInfo } from '@/components/ui/person-info';
+import { FormSheet, FormSection, FieldGrid, Field, FormActions } from '@/components/ui/form-layout';
+import { ChevronLeft, ChevronRight, GraduationCap, Plus, Trash2, UserCheck } from 'lucide-react';
 import { toast } from 'sonner';
 import { StepProps, StudentFormData, DEFAULT_STUDENT } from '../enrollment-types';
 import { getStudentsByParent } from '@/lib/services/parents';
@@ -118,43 +113,37 @@ export default function StudentInfoStep({ formData, setFormData, onNext, onBack 
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex justify-between items-center">
-        <h2 className="text-xl font-semibold">ข้อมูลนักเรียน</h2>
-        <Button variant="outline" onClick={addStudent} className="text-base">
-          <Plus className="h-4 w-4 mr-2" />
-          เพิ่มนักเรียน
-        </Button>
-      </div>
-
-      {formData.students.map((student, index) => (
-        <Card key={index}>
-          <CardHeader>
-            <div className="flex justify-between items-center">
-              <CardTitle className="text-base">
+    <div className="space-y-4">
+      <FormSheet>
+        {formData.students.map((student, index) => (
+          <FormSection
+            key={index}
+            icon={GraduationCap}
+            title={
+              <span className="flex items-center gap-2">
                 นักเรียนคนที่ {index + 1}
-                {student.mode === 'existing' && (
-                  <Badge variant="secondary" className="ml-2 text-sm">ข้อมูลเดิม</Badge>
-                )}
-              </CardTitle>
-              {formData.students.length > 1 && (
+                {student.mode === 'existing' && <Pill tone="gray" size="sm">ข้อมูลเดิม</Pill>}
+              </span>
+            }
+            action={formData.students.length > 1 && (
+              <Tooltip label="ลบนักเรียนคนนี้">
                 <Button
                   variant="ghost"
-                  size="sm"
+                  size="icon"
+                  aria-label="ลบนักเรียนคนนี้"
                   onClick={() => removeStudent(index)}
                   className="text-red-500 hover:text-red-700"
                 >
                   <Trash2 className="h-4 w-4" />
                 </Button>
-              )}
-            </div>
-          </CardHeader>
-          <CardContent className="space-y-4">
+              </Tooltip>
+            )}
+          >
             {/* Select existing student if parent exists */}
             {existingStudents.length > 0 && student.mode === 'new' && (
-              <div className="p-3 bg-blue-50 border border-blue-200 rounded-lg">
-                <p className="text-base font-medium text-blue-700 mb-2">
-                  <UserCheck className="h-4 w-4 inline mr-1" />
+              <div className="space-y-2">
+                <p className="flex items-center gap-1 font-medium text-blue-700">
+                  <UserCheck className="h-4 w-4" />
                   เลือกนักเรียนที่มีอยู่แล้ว
                 </p>
                 <div className="flex flex-wrap gap-2">
@@ -163,13 +152,7 @@ export default function StudentInfoStep({ formData, setFormData, onNext, onBack 
                       (s, i) => i !== index && s.existingStudentId === es.id
                     ))
                     .map(es => (
-                      <Button
-                        key={es.id}
-                        variant="outline"
-                        size="sm"
-                        className="text-base"
-                        onClick={() => selectExistingStudent(index, es)}
-                      >
+                      <Button key={es.id} variant="outline" onClick={() => selectExistingStudent(index, es)}>
                         {es.nickname} ({es.name})
                       </Button>
                     ))}
@@ -178,44 +161,39 @@ export default function StudentInfoStep({ formData, setFormData, onNext, onBack 
             )}
 
             {student.mode === 'existing' && (
-              <div className="flex items-center justify-between p-3 bg-green-50 border border-green-200 rounded-lg">
-                <p className="text-base text-green-700">
-                  ใช้ข้อมูลของ <strong>{student.nickname}</strong> ({student.name})
-                  {student.birthdate && ` - อายุ ${calculateAge(new Date(student.birthdate))} ปี`}
-                </p>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => updateStudent(index, { mode: 'new', existingStudentId: undefined })}
-                  className="text-base"
-                >
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <StudentInfo
+                  student={{ name: student.name, nickname: student.nickname, birthdate: student.birthdate || null }}
+                  show={['nickname', 'age']}
+                  size="lg"
+                />
+                <Button variant="ghost" onClick={() => updateStudent(index, { mode: 'new', existingStudentId: undefined })}>
                   เปลี่ยน
                 </Button>
               </div>
             )}
 
             {student.mode === 'new' && (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <Label className="text-base">ชื่อ-นามสกุล *</Label>
+              <FieldGrid>
+                <Field label="ชื่อ-นามสกุล" required>
                   <Input
                     value={student.name}
                     onChange={e => updateStudent(index, { name: e.target.value })}
                     placeholder="ชื่อ นามสกุล"
-                    className="text-base"
                   />
-                </div>
-                <div>
-                  <Label className="text-base">ชื่อเล่น *</Label>
+                </Field>
+                <Field label="ชื่อเล่น" required>
                   <Input
                     value={student.nickname}
                     onChange={e => updateStudent(index, { nickname: e.target.value })}
                     placeholder="ชื่อเล่น"
-                    className="text-base"
                   />
-                </div>
-                <div>
-                  <Label className="text-base">วันเกิด *</Label>
+                </Field>
+                <Field
+                  label="วันเกิด"
+                  required
+                  hint={student.birthdate ? `อายุ ${calculateAge(new Date(student.birthdate))} ปี` : undefined}
+                >
                   <DateRangePicker
                     mode="single"
                     value={student.birthdate || undefined}
@@ -223,80 +201,64 @@ export default function StudentInfoStep({ formData, setFormData, onNext, onBack 
                     maxDate={new Date()}
                     placeholder="เลือกวันเกิด"
                   />
-                  {student.birthdate && (
-                    <p className="text-sm text-gray-500 mt-1">
-                      อายุ {calculateAge(new Date(student.birthdate))} ปี
-                    </p>
-                  )}
-                </div>
-                <div>
-                  <Label className="text-base">เพศ *</Label>
-                  <Select
+                </Field>
+                <Field label="เพศ" required>
+                  <FormSelect
                     value={student.gender}
                     onValueChange={v => updateStudent(index, { gender: v as 'M' | 'F' })}
-                  >
-                    <SelectTrigger className="text-base">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="M" className="text-base">ชาย</SelectItem>
-                      <SelectItem value="F" className="text-base">หญิง</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div>
-                  <Label className="text-base">โรงเรียน</Label>
+                    options={[{ value: 'M', label: 'ชาย' }, { value: 'F', label: 'หญิง' }]}
+                  />
+                </Field>
+                <Field label="โรงเรียน">
                   <Input
                     value={student.schoolName}
                     onChange={e => updateStudent(index, { schoolName: e.target.value })}
                     placeholder="ชื่อโรงเรียน"
-                    className="text-base"
                   />
-                </div>
-                <div>
-                  <Label className="text-base">ระดับชั้น</Label>
+                </Field>
+                <Field label="ระดับชั้น">
                   <Input
                     value={student.gradeLevel}
                     onChange={e => updateStudent(index, { gradeLevel: e.target.value })}
                     placeholder="ป.1, ม.1"
-                    className="text-base"
                   />
-                </div>
-                <div className="md:col-span-2">
-                  <Label className="text-base">ประวัติการแพ้</Label>
+                </Field>
+                <Field label="ประวัติการแพ้" span={2}>
                   <Input
                     value={student.allergies}
                     onChange={e => updateStudent(index, { allergies: e.target.value })}
                     placeholder="อาหาร ยา หรืออื่นๆ ที่แพ้"
-                    className="text-base"
                   />
-                </div>
-                <div className="md:col-span-2">
-                  <Label className="text-base">ความต้องการพิเศษ</Label>
+                </Field>
+                <Field label="ความต้องการพิเศษ" span={2}>
                   <Input
                     value={student.specialNeeds}
                     onChange={e => updateStudent(index, { specialNeeds: e.target.value })}
                     placeholder="ถ้ามี"
-                    className="text-base"
                   />
-                </div>
-              </div>
+                </Field>
+              </FieldGrid>
             )}
-          </CardContent>
-        </Card>
-      ))}
+          </FormSection>
+        ))}
+        <FormSection>
+          <Button variant="outline" onClick={addStudent}>
+            <Plus className="h-4 w-4" />
+            เพิ่มนักเรียน
+          </Button>
+        </FormSection>
+      </FormSheet>
 
-      {/* Navigation */}
-      <div className="flex justify-between">
-        <Button variant="outline" onClick={onBack} className="text-base">
-          <ChevronLeft className="h-4 w-4 mr-2" />
+      <FormActions className="justify-between">
+        <Button variant="outline" onClick={onBack}>
+          <ChevronLeft className="h-4 w-4" />
           ย้อนกลับ
         </Button>
-        <Button onClick={handleNext} className="bg-red-500 hover:bg-red-600 text-base">
+        <Button onClick={handleNext}>
           ถัดไป
-          <ChevronRight className="h-4 w-4 ml-2" />
+          <ChevronRight className="h-4 w-4" />
         </Button>
-      </div>
+      </FormActions>
     </div>
   );
 }

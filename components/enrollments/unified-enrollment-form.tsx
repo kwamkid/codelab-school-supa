@@ -3,7 +3,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
-import { Badge } from '@/components/ui/badge';
+import { Check } from 'lucide-react';
 import { UnifiedFormData, DEFAULT_FORM_DATA, DEFAULT_STUDENT } from './enrollment-types';
 import SourceSelectionStep from './steps/source-selection-step';
 import ParentStudentStep from './steps/parent-student-step';
@@ -227,7 +227,7 @@ export default function UnifiedEnrollmentForm() {
                     : 'bg-gray-200 text-gray-500'
                 }`}
               >
-                {i < step ? '✓' : i + 1}
+                {i < step ? <Check className="h-4 w-4" /> : i + 1}
               </div>
               <span
                 className={`ml-1 text-base hidden sm:inline ${

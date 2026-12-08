@@ -1,12 +1,14 @@
 'use client';
 
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Badge } from '@/components/ui/badge';
-import { Search, UserCheck, UserPlus, ChevronRight, ChevronLeft, Loader2, BookOpen, X } from 'lucide-react';
+import { Pill } from '@/components/ui/pill';
+import { Tooltip } from '@/components/ui/tooltip';
+import { DetailRows } from '@/components/ui/detail-panel';
+import { ParentInfo, StudentInfo } from '@/components/ui/person-info';
+import { FormSheet, FormSection, FieldGrid, Field, FormActions } from '@/components/ui/form-layout';
+import { Search, UserCheck, UserPlus, ChevronRight, ChevronLeft, Loader2, BookOpen, X, Mail } from 'lucide-react';
 import { toast } from 'sonner';
 import { StepProps } from '../enrollment-types';
 import { searchParentsUnified, ParentSearchResult, getStudentsByParent } from '@/lib/services/parents';
@@ -196,294 +198,198 @@ export default function ParentInfoStep({ formData, setFormData, onNext, onBack }
 
   const hasSelection = selectedParent || selectedTrialBooking || manualMode;
 
-  return (
-    <div className="space-y-6">
-      <h2 className="text-xl font-semibold">ข้อมูลผู้ปกครอง</h2>
+  const newParentRow = (
+    <button
+      type="button"
+      onClick={handleNewParent}
+      className="press-flat flex w-full items-center gap-2 rounded-lg border border-dashed p-3 text-left transition-colors hover:border-yellow-300 hover:bg-yellow-50"
+    >
+      <UserPlus className="h-5 w-5 shrink-0 text-yellow-600" />
+      <span className="font-medium text-yellow-700">สร้างผู้ปกครองใหม่</span>
+    </button>
+  );
 
-      {/* Search */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">ค้นหาผู้ปกครอง</CardTitle>
-        </CardHeader>
-        <CardContent>
+  const clearButton = (
+    <Tooltip label="ล้างการเลือกผู้ปกครอง">
+      <Button variant="ghost" size="icon" aria-label="ล้างการเลือกผู้ปกครอง" onClick={handleClearSelection}>
+        <X className="h-4 w-4" />
+      </Button>
+    </Tooltip>
+  );
+
+  const parentFields = (
+    <FieldGrid>
+      <Field label="ชื่อ-นามสกุล" required>
+        <Input
+          value={formData.parentName}
+          onChange={e => setFormData(prev => ({ ...prev, parentName: e.target.value }))}
+          placeholder="ชื่อผู้ปกครอง"
+        />
+      </Field>
+      <Field label="เบอร์โทร" required>
+        <Input
+          value={formData.parentPhone}
+          onChange={e => setFormData(prev => ({ ...prev, parentPhone: e.target.value }))}
+          placeholder="0812345678"
+        />
+      </Field>
+      <Field label="อีเมล">
+        <Input
+          value={formData.parentEmail}
+          onChange={e => setFormData(prev => ({ ...prev, parentEmail: e.target.value }))}
+          placeholder="email@example.com"
+          type="email"
+        />
+      </Field>
+      <Field label="เบอร์โทรฉุกเฉิน">
+        <Input
+          value={formData.emergencyPhone}
+          onChange={e => setFormData(prev => ({ ...prev, emergencyPhone: e.target.value }))}
+          placeholder="0812345678"
+        />
+      </Field>
+    </FieldGrid>
+  );
+
+  return (
+    <div className="space-y-4">
+      <FormSheet>
+        {/* Search */}
+        <FormSection title="ค้นหาผู้ปกครอง" icon={Search} description="พิมพ์อย่างน้อย 2 ตัวอักษรเพื่อค้นหา">
           <div className="flex gap-2">
             <div className="relative flex-1">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
               <Input
+                type="search"
+                autoComplete="off"
                 value={searchTerm}
                 onChange={e => handleSearchChange(e.target.value)}
-                placeholder="ค้นหาด้วย ชื่อผู้ปกครอง, เบอร์โทร, หรือชื่อเด็ก"
-                className="text-base pl-10"
+                placeholder="ค้นหาด้วย ผู้ปกครอง, เบอร์โทร หรือเด็ก"
+                className="pl-10"
               />
             </div>
             {searching && <Loader2 className="h-5 w-5 animate-spin text-gray-400 self-center" />}
           </div>
-          <p className="text-sm text-gray-500 mt-1">พิมพ์อย่างน้อย 2 ตัวอักษรเพื่อค้นหา</p>
 
           {/* Search Results */}
           {searchDone && results.length > 0 && !hasSelection && (
-            <div className="mt-4 space-y-2">
+            <div className="space-y-2">
               <p className="text-sm font-medium text-gray-600">ผลการค้นหา ({results.length} รายการ)</p>
-              {results.map((result, idx) => (
-                result.type === 'parent' ? (
-                  <button
-                    key={`p-${result.data.parent.id}`}
-                    type="button"
-                    onClick={() => handleSelectParent(result.data)}
-                    className="w-full text-left p-3 border rounded-lg hover:bg-green-50 hover:border-green-300 transition-colors"
-                  >
-                    <div className="flex items-center gap-2">
-                      <UserCheck className="h-5 w-5 text-green-600 flex-shrink-0" />
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <span className="text-base font-medium">{result.data.parent.displayName}</span>
-                          <Badge variant="outline" className="text-xs bg-green-50 text-green-700 border-green-200">
-                            ผู้ปกครองเดิม
-                          </Badge>
-                          <Badge variant="outline" className="text-xs">
-                            ค้นจาก: {matchLabel(result.data.matchedVia)}
-                          </Badge>
-                        </div>
-                        <p className="text-sm text-gray-500">{result.data.parent.phone}</p>
-                        {result.data.students.length > 0 && (
-                          <div className="flex flex-wrap gap-1 mt-1">
-                            {result.data.students.map(s => (
-                              <Badge key={s.id} variant="secondary" className="text-xs">
-                                {s.nickname} ({s.name})
-                              </Badge>
-                            ))}
-                          </div>
-                        )}
+              <DetailRows>
+                {results.map((result) => (
+                  result.type === 'parent' ? (
+                    <button
+                      key={`p-${result.data.parent.id}`}
+                      type="button"
+                      onClick={() => handleSelectParent(result.data)}
+                      className="press-flat block w-full space-y-1.5 rounded-lg px-2 py-3 text-left transition-colors hover:bg-green-50"
+                    >
+                      <div className="flex flex-wrap items-center gap-2">
+                        <ParentInfo name={result.data.parent.displayName} show={[]} />
+                        <Pill tone="green" size="sm">ผู้ปกครองเดิม</Pill>
+                        <Pill tone="gray" size="sm">ค้นจาก: {matchLabel(result.data.matchedVia)}</Pill>
                       </div>
-                    </div>
-                  </button>
-                ) : (
-                  <button
-                    key={`t-${result.data.booking.id}`}
-                    type="button"
-                    onClick={() => handleSelectTrialBooking(result.data)}
-                    className="w-full text-left p-3 border rounded-lg hover:bg-blue-50 hover:border-blue-300 transition-colors"
-                  >
-                    <div className="flex items-center gap-2">
-                      <BookOpen className="h-5 w-5 text-blue-600 flex-shrink-0" />
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <span className="text-base font-medium">{result.data.booking.parentName}</span>
-                          <Badge variant="outline" className="text-xs bg-blue-50 text-blue-700 border-blue-200">
-                            จากทดลองเรียน
-                          </Badge>
-                          <Badge variant="outline" className="text-xs">
-                            ค้นจาก: {matchLabel(result.data.matchedVia)}
-                          </Badge>
-                        </div>
-                        <p className="text-sm text-gray-500">{result.data.booking.parentPhone}</p>
-                        {result.data.booking.students.length > 0 && (
-                          <div className="flex flex-wrap gap-1 mt-1">
-                            {result.data.booking.students.map((s, i) => (
-                              <Badge key={i} variant="secondary" className="text-xs">
-                                {s.name}
-                              </Badge>
-                            ))}
-                          </div>
-                        )}
+                      <div className="flex flex-wrap items-center gap-1.5 text-sm text-gray-500">
+                        <span className="num">{result.data.parent.phone}</span>
+                        {result.data.students.map(s => (
+                          <Pill key={s.id} tone="gray" size="sm">{s.nickname} ({s.name})</Pill>
+                        ))}
                       </div>
-                    </div>
-                  </button>
-                )
-              ))}
-
-              {/* Button to create new parent */}
-              <button
-                type="button"
-                onClick={handleNewParent}
-                className="w-full text-left p-3 border border-dashed rounded-lg hover:bg-yellow-50 hover:border-yellow-300 transition-colors"
-              >
-                <div className="flex items-center gap-2">
-                  <UserPlus className="h-5 w-5 text-yellow-600 flex-shrink-0" />
-                  <span className="text-base text-yellow-700 font-medium">สร้างผู้ปกครองใหม่</span>
-                </div>
-              </button>
+                    </button>
+                  ) : (
+                    <button
+                      key={`t-${result.data.booking.id}`}
+                      type="button"
+                      onClick={() => handleSelectTrialBooking(result.data)}
+                      className="press-flat block w-full space-y-1.5 rounded-lg px-2 py-3 text-left transition-colors hover:bg-blue-50"
+                    >
+                      <div className="flex flex-wrap items-center gap-2">
+                        <ParentInfo name={result.data.booking.parentName} show={[]} />
+                        <Pill tone="blue" size="sm">จากทดลองเรียน</Pill>
+                        <Pill tone="gray" size="sm">ค้นจาก: {matchLabel(result.data.matchedVia)}</Pill>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-1.5 text-sm text-gray-500">
+                        <span className="num">{result.data.booking.parentPhone}</span>
+                        {result.data.booking.students.map((s, i) => (
+                          <Pill key={i} tone="gray" size="sm">{s.name}</Pill>
+                        ))}
+                      </div>
+                    </button>
+                  )
+                ))}
+              </DetailRows>
+              {newParentRow}
             </div>
           )}
 
           {/* No results */}
           {searchDone && results.length === 0 && !hasSelection && (
-            <div className="mt-4 space-y-2">
-              <div className="p-3 bg-yellow-50 border border-yellow-200 rounded-lg">
-                <p className="text-base text-yellow-700">ไม่พบข้อมูลในระบบ</p>
-              </div>
-              <button
-                type="button"
-                onClick={handleNewParent}
-                className="w-full text-left p-3 border border-dashed rounded-lg hover:bg-yellow-50 hover:border-yellow-300 transition-colors"
-              >
-                <div className="flex items-center gap-2">
-                  <UserPlus className="h-5 w-5 text-yellow-600 flex-shrink-0" />
-                  <span className="text-base text-yellow-700 font-medium">สร้างผู้ปกครองใหม่</span>
-                </div>
-              </button>
+            <div className="space-y-2">
+              <p className="text-yellow-700">ไม่พบข้อมูลในระบบ</p>
+              {newParentRow}
             </div>
           )}
-        </CardContent>
-      </Card>
+        </FormSection>
 
-      {/* Selected existing parent */}
-      {selectedParent && (
-        <Card className="border-green-200 bg-green-50/50">
-          <CardContent className="pt-6">
-            <div className="flex items-start justify-between">
-              <div className="flex items-center gap-2 mb-3">
-                <UserCheck className="h-5 w-5 text-green-600" />
-                <span className="text-base font-medium text-green-700">เลือกผู้ปกครองเดิม</span>
-              </div>
-              <Button variant="ghost" size="sm" onClick={handleClearSelection}>
-                <X className="h-4 w-4" />
-              </Button>
-            </div>
-            <div className="text-base text-gray-700 space-y-1">
-              <p>ชื่อ: <strong>{selectedParent.displayName}</strong></p>
-              <p>เบอร์โทร: {selectedParent.phone}</p>
-              {selectedParent.email && <p>อีเมล: {selectedParent.email}</p>}
-              {selectedStudents.length > 0 && (
-                <div className="mt-2">
-                  <p className="font-medium">นักเรียนในระบบ:</p>
-                  <div className="flex flex-wrap gap-2 mt-1">
-                    {selectedStudents.map(s => (
-                      <Badge key={s.id} variant="secondary" className="text-base">
-                        {s.nickname} ({s.name})
-                      </Badge>
-                    ))}
-                  </div>
-                </div>
+        {/* Selected existing parent */}
+        {selectedParent && (
+          <FormSection
+            title={<span className="flex items-center gap-2">ผู้ปกครอง<Pill tone="green" size="sm">เดิม</Pill></span>}
+            icon={UserCheck}
+            action={clearButton}
+          >
+            <div className="flex flex-wrap items-center gap-x-8 gap-y-2">
+              <ParentInfo name={selectedParent.displayName} phone={selectedParent.phone} size="lg" />
+              {selectedParent.email && (
+                <span className="flex items-center gap-1.5 text-gray-600">
+                  <Mail className="h-4 w-4 text-gray-400" />
+                  {selectedParent.email}
+                </span>
               )}
             </div>
-          </CardContent>
-        </Card>
-      )}
+            {selectedStudents.length > 0 && (
+              <div className="space-y-2">
+                <p className="font-medium text-gray-700">นักเรียนในระบบ</p>
+                <div className="flex flex-wrap gap-x-6 gap-y-2">
+                  {selectedStudents.map(s => (
+                    <StudentInfo key={s.id} student={s} show={['nickname', 'age']} />
+                  ))}
+                </div>
+              </div>
+            )}
+          </FormSection>
+        )}
 
-      {/* Selected trial booking */}
-      {selectedTrialBooking && (
-        <Card className="border-blue-200 bg-blue-50/50">
-          <CardContent className="pt-6">
-            <div className="flex items-start justify-between">
-              <div className="flex items-center gap-2 mb-3">
-                <BookOpen className="h-5 w-5 text-blue-600" />
-                <span className="text-base font-medium text-blue-700">จากข้อมูลทดลองเรียน (ผู้ปกครองใหม่)</span>
-              </div>
-              <Button variant="ghost" size="sm" onClick={handleClearSelection}>
-                <X className="h-4 w-4" />
-              </Button>
-            </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-2">
-              <div>
-                <Label className="text-base">ชื่อ-นามสกุล *</Label>
-                <Input
-                  value={formData.parentName}
-                  onChange={e => setFormData(prev => ({ ...prev, parentName: e.target.value }))}
-                  placeholder="ชื่อผู้ปกครอง"
-                  className="text-base"
-                />
-              </div>
-              <div>
-                <Label className="text-base">เบอร์โทร *</Label>
-                <Input
-                  value={formData.parentPhone}
-                  onChange={e => setFormData(prev => ({ ...prev, parentPhone: e.target.value }))}
-                  placeholder="0812345678"
-                  className="text-base"
-                />
-              </div>
-              <div>
-                <Label className="text-base">อีเมล</Label>
-                <Input
-                  value={formData.parentEmail}
-                  onChange={e => setFormData(prev => ({ ...prev, parentEmail: e.target.value }))}
-                  placeholder="email@example.com"
-                  className="text-base"
-                  type="email"
-                />
-              </div>
-              <div>
-                <Label className="text-base">เบอร์โทรฉุกเฉิน</Label>
-                <Input
-                  value={formData.emergencyPhone}
-                  onChange={e => setFormData(prev => ({ ...prev, emergencyPhone: e.target.value }))}
-                  placeholder="0812345678"
-                  className="text-base"
-                />
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-      )}
+        {/* Selected trial booking */}
+        {selectedTrialBooking && (
+          <FormSection
+            title={<span className="flex items-center gap-2">ผู้ปกครองใหม่<Pill tone="blue" size="sm">จากทดลองเรียน</Pill></span>}
+            icon={BookOpen}
+            action={clearButton}
+          >
+            {parentFields}
+          </FormSection>
+        )}
 
-      {/* Manual new parent form */}
-      {manualMode && (
-        <Card className="border-yellow-200 bg-yellow-50/50">
-          <CardContent className="pt-6">
-            <div className="flex items-start justify-between">
-              <div className="flex items-center gap-2 mb-3">
-                <UserPlus className="h-5 w-5 text-yellow-600" />
-                <span className="text-base font-medium text-yellow-700">สร้างผู้ปกครองใหม่</span>
-              </div>
-              <Button variant="ghost" size="sm" onClick={handleClearSelection}>
-                <X className="h-4 w-4" />
-              </Button>
-            </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-2">
-              <div>
-                <Label className="text-base">ชื่อ-นามสกุล *</Label>
-                <Input
-                  value={formData.parentName}
-                  onChange={e => setFormData(prev => ({ ...prev, parentName: e.target.value }))}
-                  placeholder="ชื่อผู้ปกครอง"
-                  className="text-base"
-                />
-              </div>
-              <div>
-                <Label className="text-base">เบอร์โทร *</Label>
-                <Input
-                  value={formData.parentPhone}
-                  onChange={e => setFormData(prev => ({ ...prev, parentPhone: e.target.value }))}
-                  placeholder="0812345678"
-                  className="text-base"
-                />
-              </div>
-              <div>
-                <Label className="text-base">อีเมล</Label>
-                <Input
-                  value={formData.parentEmail}
-                  onChange={e => setFormData(prev => ({ ...prev, parentEmail: e.target.value }))}
-                  placeholder="email@example.com"
-                  className="text-base"
-                  type="email"
-                />
-              </div>
-              <div>
-                <Label className="text-base">เบอร์โทรฉุกเฉิน</Label>
-                <Input
-                  value={formData.emergencyPhone}
-                  onChange={e => setFormData(prev => ({ ...prev, emergencyPhone: e.target.value }))}
-                  placeholder="0812345678"
-                  className="text-base"
-                />
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-      )}
+        {/* Manual new parent form */}
+        {manualMode && (
+          <FormSection title="สร้างผู้ปกครองใหม่" icon={UserPlus} action={clearButton}>
+            {parentFields}
+          </FormSection>
+        )}
+      </FormSheet>
 
       {/* Navigation */}
-      <div className="flex justify-between">
-        <Button variant="outline" onClick={onBack} className="text-base">
-          <ChevronLeft className="h-4 w-4 mr-2" />
+      <FormActions className="justify-between">
+        <Button variant="outline" onClick={onBack}>
+          <ChevronLeft className="h-4 w-4" />
           ย้อนกลับ
         </Button>
-        <Button onClick={handleNext} className="bg-red-500 hover:bg-red-600 text-base" disabled={!hasSelection}>
+        <Button onClick={handleNext} disabled={!hasSelection}>
           ถัดไป
-          <ChevronRight className="h-4 w-4 ml-2" />
+          <ChevronRight className="h-4 w-4" />
         </Button>
-      </div>
+      </FormActions>
     </div>
   );
 }

@@ -8,17 +8,11 @@ import { createParent, updateParent, checkParentPhoneExists } from '@/lib/servic
 import { getActiveBranches } from '@/lib/services/branches';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { FormSelect } from '@/components/ui/form-select';
+import { ProvinceCombobox } from '@/components/ui/province-combobox';
+import { FormSheet, FormSection, FieldGrid, Field, FormActions } from '@/components/ui/form-layout';
 import { toast } from 'sonner';
-import { Loader2, Save, X } from 'lucide-react';
+import { Loader2, Save, X, User, MapPin, MessageCircle } from 'lucide-react';
 import Link from 'next/link';
 
 interface ParentFormProps {
@@ -169,17 +163,15 @@ export default function ParentForm({ parent, isEdit = false }: ParentFormProps) 
     }
   };
 
+  const setAddress = (key: keyof typeof formData.address, value: string) =>
+    setFormData({ ...formData, address: { ...formData.address, [key]: value } });
+
   return (
-    <form onSubmit={handleSubmit}>
-      <div className="max-w-2xl mx-auto space-y-6">
-        {/* Personal Information */}
-        <Card>
-          <CardHeader>
-            <CardTitle>ข้อมูลส่วนตัว</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="displayName">ชื่อ-นามสกุล *</Label>
+    <form onSubmit={handleSubmit} className="mx-auto max-w-3xl space-y-4">
+      <FormSheet>
+        <FormSection title="ข้อมูลผู้ปกครอง" icon={User}>
+          <FieldGrid>
+            <Field label="ชื่อ-นามสกุล" required span={2}>
               <Input
                 id="displayName"
                 value={formData.displayName}
@@ -187,35 +179,25 @@ export default function ParentForm({ parent, isEdit = false }: ParentFormProps) 
                 placeholder="ชื่อ-นามสกุล"
                 required
               />
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="phone">เบอร์โทรศัพท์ *</Label>
-                <Input
-                  id="phone"
-                  value={formData.phone}
-                  onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                  placeholder="08x-xxx-xxxx"
-                  required
-                />
-                <p className="text-xs text-gray-500">กรอกเบอร์โทร 9-10 หลัก</p>
-              </div>
-              
-              <div className="space-y-2">
-                <Label htmlFor="emergencyPhone">เบอร์โทรฉุกเฉิน</Label>
-                <Input
-                  id="emergencyPhone"
-                  value={formData.emergencyPhone}
-                  onChange={(e) => setFormData({ ...formData, emergencyPhone: e.target.value })}
-                  placeholder="08x-xxx-xxxx"
-                />
-                <p className="text-xs text-gray-500">กรณีติดต่อเบอร์หลักไม่ได้</p>
-              </div>
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="email">อีเมล</Label>
+            </Field>
+            <Field label="เบอร์โทรศัพท์" required hint="กรอกเบอร์โทร 9-10 หลัก">
+              <Input
+                id="phone"
+                value={formData.phone}
+                onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+                placeholder="08x-xxx-xxxx"
+                required
+              />
+            </Field>
+            <Field label="เบอร์โทรฉุกเฉิน" hint="กรณีติดต่อเบอร์หลักไม่ได้">
+              <Input
+                id="emergencyPhone"
+                value={formData.emergencyPhone}
+                onChange={(e) => setFormData({ ...formData, emergencyPhone: e.target.value })}
+                placeholder="08x-xxx-xxxx"
+              />
+            </Field>
+            <Field label="อีเมล">
               <Input
                 id="email"
                 type="email"
@@ -223,190 +205,121 @@ export default function ParentForm({ parent, isEdit = false }: ParentFormProps) 
                 onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                 placeholder="parent@example.com"
               />
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Address Information */}
-        <Card>
-          <CardHeader>
-            <CardTitle>ที่อยู่</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="houseNumber">บ้านเลขที่</Label>
-                <Input
-                  id="houseNumber"
-                  value={formData.address.houseNumber}
-                  onChange={(e) => setFormData({ 
-                    ...formData, 
-                    address: { ...formData.address, houseNumber: e.target.value }
-                  })}
-                  placeholder="123/45"
-                />
-              </div>
-              
-              <div className="space-y-2">
-                <Label htmlFor="street">ถนน</Label>
-                <Input
-                  id="street"
-                  value={formData.address.street}
-                  onChange={(e) => setFormData({ 
-                    ...formData, 
-                    address: { ...formData.address, street: e.target.value }
-                  })}
-                  placeholder="ถนนสุขุมวิท"
-                />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="subDistrict">แขวง/ตำบล</Label>
-                <Input
-                  id="subDistrict"
-                  value={formData.address.subDistrict}
-                  onChange={(e) => setFormData({ 
-                    ...formData, 
-                    address: { ...formData.address, subDistrict: e.target.value }
-                  })}
-                  placeholder="คลองเตย"
-                />
-              </div>
-              
-              <div className="space-y-2">
-                <Label htmlFor="district">เขต/อำเภอ</Label>
-                <Input
-                  id="district"
-                  value={formData.address.district}
-                  onChange={(e) => setFormData({ 
-                    ...formData, 
-                    address: { ...formData.address, district: e.target.value }
-                  })}
-                  placeholder="คลองเตย"
-                />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="province">จังหวัด</Label>
-                <Input
-                  id="province"
-                  value={formData.address.province}
-                  onChange={(e) => setFormData({ 
-                    ...formData, 
-                    address: { ...formData.address, province: e.target.value }
-                  })}
-                  placeholder="กรุงเทพมหานคร"
-                />
-              </div>
-              
-              <div className="space-y-2">
-                <Label htmlFor="postalCode">รหัสไปรษณีย์</Label>
-                <Input
-                  id="postalCode"
-                  value={formData.address.postalCode}
-                  onChange={(e) => setFormData({ 
-                    ...formData, 
-                    address: { ...formData.address, postalCode: e.target.value }
-                  })}
-                  placeholder="10110"
-                  maxLength={5}
-                />
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* LINE Information */}
-        <Card>
-          <CardHeader>
-            <CardTitle>ข้อมูล LINE (ถ้ามี)</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="lineUserId">LINE User ID</Label>
-                <Input
-                  id="lineUserId"
-                  value={formData.lineUserId}
-                  onChange={(e) => setFormData({ ...formData, lineUserId: e.target.value })}
-                  placeholder="U1234567890abcdef"
-                />
-                <p className="text-xs text-gray-500">จะได้มาเมื่อผู้ปกครองลงทะเบียนผ่าน LINE</p>
-              </div>
-              
-              <div className="space-y-2">
-                <Label htmlFor="pictureUrl">รูปโปรไฟล์ URL</Label>
-                <Input
-                  id="pictureUrl"
-                  value={formData.pictureUrl}
-                  onChange={(e) => setFormData({ ...formData, pictureUrl: e.target.value })}
-                  placeholder="https://..."
-                />
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Preferred Branch */}
-        <Card>
-          <CardHeader>
-            <CardTitle>สาขาที่สะดวก</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-2">
-              <Label htmlFor="preferredBranchId">สาขาหลัก</Label>
-              <Select
+            </Field>
+            <Field label="สาขาที่สะดวก" hint="สาขาที่ผู้ปกครองมาใช้บริการบ่อย">
+              <FormSelect
                 value={formData.preferredBranchId || 'none'}
                 onValueChange={(value) => setFormData({ ...formData, preferredBranchId: value === 'none' ? '' : value })}
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder="เลือกสาขา" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="none">ไม่ระบุ</SelectItem>
-                  {branches.map((branch) => (
-                    <SelectItem key={branch.id} value={branch.id}>
-                      {branch.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <p className="text-xs text-gray-500">สาขาที่ผู้ปกครองมาใช้บริการบ่อย</p>
-            </div>
-          </CardContent>
-        </Card>
+                placeholder="เลือกสาขา"
+                options={[
+                  { value: 'none', label: 'ไม่ระบุ' },
+                  ...branches.map((branch) => ({ value: branch.id, label: branch.name })),
+                ]}
+              />
+            </Field>
+          </FieldGrid>
+        </FormSection>
 
-        {/* Action Buttons */}
-        <div className="flex justify-end gap-4">
+        <FormSection
+          title="ที่อยู่"
+          icon={MapPin}
+          description="ไม่บังคับ — ถ้ากรอก ต้องมีบ้านเลขที่ แขวง/ตำบล เขต/อำเภอ และจังหวัด"
+        >
+          <FieldGrid>
+            <Field label="บ้านเลขที่">
+              <Input
+                id="houseNumber"
+                value={formData.address.houseNumber}
+                onChange={(e) => setAddress('houseNumber', e.target.value)}
+                placeholder="123/45"
+              />
+            </Field>
+            <Field label="ถนน">
+              <Input
+                id="street"
+                value={formData.address.street}
+                onChange={(e) => setAddress('street', e.target.value)}
+                placeholder="ถนนสุขุมวิท"
+              />
+            </Field>
+            <Field label="แขวง/ตำบล">
+              <Input
+                id="subDistrict"
+                value={formData.address.subDistrict}
+                onChange={(e) => setAddress('subDistrict', e.target.value)}
+                placeholder="คลองเตย"
+              />
+            </Field>
+            <Field label="เขต/อำเภอ">
+              <Input
+                id="district"
+                value={formData.address.district}
+                onChange={(e) => setAddress('district', e.target.value)}
+                placeholder="คลองเตย"
+              />
+            </Field>
+            <Field label="จังหวัด">
+              <ProvinceCombobox
+                value={formData.address.province}
+                onChange={(value) => setAddress('province', value)}
+                placeholder="เลือกจังหวัด..."
+              />
+            </Field>
+            <Field label="รหัสไปรษณีย์">
+              <Input
+                id="postalCode"
+                value={formData.address.postalCode}
+                onChange={(e) => setAddress('postalCode', e.target.value)}
+                placeholder="10110"
+                maxLength={5}
+              />
+            </Field>
+          </FieldGrid>
+        </FormSection>
+
+        <FormSection title="ข้อมูล LINE" icon={MessageCircle} description="ปกติได้มาเองเมื่อผู้ปกครองลงทะเบียนผ่าน LINE">
+          <FieldGrid>
+            <Field label="LINE User ID">
+              <Input
+                id="lineUserId"
+                value={formData.lineUserId}
+                onChange={(e) => setFormData({ ...formData, lineUserId: e.target.value })}
+                placeholder="U1234567890abcdef"
+              />
+            </Field>
+            <Field label="รูปโปรไฟล์ URL">
+              <Input
+                id="pictureUrl"
+                value={formData.pictureUrl}
+                onChange={(e) => setFormData({ ...formData, pictureUrl: e.target.value })}
+                placeholder="https://..."
+              />
+            </Field>
+          </FieldGrid>
+        </FormSection>
+      </FormSheet>
+
+      <FormActions>
+        <Button type="button" variant="outline" asChild>
           <Link href="/parents">
-            <Button type="button" variant="outline">
-              <X className="h-4 w-4 mr-2" />
-              ยกเลิก
-            </Button>
+            <X className="h-4 w-4 mr-2" />
+            ยกเลิก
           </Link>
-          <Button
-            type="submit"
-            className="bg-red-500 hover:bg-red-600"
-            disabled={loading}
-          >
-            {loading ? (
-              <>
-                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                กำลังบันทึก...
-              </>
-            ) : (
-              <>
-                <Save className="h-4 w-4 mr-2" />
-                {isEdit ? 'บันทึกการแก้ไข' : 'เพิ่มผู้ปกครอง'}
-              </>
-            )}
-          </Button>
-        </div>
-      </div>
+        </Button>
+        <Button type="submit" disabled={loading}>
+          {loading ? (
+            <>
+              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+              กำลังบันทึก...
+            </>
+          ) : (
+            <>
+              <Save className="h-4 w-4 mr-2" />
+              {isEdit ? 'บันทึกการแก้ไข' : 'เพิ่มผู้ปกครอง'}
+            </>
+          )}
+        </Button>
+      </FormActions>
     </form>
   );
 }

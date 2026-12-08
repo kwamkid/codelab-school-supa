@@ -14,19 +14,21 @@ import { Input } from '@/components/ui/input';
 import { TimeRangePicker } from '@/components/ui/time-range-picker';
 import { Label } from '@/components/ui/label';
 import { DateRangePicker } from '@/components/ui/date-range-picker';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { FormSheet, FormSection, FieldGrid, Field, FormActions } from '@/components/ui/form-layout';
+import { DetailRows, DetailRow } from '@/components/ui/detail-panel';
+import { Pill } from '@/components/ui/pill';
+import { TeacherAvatar } from '@/components/ui/teacher-badge';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Textarea } from '@/components/ui/textarea';
 import SubjectSearchSelect from '@/components/ui/subject-search-select';
 import { FormSelect } from '@/components/ui/form-select';
 import { toast } from 'sonner';
-import { Loader2, Save, X, Calendar, AlertCircle, Plus, Info, CheckCircle, Lock, BookOpen, Users, Activity } from 'lucide-react';
+import { Loader2, Save, X, Calendar, AlertCircle, Plus, Info, CheckCircle, Lock, BookOpen, Users, Activity, DoorOpen } from 'lucide-react';
 import { NumberInput } from '@/components/ui/number-input';
 import { CurrencyInput } from '@/components/ui/currency-input';
 import Link from 'next/link';
 import { generateClassCode, getDayName, cn } from '@/lib/utils';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Badge } from '@/components/ui/badge';
 
 interface ClassFormProps {
   classData?: Class;
@@ -395,53 +397,81 @@ export default function ClassForm({ classData, isEdit = false }: ClassFormProps)
     }
   };
 
-  // Helper function to show lock icon for disabled fields
+  // Field label with a lock icon when the field is frozen (has students).
   const renderFieldLabel = (label: string, isEditable: boolean) => (
-    <div className="flex items-center gap-2">
-      <span>{label}</span>
-      {!isEditable && isEdit && <Lock className="h-3 w-3 text-gray-400" />}
+    <span className="inline-flex items-center gap-2">
+      {label}
+      {!isEditable && isEdit && <Lock className="h-4 w-4 text-gray-400" aria-label="ล็อกไว้" />}
+    </span>
+  );
+
+  // "Nothing to pick yet" → plain line + add button (no inner box).
+  const renderEmptyPick = (text: string, href: string, addLabel: string) => (
+    <div className="flex flex-wrap items-center gap-3">
+      <span className="text-gray-500">{text}</span>
+      <Button asChild variant="outline">
+        <Link href={href}>
+          <Plus className="h-4 w-4 mr-1" />
+          {addLabel}
+        </Link>
+      </Button>
     </div>
   );
 
-  // Consistent card section header (icon chip + title + subtitle) matching the
-  // class-detail UI.
-  const sectionHeader = (Icon: typeof BookOpen, title: string, subtitle: string) => (
-    <div className="flex items-center gap-3">
-      <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary">
-        <Icon className="h-5 w-5" />
+  const pricePerSessionLabel =
+    formData.totalSessions > 0 ? Math.round(formData.pricing.totalPrice / formData.totalSessions).toLocaleString() : 0;
+
+  const durationHint = (() => {
+    if (!formData.startTime || !formData.endTime) return null;
+    const [sh, sm] = formData.startTime.split(':').map(Number);
+    const [eh, em] = formData.endTime.split(':').map(Number);
+    let mins = (eh * 60 + em) - (sh * 60 + sm);
+    if (mins <= 0) mins += 24 * 60;
+    const hours = Math.floor(mins / 60);
+    const remainMins = mins % 60;
+    const label = remainMins > 0 ? `${hours} ชม. ${remainMins} นาที` : `${hours} ชม.`;
+    const isWarning = mins > 6 * 60;
+    return (
+      <span className={isWarning ? 'font-medium text-orange-600' : undefined}>
+        {isWarning && <AlertCircle className="inline h-4 w-4 mr-1 -mt-0.5" />}
+        ระยะเวลาเรียน {label}
+        {isWarning && ' — เวลาเรียนมากกว่า 6 ชม. พิมพ์ถูกใช่มั้ยนะ?'}
       </span>
-      <div>
-        <CardTitle>{title}</CardTitle>
-        <p className="text-sm font-normal text-gray-500">{subtitle}</p>
-      </div>
-    </div>
-  );
+    );
+  })();
+
+  const hasRestrictions = isEdit && (!editableFields.schedule || !editableFields.pricing || !editableFields.resources);
 
   return (
     <form onSubmit={handleSubmit}>
       <div className="space-y-6">
         {/* Edit permission notice — driven by enrollment (getEditableFields).
-            Has students → schedule/pricing/resources are frozen, only
-            name/description/max/status remain editable. No students → full edit. */}
-        {isEdit && !editableFields.schedule && (
+            Has students → schedule/pricing/resources are frozen. */}
+        {hasRestrictions && (
           <Alert className="border-yellow-200 bg-yellow-50">
             <AlertCircle className="h-4 w-4 text-yellow-700" />
             <AlertDescription className="text-yellow-800">
-              คลาสนี้มีนักเรียนลงทะเบียนแล้ว ({formData.enrolledCount} คน) — แก้ไขได้เฉพาะชื่อคลาส คำอธิบาย จำนวนนักเรียนสูงสุด และสถานะ
-              ส่วนวัน/เวลา/ราคา/ครู/ห้อง จะถูกล็อกไว้
+              {!editableFields.schedule ? (
+                <p>
+                  คลาสนี้มีนักเรียนลงทะเบียนแล้ว ({formData.enrolledCount} คน) — แก้ไขได้เฉพาะชื่อคลาส คำอธิบาย จำนวนนักเรียนสูงสุด และสถานะ
+                  ส่วนวัน/เวลา/ราคา/ครู/ห้อง จะถูกล็อกไว้ (ช่องที่มีรูปกุญแจ)
+                </p>
+              ) : (
+                <ul className="list-disc list-inside space-y-1">
+                  {!editableFields.resources && <li>ไม่สามารถเปลี่ยนครู, ห้อง หรือสาขาได้</li>}
+                  {!editableFields.pricing && <li>ไม่สามารถแก้ไขราคาได้</li>}
+                  {formData.enrolledCount > 0 && <li>มีนักเรียนลงทะเบียนแล้ว {formData.enrolledCount} คน</li>}
+                </ul>
+              )}
             </AlertDescription>
           </Alert>
         )}
 
-        {/* Basic Information — full width (name/subject/branch read nicely wide) */}
-        <Card>
-          <CardHeader>
-            {sectionHeader(BookOpen, 'ข้อมูลพื้นฐาน', 'ชื่อคลาส วิชา และสาขาที่เปิดสอน')}
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="name">{renderFieldLabel('ชื่อคลาส *', editableFields.basicInfo)}</Label>
+        <FormSheet>
+          {/* Basic information */}
+          <FormSection title="ข้อมูลพื้นฐาน" icon={BookOpen}>
+            <FieldGrid>
+              <Field label={renderFieldLabel('ชื่อคลาส', editableFields.basicInfo)} required>
                 <Input
                   id="name"
                   value={formData.name}
@@ -450,10 +480,9 @@ export default function ClassForm({ classData, isEdit = false }: ClassFormProps)
                   disabled={!editableFields.basicInfo}
                   required
                 />
-              </div>
-              
-              <div className="space-y-2">
-                <Label htmlFor="code">รหัสคลาส</Label>
+              </Field>
+
+              <Field label="รหัสคลาส" hint={!isEdit ? 'สร้างอัตโนมัติจากสาขาและวิชา' : undefined}>
                 <Input
                   id="code"
                   value={formData.code}
@@ -461,34 +490,11 @@ export default function ClassForm({ classData, isEdit = false }: ClassFormProps)
                   placeholder="จะถูกสร้างอัตโนมัติ"
                   readOnly={!isEdit}
                 />
-              </div>
-            </div>
+              </Field>
 
-            <div className="space-y-2">
-              <Label htmlFor="description">{renderFieldLabel('คำอธิบาย', editableFields.basicInfo)}</Label>
-              <Textarea
-                id="description"
-                value={formData.description}
-                onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                placeholder="รายละเอียดเพิ่มเติมของคลาส"
-                rows={3}
-                disabled={!editableFields.basicInfo}
-              />
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="branch">{renderFieldLabel('สาขา *', editableFields.resources)}</Label>
+              <Field label={renderFieldLabel('สาขา', editableFields.resources)} required>
                 {branches.length === 0 ? (
-                  <div className="p-4 border rounded-md text-center">
-                    <p className="text-sm text-gray-500 mb-2">ยังไม่มีสาขา</p>
-                    <Link href="/branches/new">
-                      <Button size="sm" className="bg-red-500 hover:bg-red-600">
-                        <Plus className="h-3 w-3 mr-1" />
-                        เพิ่มสาขา
-                      </Button>
-                    </Link>
-                  </div>
+                  renderEmptyPick('ยังไม่มีสาขา', '/branches/new', 'เพิ่มสาขา')
                 ) : (
                   <FormSelect
                     value={formData.branchId}
@@ -498,149 +504,118 @@ export default function ClassForm({ classData, isEdit = false }: ClassFormProps)
                     options={branches.map(b => ({ value: b.id, label: b.name }))}
                   />
                 )}
-              </div>
+              </Field>
 
-              <div className="space-y-2">
+              <Field label={renderFieldLabel('วิชา', editableFields.resources)} required>
                 {subjects.length === 0 ? (
-                  <>
-                    <Label>{renderFieldLabel('วิชา *', editableFields.resources)}</Label>
-                    <div className="p-4 border rounded-md text-center">
-                      <p className="text-sm text-gray-500 mb-2">ยังไม่มีวิชา</p>
-                      <Link href="/subjects/new">
-                        <Button size="sm" className="bg-red-500 hover:bg-red-600">
-                          <Plus className="h-3 w-3 mr-1" />
-                          เพิ่มวิชา
-                        </Button>
-                      </Link>
-                    </div>
-                  </>
+                  renderEmptyPick('ยังไม่มีวิชา', '/subjects/new', 'เพิ่มวิชา')
                 ) : (
-                  <div>
-                    <div className="flex items-center gap-2 mb-2">
-                      <Label>วิชา *</Label>
-                      {!editableFields.resources && isEdit && <Lock className="h-3 w-3 text-gray-400" />}
-                    </div>
-                    <SubjectSearchSelect
-                      subjects={subjects}
-                      value={formData.subjectId}
-                      onValueChange={(value) => setFormData({ ...formData, subjectId: value })}
-                      disabled={!editableFields.resources}
-                      required
-                      placeholder="เลือกวิชา"
-                    />
-                  </div>
-                )}
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Two-column section: schedule (left) | capacity+pricing & status (right) */}
-        <div className="grid items-start gap-6 lg:grid-cols-2">
-        {/* Schedule */}
-        <Card>
-          <CardHeader>
-            {sectionHeader(Calendar, 'ตารางเรียน', 'วันเรียน เวลา และช่วงวันที่จัดคลาส')}
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="space-y-2">
-              <Label>{renderFieldLabel('วันที่เรียน *', editableFields.schedule)}</Label>
-              <p className="text-xs text-gray-500 mb-2">
-                เลือกวันที่เรียนก่อน เพื่อให้ระบบกำหนดวันเริ่มเรียนที่ถูกต้อง
-              </p>
-              <div className="grid grid-cols-4 gap-2 sm:grid-cols-7">
-                {DAYS_OF_WEEK.map((day) => {
-                  const checked = formData.daysOfWeek.includes(day.value);
-                  return (
-                    <Label
-                      key={day.value}
-                      htmlFor={`day-${day.value}`}
-                      className={cn(
-                        'flex cursor-pointer items-center justify-center gap-1.5 rounded-md border px-2 py-2 text-sm font-medium transition-colors',
-                        checked
-                          ? 'border-primary bg-primary/10 text-primary'
-                          : 'border-input text-gray-600 hover:bg-gray-50',
-                        !editableFields.schedule && 'pointer-events-none opacity-50'
-                      )}
-                    >
-                      <Checkbox
-                        id={`day-${day.value}`}
-                        checked={checked}
-                        onCheckedChange={() => handleDayToggle(day.value)}
-                        disabled={!editableFields.schedule}
-                        className="sr-only"
-                      />
-                      {day.short}
-                    </Label>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div className="space-y-2">
-              <Label>{renderFieldLabel('เวลา *', editableFields.schedule)}</Label>
-              <TimeRangePicker
-                startTime={formData.startTime}
-                endTime={formData.endTime}
-                onStartTimeChange={(v) => setFormData((prev) => ({ ...prev, startTime: v }))}
-                onEndTimeChange={(v) => setFormData((prev) => ({ ...prev, endTime: v }))}
-                disabled={!editableFields.schedule}
-              />
-              {formData.startTime && formData.endTime && (() => {
-                const [sh, sm] = formData.startTime.split(':').map(Number);
-                const [eh, em] = formData.endTime.split(':').map(Number);
-                let mins = (eh * 60 + em) - (sh * 60 + sm);
-                if (mins <= 0) mins += 24 * 60;
-                const hours = Math.floor(mins / 60);
-                const remainMins = mins % 60;
-                const label = remainMins > 0 ? `${hours} ชม. ${remainMins} นาที` : `${hours} ชม.`;
-                const isWarning = mins > 6 * 60;
-                return (
-                  <p className={`text-sm ${isWarning ? 'text-orange-600 font-medium' : 'text-gray-500'}`}>
-                    {isWarning && <AlertCircle className="inline h-3.5 w-3.5 mr-1 -mt-0.5" />}
-                    ระยะเวลาเรียน {label}
-                    {isWarning && ' — เวลาเรียนมากกว่า 6 ชม. พิมพ์ถูกใช่มั้ยนะ?'}
-                  </p>
-                );
-              })()}
-            </div>
-
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-              <div className="space-y-2">
-                <Label htmlFor="startDate" className="whitespace-nowrap">{renderFieldLabel('วันเริ่มเรียน *', editableFields.schedule)}</Label>
-                <div className="relative">
-                  <DateRangePicker
-                    mode="single"
-                    value={formData.startDate}
-                    onChange={(date) => {
-                      if (!date) {
-                        setFormData({ ...formData, startDate: '' });
-                        return;
-                      }
-                      const selectedDate = new Date(date);
-                      const selectedDay = selectedDate.getDay();
-
-                      // Check if selected date matches allowed days
-                      if (formData.daysOfWeek.length > 0 && !formData.daysOfWeek.includes(selectedDay)) {
-                        toast.error(`กรุณาเลือกวัน${formData.daysOfWeek.map(d => getDayName(d)).join(', ')}เท่านั้น`);
-                        return;
-                      }
-
-                      setFormData({ ...formData, startDate: date });
-                    }}
-                    disabled={!editableFields.schedule}
-                    placeholder="เลือกวันที่"
+                  <SubjectSearchSelect
+                    subjects={subjects}
+                    value={formData.subjectId}
+                    onValueChange={(value) => setFormData({ ...formData, subjectId: value })}
+                    disabled={!editableFields.resources}
+                    required
+                    placeholder="เลือกวิชา"
                   />
-                  {formData.daysOfWeek.length > 0 && (
-                    <p className="text-xs text-gray-500 mt-1">
-                      * เลือกได้เฉพาะ{formData.daysOfWeek.map(d => getDayName(d)).join(', ')}
-                    </p>
-                  )}
-                </div>
-              </div>
+                )}
+              </Field>
 
-              <div className="space-y-2">
-                <Label htmlFor="totalSessions" className="whitespace-nowrap">{renderFieldLabel('จำนวนครั้ง *', editableFields.schedule)}</Label>
+              <Field label={renderFieldLabel('คำอธิบาย', editableFields.basicInfo)} span={2}>
+                <Textarea
+                  id="description"
+                  value={formData.description}
+                  onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                  placeholder="รายละเอียดเพิ่มเติมของคลาส"
+                  rows={3}
+                  disabled={!editableFields.basicInfo}
+                />
+              </Field>
+            </FieldGrid>
+          </FormSection>
+
+          {/* Schedule */}
+          <FormSection title="ตารางเรียน" icon={Calendar}>
+            <FieldGrid>
+              <Field
+                label={renderFieldLabel('วันที่เรียน', editableFields.schedule)}
+                required
+                hint="เลือกวันที่เรียนก่อน เพื่อให้ระบบกำหนดวันเริ่มเรียนที่ถูกต้อง"
+                span={2}
+              >
+                <div className="grid grid-cols-4 gap-2 sm:grid-cols-7">
+                  {DAYS_OF_WEEK.map((day) => {
+                    const checked = formData.daysOfWeek.includes(day.value);
+                    return (
+                      <Label
+                        key={day.value}
+                        htmlFor={`day-${day.value}`}
+                        className={cn(
+                          'flex h-11 cursor-pointer items-center justify-center rounded-md border px-2 text-base font-medium transition-colors',
+                          checked
+                            ? 'border-primary bg-primary/10 text-primary'
+                            : 'border-input text-gray-600 hover:bg-gray-50',
+                          !editableFields.schedule && 'pointer-events-none opacity-50'
+                        )}
+                      >
+                        <Checkbox
+                          id={`day-${day.value}`}
+                          checked={checked}
+                          onCheckedChange={() => handleDayToggle(day.value)}
+                          disabled={!editableFields.schedule}
+                          className="sr-only"
+                        />
+                        {day.short}
+                      </Label>
+                    );
+                  })}
+                </div>
+              </Field>
+
+              <Field label={renderFieldLabel('เวลา', editableFields.schedule)} required hint={durationHint} span={2}>
+                <TimeRangePicker
+                  startTime={formData.startTime}
+                  endTime={formData.endTime}
+                  onStartTimeChange={(v) => setFormData((prev) => ({ ...prev, startTime: v }))}
+                  onEndTimeChange={(v) => setFormData((prev) => ({ ...prev, endTime: v }))}
+                  disabled={!editableFields.schedule}
+                />
+              </Field>
+            </FieldGrid>
+
+            <FieldGrid cols={3}>
+              <Field
+                label={renderFieldLabel('วันเริ่มเรียน', editableFields.schedule)}
+                required
+                hint={formData.daysOfWeek.length > 0
+                  ? `เลือกได้เฉพาะ${formData.daysOfWeek.map(d => getDayName(d)).join(', ')}`
+                  : undefined}
+              >
+                <DateRangePicker
+                  mode="single"
+                  value={formData.startDate}
+                  onChange={(date) => {
+                    if (!date) {
+                      setFormData({ ...formData, startDate: '' });
+                      return;
+                    }
+                    const selectedDate = new Date(date);
+                    const selectedDay = selectedDate.getDay();
+
+                    // Check if selected date matches allowed days
+                    if (formData.daysOfWeek.length > 0 && !formData.daysOfWeek.includes(selectedDay)) {
+                      toast.error(`กรุณาเลือกวัน${formData.daysOfWeek.map(d => getDayName(d)).join(', ')}เท่านั้น`);
+                      return;
+                    }
+
+                    setFormData({ ...formData, startDate: date });
+                  }}
+                  disabled={!editableFields.schedule}
+                  placeholder="เลือกวันที่"
+                />
+              </Field>
+
+              <Field label={renderFieldLabel('จำนวนครั้ง', editableFields.schedule)} required>
                 <NumberInput
                   id="totalSessions"
                   min={1}
@@ -650,10 +625,9 @@ export default function ClassForm({ classData, isEdit = false }: ClassFormProps)
                   disabled={!editableFields.schedule}
                   required
                 />
-              </div>
+              </Field>
 
-              <div className="space-y-2">
-                <Label htmlFor="endDate" className="whitespace-nowrap">วันจบ</Label>
+              <Field label="วันจบ" hint="คำนวณอัตโนมัติ ระบบจะหลบวันหยุดให้">
                 <DateRangePicker
                   mode="single"
                   value={formData.endDate}
@@ -661,49 +635,38 @@ export default function ClassForm({ classData, isEdit = false }: ClassFormProps)
                   disabled={true}
                   placeholder="คำนวณอัตโนมัติ"
                 />
-                <p className="text-xs text-gray-500">
-                  * คำนวณอัตโนมัติ ระบบจะหลบวันหยุดให้
-                </p>
-              </div>
-            </div>
+              </Field>
+            </FieldGrid>
+          </FormSection>
 
-            {/* Teacher and Room Selection - Moved after endDate */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-4 border-t">
-              <div className="space-y-2">
-                <Label htmlFor="teacher">{renderFieldLabel('ครูผู้สอน *', editableFields.resources)}</Label>
+          {/* Teacher + room (+ room availability) */}
+          <FormSection title="ครูและห้องเรียน" icon={DoorOpen}>
+            <FieldGrid>
+              <Field label={renderFieldLabel('ครูผู้สอน', editableFields.resources)} required>
                 {formData.branchId && teachers.length === 0 ? (
-                  <div className="p-4 border rounded-md text-center">
-                    <p className="text-sm text-gray-500 mb-2">ยังไม่มีครูในสาขานี้</p>
-                    <Link href="/teachers/new">
-                      <Button size="sm" className="bg-red-500 hover:bg-red-600">
-                        <Plus className="h-3 w-3 mr-1" />
-                        เพิ่มครู
-                      </Button>
-                    </Link>
-                  </div>
+                  renderEmptyPick('ยังไม่มีครูในสาขานี้', '/teachers/new', 'เพิ่มครู')
                 ) : (
                   <FormSelect
                     value={formData.teacherId}
                     onValueChange={(value) => setFormData({ ...formData, teacherId: value })}
                     placeholder={formData.branchId ? "เลือกครู" : "เลือกสาขาก่อน"}
                     disabled={!formData.branchId || !editableFields.resources}
-                    options={teachers.map(t => ({ value: t.id, label: t.nickname || t.name }))}
+                    options={teachers.map(t => {
+                      const label = t.nickname || t.name;
+                      return {
+                        value: t.id,
+                        label,
+                        hint: t.nickname && t.name !== t.nickname ? t.name : undefined,
+                        icon: <TeacherAvatar name={label} imageUrl={t.profileImage} />,
+                      };
+                    })}
                   />
                 )}
-              </div>
+              </Field>
 
-              <div className="space-y-2">
-                <Label htmlFor="room">{renderFieldLabel('ห้องเรียน *', editableFields.resources)}</Label>
+              <Field label={renderFieldLabel('ห้องเรียน', editableFields.resources)} required>
                 {formData.branchId && rooms.length === 0 ? (
-                  <div className="p-4 border rounded-md text-center">
-                    <p className="text-sm text-gray-500 mb-2">ยังไม่มีห้องในสาขานี้</p>
-                    <Link href={`/branches/${formData.branchId}/rooms`}>
-                      <Button size="sm" className="bg-red-500 hover:bg-red-600">
-                        <Plus className="h-3 w-3 mr-1" />
-                        เพิ่มห้อง
-                      </Button>
-                    </Link>
-                  </div>
+                  renderEmptyPick('ยังไม่มีห้องในสาขานี้', `/branches/${formData.branchId}/rooms`, 'เพิ่มห้อง')
                 ) : (
                   <FormSelect
                     value={formData.roomId}
@@ -713,79 +676,63 @@ export default function ClassForm({ classData, isEdit = false }: ClassFormProps)
                     options={rooms.map(r => ({ value: r.id, label: `${r.name} (จุ ${r.capacity} คน)` }))}
                   />
                 )}
-              </div>
-            </div>
+              </Field>
+            </FieldGrid>
 
-            {/* Room Availability Status */}
+            {/* Room availability status — one line, conflicts as rows */}
             {formData.roomId && editableFields.schedule && (
-              <div className="mt-4">
-                {checkingAvailability ? (
-                  <Alert>
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                    <AlertDescription>
-                      กำลังตรวจสอบห้องว่าง...
-                    </AlertDescription>
-                  </Alert>
-                ) : roomAvailability.checked ? (
-                  roomAvailability.available ? (
-                    <Alert className="border-green-200 bg-green-50">
-                      <CheckCircle className="h-4 w-4 text-green-600" />
-                      <AlertDescription className="text-green-800">
-                        ห้องเรียนว่างในช่วงเวลานี้
-                      </AlertDescription>
-                    </Alert>
-                  ) : (
-                    <Alert className="border-red-200 bg-red-50">
-                      <AlertCircle className="h-4 w-4 text-red-600" />
-                      <AlertDescription className="text-red-800">
-                        <div className="space-y-2">
-                          <p className="font-medium">ห้องเรียนไม่ว่างในช่วงเวลานี้</p>
-                          {roomAvailability.conflicts && roomAvailability.conflicts.length > 0 && (
-                            <div className="space-y-1">
-                              <p className="text-sm">ชนกับ:</p>
-                              {roomAvailability.conflicts.map((conflict, index) => (
-                                <div key={index} className="text-sm pl-4">
-                                  • {conflict.type === 'class' && 'คลาส'} 
-                                    {conflict.type === 'makeup' && 'Makeup Class'} 
-                                    {conflict.type === 'trial' && 'ทดลองเรียน'}: {conflict.className}
-                                  {conflict.classCode && ` (${conflict.classCode})`}
-                                  {' '}เวลา {conflict.startTime}-{conflict.endTime} น.
-                                  {conflict.date && ` วันที่ ${new Date(conflict.date).toLocaleDateString('th-TH')}`}
-                                </div>
-                              ))}
+              checkingAvailability ? (
+                <p className="flex items-center gap-2 text-gray-500">
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  กำลังตรวจสอบห้องว่าง...
+                </p>
+              ) : roomAvailability.checked ? (
+                roomAvailability.available ? (
+                  <p className="flex items-center gap-2 text-green-700">
+                    <CheckCircle className="h-4 w-4" />
+                    ห้องเรียนว่างในช่วงเวลานี้
+                  </p>
+                ) : (
+                  <div className="space-y-3">
+                    <p className="flex items-center gap-2 font-medium text-red-600">
+                      <AlertCircle className="h-4 w-4" />
+                      ห้องเรียนไม่ว่างในช่วงเวลานี้
+                      {roomAvailability.conflicts && roomAvailability.conflicts.length > 0 && ' — ชนกับ:'}
+                    </p>
+                    {roomAvailability.conflicts && roomAvailability.conflicts.length > 0 && (
+                      <DetailRows>
+                        {roomAvailability.conflicts.map((conflict, index) => (
+                          <DetailRow
+                            key={index}
+                            dotClassName="bg-red-500"
+                            right={<span className="num text-gray-500">{conflict.startTime}-{conflict.endTime} น.</span>}
+                          >
+                            <div className="flex flex-wrap items-center gap-2">
+                              <Pill tone={conflict.type === 'class' ? 'red' : conflict.type === 'makeup' ? 'amber' : 'blue'} size="sm">
+                                {conflict.type === 'class' && 'คลาส'}
+                                {conflict.type === 'makeup' && 'Makeup Class'}
+                                {conflict.type === 'trial' && 'ทดลองเรียน'}
+                              </Pill>
+                              <span className="font-medium">{conflict.className}</span>
+                              {conflict.classCode && <span className="text-sm text-gray-500">{conflict.classCode}</span>}
                             </div>
-                          )}
-                        </div>
-                      </AlertDescription>
-                    </Alert>
-                  )
-                ) : null}
-              </div>
+                            {conflict.date && (
+                              <p className="text-sm text-gray-500">วันที่ {new Date(conflict.date).toLocaleDateString('th-TH')}</p>
+                            )}
+                          </DetailRow>
+                        ))}
+                      </DetailRows>
+                    )}
+                  </div>
+                )
+              ) : null
             )}
+          </FormSection>
 
-            {/* แสดง Alert เมื่อวันเริ่มต้นเป็นวันที่ผ่านมาแล้วและสถานะเป็น published */}
-            {formData.status === 'published' && autoStatus === 'started' && (
-              <Alert className="border-yellow-200 bg-yellow-50">
-                <Info className="h-4 w-4 text-yellow-600" />
-                <AlertDescription className="text-yellow-800">
-                  <strong>คำแนะนำ:</strong> วันเริ่มต้นเป็นวันที่ผ่านมาแล้ว หากต้องการเปิดคลาสจริง ควรเปลี่ยนสถานะเป็น <strong>&quot;กำลังเรียน&quot;</strong>
-                </AlertDescription>
-              </Alert>
-            )}
-          </CardContent>
-        </Card>
-
-        {/* Right column: capacity+pricing, then status */}
-        <div className="space-y-6">
-        {/* Students & Pricing */}
-        <Card>
-          <CardHeader>
-            {sectionHeader(Users, 'จำนวนนักเรียนและราคา', 'โควต้านักเรียนและการตั้งราคา')}
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="minStudents">{renderFieldLabel('นักเรียนขั้นต่ำ *', editableFields.capacity)}</Label>
+          {/* Students & pricing */}
+          <FormSection title="จำนวนนักเรียนและราคา" icon={Users}>
+            <FieldGrid cols={3}>
+              <Field label={renderFieldLabel('นักเรียนขั้นต่ำ', editableFields.capacity)} required>
                 <NumberInput
                   id="minStudents"
                   min={1}
@@ -795,10 +742,9 @@ export default function ClassForm({ classData, isEdit = false }: ClassFormProps)
                   disabled={!editableFields.capacity}
                   required
                 />
-              </div>
+              </Field>
 
-              <div className="space-y-2">
-                <Label htmlFor="maxStudents">{renderFieldLabel('นักเรียนสูงสุด *', editableFields.capacity)}</Label>
+              <Field label={renderFieldLabel('นักเรียนสูงสุด', editableFields.capacity)} required>
                 <NumberInput
                   id="maxStudents"
                   min={1}
@@ -816,11 +762,10 @@ export default function ClassForm({ classData, isEdit = false }: ClassFormProps)
                   disabled={!editableFields.capacity}
                   required
                 />
-              </div>
+              </Field>
 
               {isEdit && (
-                <div className="space-y-2">
-                  <Label htmlFor="enrolledCount">นักเรียนปัจจุบัน</Label>
+                <Field label="นักเรียนปัจจุบัน">
                   <NumberInput
                     id="enrolledCount"
                     suffix="คน"
@@ -828,13 +773,16 @@ export default function ClassForm({ classData, isEdit = false }: ClassFormProps)
                     onValueChange={() => {}}
                     readOnly
                   />
-                </div>
+                </Field>
               )}
-            </div>
+            </FieldGrid>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="totalPrice">{renderFieldLabel('ราคาคลาสทั้งหมด *', editableFields.pricing)}</Label>
+            <FieldGrid>
+              <Field
+                label={renderFieldLabel('ราคาคลาสทั้งหมด', editableFields.pricing)}
+                required
+                hint={`${formData.pricing.totalPrice.toLocaleString()} บาท / ${formData.totalSessions} ครั้ง = ครั้งละ ${pricePerSessionLabel} บาท`}
+              >
                 <CurrencyInput
                   id="totalPrice"
                   value={formData.pricing.totalPrice}
@@ -846,13 +794,9 @@ export default function ClassForm({ classData, isEdit = false }: ClassFormProps)
                   disabled={!editableFields.pricing}
                   required
                 />
-                <p className="text-xs text-gray-500">
-                  ราคาต่อครั้ง: {formData.totalSessions > 0 ? Math.round(formData.pricing.totalPrice / formData.totalSessions).toLocaleString() : 0} บาท
-                </p>
-              </div>
+              </Field>
 
-              <div className="space-y-2">
-                <Label htmlFor="materialFee">{renderFieldLabel('ค่าอุปกรณ์เพิ่มเติม (ถ้ามี)', editableFields.pricing)}</Label>
+              <Field label={renderFieldLabel('ค่าอุปกรณ์เพิ่มเติม (ถ้ามี)', editableFields.pricing)}>
                 <CurrencyInput
                   id="materialFee"
                   value={formData.pricing.materialFee}
@@ -863,87 +807,56 @@ export default function ClassForm({ classData, isEdit = false }: ClassFormProps)
                   placeholder="0"
                   disabled={!editableFields.pricing}
                 />
-              </div>
-            </div>
+              </Field>
+            </FieldGrid>
+          </FormSection>
 
-            <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
-              <div className="flex items-start gap-2">
-                <AlertCircle className="h-5 w-5 text-blue-600 mt-0.5" />
-                <div className="text-sm text-blue-800">
-                  <p className="font-medium mb-1">ข้อมูลราคา:</p>
-                  <p>ราคาคลาส: {formData.pricing.totalPrice.toLocaleString()} บาท / {formData.totalSessions} ครั้ง</p>
-                  {formData.pricing.materialFee > 0 && (
-                    <p>ค่าอุปกรณ์เพิ่มเติม: {formData.pricing.materialFee.toLocaleString()} บาท</p>
-                  )}
-                  <p className="mt-1 font-medium">
-                    ราคาต่อครั้ง: {formData.totalSessions > 0 ? Math.round(formData.pricing.totalPrice / formData.totalSessions).toLocaleString() : 0} บาท
-                  </p>
-                </div>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
+          {/* Status */}
+          <FormSection title="สถานะ" icon={Activity}>
+            <FieldGrid>
+              <Field
+                label={renderFieldLabel('สถานะคลาส', editableFields.status)}
+                hint={formData.status === 'draft' && classData?.status === 'draft'
+                  ? 'สถานะ "ร่าง" สามารถแก้ไขข้อมูลได้ทุกอย่าง แม้วันเริ่มจะผ่านไปแล้ว'
+                  : undefined}
+              >
+                <FormSelect
+                  value={formData.status}
+                  onValueChange={(value) => setFormData({ ...formData, status: value as Class['status'] })}
+                  disabled={!editableFields.status}
+                  options={[
+                    { value: 'draft', label: 'ร่าง' },
+                    { value: 'published', label: 'เปิดรับสมัคร' },
+                    { value: 'started', label: 'กำลังเรียน' },
+                    ...(isEdit ? [
+                      { value: 'completed', label: 'จบแล้ว' },
+                      { value: 'cancelled', label: 'ยกเลิก' },
+                    ] : []),
+                  ]}
+                />
+              </Field>
 
-        {/* Status */}
-        <Card>
-          <CardHeader>
-            {sectionHeader(Activity, 'สถานะ', 'สถานะการเปิดรับสมัครของคลาส')}
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-2">
-              <Label htmlFor="status">{renderFieldLabel('สถานะคลาส', editableFields.status)}</Label>
-              <FormSelect
-                value={formData.status}
-                onValueChange={(value) => setFormData({ ...formData, status: value as Class['status'] })}
-                disabled={!editableFields.status}
-                options={[
-                  { value: 'draft', label: 'ร่าง' },
-                  { value: 'published', label: 'เปิดรับสมัคร' },
-                  { value: 'started', label: 'กำลังเรียน' },
-                  ...(isEdit ? [
-                    { value: 'completed', label: 'จบแล้ว' },
-                    { value: 'cancelled', label: 'ยกเลิก' },
-                  ] : []),
-                ]}
-              />
-              {formData.status === 'draft' && classData?.status === 'draft' && (
-                <p className="text-xs text-gray-500 mt-1">
-                  สถานะ &quot;ร่าง&quot; สามารถแก้ไขข้อมูลได้ทุกอย่าง แม้วันเริ่มจะผ่านไปแล้ว
+              {/* วันเริ่มผ่านมาแล้วแต่ยังเป็น "เปิดรับสมัคร" → แนะนำให้เปลี่ยนเป็นกำลังเรียน */}
+              {formData.status === 'published' && autoStatus === 'started' && (
+                <p className="flex items-start gap-2 self-end text-amber-700 sm:pb-2.5">
+                  <Info className="h-4 w-4 mt-1 shrink-0" />
+                  <span>วันเริ่มต้นผ่านมาแล้ว หากเปิดคลาสจริง ควรเปลี่ยนสถานะเป็น <strong>&quot;กำลังเรียน&quot;</strong></span>
                 </p>
               )}
-            </div>
-          </CardContent>
-        </Card>
-        </div>{/* end right column */}
-        </div>{/* end two-column section */}
+            </FieldGrid>
+          </FormSection>
+        </FormSheet>
 
-        {/* Field Restrictions Info */}
-        {isEdit && (!editableFields.schedule || !editableFields.pricing || !editableFields.resources) && (
-          <Alert className="border-blue-200 bg-blue-50">
-            <Info className="h-4 w-4 text-blue-600" />
-            <AlertDescription className="text-blue-800">
-              <p className="font-medium mb-2">ข้อจำกัดการแก้ไข:</p>
-              <ul className="list-disc list-inside space-y-1 text-sm">
-                {!editableFields.schedule && <li>ไม่สามารถแก้ไขวันที่และเวลาได้</li>}
-                {!editableFields.resources && <li>ไม่สามารถเปลี่ยนครู, ห้อง หรือสาขาได้</li>}
-                {!editableFields.pricing && <li>ไม่สามารถแก้ไขราคาได้</li>}
-                {formData.enrolledCount > 0 && <li>มีนักเรียนลงทะเบียนแล้ว {formData.enrolledCount} คน</li>}
-              </ul>
-            </AlertDescription>
-          </Alert>
-        )}
-
-        {/* Action Buttons — sticky so save is always reachable on this long form */}
-        <div className="sticky bottom-0 -mx-4 flex justify-end gap-3 border-t bg-white/95 px-4 py-3 backdrop-blur supports-[backdrop-filter]:bg-white/80">
-          <Link href="/classes">
-            <Button type="button" variant="outline">
+        {/* Save / cancel — sticky so save is always reachable on this long form */}
+        <FormActions>
+          <Button asChild variant="outline">
+            <Link href="/classes">
               <X className="h-4 w-4 mr-2" />
               ยกเลิก
-            </Button>
-          </Link>
+            </Link>
+          </Button>
           <Button
             type="submit"
-            className="bg-red-500 hover:bg-red-600"
             disabled={loading || (!roomAvailability.available && editableFields.schedule)}
           >
             {loading ? (
@@ -958,7 +871,7 @@ export default function ClassForm({ classData, isEdit = false }: ClassFormProps)
               </>
             )}
           </Button>
-        </div>
+        </FormActions>
       </div>
     </form>
   );

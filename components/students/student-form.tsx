@@ -8,14 +8,14 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { DateRangePicker } from '@/components/ui/date-range-picker';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { FormSheet, FormSection, FieldGrid, Field, FormActions } from '@/components/ui/form-layout';
 import { Textarea } from '@/components/ui/textarea';
 import { Checkbox } from '@/components/ui/checkbox';
 import { FormSelect } from '@/components/ui/form-select';
 import { GradeLevelCombobox } from "@/components/ui/grade-level-combobox";
 import { SchoolNameCombobox } from "@/components/ui/school-name-combobox";
 import { toast } from 'sonner';
-import { Loader2, Save, X, AlertCircle } from 'lucide-react';
+import { Loader2, Save, X, AlertCircle, User, GraduationCap, HeartPulse, Phone, ToggleLeft } from 'lucide-react';
 import Link from 'next/link';
 
 interface StudentFormProps {
@@ -113,138 +113,97 @@ export default function StudentForm({ parentId, student, isEdit = false, returnT
   };
 
   return (
-    <form onSubmit={handleSubmit}>
-      <div className="space-y-6">
-       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
-        {/* Left column: basic + education */}
-        <div className="space-y-6">
-        {/* Basic Information */}
-        <Card>
-          <CardHeader>
-            <CardTitle>ข้อมูลพื้นฐาน</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="name">ชื่อ-นามสกุล *</Label>
-                <Input
-                  id="name"
-                  value={formData.name}
-                  onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                  placeholder="ชื่อ-นามสกุล"
-                  required
-                />
-              </div>
-              
-              <div className="space-y-2">
-                <Label htmlFor="nickname">ชื่อเล่น</Label>
-                <Input
-                  id="nickname"
-                  value={formData.nickname}
-                  onChange={(e) => setFormData({ ...formData, nickname: e.target.value })}
-                  placeholder="ชื่อเล่น"
-                />
-              </div>
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="nameEn">ชื่อ-นามสกุล (ภาษาอังกฤษ)</Label>
+    <form onSubmit={handleSubmit} className="mx-auto max-w-3xl space-y-4">
+      <FormSheet>
+        <FormSection title="ข้อมูลนักเรียน" icon={User}>
+          <FieldGrid>
+            <Field label="ชื่อ-นามสกุล" required>
+              <Input
+                id="name"
+                value={formData.name}
+                onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                placeholder="ชื่อ-นามสกุล"
+                required
+              />
+            </Field>
+            <Field label="ชื่อเล่น">
+              <Input
+                id="nickname"
+                value={formData.nickname}
+                onChange={(e) => setFormData({ ...formData, nickname: e.target.value })}
+                placeholder="ชื่อเล่น"
+              />
+            </Field>
+            <Field
+              label="ชื่อ-นามสกุล (ภาษาอังกฤษ)"
+              hint="ใช้สำหรับออกใบประกาศนียบัตร (ถ้าไม่กรอก จะใช้ชื่อภาษาไทยแทน)"
+              span={2}
+            >
               <Input
                 id="nameEn"
                 value={formData.nameEn}
                 onChange={(e) => setFormData({ ...formData, nameEn: e.target.value })}
                 placeholder="เช่น Somchai Jaidee"
               />
-              <p className="text-sm text-muted-foreground">
-                ใช้สำหรับออกใบประกาศนียบัตร (ถ้าไม่กรอก จะใช้ชื่อภาษาไทยแทน)
-              </p>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="birthdate">วันเกิด *</Label>
-                <DateRangePicker
-                  mode="single"
-                  value={formData.birthdate}
-                  onChange={(date) => setFormData({ ...formData, birthdate: date || '' })}
-                  placeholder="เลือกวันที่"
-                />
-                <p className="text-xs text-gray-500">นักเรียนต้องมีอายุ 4-18 ปี</p>
-              </div>
-              
-              <div className="space-y-2">
-                <Label htmlFor="gender">เพศ *</Label>
-                <FormSelect
-                  value={formData.gender}
-                  onValueChange={(value) => setFormData({ ...formData, gender: value as 'M' | 'F' })}
-                  options={[
-                    { value: 'M', label: 'ชาย' },
-                    { value: 'F', label: 'หญิง' },
-                  ]}
-                />
-              </div>
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="profileImage">รูปโปรไฟล์ URL</Label>
+            </Field>
+            <Field label="วันเกิด" required hint="นักเรียนต้องมีอายุ 4-18 ปี">
+              <DateRangePicker
+                mode="single"
+                value={formData.birthdate}
+                onChange={(date) => setFormData({ ...formData, birthdate: date || '' })}
+                placeholder="เลือกวันที่"
+              />
+            </Field>
+            <Field label="เพศ" required>
+              <FormSelect
+                value={formData.gender}
+                onValueChange={(value) => setFormData({ ...formData, gender: value as 'M' | 'F' })}
+                options={[
+                  { value: 'M', label: 'ชาย' },
+                  { value: 'F', label: 'หญิง' },
+                ]}
+              />
+            </Field>
+            <Field label="รูปโปรไฟล์ URL" span={2}>
               <Input
                 id="profileImage"
                 value={formData.profileImage}
                 onChange={(e) => setFormData({ ...formData, profileImage: e.target.value })}
                 placeholder="https://..."
               />
-            </div>
-          </CardContent>
-        </Card>
+            </Field>
+          </FieldGrid>
+        </FormSection>
 
-        {/* School Information */}
-        <Card>
-          <CardHeader>
-            <CardTitle>ข้อมูลการศึกษา</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="schoolName">โรงเรียน</Label>
+        <FormSection title="การศึกษา" icon={GraduationCap}>
+          <FieldGrid>
+            <Field label="โรงเรียน" hint="เลือกจากรายชื่อที่มี หรือพิมพ์ชื่อใหม่">
               <SchoolNameCombobox
                 value={formData.schoolName}
                 onChange={(value) => setFormData({ ...formData, schoolName: value })}
                 placeholder="พิมพ์ชื่อโรงเรียน..."
               />
-              <p className="text-xs text-gray-500">
-                เลือกจากรายชื่อที่มี หรือพิมพ์ชื่อใหม่
-              </p>
-            </div>
-            
-            <div className="space-y-2">
-              <Label htmlFor="gradeLevel">ระดับชั้น</Label>
+            </Field>
+            <Field label="ระดับชั้น" hint='เริ่มพิมพ์เพื่อค้นหา เช่น "ป", "ประถม", "Grade", "Year"'>
               <GradeLevelCombobox
                 value={formData.gradeLevel}
                 onChange={(value) => setFormData({ ...formData, gradeLevel: value })}
                 placeholder="พิมพ์ระดับชั้น เช่น ป.4, Grade 3..."
               />
-              <p className="text-xs text-gray-500">
-                เริ่มพิมพ์เพื่อค้นหา เช่น "ป", "ประถม", "Grade", "Year"
-              </p>
-            </div>
-          </CardContent>
-        </Card>
-        </div>
+            </Field>
+          </FieldGrid>
+        </FormSection>
 
-        {/* Right column: health + emergency + status */}
-        <div className="space-y-6">
-        {/* Health & Special Needs */}
-        <Card>
-          <CardHeader>
-            <CardTitle>ข้อมูลสุขภาพและความต้องการพิเศษ</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="allergies">
-                <div className="flex items-center gap-2">
+        <FormSection title="สุขภาพและความต้องการพิเศษ" icon={HeartPulse}>
+          <FieldGrid>
+            <Field
+              label={
+                <span className="inline-flex items-center gap-2">
                   <AlertCircle className="h-4 w-4 text-red-500" />
                   ข้อมูลการแพ้อาหาร/ยา
-                </div>
-              </Label>
+                </span>
+              }
+            >
               <Textarea
                 id="allergies"
                 value={formData.allergies}
@@ -252,10 +211,8 @@ export default function StudentForm({ parentId, student, isEdit = false, returnT
                 placeholder="ระบุอาหารหรือยาที่แพ้ (ถ้ามี)"
                 rows={2}
               />
-            </div>
-            
-            <div className="space-y-2">
-              <Label htmlFor="specialNeeds">ความต้องการพิเศษ</Label>
+            </Field>
+            <Field label="ความต้องการพิเศษ">
               <Textarea
                 id="specialNeeds"
                 value={formData.specialNeeds}
@@ -263,92 +220,70 @@ export default function StudentForm({ parentId, student, isEdit = false, returnT
                 placeholder="ระบุความต้องการพิเศษ (ถ้ามี)"
                 rows={2}
               />
-            </div>
-          </CardContent>
-        </Card>
+            </Field>
+          </FieldGrid>
+        </FormSection>
 
-        {/* Emergency Contact */}
-        <Card>
-          <CardHeader>
-            <CardTitle>ผู้ติดต่อฉุกเฉิน</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="emergencyContact">ชื่อผู้ติดต่อฉุกเฉิน</Label>
-                <Input
-                  id="emergencyContact"
-                  value={formData.emergencyContact}
-                  onChange={(e) => setFormData({ ...formData, emergencyContact: e.target.value })}
-                  placeholder="ชื่อ-นามสกุล"
-                />
-              </div>
-              
-              <div className="space-y-2">
-                <Label htmlFor="emergencyPhone">เบอร์โทรฉุกเฉิน</Label>
-                <Input
-                  id="emergencyPhone"
-                  value={formData.emergencyPhone}
-                  onChange={(e) => setFormData({ ...formData, emergencyPhone: e.target.value })}
-                  placeholder="08x-xxx-xxxx"
-                />
-              </div>
-            </div>
-          </CardContent>
-        </Card>
+        <FormSection title="ผู้ติดต่อฉุกเฉิน" icon={Phone}>
+          <FieldGrid>
+            <Field label="ชื่อผู้ติดต่อฉุกเฉิน">
+              <Input
+                id="emergencyContact"
+                value={formData.emergencyContact}
+                onChange={(e) => setFormData({ ...formData, emergencyContact: e.target.value })}
+                placeholder="ชื่อ-นามสกุล"
+              />
+            </Field>
+            <Field label="เบอร์โทรฉุกเฉิน">
+              <Input
+                id="emergencyPhone"
+                value={formData.emergencyPhone}
+                onChange={(e) => setFormData({ ...formData, emergencyPhone: e.target.value })}
+                placeholder="08x-xxx-xxxx"
+              />
+            </Field>
+          </FieldGrid>
+        </FormSection>
 
-        {/* Status */}
         {isEdit && (
-          <Card>
-            <CardHeader>
-              <CardTitle>สถานะ</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="flex items-center space-x-2">
-                <Checkbox
-                  id="isActive"
-                  checked={formData.isActive}
-                  onCheckedChange={(checked) => 
-                    setFormData({ ...formData, isActive: checked as boolean })
-                  }
-                />
-                <Label htmlFor="isActive" className="font-normal">
-                  ใช้งาน
-                </Label>
-              </div>
-            </CardContent>
-          </Card>
+          <FormSection title="สถานะ" icon={ToggleLeft}>
+            <div className="flex items-center gap-2">
+              <Checkbox
+                id="isActive"
+                checked={formData.isActive}
+                onCheckedChange={(checked) =>
+                  setFormData({ ...formData, isActive: checked as boolean })
+                }
+              />
+              <Label htmlFor="isActive" className="text-base font-normal">
+                ใช้งาน
+              </Label>
+            </div>
+          </FormSection>
         )}
-        </div>
-       </div>
+      </FormSheet>
 
-        {/* Action Buttons */}
-        <div className="flex justify-end gap-4">
+      <FormActions>
+        <Button type="button" variant="outline" asChild>
           <Link href={backTo}>
-            <Button type="button" variant="outline">
-              <X className="h-4 w-4 mr-2" />
-              ยกเลิก
-            </Button>
+            <X className="h-4 w-4 mr-2" />
+            ยกเลิก
           </Link>
-          <Button
-            type="submit"
-            className="bg-red-500 hover:bg-red-600"
-            disabled={loading}
-          >
-            {loading ? (
-              <>
-                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                กำลังบันทึก...
-              </>
-            ) : (
-              <>
-                <Save className="h-4 w-4 mr-2" />
-                {isEdit ? 'บันทึกการแก้ไข' : 'เพิ่มนักเรียน'}
-              </>
-            )}
-          </Button>
-        </div>
-      </div>
+        </Button>
+        <Button type="submit" disabled={loading}>
+          {loading ? (
+            <>
+              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+              กำลังบันทึก...
+            </>
+          ) : (
+            <>
+              <Save className="h-4 w-4 mr-2" />
+              {isEdit ? 'บันทึกการแก้ไข' : 'เพิ่มนักเรียน'}
+            </>
+          )}
+        </Button>
+      </FormActions>
     </form>
   );
 }
