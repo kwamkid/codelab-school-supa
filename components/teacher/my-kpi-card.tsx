@@ -7,7 +7,7 @@
 
 import { useEffect, useState } from 'react'
 import { authFetch } from '@/lib/auth-fetch'
-import { Card, CardContent } from '@/components/ui/card'
+import { InfoTip } from '@/components/ui/info-tip'
 import { KpiCard } from '@/components/ui/kpi-card'
 import { Pill } from '@/components/ui/pill'
 import { MonthPicker } from '@/components/ui/calendar'
@@ -98,41 +98,40 @@ export function TeacherKpiSummary({ data, loading, month, onMonthChange, teacher
   const r = data?.row
   const g = r ? grade(r) : null
 
+  // No outer card (owner 9 Dec 2026): tiles sit on the page — a frame around
+  // them doubled the padding and truncated the labels on phones.
   return (
-    <Card className="py-0">
-      <CardContent className="p-4 sm:p-6 space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-          <div>
-            <h2 className="text-lg font-semibold flex items-center gap-2">
-              <Trophy className="h-5 w-5 text-orange-500" />
-              {teacherLabel ? `ผลงานของครู${teacherLabel}` : 'ผลงานของฉัน'}
-              {g && <Pill tone={g.tone}>{g.label}</Pill>}
-            </h2>
-            <p className="text-gray-500 mt-0.5">
-              นับคาบที่สอนจริงถึงวันนี้{data?.partial ? ' (เดือนนี้ยังไม่จบ)' : ''} · ผลประเมินดูจากสัดส่วนคาบที่ส่ง Feedback
-            </p>
-          </div>
-          <MonthPicker value={month} onChange={onMonthChange} />
-        </div>
+    <section className="space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-lg font-semibold flex items-center gap-2">
+          <Trophy className="h-5 w-5 text-orange-500" />
+          {teacherLabel ? `ผลงานของครู${teacherLabel}` : 'ผลงานของฉัน'}
+          {g && <Pill tone={g.tone}>{g.label}</Pill>}
+          <InfoTip
+            className="-ml-2"
+            text={`นับคาบที่สอนจริงถึงวันนี้${data?.partial ? ' (เดือนนี้ยังไม่จบ)' : ''}\nผลประเมินดูจากสัดส่วนคาบที่ส่ง Feedback`}
+          />
+        </h2>
+        <MonthPicker value={month} onChange={onMonthChange} />
+      </div>
 
-        {loading && !data ? (
-          <div className="flex justify-center py-10"><Loader2 className="h-6 w-6 animate-spin text-orange-500" /></div>
-        ) : !r ? (
-          <p className="text-gray-500 py-6 text-center">เดือนนี้ยังไม่มีคาบสอน</p>
-        ) : (
-          <div className={cn('grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4', loading && 'opacity-60')}>
-            <KpiCard icon={CalendarCheck} gradient="indigo" label="คาบที่สอน" value={r.sessions}
-              sub={<>ชดเชย {r.makeupTotal} · ทดลอง {r.trialTotal}</>} />
-            <KpiCard icon={UserCheck} gradient="violet" label="เช็คชื่อเอง" value={<>{pct(r.selfChecked, r.sessions)}%</>}
-              sub={<>{r.selfChecked}/{r.sessions} คาบ · ยังไม่เช็ค {r.sessions - r.checked}</>} />
-            <KpiCard icon={MessageSquare} gradient="emerald" label="คาบที่ส่ง Feedback" value={<>{pct(r.fbSessions, r.sessions)}%</>}
-              sub={<>{r.fbSessions}/{r.sessions} คาบ · มีรูป {r.photoSessions}</>} />
-            <KpiCard icon={Users} gradient="rose" label="เด็กที่ได้ Feedback" value={<>{pct(r.fbStudents, r.attended)}%</>}
-              sub={<>{r.fbStudents}/{r.attended} คนที่มาเรียน</>} />
-          </div>
-        )}
-      </CardContent>
-    </Card>
+      {loading && !data ? (
+        <div className="flex justify-center py-10"><Loader2 className="h-6 w-6 animate-spin text-orange-500" /></div>
+      ) : !r ? (
+        <p className="text-gray-500 py-6 text-center">เดือนนี้ยังไม่มีคาบสอน</p>
+      ) : (
+        <div className={cn('grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4', loading && 'opacity-60')}>
+          <KpiCard icon={CalendarCheck} gradient="indigo" label="คาบที่สอน" value={r.sessions}
+            sub={<>ชดเชย {r.makeupTotal} · ทดลอง {r.trialTotal}</>} />
+          <KpiCard icon={UserCheck} gradient="violet" label="เช็คชื่อเอง" value={<>{pct(r.selfChecked, r.sessions)}%</>}
+            sub={<>{r.selfChecked}/{r.sessions} · ไม่เช็ค {r.sessions - r.checked}</>} />
+          <KpiCard icon={MessageSquare} gradient="emerald" label="ส่ง Feedback" value={<>{pct(r.fbSessions, r.sessions)}%</>}
+            sub={<>{r.fbSessions}/{r.sessions} คาบ · รูป {r.photoSessions}</>} />
+          <KpiCard icon={Users} gradient="rose" label="เด็กได้ Feedback" value={<>{pct(r.fbStudents, r.attended)}%</>}
+            sub={<>{r.fbStudents}/{r.attended} คน</>} />
+        </div>
+      )}
+    </section>
   )
 }
 
@@ -144,11 +143,9 @@ export function TeacherKpiAdvice({ data, onPickDate }: {
   const advice = data?.row ? teacherAdvice(data.row) : []
   if (!advice.length) return null
   return (
-    <Card className="py-0">
-      <CardContent className="p-4 sm:p-6 space-y-2">
-        <h2 className="text-lg font-semibold">{advice[0].tone === 'good' ? 'สรุปเดือนนี้' : 'สิ่งที่ควรปรับ'}</h2>
-        {advice.map((a, i) => <AdviceItem key={i} a={a} onPickDate={onPickDate} />)}
-      </CardContent>
-    </Card>
+    <section className="space-y-2">
+      <h2 className="text-lg font-semibold">{advice[0].tone === 'good' ? 'สรุปเดือนนี้' : 'สิ่งที่ควรปรับ'}</h2>
+      {advice.map((a, i) => <AdviceItem key={i} a={a} onPickDate={onPickDate} />)}
+    </section>
   )
 }
