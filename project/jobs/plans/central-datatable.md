@@ -1,9 +1,10 @@
 # Central DataTable (port from aoocommerce) — plan (owner 2026-12-08)
 
 <!-- toc -->
-**Contents** (3)
+**Contents** (4)
 - Port notes
 - Migration list (shadcn `Table` users, 2026-12-08)
+- Port decisions (2026-12-08)
 - Open
 <!-- /toc -->
 
@@ -43,6 +44,6 @@ enrollments payment-review-step.
 - [x] Batch 1 (2026-12-08): vexteam/notebooks, users, trial (+trial-followup-list, old phone cards kept via `mobileCardRender`), teaching-materials/[subjectId] (header sort off on the active table — ↑↓ buttons own the order; not seen live: 0 materials in DB), settings/schools. DataTable now jumps back to page 1 when the row count changes (filters).
 - [x] Batch 2 (2026-12-08): all reports (business + executive-classes, summary, teacher-monthly, usage, payment-gaps, students, enrollment, trial, notification-logs). Added to DataTable: column `footer` (totals row; phone = last "รวม" card), `cellStyle`/`footerStyle` (heatmap); `rateColumn()` in rate-cell.tsx. Known: students CSV + teacher-monthly CSV export in the default order, not the on-screen header sort.
 - [x] Batch 3 (2026-12-08): quizzes, quizzes/scores (roster + attempts tables), followups (by-branch + per-kind list, storageKey `followups-<kind>`), data-cleaning, settings/backup (backup-logs-tab), settings/facebook (audience picker hideFooter + conversion logs serverPaging). Checked desktop 1400 + phone 390, no overflow.
-- [ ] reports/chat-funnel — still untracked by the chat session; migrate after it is committed
+- [x] reports/chat-funnel migrated 2026-12-08 (campaign rows + ads via getSubRows, totals footer, rateColumn) — file is still untracked, ships with the chat session's commit
 - [x] parents (storageKey `parents-list`, children panel via renderExpanded) + classes (`classes-list` / `classes-list-all` — the branch column only exists in all-branches mode, so each mode keeps its own saved layout) (2026-12-08)
 - [x] Deleted `components/ui/sortable-table-head.tsx` (2026-12-08, no importers left)
