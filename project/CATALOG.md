@@ -40,7 +40,7 @@
 | File | KB | Sections | About |
 |---|---|---|---|
 | [2026-11.md](jobs/done/2026-11.md) | 1 | 1 | Finished topics, newest first. |
-| [2026-12.md](jobs/done/2026-12.md) | 3 | 1 | Finished topics, newest first. |
+| [2026-12.md](jobs/done/2026-12.md) | 3 | 2 | Finished topics, newest first. |
 
 ### jobs/plans/
 | File | KB | Sections | About |
