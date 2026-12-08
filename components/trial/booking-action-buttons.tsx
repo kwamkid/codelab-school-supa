@@ -57,7 +57,7 @@ export function BookingActionButtons({
       {/* Primary action = the one focused icon (filled, next-status colour); the rest stay quiet */}
       {primary && (() => {
         const icon = <primary.icon className="h-5 w-5" />;
-        const cls = `size-11 rounded-full shadow-sm ${primary.color}`;
+        const cls = `size-11 ${primary.color}`;
         const click = booking.status === 'new' ? () => onContact(booking)
           : booking.status === 'contacted' && onSchedule ? () => onSchedule(booking)
           : booking.status === 'scheduled' && onMarkAttended ? () => onMarkAttended(booking)
