@@ -34,7 +34,7 @@
 | File | KB | Sections | About |
 |---|---|---|---|
 | [vex-iq-national-pages.md](jobs/doing/vex-iq-national-pages.md) | 2 | 2 | Static pages in `public/` (no login needed) for the 2999Z / VEX IQ class before Thailand VEX IQ National (23–2 |
-| [vex-overseas-trip-form.md](jobs/doing/vex-overseas-trip-form.md) | 3 | 2 | Plan + owner decisions: [plans/vex-overseas-trip-form.md](../plans/vex-overseas-trip-form.md). Overview in CLA |
+| [vex-overseas-trip-form.md](jobs/doing/vex-overseas-trip-form.md) | 6 | 2 | Plan + owner decisions: [plans/vex-overseas-trip-form.md](../plans/vex-overseas-trip-form.md). Overview in CLA |
 
 ### jobs/done/
 | File | KB | Sections | About |
@@ -44,7 +44,7 @@
 ### jobs/plans/
 | File | KB | Sections | About |
 |---|---|---|---|
-| [central-datatable.md](jobs/plans/central-datatable.md) | 2 | 3 | Owner: "ทุกตารางใช้ตารางกลาง — ตารางของ aoocommerce ดีอยู่แล้ว อยู่ใน tech stack" |
+| [central-datatable.md](jobs/plans/central-datatable.md) | 5 | 4 | Owner: "ทุกตารางใช้ตารางกลาง — ตารางของ aoocommerce ดีอยู่แล้ว อยู่ใน tech stack" |
 | [vex-overseas-trip-form.md](jobs/plans/vex-overseas-trip-form.md) | 3 | 3 | Standalone per-trip registration form for overseas VEX competitions (e.g. China). NOT tied to the existing `ve |
 
 ### knowledge/learning/
