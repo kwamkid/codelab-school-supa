@@ -25,6 +25,7 @@ import { Subject, Teacher, Branch, Room } from '@/types/models';
 import { getRoomsByBranch } from '@/lib/services/rooms';
 import { createTrialSession } from '@/lib/services/trial-bookings';
 import { AvailabilityIssue } from '@/lib/utils/availability';
+import { SubjectBadge } from '@/components/ui/subject-badge';
 
 interface TrialSessionDialogProps {
   isOpen: boolean;
@@ -341,18 +342,7 @@ export default function TrialSessionDialog({
                     {currentStudent.subjectInterests.map(subjectId => {
                       const subject = subjects.find(s => s.id === subjectId);
                       return subject ? (
-                        <Badge
-                          key={subjectId}
-                          variant="outline"
-                          className="text-sm"
-                          style={{
-                            backgroundColor: `${subject.color}15`,
-                            color: subject.color,
-                            borderColor: `${subject.color}40`,
-                          }}
-                        >
-                          {subject.name}
-                        </Badge>
+                        <SubjectBadge key={subjectId} name={subject.name} color={subject.color} size="sm" />
                       ) : null;
                     })}
                   </div>

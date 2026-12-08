@@ -46,6 +46,7 @@ import { formatCurrency, calculateAge } from '@/lib/utils';
 import { GradeLevelCombobox } from '@/components/ui/grade-level-combobox';
 import { SectionLoading } from '@/components/ui/loading';
 import { DateRangePicker } from '@/components/ui/date-range-picker';
+import { SubjectBadge } from '@/components/ui/subject-badge';
 
 interface ConvertToStudentFormProps {
   booking: TrialBooking;
@@ -1060,16 +1061,7 @@ export default function ConvertToStudentForm({
                             <div className="flex flex-wrap items-center gap-2">
                               <h4 className="font-medium text-sm sm:text-base truncate">{cls.name}</h4>
                               {classSubject && (
-                                <Badge 
-                                  style={{ 
-                                    backgroundColor: `${classSubject.color}20`,
-                                    color: classSubject.color,
-                                    borderColor: classSubject.color
-                                  }}
-                                  className="text-xs shrink-0"
-                                >
-                                  {classSubject.name}
-                                </Badge>
+                                <SubjectBadge name={classSubject.name} color={classSubject.color} size="xs" className="shrink-0" />
                               )}
                               {isTrialSubject && (
                                 <Badge className="text-xs bg-blue-100 text-blue-700 shrink-0">

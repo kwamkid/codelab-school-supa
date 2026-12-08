@@ -100,6 +100,7 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { BranchBadge } from '@/components/ui/branch-badge';
+import { SubjectBadge } from '@/components/ui/subject-badge';
 
 
 const statusConfig = {
@@ -599,17 +600,7 @@ export default function TrialBookingDetailPage({ params }: { params: { id: strin
                             {student.subjectInterests.map(subjectId => {
                               const subject = subjects.find(s => s.id === subjectId);
                               return subject ? (
-                                <Badge
-                                  key={subjectId}
-                                  className="text-xs h-5 px-2"
-                                  style={{
-                                    backgroundColor: `${subject.color}20`,
-                                    color: subject.color,
-                                    borderColor: subject.color
-                                  }}
-                                >
-                                  {subject.name}
-                                </Badge>
+                                <SubjectBadge key={subjectId} name={subject.name} color={subject.color} size="sm" />
                               ) : null;
                             })}
                             <Button

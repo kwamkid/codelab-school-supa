@@ -35,6 +35,7 @@ import { getBranchPaymentSettings } from '@/lib/services/branch-payment-settings
 import PaymentMethodSelector from '@/components/enrollments/payment/payment-method-selector';
 import { BranchPaymentSettings } from '@/types/models';
 import { useAuth } from '@/hooks/useAuth';
+import { SubjectBadge } from '@/components/ui/subject-badge';
 
 // Section wrapper — defined outside the component to keep stable reference (prevents input focus loss)
 function EnrollmentSection({ title, isChat, children }: { title: string; isChat: boolean; children: React.ReactNode }) {
@@ -834,9 +835,7 @@ export function CompactEnrollmentForm({ context, prefill, onSuccess, onCancel }:
                       <div className="flex items-center gap-2">
                         <span className="font-medium text-sm dark:text-white">{cls.name}</span>
                         {subject && (
-                          <Badge variant="outline" className="text-xs" style={{ backgroundColor: `${subject.color}15`, color: subject.color, borderColor: `${subject.color}40` }}>
-                            {subject.name}
-                          </Badge>
+                          <SubjectBadge name={subject.name} color={subject.color} size="xs" />
                         )}
                       </div>
                       <div className="flex items-center gap-3 mt-1 text-xs text-gray-500 dark:text-gray-400">
@@ -1637,9 +1636,7 @@ export function CompactEnrollmentForm({ context, prefill, onSuccess, onCancel }:
                                 <div className="flex items-center gap-2">
                                   <span className="font-medium text-sm">{cls.name}</span>
                                   {subject && (
-                                    <Badge variant="outline" className="text-xs" style={{ backgroundColor: `${subject.color}15`, color: subject.color, borderColor: `${subject.color}40` }}>
-                                      {subject.name}
-                                    </Badge>
+                                    <SubjectBadge name={subject.name} color={subject.color} size="xs" />
                                   )}
                                 </div>
                                 <div className="flex items-center gap-3 mt-1 text-xs text-gray-500">

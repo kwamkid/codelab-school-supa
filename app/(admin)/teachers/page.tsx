@@ -28,6 +28,7 @@ import { Tooltip } from '@/components/ui/tooltip';
 import { useConfirm } from '@/components/ui/confirm-dialog';
 import { authFetch } from '@/lib/auth-fetch';
 import { BranchBadge } from '@/components/ui/branch-badge';
+import { SubjectBadge } from '@/components/ui/subject-badge';
 export default function TeachersPage() {
   const confirm = useConfirm();
   const { selectedBranchId, isAllBranches } = useBranch();
@@ -186,17 +187,7 @@ export default function TeachersPage() {
           {teacher.specialties.slice(0, 3).map((subjectId) => {
             const subject = getSubject(subjectId);
             return (
-              <Badge
-                key={subjectId}
-                className="border-0"
-                style={{
-                  backgroundColor: subject?.color ? `${subject.color}15` : '#f3f4f6',
-                  color: subject?.color || '#6b7280',
-                  borderLeft: `3px solid ${subject?.color || '#9ca3af'}`
-                }}
-              >
-                {getSubjectName(subjectId)}
-              </Badge>
+              <SubjectBadge key={subjectId} name={getSubjectName(subjectId)} color={subject?.color} size="xs" />
             );
           })}
           {teacher.specialties.length > 3 && (

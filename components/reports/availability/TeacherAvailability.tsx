@@ -20,6 +20,7 @@ import {
 } from "@/components/ui/popover";
 import { Teacher, Subject } from '@/types/models';
 import { TeacherBadge } from '@/components/ui/teacher-badge';
+import { SubjectBadge } from '@/components/ui/subject-badge';
 
 interface TimeSlot {
   startTime: string;
@@ -166,18 +167,7 @@ export function TeacherAvailability({
                       </div>
                       <div className="flex flex-wrap gap-0.5">
                         {specialties.slice(0, 2).map(subject => (
-                          <Badge 
-                            key={subject.id} 
-                            variant="outline"
-                            className="text-xs px-1 py-0"
-                            style={{
-                              backgroundColor: `${subject.color}20`,
-                              borderColor: subject.color,
-                              color: subject.color
-                            }}
-                          >
-                            {subject.name.slice(0, 3)}
-                          </Badge>
+                          <SubjectBadge key={subject.id} name={subject.name.slice(0, 3)} color={subject.color} size="xs" />
                         ))}
                         {specialties.length > 2 && (
                           <Badge variant="outline" className="text-xs px-1 py-0">

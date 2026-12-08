@@ -12,11 +12,11 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Badge } from '@/components/ui/badge';
 import { Check, Loader2, AlertCircle } from 'lucide-react';
 import { TrialBooking, TrialSession } from '@/types/models';
 import { getTrialSessionsByBooking, updateTrialSession } from '@/lib/services/trial-bookings';
 import { toast } from 'sonner';
+import { SubjectBadge } from '@/components/ui/subject-badge';
 
 interface MarkAttendedDialogProps {
   isOpen: boolean;
@@ -157,16 +157,7 @@ export function MarkAttendedDialog({
                       <div className="font-medium text-sm">{session.studentName}</div>
                       <div className="flex items-center gap-2 mt-0.5">
                         {subject && (
-                          <Badge
-                            className="text-[11px] h-5 px-1.5"
-                            style={{
-                              backgroundColor: `${subject.color}20`,
-                              color: subject.color,
-                              borderColor: subject.color,
-                            }}
-                          >
-                            {subject.name}
-                          </Badge>
+                          <SubjectBadge name={subject.name} color={subject.color} size="xs" />
                         )}
                         <span className="text-xs text-gray-500">
                           {formatDate(session.scheduledDate)} {session.startTime}-{session.endTime}

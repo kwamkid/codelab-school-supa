@@ -32,6 +32,7 @@ import { getRoomsByBranch } from '@/lib/services/rooms';
 import { createTrialBooking, createTrialSession } from '@/lib/services/trial-bookings';
 import { AvailabilityIssue } from '@/lib/utils/availability';
 import { getMetaClickIds } from '@/lib/fb/click-ids';
+import { SubjectBadge } from '@/components/ui/subject-badge';
 
 interface StudentForm {
   id: string; // stable key
@@ -817,9 +818,7 @@ export function TrialBookingForm({ context, prefill, onSuccess, onCancel }: Tria
                   {students[sessionData.studentIndex].subjectInterests.map((sid) => {
                     const subject = subjects.find((s) => s.id === sid);
                     return subject ? (
-                      <Badge key={sid} variant="outline" className="text-sm" style={{ backgroundColor: `${subject.color}15`, color: subject.color, borderColor: `${subject.color}40` }}>
-                        {subject.name}
-                      </Badge>
+                      <SubjectBadge key={sid} name={subject.name} color={subject.color} size="sm" />
                     ) : null;
                   })}
                 </div>
