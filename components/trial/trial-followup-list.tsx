@@ -6,7 +6,7 @@
 // ข้อมูลจาก /api/admin/trial/followups → RPC get_trial_followups
 
 import Link from 'next/link'
-import { ExternalLink, Phone, PhoneCall } from 'lucide-react'
+import { Eye, Phone, PhoneCall } from 'lucide-react'
 import { DataTable, type DataTableColumn } from '@/components/ui/data-table'
 import { FormSelect } from '@/components/ui/form-select'
 import { Button } from '@/components/ui/button'
@@ -173,7 +173,7 @@ export function TrialFollowupList({ rows, loading, days, onDaysChange, searchTer
           />
           <Tooltip label="ดูการจอง">
             <Button asChild variant="ghost" size="icon" aria-label="ดูการจอง" className="size-10 text-gray-400 hover:text-gray-700">
-              <Link href={`/trial/${r.bookingId}`}><ExternalLink className="h-5 w-5" /></Link>
+              <Link href={`/trial/${r.bookingId}`}><Eye className="h-5 w-5" /></Link>
             </Button>
           </Tooltip>
         </div>
