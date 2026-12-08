@@ -27,6 +27,7 @@ Then: vexteam/notebooks, users, trial (+components/trial), teaching-materials/[s
 components/settings (2), reports/* (usage, trial, teacher-monthly, summary, students, payment-gaps,
 notification-logs, enrollment, chat-funnel, business, components/reports), quizzes, quizzes/scores,
 followups, data-cleaning. Re-grep `from '@/components/ui/table'` before starting — list drifts.
+⚠️ 2026-12-08: this list came from a single-quote grep and missed ~15 pages importing with double quotes — see doing/central-datatable.md. Grep `components/ui/table["']`.
 Leave alone (not data tables): print templates (invoices/document-template, reports/report-template,
 certificate-print-dialog), dashboard daily-timetable grid, vexteam/events/roster matrix, reports/schedule grid,
 enrollments payment-review-step.

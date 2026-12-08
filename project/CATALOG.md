@@ -28,11 +28,12 @@
 | [followups.md](jobs/followups.md) | 1 | 0 | Dated checks: `- [ ] YYYY-MM-DD · <topic> · <check> → <action>` |
 | [ideas.md](jobs/ideas.md) | 1 | 3 | Loose ideas not committed to: `## YYYY-MM-DD — <title>`. |
 | [owner-checks.md](jobs/owner-checks.md) | 1 | 0 | Checks only the owner can do (real device, real shop, money). Never blocks closing a topic. |
-| [todo.md](jobs/todo.md) | 3 | 3 | Work not yet picked up by any chat, grouped by topic. |
+| [todo.md](jobs/todo.md) | 4 | 3 | Work not yet picked up by any chat, grouped by topic. |
 
 ### jobs/doing/
 | File | KB | Sections | About |
 |---|---|---|---|
+| [central-datatable.md](jobs/doing/central-datatable.md) | 3 | 2 | Owner: every table uses one central table = aoocommerce DataTable (mobile shows a card per row). Plan + migrat |
 | [vex-iq-national-pages.md](jobs/doing/vex-iq-national-pages.md) | 2 | 2 | Static pages in `public/` (no login needed) for the 2999Z / VEX IQ class before Thailand VEX IQ National (23–2 |
 | [vex-overseas-trip-form.md](jobs/doing/vex-overseas-trip-form.md) | 6 | 2 | Plan + owner decisions: [plans/vex-overseas-trip-form.md](../plans/vex-overseas-trip-form.md). Overview in CLA |
 

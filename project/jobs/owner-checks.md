@@ -8,3 +8,4 @@
 
 - [ ] VEX IQ National pages · on phone + Mac, press "คัดลอกเป็นรูป" on /vex-iq-deadlines.html → paste into the LINE group; check the image (Thai font, white logo, colours) looks right
 - VEX overseas trip (2026-12-08): press `/vexteam/trips` on desktop (create trip, edit settings, copy link) and open the LIFF link on a phone after deploy (fill form, send slip) — then confirm/reject the slip in admin
+- Central DataTable + date picker (2026-12-08, pushed 185f488): on desktop and a phone, open a few list pages (/parents, /classes, /followups, /reports/business) — sort, hide a column, phone shows cards — and the new date picker (/reports/chat-funnel after the chat session ships it, /holidays add dialog)
