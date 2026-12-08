@@ -614,32 +614,28 @@ export default function ClassesPage() {
       </div>
 
       {/* Classes Table */}
-      <Card>
-        <CardContent className="p-0">
-          <DataTable
-            storageKey={isAllBranches ? "classes-list-all" : "classes-list"}
-            columns={columns}
-            data={filteredClasses}
-            getRowId={(cls) => cls.id}
-            onRowClick={(cls) => router.push(`/classes/${cls.id}`)}
-            pageSize={20}
-            pageSizeOptions={[10, 20, 50, 100]}
-            emptyIcon={Calendar}
-            emptyMessage={classes.length === 0 ? 'ยังไม่มีคลาสเรียน' : 'ไม่พบคลาสที่ตรงกับเงื่อนไข'}
-            emptyDescription={classes.length === 0 ? 'เริ่มต้นด้วยการสร้างคลาสแรก' : 'ลองปรับเงื่อนไขการค้นหาใหม่'}
-            emptyAction={classes.length === 0 ? (
-              <PermissionGuard requiredRole={['super_admin', 'branch_admin']}>
-                <Link href="/classes/new">
-                  <ActionButton action="create" className="bg-red-500 hover:bg-red-600">
-                    <Plus className="h-4 w-4 mr-2" />
-                    สร้างคลาสใหม่
-                  </ActionButton>
-                </Link>
-              </PermissionGuard>
-            ) : undefined}
-          />
-        </CardContent>
-      </Card>
+      <DataTable
+        storageKey={isAllBranches ? "classes-list-all" : "classes-list"}
+        columns={columns}
+        data={filteredClasses}
+        getRowId={(cls) => cls.id}
+        onRowClick={(cls) => router.push(`/classes/${cls.id}`)}
+        pageSize={20}
+        pageSizeOptions={[10, 20, 50, 100]}
+        emptyIcon={Calendar}
+        emptyMessage={classes.length === 0 ? 'ยังไม่มีคลาสเรียน' : 'ไม่พบคลาสที่ตรงกับเงื่อนไข'}
+        emptyDescription={classes.length === 0 ? 'เริ่มต้นด้วยการสร้างคลาสแรก' : 'ลองปรับเงื่อนไขการค้นหาใหม่'}
+        emptyAction={classes.length === 0 ? (
+          <PermissionGuard requiredRole={['super_admin', 'branch_admin']}>
+            <Link href="/classes/new">
+              <ActionButton action="create" className="bg-red-500 hover:bg-red-600">
+                <Plus className="h-4 w-4 mr-2" />
+                สร้างคลาสใหม่
+              </ActionButton>
+            </Link>
+          </PermissionGuard>
+        ) : undefined}
+      />
     </div>
   );
 }

@@ -3,6 +3,7 @@ import { authFetch } from '@/lib/auth-fetch'
 
 import { useState, useEffect, useMemo } from 'react'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Section } from '@/components/ui/section';
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
@@ -511,61 +512,56 @@ export default function StudentReportPage() {
           </div>
 
           {/* School Table (all schools with pagination + branch breakdown) */}
-          <Card>
-            <CardHeader>
-              <div className="flex items-center justify-between">
-                <div>
-                  <CardTitle className="flex items-center gap-2">
-                    <School className="w-5 h-5" />
-                    รายชื่อโรงเรียนทั้งหมด
-                  </CardTitle>
-                  <CardDescription>
-                    {filteredSchools.length} โรงเรียน
-                    {stats.noSchool > 0 && ` | ไม่ระบุโรงเรียน: ${stats.noSchool} คน`}
-                  </CardDescription>
-                </div>
-                <div className="flex gap-2">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={handleExportSchoolCSV}
-                    disabled={filteredSchools.length === 0}
-                  >
-                    <Download className="w-4 h-4 mr-1" />
-                    Export CSV
+          <Section
+            title="รายชื่อโรงเรียนทั้งหมด"
+            icon={School}
+            description={
+              <>
+                {filteredSchools.length} โรงเรียน
+                {stats.noSchool > 0 && ` | ไม่ระบุโรงเรียน: ${stats.noSchool} คน`}
+              </>
+            }
+            action={
+              <>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={handleExportSchoolCSV}
+                  disabled={filteredSchools.length === 0}
+                >
+                  <Download className="w-4 h-4 mr-1" />
+                  Export CSV
+                </Button>
+                {isSuperAdmin() && (
+                  <Button variant="outline" size="sm" onClick={handleOpenMerge}>
+                    <Settings2 className="w-4 h-4 mr-1" />
+                    จัดการ
                   </Button>
-                  {isSuperAdmin() && (
-                    <Button variant="outline" size="sm" onClick={handleOpenMerge}>
-                      <Settings2 className="w-4 h-4 mr-1" />
-                      จัดการ
-                    </Button>
-                  )}
-                </div>
-              </div>
-            </CardHeader>
-            <CardContent>
-              {/* School Search */}
-              <div className="relative mb-4 max-w-sm">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 h-4 w-4" />
-                <Input
-                  placeholder="ค้นหาโรงเรียน..."
-                  value={schoolSearch}
-                  onChange={(e) => setSchoolSearch(e.target.value)}
-                  className="pl-10"
-                />
-              </div>
-
-              <DataTable
-                storageKey="rpt-students-schools"
-                columns={schoolColumns}
-                data={filteredSchools}
-                getRowId={(s) => s.displayName}
-                emptyMessage="ไม่พบข้อมูล"
-                pageSize={20}
-                pageSizeOptions={[10, 20, 50, 100]}
+                )}
+              </>
+            }
+          >
+            {/* School Search */}
+            <div className="relative mb-4 max-w-sm">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 h-4 w-4" />
+              <Input
+                placeholder="ค้นหาโรงเรียน..."
+                value={schoolSearch}
+                onChange={(e) => setSchoolSearch(e.target.value)}
+                className="pl-10"
               />
-            </CardContent>
-          </Card>
+            </div>
+
+            <DataTable
+              storageKey="rpt-students-schools"
+              columns={schoolColumns}
+              data={filteredSchools}
+              getRowId={(s) => s.displayName}
+              emptyMessage="ไม่พบข้อมูล"
+              pageSize={20}
+              pageSizeOptions={[10, 20, 50, 100]}
+            />
+          </Section>
         </>
       )}
 

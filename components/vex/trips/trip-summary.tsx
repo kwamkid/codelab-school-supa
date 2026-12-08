@@ -6,6 +6,7 @@
 import { Users, Baby, Wallet, Clock } from 'lucide-react'
 import { KpiCard } from '@/components/ui/kpi-card'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Section } from '@/components/ui/section';
 import { Pill } from '@/components/ui/pill'
 import { DataTable, type DataTableColumn } from '@/components/ui/data-table'
 import { formatBaht, formatNumber } from '@/lib/format'
@@ -85,26 +86,17 @@ export function TripSummary({ trip, registrations }: { trip: TripConfig; registr
         <KpiCard icon={Clock} label="โอนแล้ว" value={formatBaht(paid)} sub={`ค้าง ${formatBaht(Math.max(0, total - paid))}`} gradient="amber" />
       </div>
 
-      <Card>
-        <CardHeader><CardTitle>ยอดเงินแยกตามสาขา</CardTitle></CardHeader>
-        <CardContent>
-          <DataTable storageKey="vex-trip-sum-branches" columns={branchColumns} data={branchRows} getRowId={(r) => r.id} hideFooter emptyMessage="ยังไม่มีผู้ลงทะเบียน" />
-        </CardContent>
-      </Card>
+      <Section title="ยอดเงินแยกตามสาขา">
+        <DataTable storageKey="vex-trip-sum-branches" columns={branchColumns} data={branchRows} getRowId={(r) => r.id} hideFooter emptyMessage="ยังไม่มีผู้ลงทะเบียน" />
+      </Section>
 
-      <Card>
-        <CardHeader><CardTitle>รถรับส่งสนามบิน</CardTitle></CardHeader>
-        <CardContent>
-          <DataTable storageKey="vex-trip-sum-transfers" columns={transferColumns} data={transferRows} getRowId={(r) => r.id} hideFooter emptyMessage="ยังไม่มีรถรับส่ง" />
-        </CardContent>
-      </Card>
+      <Section title="รถรับส่งสนามบิน">
+        <DataTable storageKey="vex-trip-sum-transfers" columns={transferColumns} data={transferRows} getRowId={(r) => r.id} hideFooter emptyMessage="ยังไม่มีรถรับส่ง" />
+      </Section>
 
-      <Card>
-        <CardHeader><CardTitle>โรงแรม</CardTitle></CardHeader>
-        <CardContent>
-          <DataTable storageKey="vex-trip-sum-hotels" columns={hotelColumns} data={hotelRows} getRowId={(r) => r.id} hideFooter />
-        </CardContent>
-      </Card>
+      <Section title="โรงแรม">
+        <DataTable storageKey="vex-trip-sum-hotels" columns={hotelColumns} data={hotelRows} getRowId={(r) => r.id} hideFooter />
+      </Section>
 
       <Card>
         <CardHeader><CardTitle>อาหารในงาน</CardTitle></CardHeader>

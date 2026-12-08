@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import { QRCodeSVG } from 'qrcode.react';
 import { Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/ui/page-header';
-import { Card, CardContent, CardHeader } from '@/components/ui/card';
+import { Section } from '@/components/ui/section';
 import { Badge } from '@/components/ui/badge';
 import { SearchInput } from '@/components/ui/search-input';
 import { DataTable, type DataTableColumn } from '@/components/ui/data-table';
@@ -166,22 +166,18 @@ export default function QuizzesPage() {
         }
       />
 
-      <Card>
-        <CardHeader>
-          <SearchInput placeholder="ค้นหาชื่อข้อสอบ/หมวด..." value={search} onChange={setSearch} className="max-w-sm" />
-        </CardHeader>
-        <CardContent>
-          <DataTable
-            storageKey="quizzes-list"
-            columns={columns}
-            data={filtered}
-            getRowId={(q) => q.id}
-            loading={loading}
-            emptyIcon={FileText}
-            emptyMessage={search ? 'ไม่พบข้อสอบที่ค้นหา' : 'ยังไม่มีข้อสอบ — กด "สร้างข้อสอบ"'}
-          />
-        </CardContent>
-      </Card>
+      <Section>
+        <SearchInput placeholder="ค้นหาชื่อข้อสอบ/หมวด..." value={search} onChange={setSearch} className="max-w-sm" />
+        <DataTable
+          storageKey="quizzes-list"
+          columns={columns}
+          data={filtered}
+          getRowId={(q) => q.id}
+          loading={loading}
+          emptyIcon={FileText}
+          emptyMessage={search ? 'ไม่พบข้อสอบที่ค้นหา' : 'ยังไม่มีข้อสอบ — กด "สร้างข้อสอบ"'}
+        />
+      </Section>
 
       {/* QR modal */}
       <Dialog open={!!qrQuiz} onOpenChange={(o) => !o && setQrQuiz(null)}>

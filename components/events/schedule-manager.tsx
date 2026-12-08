@@ -362,26 +362,22 @@ export default function ScheduleManager({ eventId, schedules, branches = [], onU
       </div>
 
       {/* Schedules Table */}
-      <Card>
-        <CardContent className="p-0">
-          <DataTable
-            storageKey="event-schedules"
-            columns={columns}
-            data={sortedSchedules}
-            getRowId={(schedule) => schedule.id}
-            emptyIcon={Calendar}
-            emptyMessage="ยังไม่มีรอบเวลา"
-            emptyDescription="เริ่มต้นด้วยการเพิ่มรอบเวลาแรก"
-            emptyAction={
-              <Button onClick={handleCreate} className="bg-red-500 hover:bg-red-600">
-                <Plus className="h-4 w-4 mr-2" />
-                เพิ่มรอบเวลา
-              </Button>
-            }
-            hideFooter
-          />
-        </CardContent>
-      </Card>
+      <DataTable
+        storageKey="event-schedules"
+        columns={columns}
+        data={sortedSchedules}
+        getRowId={(schedule) => schedule.id}
+        emptyIcon={Calendar}
+        emptyMessage="ยังไม่มีรอบเวลา"
+        emptyDescription="เริ่มต้นด้วยการเพิ่มรอบเวลาแรก"
+        emptyAction={
+          <Button onClick={handleCreate} className="bg-red-500 hover:bg-red-600">
+            <Plus className="h-4 w-4 mr-2" />
+            เพิ่มรอบเวลา
+          </Button>
+        }
+        hideFooter
+      />
 
       {/* Create/Edit Dialog */}
       <Dialog open={showDialog} onOpenChange={setShowDialog}>

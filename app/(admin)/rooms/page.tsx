@@ -6,7 +6,8 @@ import { Room, Branch, Class } from '@/types/models';
 import { getRoomsByBranch, getActiveRoomsByBranch, updateRoom } from '@/lib/services/rooms';
 import { getBranches, getActiveBranches } from '@/lib/services/branches';
 import { getClasses, updateClass } from '@/lib/services/classes';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
+import { Section } from '@/components/ui/section';
 import { Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/ui/page-header';
 import {
@@ -430,35 +431,30 @@ export default function RoomsPage() {
       </Card>
 
       {/* Rooms Table */}
-      <Card>
-        <CardHeader>
-          <CardTitle>รายการห้องเรียน ({filteredRooms.length} ห้อง)</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <DataTable
-            storageKey={isAllBranches ? 'rooms-list-all' : 'rooms-list'}
-            columns={columns}
-            data={filteredRooms}
-            getRowId={(room) => `${room.branchId}-${room.id}`}
-            rowClassName={(room) => (!room.isActive ? 'opacity-60' : '')}
-            emptyIcon={allRooms.length === 0 ? DoorOpen : Search}
-            emptyMessage={allRooms.length === 0 ? 'ยังไม่มีห้องเรียน' : 'ไม่พบข้อมูลที่ค้นหา'}
-            emptyDescription={allRooms.length === 0 ? 'เริ่มต้นด้วยการเพิ่มห้องเรียนแรก' : 'ลองปรับเงื่อนไขการค้นหาใหม่'}
-            emptyAction={allRooms.length === 0 ? (
-              <PermissionGuard requiredRole={['super_admin', 'branch_admin']}>
-                <ActionButton
-                  action="create"
-                  onClick={handleAddRoom}
-                  className="bg-red-500 hover:bg-red-600"
-                >
-                  <Plus className="h-4 w-4 mr-2" />
-                  เพิ่มห้องเรียน
-                </ActionButton>
-              </PermissionGuard>
-            ) : undefined}
-          />
-        </CardContent>
-      </Card>
+      <Section title="รายการห้องเรียน" count={filteredRooms.length}>
+        <DataTable
+          storageKey={isAllBranches ? 'rooms-list-all' : 'rooms-list'}
+          columns={columns}
+          data={filteredRooms}
+          getRowId={(room) => `${room.branchId}-${room.id}`}
+          rowClassName={(room) => (!room.isActive ? 'opacity-60' : '')}
+          emptyIcon={allRooms.length === 0 ? DoorOpen : Search}
+          emptyMessage={allRooms.length === 0 ? 'ยังไม่มีห้องเรียน' : 'ไม่พบข้อมูลที่ค้นหา'}
+          emptyDescription={allRooms.length === 0 ? 'เริ่มต้นด้วยการเพิ่มห้องเรียนแรก' : 'ลองปรับเงื่อนไขการค้นหาใหม่'}
+          emptyAction={allRooms.length === 0 ? (
+            <PermissionGuard requiredRole={['super_admin', 'branch_admin']}>
+              <ActionButton
+                action="create"
+                onClick={handleAddRoom}
+                className="bg-red-500 hover:bg-red-600"
+              >
+                <Plus className="h-4 w-4 mr-2" />
+                เพิ่มห้องเรียน
+              </ActionButton>
+            </PermissionGuard>
+          ) : undefined}
+        />
+      </Section>
 
       {/* Room Dialog */}
       <RoomDialog

@@ -567,39 +567,35 @@ export default function EventsPage() {
       </div>
 
       {/* Events Table */}
-      <Card>
-        <CardContent className="p-0">
-          <DataTable
-            storageKey="events-list"
-            columns={columns}
-            data={filteredEvents}
-            getRowId={(event) => event.id}
-            emptyIcon={CalendarX}
-            emptyMessage={
-              searchTerm || statusFilter !== 'all' || typeFilter !== 'all'
-                ? 'ไม่พบ Event ที่ค้นหา'
-                : 'ยังไม่มี Event'
-            }
-            emptyDescription={
-              searchTerm || statusFilter !== 'all' || typeFilter !== 'all'
-                ? 'ลองค้นหาด้วยคำค้นอื่น'
-                : 'เริ่มต้นด้วยการสร้าง Event ใหม่'
-            }
-            emptyAction={
-              !searchTerm && statusFilter === 'all' && typeFilter === 'all' ? (
-                <PermissionGuard action="create">
-                  <Link href="/events/new">
-                    <ActionButton action="create" className="bg-red-500 hover:bg-red-600">
-                      <Plus className="h-4 w-4 mr-2" />
-                      สร้าง Event ใหม่
-                    </ActionButton>
-                  </Link>
-                </PermissionGuard>
-              ) : undefined
-            }
-          />
-        </CardContent>
-      </Card>
+      <DataTable
+        storageKey="events-list"
+        columns={columns}
+        data={filteredEvents}
+        getRowId={(event) => event.id}
+        emptyIcon={CalendarX}
+        emptyMessage={
+          searchTerm || statusFilter !== 'all' || typeFilter !== 'all'
+            ? 'ไม่พบ Event ที่ค้นหา'
+            : 'ยังไม่มี Event'
+        }
+        emptyDescription={
+          searchTerm || statusFilter !== 'all' || typeFilter !== 'all'
+            ? 'ลองค้นหาด้วยคำค้นอื่น'
+            : 'เริ่มต้นด้วยการสร้าง Event ใหม่'
+        }
+        emptyAction={
+          !searchTerm && statusFilter === 'all' && typeFilter === 'all' ? (
+            <PermissionGuard action="create">
+              <Link href="/events/new">
+                <ActionButton action="create" className="bg-red-500 hover:bg-red-600">
+                  <Plus className="h-4 w-4 mr-2" />
+                  สร้าง Event ใหม่
+                </ActionButton>
+              </Link>
+            </PermissionGuard>
+          ) : undefined
+        }
+      />
 
       {/* Event image lightbox */}
       {lightboxEvent?.imageUrl && (

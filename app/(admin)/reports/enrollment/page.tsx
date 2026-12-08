@@ -3,6 +3,7 @@ import { authFetch } from '@/lib/auth-fetch'
 
 import { useState, useEffect } from 'react'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Section } from '@/components/ui/section';
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { ParentBadge } from '@/components/ui/parent-badge'
@@ -556,31 +557,23 @@ export default function EnrollmentReportPage() {
       )}
 
       {/* Enrollments Table */}
-      <Card>
-        <CardHeader>
-          <CardTitle>รายการสมัครเรียน</CardTitle>
-          <CardDescription>
-            แสดง {enrollments.length} รายการจากทั้งหมด {total} รายการ
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <DataTable
-            storageKey="rpt-enrollment-list"
-            columns={enrollmentColumns}
-            data={enrollments}
-            getRowId={(e) => e.id}
-            loading={loading}
-            emptyMessage="ไม่พบข้อมูล"
-            serverPaging={{
-              page: currentPage,
-              pageSize,
-              totalRecords: total,
-              onPageChange: handlePageChange,
-              onPageSizeChange: handlePageSizeChange,
-            }}
-          />
-        </CardContent>
-      </Card>
+      <Section title="รายการสมัครเรียน" description={`แสดง ${enrollments.length} รายการจากทั้งหมด ${total} รายการ`}>
+        <DataTable
+          storageKey="rpt-enrollment-list"
+          columns={enrollmentColumns}
+          data={enrollments}
+          getRowId={(e) => e.id}
+          loading={loading}
+          emptyMessage="ไม่พบข้อมูล"
+          serverPaging={{
+            page: currentPage,
+            pageSize,
+            totalRecords: total,
+            onPageChange: handlePageChange,
+            onPageSizeChange: handlePageSizeChange,
+          }}
+        />
+      </Section>
     </div>
   )
 }

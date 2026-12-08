@@ -5,6 +5,7 @@ import { useSearchParams } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/ui/page-header';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Section } from '@/components/ui/section';
 import { Badge } from '@/components/ui/badge';
 import { SearchInput } from '@/components/ui/search-input';
 import { FormSelect } from '@/components/ui/form-select';
@@ -260,34 +261,32 @@ function ScoresInner() {
         <Card><CardHeader className="flex flex-row items-center justify-between pb-2"><CardTitle className="text-sm">สูงสุด</CardTitle><Trophy className="h-4 w-4 text-green-500" /></CardHeader><CardContent><div className="text-2xl font-bold">{stats.max}%</div></CardContent></Card>
       </div>
 
-      <Card>
-        <CardContent className="pt-6">
-          {classMode ? (
-            /* CLASS ROSTER VIEW */
-            <DataTable
-              storageKey="quiz-scores-roster"
-              columns={rosterColumns}
-              data={rosterRows}
-              getRowId={(r) => r.student.id}
-              loading={loading || rosterLoading}
-              rowClassName={(r) => (r.count === 0 ? 'opacity-60' : '')}
-              emptyIcon={Users}
-              emptyMessage="ไม่มีนักเรียนในคลาสนี้"
-            />
-          ) : (
-            /* ATTEMPTS VIEW */
-            <DataTable
-              storageKey="quiz-scores-attempts"
-              columns={attemptColumns}
-              data={filteredAttempts}
-              getRowId={(r) => r.id}
-              loading={loading}
-              emptyIcon={BarChart3}
-              emptyMessage="ยังไม่มีคะแนน"
-            />
-          )}
-        </CardContent>
-      </Card>
+      <Section>
+        {classMode ? (
+          /* CLASS ROSTER VIEW */
+          <DataTable
+            storageKey="quiz-scores-roster"
+            columns={rosterColumns}
+            data={rosterRows}
+            getRowId={(r) => r.student.id}
+            loading={loading || rosterLoading}
+            rowClassName={(r) => (r.count === 0 ? 'opacity-60' : '')}
+            emptyIcon={Users}
+            emptyMessage="ไม่มีนักเรียนในคลาสนี้"
+          />
+        ) : (
+          /* ATTEMPTS VIEW */
+          <DataTable
+            storageKey="quiz-scores-attempts"
+            columns={attemptColumns}
+            data={filteredAttempts}
+            getRowId={(r) => r.id}
+            loading={loading}
+            emptyIcon={BarChart3}
+            emptyMessage="ยังไม่มีคะแนน"
+          />
+        )}
+      </Section>
     </div>
   );
 }

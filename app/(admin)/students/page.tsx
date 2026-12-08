@@ -6,6 +6,7 @@ import { Student, Branch } from '@/types/models';
 import { getAllStudentsWithParents, deleteStudent } from '@/lib/services/parents';
 import { getActiveBranches } from '@/lib/services/branches';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Section } from '@/components/ui/section';
 import { SearchInput } from '@/components/ui/search-input';
 import { InlineLoading } from '@/components/ui/loading';
 import { Button } from '@/components/ui/button';
@@ -437,40 +438,37 @@ export default function StudentsPage() {
       </div>
 
       {/* Students Table - แสดง skeleton หรือข้อมูล */}
-      <Card>
-        <CardHeader>
-          <div className="flex justify-between items-center">
-            <CardTitle className="flex items-center gap-2">
-              <span>
-                รายชื่อนักเรียน 
-                {!loadingStudents && ` (${filteredStudents.length} คน)`}
-              </span>
-              {fetchingStudents && !loadingStudents && (
-                <Loader2 className="h-4 w-4 animate-spin text-gray-400" />
-              )}
-            </CardTitle>
-          </div>
-        </CardHeader>
-        <CardContent className="p-0">
-          <DataTable<StudentWithInfo>
-            storageKey="students-list"
-            columns={columns}
-            data={filteredStudents}
-            getRowId={(student) => student.id}
-            loading={loadingStudents}
-            rowClassName={(student) => (!student.isActive ? 'opacity-60' : '')}
-            pageSize={20}
-            pageSizeOptions={[10, 20, 50, 100]}
-            emptyIcon={Users}
-            emptyMessage="ไม่พบข้อมูลนักเรียน"
-            emptyDescription={
-              searchTerm || filterGender !== 'all' || filterStatus !== 'active' || filterAllergy !== 'all'
-                ? 'ลองปรับเงื่อนไขการค้นหา'
-                : 'ยังไม่มีนักเรียนในระบบ'
-            }
-          />
-        </CardContent>
-      </Card>
+      <Section
+        title={
+          <span className="flex items-center gap-2">
+            <span>
+              รายชื่อนักเรียน
+              {!loadingStudents && ` (${filteredStudents.length} คน)`}
+            </span>
+            {fetchingStudents && !loadingStudents && (
+              <Loader2 className="h-4 w-4 animate-spin text-gray-400" />
+            )}
+          </span>
+        }
+      >
+        <DataTable<StudentWithInfo>
+          storageKey="students-list"
+          columns={columns}
+          data={filteredStudents}
+          getRowId={(student) => student.id}
+          loading={loadingStudents}
+          rowClassName={(student) => (!student.isActive ? 'opacity-60' : '')}
+          pageSize={20}
+          pageSizeOptions={[10, 20, 50, 100]}
+          emptyIcon={Users}
+          emptyMessage="ไม่พบข้อมูลนักเรียน"
+          emptyDescription={
+            searchTerm || filterGender !== 'all' || filterStatus !== 'active' || filterAllergy !== 'all'
+              ? 'ลองปรับเงื่อนไขการค้นหา'
+              : 'ยังไม่มีนักเรียนในระบบ'
+          }
+        />
+      </Section>
 
       {/* Allergies Details - แสดงเฉพาะเมื่อมีข้อมูลแล้ว */}
       {!loadingStudents && filteredStudents.some(s => s.allergies) && (

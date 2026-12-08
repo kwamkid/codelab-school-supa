@@ -852,23 +852,19 @@ export default function RegistrationList({
       </div>
 
       {/* List Table */}
-      <Card>
-        <CardContent className="p-0">
-          <DataTable
-            storageKey="event-registrations"
-            columns={registrationColumns}
-            data={filteredRegistrations}
-            getRowId={(registration) => registration.id}
-            emptyIcon={Users}
-            emptyMessage="ไม่พบข้อมูลผู้ลงทะเบียน"
-            emptyDescription={
-              searchTerm || scheduleFilter !== 'all' || branchFilter !== 'all' || statusFilter !== 'all'
-                ? 'ลองปรับเงื่อนไขการค้นหา'
-                : 'ยังไม่มีผู้ลงทะเบียน'
-            }
-          />
-        </CardContent>
-      </Card>
+      <DataTable
+        storageKey="event-registrations"
+        columns={registrationColumns}
+        data={filteredRegistrations}
+        getRowId={(registration) => registration.id}
+        emptyIcon={Users}
+        emptyMessage="ไม่พบข้อมูลผู้ลงทะเบียน"
+        emptyDescription={
+          searchTerm || scheduleFilter !== 'all' || branchFilter !== 'all' || statusFilter !== 'all'
+            ? 'ลองปรับเงื่อนไขการค้นหา'
+            : 'ยังไม่มีผู้ลงทะเบียน'
+        }
+      />
 
       {/* Attendance Dialog */}
       <Dialog open={showAttendanceDialog} onOpenChange={setShowAttendanceDialog}>

@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/ui/page-header';
 import { SearchInput } from '@/components/ui/search-input';
-import { Card, CardContent, CardHeader } from '@/components/ui/card';
+import { Section } from '@/components/ui/section';
 import { DataTable, type DataTableColumn } from '@/components/ui/data-table';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
@@ -474,99 +474,95 @@ export default function UsersPage() {
       </div>
 
       {/* Search and Table */}
-      <Card>
-        <CardHeader>
-          <div className="flex items-center gap-4">
-            <SearchInput
-              placeholder="ค้นหาชื่อหรืออีเมล..."
-              value={searchTerm}
-              onChange={setSearchTerm}
-              className="flex-1 max-w-sm"
-            />
-            
-            {/* Role Filter */}
-            <Select value={roleFilter} onValueChange={(value: any) => setRoleFilter(value)}>
-              <SelectTrigger className="w-[160px]">
-                <SelectValue placeholder="บทบาท" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">ทุกบทบาท</SelectItem>
-                <SelectItem value="super_admin">
-                  <span className="flex items-center gap-2">
-                    <Shield className="h-3 w-3 text-red-500" />
-                    Super Admin
-                  </span>
-                </SelectItem>
-                <SelectItem value="branch_admin">
-                  <span className="flex items-center gap-2">
-                    <Building2 className="h-3 w-3 text-blue-500" />
-                    Branch Admin
-                  </span>
-                </SelectItem>
-                <SelectItem value="teacher">
-                  <span className="flex items-center gap-2">
-                    <UserCog className="h-3 w-3 text-green-500" />
-                    ครูผู้สอน
-                  </span>
-                </SelectItem>
-              </SelectContent>
-            </Select>
-
-            {/* Branch Filter */}
-            <Select value={branchFilter} onValueChange={setBranchFilter}>
-              <SelectTrigger className="w-[160px]">
-                <SelectValue placeholder="สาขา" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">ทุกสาขา</SelectItem>
-                {branches.map((branch) => (
-                  <SelectItem key={branch.id} value={branch.id}>
-                    {branch.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-
-            {/* Status Filter */}
-            <Select value={statusFilter} onValueChange={(value: any) => setStatusFilter(value)}>
-              <SelectTrigger className="w-[180px]">
-                <SelectValue placeholder="สถานะ" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">ทั้งหมด</SelectItem>
-                <SelectItem value="active">
-                  <span className="flex items-center gap-2">
-                    <CheckCircle className="h-3 w-3 text-green-600" />
-                    ใช้งานอยู่
-                  </span>
-                </SelectItem>
-                <SelectItem value="inactive">
-                  <span className="flex items-center gap-2">
-                    <Ban className="h-3 w-3 text-orange-600" />
-                    ถูกระงับ
-                  </span>
-                </SelectItem>
-              </SelectContent>
-            </Select>
-            
-            {/* Show count */}
-            <div className="text-sm text-gray-500">
-              แสดง {filteredUsers.length} จาก {registeredUsers.length} คน
-            </div>
-          </div>
-        </CardHeader>
-        <CardContent>
-          <DataTable
-            storageKey="users"
-            columns={columns}
-            data={filteredUsers}
-            getRowId={(user) => user.id}
-            rowClassName={(user) => (!user.isActive ? 'bg-gray-50' : '')}
-            emptyIcon={Users}
-            emptyMessage={searchTerm ? 'ไม่พบผู้ใช้งานที่ค้นหา' : 'ยังไม่มีผู้ใช้งาน'}
+      <Section>
+        <div className="flex items-center gap-4">
+          <SearchInput
+            placeholder="ค้นหาชื่อหรืออีเมล..."
+            value={searchTerm}
+            onChange={setSearchTerm}
+            className="flex-1 max-w-sm"
           />
-        </CardContent>
-      </Card>
+          
+          {/* Role Filter */}
+          <Select value={roleFilter} onValueChange={(value: any) => setRoleFilter(value)}>
+            <SelectTrigger className="w-[160px]">
+              <SelectValue placeholder="บทบาท" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">ทุกบทบาท</SelectItem>
+              <SelectItem value="super_admin">
+                <span className="flex items-center gap-2">
+                  <Shield className="h-3 w-3 text-red-500" />
+                  Super Admin
+                </span>
+              </SelectItem>
+              <SelectItem value="branch_admin">
+                <span className="flex items-center gap-2">
+                  <Building2 className="h-3 w-3 text-blue-500" />
+                  Branch Admin
+                </span>
+              </SelectItem>
+              <SelectItem value="teacher">
+                <span className="flex items-center gap-2">
+                  <UserCog className="h-3 w-3 text-green-500" />
+                  ครูผู้สอน
+                </span>
+              </SelectItem>
+            </SelectContent>
+          </Select>
+
+          {/* Branch Filter */}
+          <Select value={branchFilter} onValueChange={setBranchFilter}>
+            <SelectTrigger className="w-[160px]">
+              <SelectValue placeholder="สาขา" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">ทุกสาขา</SelectItem>
+              {branches.map((branch) => (
+                <SelectItem key={branch.id} value={branch.id}>
+                  {branch.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+
+          {/* Status Filter */}
+          <Select value={statusFilter} onValueChange={(value: any) => setStatusFilter(value)}>
+            <SelectTrigger className="w-[180px]">
+              <SelectValue placeholder="สถานะ" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">ทั้งหมด</SelectItem>
+              <SelectItem value="active">
+                <span className="flex items-center gap-2">
+                  <CheckCircle className="h-3 w-3 text-green-600" />
+                  ใช้งานอยู่
+                </span>
+              </SelectItem>
+              <SelectItem value="inactive">
+                <span className="flex items-center gap-2">
+                  <Ban className="h-3 w-3 text-orange-600" />
+                  ถูกระงับ
+                </span>
+              </SelectItem>
+            </SelectContent>
+          </Select>
+          
+          {/* Show count */}
+          <div className="text-sm text-gray-500">
+            แสดง {filteredUsers.length} จาก {registeredUsers.length} คน
+          </div>
+        </div>
+        <DataTable
+          storageKey="users"
+          columns={columns}
+          data={filteredUsers}
+          getRowId={(user) => user.id}
+          rowClassName={(user) => (!user.isActive ? 'bg-gray-50' : '')}
+          emptyIcon={Users}
+          emptyMessage={searchTerm ? 'ไม่พบผู้ใช้งานที่ค้นหา' : 'ยังไม่มีผู้ใช้งาน'}
+        />
+      </Section>
 
       {/* Create Invite Dialog (replaces email/password creation) */}
       <CreateInviteDialog

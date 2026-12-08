@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import { authFetch } from '@/lib/auth-fetch';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Section } from '@/components/ui/section';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { DataTable, type DataTableColumn } from '@/components/ui/data-table';
@@ -276,21 +277,16 @@ export default function BackupLogsTab() {
       </Card>
 
       {/* ตาราง Logs */}
-      <Card>
-        <CardHeader>
-          <CardTitle>ประวัติ Backup</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <DataTable
-            storageKey="settings-backup-logs"
-            columns={columns}
-            data={logs}
-            getRowId={(log) => log.id}
-            loading={loading}
-            emptyMessage="ยังไม่มีประวัติ Backup"
-          />
-        </CardContent>
-      </Card>
+      <Section title="ประวัติ Backup">
+        <DataTable
+          storageKey="settings-backup-logs"
+          columns={columns}
+          data={logs}
+          getRowId={(log) => log.id}
+          loading={loading}
+          emptyMessage="ยังไม่มีประวัติ Backup"
+        />
+      </Section>
 
       {/* Restore Dialog */}
       <RestoreDialog

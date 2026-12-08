@@ -2,7 +2,8 @@
 import { authFetch } from '@/lib/auth-fetch'
 
 import { useState, useEffect } from 'react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Section } from '@/components/ui/section';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { usePagination } from '@/components/ui/pagination';
@@ -333,31 +334,23 @@ export default function NotificationLogsPage() {
       </Card>
 
       {/* Logs Table */}
-      <Card>
-        <CardHeader>
-          <CardTitle>รายการแจ้งเตือน</CardTitle>
-          <CardDescription>
-            แสดง {logs.length} รายการจากทั้งหมด {total.toLocaleString()} รายการ
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <DataTable
-            storageKey="notification-logs"
-            columns={logColumns}
-            data={logs}
-            getRowId={(l) => l.id}
-            loading={loading}
-            emptyMessage="ไม่พบข้อมูล"
-            serverPaging={{
-              page: currentPage,
-              pageSize,
-              totalRecords: total,
-              onPageChange: handlePageChange,
-              onPageSizeChange: handlePageSizeChange,
-            }}
-          />
-        </CardContent>
-      </Card>
+      <Section title="รายการแจ้งเตือน" description={`แสดง ${logs.length} รายการจากทั้งหมด ${total.toLocaleString()} รายการ`}>
+        <DataTable
+          storageKey="notification-logs"
+          columns={logColumns}
+          data={logs}
+          getRowId={(l) => l.id}
+          loading={loading}
+          emptyMessage="ไม่พบข้อมูล"
+          serverPaging={{
+            page: currentPage,
+            pageSize,
+            totalRecords: total,
+            onPageChange: handlePageChange,
+            onPageSizeChange: handlePageSizeChange,
+          }}
+        />
+      </Section>
     </div>
   );
 }

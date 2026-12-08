@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { Subject } from '@/types/models';
 import { getSubjects } from '@/lib/services/subjects';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Section } from '@/components/ui/section';
 import { Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/ui/page-header';
 import { Plus, Edit, BookOpen, Code, Cpu, Sparkles } from 'lucide-react';
@@ -226,38 +227,31 @@ export default function SubjectsPage() {
       </div>
 
       {/* Subjects Table */}
-      <Card>
-        <CardHeader>
-          <CardTitle>
-            {selectedCategory === 'all' ? 'รายการวิชาทั้งหมด' : `วิชา ${selectedCategory}`}
-            <span className="text-sm font-normal text-gray-500 ml-2">
-              (ข้อมูลกลางใช้ร่วมกันทุกสาขา)
-            </span>
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <DataTable
-            storageKey="subjects-list"
-            columns={columns}
-            data={filteredSubjects}
-            getRowId={(subject) => subject.id}
-            rowClassName={(subject) => (!subject.isActive ? 'opacity-60' : '')}
-            emptyIcon={BookOpen}
-            emptyMessage={selectedCategory === 'all' ? 'ยังไม่มีวิชา' : `ยังไม่มีวิชา ${selectedCategory}`}
-            emptyDescription="เริ่มต้นด้วยการเพิ่มวิชาแรก"
-            emptyAction={
-              <PermissionGuard requiredRole={['super_admin', 'branch_admin']}>
-                <Link href="/subjects/new">
-                  <ActionButton action="create" className="bg-red-500 hover:bg-red-600">
-                    <Plus className="h-4 w-4 mr-2" />
-                    เพิ่มวิชาใหม่
-                  </ActionButton>
-                </Link>
-              </PermissionGuard>
-            }
-          />
-        </CardContent>
-      </Card>
+      <Section
+        title={selectedCategory === 'all' ? 'รายการวิชาทั้งหมด' : `วิชา ${selectedCategory}`}
+        description="ข้อมูลกลางใช้ร่วมกันทุกสาขา"
+      >
+        <DataTable
+          storageKey="subjects-list"
+          columns={columns}
+          data={filteredSubjects}
+          getRowId={(subject) => subject.id}
+          rowClassName={(subject) => (!subject.isActive ? 'opacity-60' : '')}
+          emptyIcon={BookOpen}
+          emptyMessage={selectedCategory === 'all' ? 'ยังไม่มีวิชา' : `ยังไม่มีวิชา ${selectedCategory}`}
+          emptyDescription="เริ่มต้นด้วยการเพิ่มวิชาแรก"
+          emptyAction={
+            <PermissionGuard requiredRole={['super_admin', 'branch_admin']}>
+              <Link href="/subjects/new">
+                <ActionButton action="create" className="bg-red-500 hover:bg-red-600">
+                  <Plus className="h-4 w-4 mr-2" />
+                  เพิ่มวิชาใหม่
+                </ActionButton>
+              </Link>
+            </PermissionGuard>
+          }
+        />
+      </Section>
     </div>
   );
 }

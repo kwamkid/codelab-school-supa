@@ -7,6 +7,7 @@ import { getEnrollmentsByClass } from '@/lib/services/enrollments';
 import { getClass } from '@/lib/services/classes';
 import { getParent, getStudent } from '@/lib/services/parents';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Section } from '@/components/ui/section';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
@@ -356,34 +357,26 @@ export default function EnrollmentsByClassPage() {
       </div>
 
       {/* Students Table */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Users className="h-5 w-5" />
-            รายชื่อนักเรียน ({filteredStudents.length} คน)
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="p-0">
-          <DataTable
-            storageKey="enrollments-by-class"
-            columns={columns}
-            data={filteredStudents}
-            getRowId={(s) => s.enrollment?.id ?? s.id}
-            emptyIcon={UserCheck}
-            emptyMessage={students.length === 0 ? 'ยังไม่มีนักเรียนในคลาสนี้' : 'ไม่พบข้อมูลที่ค้นหา'}
-            emptyDescription={students.length === 0 ? 'เริ่มต้นด้วยการลงทะเบียนนักเรียน' : 'ลองค้นหาด้วยคำค้นอื่น'}
-            emptyAction={students.length === 0 ? (
-              <PermissionGuard requiredRole={['super_admin', 'branch_admin']}>
-                <Link href="/enrollments/new">
-                  <Button className="bg-red-500 hover:bg-red-600">
-                    ลงทะเบียนนักเรียน
-                  </Button>
-                </Link>
-              </PermissionGuard>
-            ) : undefined}
-          />
-        </CardContent>
-      </Card>
+      <Section title={`รายชื่อนักเรียน (${filteredStudents.length} คน)`} icon={Users}>
+        <DataTable
+          storageKey="enrollments-by-class"
+          columns={columns}
+          data={filteredStudents}
+          getRowId={(s) => s.enrollment?.id ?? s.id}
+          emptyIcon={UserCheck}
+          emptyMessage={students.length === 0 ? 'ยังไม่มีนักเรียนในคลาสนี้' : 'ไม่พบข้อมูลที่ค้นหา'}
+          emptyDescription={students.length === 0 ? 'เริ่มต้นด้วยการลงทะเบียนนักเรียน' : 'ลองค้นหาด้วยคำค้นอื่น'}
+          emptyAction={students.length === 0 ? (
+            <PermissionGuard requiredRole={['super_admin', 'branch_admin']}>
+              <Link href="/enrollments/new">
+                <Button className="bg-red-500 hover:bg-red-600">
+                  ลงทะเบียนนักเรียน
+                </Button>
+              </Link>
+            </PermissionGuard>
+          ) : undefined}
+        />
+      </Section>
     </div>
   );
 }

@@ -10,6 +10,7 @@ import {
   type OrphanedStudent
 } from '@/lib/services/data-cleaning-client';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Section } from '@/components/ui/section';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { DataTable, type DataTableColumn } from '@/components/ui/data-table';
@@ -286,44 +287,39 @@ export default function DataCleaningPage() {
       </div>
 
       {/* Orphaned Students Table */}
-      <Card>
-        <CardHeader>
-          <div className="flex justify-between items-center">
-            <CardTitle className="flex items-center gap-2">
-              <AlertTriangle className="h-5 w-5 text-orange-500" />
-              Orphaned Students ({orphanedStudents.length} รายการ)
-            </CardTitle>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => refetch()}
-              disabled={loadingOrphaned}
-            >
-              {loadingOrphaned ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                'รีเฟรช'
-              )}
-            </Button>
-          </div>
-          <p className="text-sm text-gray-600 mt-1">
-            นักเรียนที่ไม่มีผู้ปกครองในระบบ (อาจเกิดจาก bug หรือการลบผู้ปกครองโดยไม่ตั้งใจ)
-          </p>
-        </CardHeader>
-        <CardContent className="p-0">
-          <DataTable
-            storageKey="data-cleaning-orphaned-students"
-            columns={columns}
-            data={orphanedStudents}
-            getRowId={(st) => st.id}
-            loading={loadingOrphaned}
-            rowClassName={() => 'bg-orange-50'}
-            emptyIcon={CheckCircle}
-            emptyMessage="ไม่พบข้อมูลที่มีปัญหา"
-            emptyDescription="ข้อมูลในระบบสะอาดดี ไม่มี orphaned students"
-          />
-        </CardContent>
-      </Card>
+      <Section
+        title="Orphaned Students"
+        icon={AlertTriangle}
+        iconClassName="text-orange-500"
+        count={orphanedStudents.length}
+        description="นักเรียนที่ไม่มีผู้ปกครองในระบบ (อาจเกิดจาก bug หรือการลบผู้ปกครองโดยไม่ตั้งใจ)"
+        action={
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => refetch()}
+            disabled={loadingOrphaned}
+          >
+            {loadingOrphaned ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              'รีเฟรช'
+            )}
+          </Button>
+        }
+      >
+        <DataTable
+          storageKey="data-cleaning-orphaned-students"
+          columns={columns}
+          data={orphanedStudents}
+          getRowId={(st) => st.id}
+          loading={loadingOrphaned}
+          rowClassName={() => 'bg-orange-50'}
+          emptyIcon={CheckCircle}
+          emptyMessage="ไม่พบข้อมูลที่มีปัญหา"
+          emptyDescription="ข้อมูลในระบบสะอาดดี ไม่มี orphaned students"
+        />
+      </Section>
 
       {/* Warning Card */}
       {orphanedStudents.length > 0 && (

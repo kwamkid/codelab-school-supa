@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/ui/page-header';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Card, CardContent, CardHeader } from '@/components/ui/card';
+import { Section } from '@/components/ui/section';
 import { Badge } from '@/components/ui/badge';
 import { SearchInput } from '@/components/ui/search-input';
 import { DataTable, type DataTableColumn } from '@/components/ui/data-table';
@@ -118,21 +118,17 @@ export default function SchoolsSettingsPage() {
         action={<Button onClick={openCreate} className="bg-red-500 hover:bg-red-600"><Plus className="h-4 w-4 mr-2" />เพิ่มโรงเรียน</Button>}
       />
 
-      <Card>
-        <CardHeader>
-          <SearchInput placeholder="ค้นหาชื่อ / ตัวย่อ / alias..." value={search} onChange={setSearch} className="max-w-sm" />
-        </CardHeader>
-        <CardContent>
-          <DataTable
-            storageKey="settings-schools"
-            columns={columns}
-            data={filtered}
-            getRowId={(s) => s.id}
-            emptyIcon={SchoolIcon}
-            emptyMessage="ไม่พบโรงเรียน"
-          />
-        </CardContent>
-      </Card>
+      <Section>
+        <SearchInput placeholder="ค้นหาชื่อ / ตัวย่อ / alias..." value={search} onChange={setSearch} className="max-w-sm" />
+        <DataTable
+          storageKey="settings-schools"
+          columns={columns}
+          data={filtered}
+          getRowId={(s) => s.id}
+          emptyIcon={SchoolIcon}
+          emptyMessage="ไม่พบโรงเรียน"
+        />
+      </Section>
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-w-md">

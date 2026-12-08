@@ -4,7 +4,8 @@ import { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
+import { Section } from '@/components/ui/section';
 import { Badge } from '@/components/ui/badge';
 import { DataTable, type DataTableColumn } from '@/components/ui/data-table';
 import {
@@ -426,45 +427,29 @@ export default function SubjectMaterialsPage() {
         <>
           {/* Active Materials */}
           {activeMaterials.length > 0 && (
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Eye className="h-5 w-5 text-green-500" />
-                  บทเรียนที่ใช้งาน ({activeMaterials.length})
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <DataTable
-                  storageKey="teaching-materials"
-                  columns={activeColumns}
-                  data={activeMaterials}
-                  getRowId={(m) => m.id}
-                  hideFooter
-                />
-              </CardContent>
-            </Card>
+            <Section title="บทเรียนที่ใช้งาน" icon={Eye} iconClassName="text-green-500" count={activeMaterials.length}>
+              <DataTable
+                storageKey="teaching-materials"
+                columns={activeColumns}
+                data={activeMaterials}
+                getRowId={(m) => m.id}
+                hideFooter
+              />
+            </Section>
           )}
 
           {/* Inactive Materials */}
           {inactiveMaterials.length > 0 && (
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <EyeOff className="h-5 w-5 text-gray-400" />
-                  บทเรียนที่ไม่ใช้งาน ({inactiveMaterials.length})
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <DataTable
-                  storageKey="teaching-materials-inactive"
-                  columns={inactiveColumns}
-                  data={inactiveMaterials}
-                  getRowId={(m) => m.id}
-                  rowClassName={() => 'opacity-60'}
-                  hideFooter
-                />
-              </CardContent>
-            </Card>
+            <Section title="บทเรียนที่ไม่ใช้งาน" icon={EyeOff} iconClassName="text-gray-400" count={inactiveMaterials.length}>
+              <DataTable
+                storageKey="teaching-materials-inactive"
+                columns={inactiveColumns}
+                data={inactiveMaterials}
+                getRowId={(m) => m.id}
+                rowClassName={() => 'opacity-60'}
+                hideFooter
+              />
+            </Section>
           )}
         </>
       )}

@@ -6,6 +6,7 @@ import { getTeachers } from '@/lib/services/teachers';
 import { getActiveBranches } from '@/lib/services/branches';
 import { getActiveSubjects } from '@/lib/services/subjects';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Section } from '@/components/ui/section';
 import { Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/ui/page-header';
 import { SearchInput } from '@/components/ui/search-input';
@@ -368,9 +369,9 @@ export default function TeachersPage() {
       />
 
       {/* Teachers Table */}
-      <Card>
-        <CardHeader>
-          <CardTitle>
+      <Section
+        title={
+          <>
             รายชื่อครูผู้สอน
             {searchTerm && (
               <span className="text-sm font-normal text-gray-500 ml-2">
@@ -382,35 +383,34 @@ export default function TeachersPage() {
                 (ที่สอนในสาขานี้)
               </span>
             )}
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="p-0">
-          <DataTable<Teacher>
-            storageKey="teachers-list"
-            columns={columns}
-            data={filteredTeachers}
-            getRowId={(teacher) => teacher.id}
-            rowClassName={(teacher) => (!teacher.isActive ? 'opacity-60' : '')}
-            pageSize={20}
-            pageSizeOptions={[10, 20, 50]}
-            emptyIcon={Users}
-            emptyMessage={searchTerm ? 'ไม่พบครูที่ตรงกับคำค้นหา' : !isAllBranches ? 'ไม่มีครูที่สอนในสาขานี้' : 'ยังไม่มีครูผู้สอน'}
-            emptyDescription={searchTerm ? 'ลองเปลี่ยนคำค้นหาใหม่' : !isAllBranches ? 'ครูจะแสดงเมื่อกำหนดให้สอนในสาขานี้' : 'เริ่มต้นด้วยการเพิ่มครูคนแรก'}
-            emptyAction={
-              !searchTerm && isAllBranches ? (
-                <PermissionGuard action="create">
-                  <Link href="/teachers/new">
-                    <ActionButton action="create" className="bg-red-500 hover:bg-red-600">
-                      <Plus className="h-4 w-4 mr-2" />
-                      เพิ่มครูใหม่
-                    </ActionButton>
-                  </Link>
-                </PermissionGuard>
-              ) : undefined
-            }
-          />
-        </CardContent>
-      </Card>
+          </>
+        }
+      >
+        <DataTable<Teacher>
+          storageKey="teachers-list"
+          columns={columns}
+          data={filteredTeachers}
+          getRowId={(teacher) => teacher.id}
+          rowClassName={(teacher) => (!teacher.isActive ? 'opacity-60' : '')}
+          pageSize={20}
+          pageSizeOptions={[10, 20, 50]}
+          emptyIcon={Users}
+          emptyMessage={searchTerm ? 'ไม่พบครูที่ตรงกับคำค้นหา' : !isAllBranches ? 'ไม่มีครูที่สอนในสาขานี้' : 'ยังไม่มีครูผู้สอน'}
+          emptyDescription={searchTerm ? 'ลองเปลี่ยนคำค้นหาใหม่' : !isAllBranches ? 'ครูจะแสดงเมื่อกำหนดให้สอนในสาขานี้' : 'เริ่มต้นด้วยการเพิ่มครูคนแรก'}
+          emptyAction={
+            !searchTerm && isAllBranches ? (
+              <PermissionGuard action="create">
+                <Link href="/teachers/new">
+                  <ActionButton action="create" className="bg-red-500 hover:bg-red-600">
+                    <Plus className="h-4 w-4 mr-2" />
+                    เพิ่มครูใหม่
+                  </ActionButton>
+                </Link>
+              </PermissionGuard>
+            ) : undefined
+          }
+        />
+      </Section>
     </div>
   );
 }

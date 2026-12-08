@@ -6,7 +6,7 @@ import type { Parent, Student } from '@/types/models';
 import { getParentsWithStudentsAndEnrollments, deleteParent, deleteStudent } from '@/lib/services/parents';
 import { getActiveBranches } from '@/lib/services/branches';
 import { getClasses } from '@/lib/services/classes';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Section } from '@/components/ui/section';
 import { Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/ui/page-header';
 import { ParentViewDialog } from '@/components/parents/parent-view-dialog';
@@ -786,50 +786,47 @@ export default function ParentsPage() {
       </div>
 
       {/* Parents Table */}
-      <Card>
-        <CardHeader>
-          <div className="flex justify-between items-center">
-            <CardTitle>
-              รายชื่อผู้ปกครอง ({filteredParents.length} คน)
-              {filterBranch !== 'all' && !loadingBranches && (
-                <span className="text-blue-600 text-base ml-2">
-                  • กรองสาขา: {getBranchName(filterBranch)} (เรียน+สนใจ)
-                </span>
-              )}
-            </CardTitle>
-          </div>
-        </CardHeader>
-        <CardContent className="p-0">
-          <DataTable<ParentWithInfo>
-            storageKey="parents-list"
-            columns={columns}
-            data={filteredParents}
-            getRowId={(parent) => parent.id}
-            onRowClick={(parent) => toggleRow(parent.id)}
-            renderExpanded={renderStudents}
-            isExpandable={(parent) => (parent.students?.length ?? 0) > 0}
-            expandedIds={expandedRows}
-            onToggleExpand={toggleRow}
-            pageSize={20}
-            pageSizeOptions={[10, 20, 50, 100]}
-            emptyIcon={Users}
-            emptyMessage={searchTerm ? 'ไม่พบข้อมูลที่ค้นหา' :
-              filterBranch !== 'all' ? 'ไม่มีผู้ปกครองในสาขานี้' : 'ยังไม่มีผู้ปกครอง'}
-            emptyDescription={searchTerm ? 'ลองค้นหาด้วยคำค้นอื่น' :
-              filterBranch !== 'all' ? 'ไม่มีผู้ปกครองที่เรียนหรือสนใจสาขานี้' : 'เริ่มต้นด้วยการเพิ่มผู้ปกครองคนแรก'}
-            emptyAction={!searchTerm && filterBranch === 'all' ? (
-              <PermissionGuard requiredRole={['super_admin', 'branch_admin']}>
-                <Link href="/parents/new">
-                  <ActionButton action="create" className="bg-red-500 hover:bg-red-600">
-                    <Plus className="h-4 w-4 mr-2" />
-                    เพิ่มผู้ปกครองใหม่
-                  </ActionButton>
-                </Link>
-              </PermissionGuard>
-            ) : undefined}
-          />
-        </CardContent>
-      </Card>
+      <Section
+        title={
+          <>
+            รายชื่อผู้ปกครอง ({filteredParents.length} คน)
+            {filterBranch !== 'all' && !loadingBranches && (
+              <span className="text-blue-600 text-base ml-2">
+                • กรองสาขา: {getBranchName(filterBranch)} (เรียน+สนใจ)
+              </span>
+            )}
+          </>
+        }
+      >
+        <DataTable<ParentWithInfo>
+          storageKey="parents-list"
+          columns={columns}
+          data={filteredParents}
+          getRowId={(parent) => parent.id}
+          onRowClick={(parent) => toggleRow(parent.id)}
+          renderExpanded={renderStudents}
+          isExpandable={(parent) => (parent.students?.length ?? 0) > 0}
+          expandedIds={expandedRows}
+          onToggleExpand={toggleRow}
+          pageSize={20}
+          pageSizeOptions={[10, 20, 50, 100]}
+          emptyIcon={Users}
+          emptyMessage={searchTerm ? 'ไม่พบข้อมูลที่ค้นหา' :
+            filterBranch !== 'all' ? 'ไม่มีผู้ปกครองในสาขานี้' : 'ยังไม่มีผู้ปกครอง'}
+          emptyDescription={searchTerm ? 'ลองค้นหาด้วยคำค้นอื่น' :
+            filterBranch !== 'all' ? 'ไม่มีผู้ปกครองที่เรียนหรือสนใจสาขานี้' : 'เริ่มต้นด้วยการเพิ่มผู้ปกครองคนแรก'}
+          emptyAction={!searchTerm && filterBranch === 'all' ? (
+            <PermissionGuard requiredRole={['super_admin', 'branch_admin']}>
+              <Link href="/parents/new">
+                <ActionButton action="create" className="bg-red-500 hover:bg-red-600">
+                  <Plus className="h-4 w-4 mr-2" />
+                  เพิ่มผู้ปกครองใหม่
+                </ActionButton>
+              </Link>
+            </PermissionGuard>
+          ) : undefined}
+        />
+      </Section>
 
       <ParentViewDialog
         parentId={viewParentId}

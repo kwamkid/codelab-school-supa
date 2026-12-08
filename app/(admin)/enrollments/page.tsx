@@ -850,34 +850,30 @@ export default function EnrollmentsPage() {
       </div>
 
       {/* Enrollments Table */}
-      <Card>
-        <CardContent className="p-0">
-          <DataTable
-            storageKey={isAllBranches ? 'enrollments-list-all' : 'enrollments-list'}
-            columns={columns}
-            data={enrollmentsToDisplay}
-            getRowId={(e) => e.id}
-            loading={isLoadingTable}
-            refreshing={!hasActiveFilters && fetchingEnrollments && !loadingEnrollments}
-            onRowClick={(e) => router.push(`/enrollments/${e.id}`)}
-            mobileCardRender={(e) => renderMobileCard(e)}
-            pageSize={hasActiveFilters ? 20 : undefined}
-            pageSizeOptions={[10, 20, 50, 100]}
-            serverPaging={hasActiveFilters ? undefined : {
-              page: currentPage,
-              pageSize,
-              totalRecords: paginatedData?.total ?? 0,
-              onPageChange: handlePageChange,
-              onPageSizeChange: handlePageSizeChange,
-            }}
-            emptyIcon={Users}
-            emptyMessage="ไม่พบข้อมูลการลงทะเบียน"
-            emptyDescription={searchTerm || selectedStatus !== 'all' || selectedPaymentStatus !== 'all' || selectedSubject
-              ? 'ลองปรับเงื่อนไขการค้นหา'
-              : 'เริ่มต้นด้วยการลงทะเบียนนักเรียนคนแรก'}
-          />
-        </CardContent>
-      </Card>
+      <DataTable
+        storageKey={isAllBranches ? 'enrollments-list-all' : 'enrollments-list'}
+        columns={columns}
+        data={enrollmentsToDisplay}
+        getRowId={(e) => e.id}
+        loading={isLoadingTable}
+        refreshing={!hasActiveFilters && fetchingEnrollments && !loadingEnrollments}
+        onRowClick={(e) => router.push(`/enrollments/${e.id}`)}
+        mobileCardRender={(e) => renderMobileCard(e)}
+        pageSize={hasActiveFilters ? 20 : undefined}
+        pageSizeOptions={[10, 20, 50, 100]}
+        serverPaging={hasActiveFilters ? undefined : {
+          page: currentPage,
+          pageSize,
+          totalRecords: paginatedData?.total ?? 0,
+          onPageChange: handlePageChange,
+          onPageSizeChange: handlePageSizeChange,
+        }}
+        emptyIcon={Users}
+        emptyMessage="ไม่พบข้อมูลการลงทะเบียน"
+        emptyDescription={searchTerm || selectedStatus !== 'all' || selectedPaymentStatus !== 'all' || selectedSubject
+          ? 'ลองปรับเงื่อนไขการค้นหา'
+          : 'เริ่มต้นด้วยการลงทะเบียนนักเรียนคนแรก'}
+      />
 
 
       {/* Cancel Dialog */}

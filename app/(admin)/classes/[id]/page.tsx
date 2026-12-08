@@ -13,6 +13,7 @@ import { getTeacher } from '@/lib/services/teachers';
 import { getRoom } from '@/lib/services/rooms';
 import { Student } from '@/types/models';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Section } from '@/components/ui/section';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { TeacherBadge } from '@/components/ui/teacher-badge';
@@ -1052,43 +1053,39 @@ export default function ClassDetailPage() {
           </Card>
 
           {/* Enrolled Students - moved up */}
-          <Card>
-            <CardHeader>
-              <div className="flex items-center justify-between">
-                <CardTitle className="flex items-center gap-2">
-                  <Users className="h-5 w-5" />
-                  นักเรียนที่ลงทะเบียน ({enrolledStudents.length})
-                </CardTitle>
-                <Link href={`/enrollments/by-class/${classId}`}>
-                  <Button variant="outline" size="sm">
-                    จัดการนักเรียน
-                  </Button>
-                </Link>
+          <Section
+            title="นักเรียนที่ลงทะเบียน"
+            icon={Users}
+            count={enrolledStudents.length}
+            action={
+              <Link href={`/enrollments/by-class/${classId}`}>
+                <Button variant="outline" size="sm">
+                  จัดการนักเรียน
+                </Button>
+              </Link>
+            }
+          >
+            {loadingStudents ? (
+              <div className="flex items-center justify-center py-8">
+                <Loader2 className="h-6 w-6 animate-spin text-gray-400" />
               </div>
-            </CardHeader>
-            <CardContent>
-              {loadingStudents ? (
-                <div className="flex items-center justify-center py-8">
-                  <Loader2 className="h-6 w-6 animate-spin text-gray-400" />
-                </div>
-              ) : enrolledStudents.length === 0 ? (
-                <div className="text-center py-6 text-gray-500">
-                  ยังไม่มีนักเรียนลงทะเบียน
-                </div>
-              ) : (
-                <DataTable
-                  storageKey="class-detail-students"
-                  columns={studentColumns}
-                  data={enrolledStudents}
-                  getRowId={(student) => student.enrollmentId}
-                  rowClassName={(student) => (student.enrollmentStatus === 'paused' ? 'bg-amber-50/60' : '')}
-                  emptyMessage="ยังไม่มีนักเรียนลงทะเบียน"
-                  emptyIcon={Users}
-                  hideFooter
-                />
-              )}
-            </CardContent>
-          </Card>
+            ) : enrolledStudents.length === 0 ? (
+              <div className="text-center py-6 text-gray-500">
+                ยังไม่มีนักเรียนลงทะเบียน
+              </div>
+            ) : (
+              <DataTable
+                storageKey="class-detail-students"
+                columns={studentColumns}
+                data={enrolledStudents}
+                getRowId={(student) => student.enrollmentId}
+                rowClassName={(student) => (student.enrollmentStatus === 'paused' ? 'bg-amber-50/60' : '')}
+                emptyMessage="ยังไม่มีนักเรียนลงทะเบียน"
+                emptyIcon={Users}
+                hideFooter
+              />
+            )}
+          </Section>
 
           {/* Pricing + Requirements side by side */}
           <div className="grid gap-6 sm:grid-cols-2">
@@ -1176,56 +1173,51 @@ export default function ClassDetailPage() {
         {/* Side Info — session-by-session list (tallest content) */}
         <div className="space-y-6 lg:sticky lg:top-6 lg:self-start">
           {/* Sessions List */}
-          <Card>
-            <CardHeader>
-              <div className="flex items-center justify-between">
-                <CardTitle>รายละเอียดแต่ละครั้ง</CardTitle>
-                {schedules.some(s => s.status === 'rescheduled') && (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setShowRescheduleHistory(true)}
-                  >
-                    <History className="h-3 w-3 mr-1" />
-                    ประวัติเลื่อน
-                  </Button>
-                )}
+          <Section
+            title="รายละเอียดแต่ละครั้ง"
+            action={schedules.some(s => s.status === 'rescheduled') && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setShowRescheduleHistory(true)}
+              >
+                <History className="h-3 w-3 mr-1" />
+                ประวัติเลื่อน
+              </Button>
+            )}
+          >
+            {/* ลายกคลาสไปแล้วแต่ยังไม่ถึงวันคาบที่ถูกยก → เสนอปุ่มยกเลิก (ผปค.เปลี่ยนใจ) */}
+            {classData.lastShiftDate && new Date(classData.lastShiftDate) >= todayStart && (
+              <div className="mb-3 flex items-center justify-between gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 dark:border-amber-800 dark:bg-amber-950/40">
+                <p className="text-sm text-amber-800 dark:text-amber-200">
+                  มีการลายกคลาส (คาบวันที่ {formatDate(classData.lastShiftDate, 'short')} ถูกเลื่อนออกไป)
+                </p>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="shrink-0"
+                  onClick={() => setUndoShiftOpen(true)}
+                >
+                  <Undo2 className="mr-1 h-3 w-3" />
+                  ยกเลิกการเลื่อน
+                </Button>
               </div>
-            </CardHeader>
-            <CardContent>
-              {/* ลายกคลาสไปแล้วแต่ยังไม่ถึงวันคาบที่ถูกยก → เสนอปุ่มยกเลิก (ผปค.เปลี่ยนใจ) */}
-              {classData.lastShiftDate && new Date(classData.lastShiftDate) >= todayStart && (
-                <div className="mb-3 flex items-center justify-between gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 dark:border-amber-800 dark:bg-amber-950/40">
-                  <p className="text-sm text-amber-800 dark:text-amber-200">
-                    มีการลายกคลาส (คาบวันที่ {formatDate(classData.lastShiftDate, 'short')} ถูกเลื่อนออกไป)
-                  </p>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="shrink-0"
-                    onClick={() => setUndoShiftOpen(true)}
-                  >
-                    <Undo2 className="mr-1 h-3 w-3" />
-                    ยกเลิกการเลื่อน
-                  </Button>
-                </div>
-              )}
-              <div>
-                <div className="max-h-[640px] overflow-y-auto">
-                  <DataTable
-                    storageKey="class-detail-schedules"
-                    columns={scheduleColumns}
-                    data={sortedSchedules}
-                    getRowId={(schedule) => schedule.id}
-                    rowClassName={scheduleRowClass}
-                    emptyMessage="ยังไม่มีตารางเรียน"
-                    emptyIcon={Calendar}
-                    hideFooter
-                  />
-                </div>
+            )}
+            <div>
+              <div className="max-h-[640px] overflow-y-auto">
+                <DataTable
+                  storageKey="class-detail-schedules"
+                  columns={scheduleColumns}
+                  data={sortedSchedules}
+                  getRowId={(schedule) => schedule.id}
+                  rowClassName={scheduleRowClass}
+                  emptyMessage="ยังไม่มีตารางเรียน"
+                  emptyIcon={Calendar}
+                  hideFooter
+                />
               </div>
-            </CardContent>
-          </Card>
+            </div>
+          </Section>
         </div>
       </div>
 

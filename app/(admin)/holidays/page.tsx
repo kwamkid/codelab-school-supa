@@ -5,6 +5,7 @@ import { Holiday, Branch } from '@/types/models';
 import { getHolidays, deleteHoliday, deleteAllHolidays } from '@/lib/services/holidays';
 import { getActiveBranches } from '@/lib/services/branches';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Section } from '@/components/ui/section';
 import { Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/ui/page-header';
 import { Plus, Calendar, Edit, Trash2, AlertTriangle, RefreshCw, Loader2, ChevronDown, ChevronUp, Check } from 'lucide-react';
@@ -450,26 +451,18 @@ export default function HolidaysPage() {
           {Object.entries(holidaysByMonth)
             .sort(([a], [b]) => parseInt(a) - parseInt(b))
             .map(([month, monthHolidays]) => (
-              <Card key={month}>
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <Calendar className="h-5 w-5" />
-                    {monthNames[parseInt(month)]} {selectedYear}
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <DataTable
-                    storageKey="holidays-list"
-                    columns={holidayColumns}
-                    data={[...monthHolidays].sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())}
-                    getRowId={(holiday) => holiday.id}
-                    loading={loading}
-                    emptyIcon={Calendar}
-                    emptyMessage="ไม่มีวันหยุดในเดือนนี้"
-                    hideFooter
-                  />
-                </CardContent>
-              </Card>
+              <Section key={month} title={`${monthNames[parseInt(month)]} ${selectedYear}`} icon={Calendar}>
+                <DataTable
+                  storageKey="holidays-list"
+                  columns={holidayColumns}
+                  data={[...monthHolidays].sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())}
+                  getRowId={(holiday) => holiday.id}
+                  loading={loading}
+                  emptyIcon={Calendar}
+                  emptyMessage="ไม่มีวันหยุดในเดือนนี้"
+                  hideFooter
+                />
+              </Section>
             ))}
         </div>
       )}

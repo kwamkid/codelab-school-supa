@@ -99,9 +99,9 @@ export default function BirthdayCard({ teacherId }: { teacherId?: string } = {})
           </span>
         </button>
         {open && (
-        <div className="mt-3 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2">
+        <div className="mt-3 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-x-6 gap-y-4">
           {entries.map((e, i) => (
-            <div key={`${e.fullName}-${i}`} className="rounded-lg bg-white border border-pink-100 p-3">
+            <div key={`${e.fullName}-${i}`} className="min-w-0">
               <div className="flex items-center justify-between gap-2">
                 <StudentBadge name={e.studentName} size="md" />
                 <span className="text-sm text-gray-600 shrink-0">

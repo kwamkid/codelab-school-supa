@@ -3,6 +3,7 @@ import { authFetch } from '@/lib/auth-fetch'
 
 import { useState, useEffect } from 'react'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Section } from '@/components/ui/section';
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { ParentBadge } from '@/components/ui/parent-badge'
@@ -501,31 +502,23 @@ export default function TrialReportPage() {
       )}
 
       {/* Trial Sessions Table */}
-      <Card>
-        <CardHeader>
-          <CardTitle>รายการทดลองเรียน</CardTitle>
-          <CardDescription>
-            แสดง {sessions.length} รายการจากทั้งหมด {total} รายการ
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <DataTable
-            storageKey="rpt-trial-sessions"
-            columns={sessionColumns}
-            data={sessions}
-            getRowId={(s) => s.id}
-            loading={loading}
-            emptyMessage="ไม่พบข้อมูล"
-            serverPaging={{
-              page: currentPage,
-              pageSize,
-              totalRecords: total,
-              onPageChange: handlePageChange,
-              onPageSizeChange: handlePageSizeChange,
-            }}
-          />
-        </CardContent>
-      </Card>
+      <Section title="รายการทดลองเรียน" description={`แสดง ${sessions.length} รายการจากทั้งหมด ${total} รายการ`}>
+        <DataTable
+          storageKey="rpt-trial-sessions"
+          columns={sessionColumns}
+          data={sessions}
+          getRowId={(s) => s.id}
+          loading={loading}
+          emptyMessage="ไม่พบข้อมูล"
+          serverPaging={{
+            page: currentPage,
+            pageSize,
+            totalRecords: total,
+            onPageChange: handlePageChange,
+            onPageSizeChange: handlePageSizeChange,
+          }}
+        />
+      </Section>
     </div>
   )
 }

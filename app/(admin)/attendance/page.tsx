@@ -638,19 +638,15 @@ export default function AttendancePage() {
         </CardContent>
       </Card>
       
-      <Card>
-        <CardContent className="p-0">
-          <DataTable<ClassWithDetails>
-            storageKey={isAllBranches ? 'attendance-list-all' : 'attendance-list'}
-            columns={columns}
-            data={filteredClasses}
-            getRowId={(cls) => cls.id}
-            onRowClick={openAttendance}
-            emptyIcon={CalendarIcon}
-            emptyMessage={hasActiveFilters ? 'ไม่พบคลาสที่ตรงกับเงื่อนไข' : `ไม่มีคลาสเรียนใน${isToday ? 'วันนี้' : 'วันที่เลือก'}`}
-          />
-        </CardContent>
-      </Card>
+      <DataTable<ClassWithDetails>
+        storageKey={isAllBranches ? 'attendance-list-all' : 'attendance-list'}
+        columns={columns}
+        data={filteredClasses}
+        getRowId={(cls) => cls.id}
+        onRowClick={openAttendance}
+        emptyIcon={CalendarIcon}
+        emptyMessage={hasActiveFilters ? 'ไม่พบคลาสที่ตรงกับเงื่อนไข' : `ไม่มีคลาสเรียนใน${isToday ? 'วันนี้' : 'วันที่เลือก'}`}
+      />
 
       {/* Attendance modal */}
       {attClass?.todaySchedule && (
