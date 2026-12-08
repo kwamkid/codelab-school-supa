@@ -51,6 +51,7 @@ interface StatusFilterTabsProps {
  */
 export function StatusFilterTabs({ tabs, value, onChange, className }: StatusFilterTabsProps) {
   const visibleTabs = tabs.filter((tab) => tab.always || tab.count > 0)
+  const active = tabs.find((t) => t.value === value)
 
   return (
     <>
@@ -58,17 +59,28 @@ export function StatusFilterTabs({ tabs, value, onChange, className }: StatusFil
       <div className={cn('sm:hidden', className)}>
         <Select value={value} onValueChange={onChange}>
           <SelectTrigger className="w-full">
-            <SelectValue />
+            {/* trigger = label + count only (the subtitle belongs to the list) */}
+            <SelectValue>
+              {active && (
+                <span className="flex items-center gap-2">
+                  <span className={cn('w-2.5 h-2.5 rounded-full shrink-0', active.activeBg)} aria-hidden />
+                  {active.label} <span className="font-semibold tabular-nums">({active.count})</span>
+                </span>
+              )}
+            </SelectValue>
           </SelectTrigger>
           <SelectContent>
             {visibleTabs.map((tab) => (
-              <SelectItem key={tab.value} value={tab.value}>
-                <span className="flex items-center gap-2">
-                  <span className={cn('w-2.5 h-2.5 rounded-full shrink-0', tab.activeBg)} aria-hidden />
-                  <span>
-                    {tab.label}{' '}
-                    <span className="font-semibold tabular-nums">({tab.count})</span>
-                    {tab.subtitle ? <span className="text-gray-500"> · {tab.subtitle}</span> : null}
+              <SelectItem key={tab.value} value={tab.value} className="py-2">
+                <span className="flex items-start gap-2">
+                  <span className={cn('mt-[0.45em] w-2.5 h-2.5 rounded-full shrink-0', tab.activeBg)} aria-hidden />
+                  <span className="flex flex-col gap-0.5">
+                    <span>
+                      {tab.label}{' '}
+                      <span className="font-semibold tabular-nums">({tab.count})</span>
+                    </span>
+                    {/* amounts etc. on their own small line(s) under the label */}
+                    {tab.subtitle ? <span className="text-sm text-gray-500 w-fit">{tab.subtitle}</span> : null}
                   </span>
                 </span>
               </SelectItem>
