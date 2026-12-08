@@ -305,14 +305,17 @@ button[aria-busy="true"]::after,
 :root { --topbar-h: calc(3.5rem + env(safe-area-inset-top, 0px)); }
 /* viewportFit:'cover' (root layout) → anything touching the top edge clears the notch/status bar itself */
 .pt-safe { padding-top: env(safe-area-inset-top, 0px); }
-.admin-topbar { box-sizing: content-box; padding-top: env(safe-area-inset-top, 0px); }
+/* iOS 26 home-screen app frosts the top ~105pt unless top-centre hits a FULL-WIDTH, OPAQUE,
+   fixed/sticky box without backdrop-filter (WebKit top-edge rule; aoocommerce c8db74f5d) →
+   every top header is sticky + opaque. Keep statusBarStyle 'default' (black-translucent keeps the blur). */
+.admin-topbar { box-sizing: content-box; padding-top: env(safe-area-inset-top, 0px); position: sticky; top: 0; z-index: 20; }
 .app-shell { height: var(--app-shell-h, 100dvh); }
 .admin-main { height: calc(100% - var(--topbar-h)); }
 .chat-shell { height: calc(var(--app-shell-h, 100dvh) - var(--topbar-h)); }
 @media (max-width: 767px) {
   html.chat-room-open { --topbar-h: 0px; }
   html.chat-room-open .admin-topbar { display: none; }
-  html.chat-room-open .chat-room-header { padding-top: env(safe-area-inset-top, 0px); box-sizing: content-box; }
+  html.chat-room-open .chat-room-header { padding-top: env(safe-area-inset-top, 0px); box-sizing: content-box; position: sticky; top: 0; z-index: 20; }
 }
 /* bottom safe area (iPhone home bar) under the chat composer — not while the keyboard covers it */
 .pb-safe { padding-bottom: max(0.5rem, env(safe-area-inset-bottom)); }
