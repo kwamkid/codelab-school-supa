@@ -6,7 +6,6 @@ module.exports = {
     "./components/**/*.{ts,tsx}",
     "./app/**/*.{ts,tsx}",
     "./src/**/*.{ts,tsx}",
-    "./node_modules/react-tailwindcss-datepicker/dist/index.esm.{js,ts}",
   ],
   // เพิ่ม safelist เพื่อให้ Tailwind compile classes เหล่านี้แน่นอน
   safelist: [

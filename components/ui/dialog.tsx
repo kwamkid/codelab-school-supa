@@ -60,6 +60,7 @@ function DialogContent({
   showCloseButton = true,
   onPointerDownOutside,
   onInteractOutside,
+  onEscapeKeyDown,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
   showCloseButton?: boolean
@@ -75,6 +76,8 @@ function DialogContent({
         )}
         onPointerDownOutside={(e) => { if (isFloatingTarget(e)) e.preventDefault(); onPointerDownOutside?.(e) }}
         onInteractOutside={(e) => { if (isFloatingTarget(e)) e.preventDefault(); onInteractOutside?.(e) }}
+        // Esc with a date picker / floating panel open closes only that panel (it listens itself)
+        onEscapeKeyDown={(e) => { if (document.querySelector('[data-floating-panel]')) e.preventDefault(); onEscapeKeyDown?.(e) }}
         {...props}
       >
         {children}

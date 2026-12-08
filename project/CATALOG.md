@@ -33,7 +33,6 @@
 ### jobs/doing/
 | File | KB | Sections | About |
 |---|---|---|---|
-| [central-datatable.md](jobs/doing/central-datatable.md) | 3 | 2 | Owner: every table uses one central table = aoocommerce DataTable (mobile shows a card per row). Plan + migrat |
 | [vex-iq-national-pages.md](jobs/doing/vex-iq-national-pages.md) | 2 | 2 | Static pages in `public/` (no login needed) for the 2999Z / VEX IQ class before Thailand VEX IQ National (23–2 |
 | [vex-overseas-trip-form.md](jobs/doing/vex-overseas-trip-form.md) | 6 | 2 | Plan + owner decisions: [plans/vex-overseas-trip-form.md](../plans/vex-overseas-trip-form.md). Overview in CLA |
 
@@ -41,6 +40,7 @@
 | File | KB | Sections | About |
 |---|---|---|---|
 | [2026-11.md](jobs/done/2026-11.md) | 1 | 1 | Finished topics, newest first. |
+| [2026-12.md](jobs/done/2026-12.md) | 3 | 1 | Finished topics, newest first. |
 
 ### jobs/plans/
 | File | KB | Sections | About |

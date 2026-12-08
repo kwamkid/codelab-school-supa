@@ -559,3 +559,106 @@ export default function DatePickerCore({
     </div>
   );
 }
+
+/* ───────── Multiple discrete dates (codelab addition, 2026-12-08) ─────────
+ * Same look as the range/single picker (trigger · FloatingPanel · Thai month + พ.ศ. header · round days).
+ * Used by DateRangePicker mode="multiple" (VEX add-practice). Values are 'yyyy-MM-dd' strings. */
+export interface DatePickerMultiProps {
+  values: string[];
+  onChange: (values: string[]) => void;
+  placeholder?: string;
+  disabled?: boolean;
+  minDate?: Date;
+  maxDate?: Date;
+  popupDirection?: 'down' | 'up';
+  accentColor?: string;
+  locale?: string;
+  className?: string;
+}
+
+export function DatePickerMulti({
+  values, onChange, placeholder, disabled = false, minDate, maxDate, popupDirection,
+  accentColor, locale = 'th-TH', className = '',
+}: DatePickerMultiProps) {
+  const buddhist = locale.toLowerCase().startsWith('th');
+  const accentVars = {
+    '--dp-accent': accentColor || 'hsl(var(--primary))',
+    '--dp-accent-strong': 'color-mix(in srgb, var(--dp-accent) 85%, black)',
+    '--dp-accent-soft': 'color-mix(in srgb, var(--dp-accent) 14%, transparent)',
+    '--dp-accent-soft2': 'color-mix(in srgb, var(--dp-accent) 28%, transparent)',
+  } as CSSProperties;
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [open, setOpen] = useState(false);
+  const selected = useMemo(() => values.map(v => toDate(v)).filter((d): d is Date => !!d), [values]);
+  const [month, setMonth] = useState<Date>(() => selected[0] ?? new Date());
+  const disabledDays = useMemo(() => {
+    const rules: Array<{ before: Date } | { after: Date }> = [];
+    if (minDate) rules.push({ before: minDate });
+    if (maxDate) rules.push({ after: maxDate });
+    return rules.length ? rules : undefined;
+  }, [minDate, maxDate]);
+  const weekdayLabel = (d: Date) => intl(d, { weekday: buddhist ? 'narrow' : 'short' }, locale, buddhist).replace(/\.$/, '');
+  const monthLabel = intl(month, { month: 'long' }, locale, buddhist);
+
+  return (
+    <div ref={containerRef} className={`relative ${className}`} style={accentVars}>
+      <button
+        type="button"
+        disabled={disabled}
+        onClick={() => setOpen(o => !o)}
+        className={`flex h-11 w-full items-center gap-2 rounded-md border border-input bg-background px-3 text-left text-base transition-colors dark:border-slate-500 dark:bg-slate-700 ${
+          open ? 'border-transparent ring-2 ring-[var(--dp-accent)]' : 'hover:border-gray-400'} ${disabled ? 'cursor-not-allowed opacity-50' : 'cursor-pointer'}`}
+      >
+        <Calendar className="h-4 w-4 flex-shrink-0 text-[var(--dp-accent)]" />
+        {selected.length
+          ? <span className="flex-1 truncate text-gray-900 dark:text-white">เลือกแล้ว {selected.length} วัน</span>
+          : <span className="flex-1 truncate text-gray-400 dark:text-slate-400">{placeholder || 'เลือกวันที่'}</span>}
+      </button>
+      <FloatingPanel
+        open={open}
+        anchorRef={containerRef}
+        onDismiss={() => setOpen(false)}
+        placement={popupDirection === 'up' ? 'top' : 'bottom'}
+        mobileSheet
+        stopPropagation={false}
+        style={accentVars}
+        className="rounded-xl border border-gray-200 bg-white shadow-xl dark:border-slate-600 dark:bg-slate-800"
+      >
+        <div className="p-3">
+          <div className="mb-2 flex items-center justify-between">
+            <button type="button" onClick={() => setMonth(subMonths(month, 1))} aria-label={DEFAULT_DATE_RANGE_LABELS.prevMonth} className={NAV_BTN}>
+              <ChevronLeft className="h-5 w-5 text-gray-500" />
+            </button>
+            <span className="px-2 py-1 text-base font-bold text-gray-800 dark:text-white">
+              {monthLabel} {month.getFullYear() + (buddhist ? 543 : 0)}
+            </span>
+            <button type="button" onClick={() => setMonth(addMonths(month, 1))} aria-label={DEFAULT_DATE_RANGE_LABELS.nextMonth} className={NAV_BTN}>
+              <ChevronRight className="h-5 w-5 text-gray-500" />
+            </button>
+          </div>
+          <DayPicker
+            mode="multiple"
+            selected={selected}
+            onSelect={(ds) => onChange((ds || []).map(d => toISO(d)!).sort())}
+            month={month}
+            onMonthChange={setMonth}
+            formatters={{ formatWeekdayName: weekdayLabel }}
+            hideNavigation
+            disabled={disabledDays}
+            classNames={SINGLE_CLASSES}
+          />
+          <div className="mt-2 flex items-center justify-end gap-2 border-t border-gray-100 pt-2 dark:border-slate-700">
+            <button type="button" onClick={() => onChange([])} disabled={!selected.length}
+              className="rounded-lg px-4 py-2 text-base text-gray-600 transition-colors hover:bg-gray-100 disabled:opacity-50 dark:text-slate-400 dark:hover:bg-slate-700">
+              ล้างทั้งหมด
+            </button>
+            <button type="button" onClick={() => setOpen(false)}
+              className="rounded-lg bg-[var(--dp-accent)] px-5 py-2 text-base font-medium text-white transition-colors hover:bg-[var(--dp-accent-strong)]">
+              ตกลง
+            </button>
+          </div>
+        </div>
+      </FloatingPanel>
+    </div>
+  );
+}

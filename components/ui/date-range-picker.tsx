@@ -1,16 +1,14 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { CalendarDays, ChevronLeft, ChevronRight, X } from "lucide-react"
+import { ChevronLeft, ChevronRight, X } from "lucide-react"
 
 import { cn } from "@/lib/utils"
 import { Tooltip } from "@/components/ui/tooltip"
-import { Calendar } from "@/components/ui/calendar"
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
-import DatePickerCore, { type DateValueType } from "@/components/ui/date-picker-core"
+import DatePickerCore, { DatePickerMulti, type DateValueType } from "@/components/ui/date-picker-core"
 
 // Central date picker. range/single render the aoo-techstack picker (date-picker-core.tsx: 2 months +
-// shortcuts on desktop, bottom sheet on phone, Buddhist year); multiple keeps the shadcn Calendar.
+// shortcuts on desktop, bottom sheet on phone, Buddhist year); multiple = DatePickerMulti (same look).
 // API is unchanged so every page gets the new look.
 
 /** "9 พ.ย. 69" — same short Thai date the rest of the app shows */
@@ -62,8 +60,6 @@ interface DateRangePickerSingleProps {
 }
 
 // --- Multiple discrete dates mode props ---
-// (react-tailwindcss-datepicker can't do multi-date, so this mode renders the
-// shared shadcn Calendar in a portaled Popover instead — same component API.)
 interface DateRangePickerMultipleProps {
   mode: "multiple"
   /** Selected dates as "YYYY-MM-DD" strings (matches the other modes). */
@@ -82,9 +78,6 @@ type DateRangePickerProps =
   | DateRangePickerSingleProps
   | DateRangePickerMultipleProps
 
-const INPUT_CLASS =
-  "w-full h-11 rounded-md border border-input bg-background pl-3 pr-10 py-2.5 text-base ring-offset-background placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
-
 export function DateRangePicker(props: DateRangePickerProps) {
   const { placeholder, className, minDate, maxDate, disabled, popoverDirection } = props
 
@@ -92,34 +85,19 @@ export function DateRangePicker(props: DateRangePickerProps) {
 
   if (props.mode === "multiple") {
     // --- Multiple discrete dates ---
-    const selectedDates = (props.values || []).map(toDate).filter(Boolean) as Date[]
-    const sorted = [...selectedDates].sort((a, b) => a.getTime() - b.getTime())
+    const sorted = (props.values || []).map(toDate).filter(Boolean).sort((a, b) => a!.getTime() - b!.getTime()) as Date[]
 
     return (
       <div className={cn("space-y-2", className)}>
-        <Popover>
-          <PopoverTrigger asChild>
-            <button type="button" disabled={disabled} className={cn(INPUT_CLASS, "flex items-center text-left")}>
-              <CalendarDays className="h-4 w-4 mr-2 text-gray-500 shrink-0" />
-              {sorted.length === 0 ? (
-                <span className="text-muted-foreground">{placeholder || "เลือกวันที่..."}</span>
-              ) : (
-                `เลือกแล้ว ${sorted.length} วัน`
-              )}
-            </button>
-          </PopoverTrigger>
-          <PopoverContent className="w-auto p-0" align="start">
-            <Calendar
-              mode="multiple"
-              selected={selectedDates}
-              onSelect={(d) => props.onChange((d || []).map((x) => toDateStr(x)))}
-              disabled={[
-                ...(minDate ? [{ before: minDate }] : []),
-                ...(maxDate ? [{ after: maxDate }] : []),
-              ]}
-            />
-          </PopoverContent>
-        </Popover>
+        <DatePickerMulti
+          values={props.values || []}
+          onChange={props.onChange}
+          placeholder={placeholder || "เลือกวันที่..."}
+          minDate={minDate}
+          maxDate={maxDate}
+          disabled={disabled}
+          popupDirection={popoverDirection}
+        />
 
         {sorted.length > 0 && (
           <div className="flex flex-wrap gap-1.5">
