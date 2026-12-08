@@ -31,7 +31,6 @@ import {
   UserPlus,
   PhoneCall,
   CalendarCheck,
-  Building2,
   Clock,
   Baby
 } from 'lucide-react';
@@ -60,6 +59,7 @@ import TrialSessionDialog from '@/components/trial/trial-session-dialog';
 import { MarkAttendedDialog } from '@/components/trial/mark-attended-dialog';
 import { TrialFollowupList, type TrialFollowup } from '@/components/trial/trial-followup-list';
 import { authFetch } from '@/lib/auth-fetch';
+import { BranchBadge } from '@/components/ui/branch-badge';
 
 const statusConfig = {
   new: { label: 'ใหม่', color: 'bg-blue-100 text-blue-700', icon: AlertCircle },
@@ -239,19 +239,9 @@ export default function TrialBookingsPage() {
     );
   };
 
-  const getBranchBadge = (branchId?: string) => {
-    if (!branchId) {
-      return <Badge variant="outline" className="text-gray-500">ไม่ระบุสาขา</Badge>;
-    }
-    
-    const branch = branchesMap.get(branchId);
-    return (
-      <Badge variant="outline" className="bg-gray-50">
-        <Building2 className="h-3 w-3 mr-1" />
-        {branch?.name || branchId}
-      </Badge>
-    );
-  };
+  const getBranchBadge = (branchId?: string) => (
+    <BranchBadge branchId={branchId} name={branchId ? branchesMap.get(branchId)?.name : undefined} />
+  );
 
   const handleDeleteClick = (booking: TrialBooking) => {
     setBookingToDelete(booking);

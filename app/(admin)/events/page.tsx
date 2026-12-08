@@ -62,6 +62,7 @@ import { PermissionGuard } from '@/components/auth/permission-guard';
 import { ActionButton } from '@/components/ui/action-button';
 import { Lightbox } from '@/components/ui/lightbox';
 import { getEventRegistrationUrl } from '@/lib/short-links';
+import { BranchBadge } from '@/components/ui/branch-badge';
 
 type EventWithStats = Event & {
   totalRegistrations?: number;
@@ -333,9 +334,7 @@ export default function EventsPage() {
               <div className="flex flex-wrap items-center gap-1 mt-1.5">
                 {event.branchIds.length > 0 ? (
                   event.branchIds.map((branchId) => (
-                    <Badge key={branchId} variant="outline" className="text-sm font-normal">
-                      {getBranchName(branchId)}
-                    </Badge>
+                    <BranchBadge key={branchId} branchId={branchId} size="sm" />
                   ))
                 ) : (
                   <div className="flex items-center gap-1 text-gray-500 text-sm">

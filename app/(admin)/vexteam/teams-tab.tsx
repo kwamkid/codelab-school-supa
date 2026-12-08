@@ -9,7 +9,6 @@ import { authFetch } from '@/lib/auth-fetch'
 import { toast } from 'sonner'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
-import { Badge } from '@/components/ui/badge'
 import { TeacherBadge } from '@/components/ui/teacher-badge'
 import { PageLoading } from '@/components/ui/loading'
 import { EmptyState } from '@/components/ui/empty-state'
@@ -36,6 +35,7 @@ import { useAuth } from '@/hooks/useAuth'
 import { CreateTeamForm } from './create-team-form'
 import { EditTeamForm } from './edit-team-form'
 import { AddStudentsDialog } from './add-students-dialog'
+import { BranchBadge } from '@/components/ui/branch-badge'
 
 interface KidRow {
   id: string
@@ -292,7 +292,7 @@ export function TeamsTab() {
                           {t.name && <span className="text-gray-500">— {t.name}</span>}
                           <Pill tone="gray">ซีซั่น {t.season}</Pill>
                           {!selectedBranchId && t.branchName && (
-                            <Badge variant="outline" className="text-[10px] text-gray-500">{t.branchName}</Badge>
+                            <BranchBadge name={t.branchName} size="sm" />
                           )}
                         </div>
                         {/* ครู / Notebook 2 เล่ม / VR key — วางเป็นคอลัมน์ที่ตรงกันทุกการ์ด

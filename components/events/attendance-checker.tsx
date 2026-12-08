@@ -30,11 +30,11 @@ import {
   XCircle,
   AlertCircle,
   Users,
-  Phone,
-  Building2
+  Phone
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { formatDate, formatPhoneNumber } from '@/lib/utils';
+import { BranchBadge } from '@/components/ui/branch-badge';
 
 interface AttendanceCheckerProps {
   registrations: EventRegistration[];
@@ -321,10 +321,7 @@ export default function AttendanceChecker({
                               <Phone className="h-3 w-3" />
                               {formatPhoneNumber(registration.parentPhone)}
                             </span>
-                            <span className="flex items-center gap-1">
-                              <Building2 className="h-3 w-3" />
-                              {getBranchName(registration.branchId)}
-                            </span>
+                            <BranchBadge branchId={registration.branchId} name={getBranchName(registration.branchId)} size="sm" />
                           </div>
                         </div>
                         

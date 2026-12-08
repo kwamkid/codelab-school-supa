@@ -14,7 +14,6 @@ import {
   Plus,
   Edit,
   DoorOpen,
-  MapPin,
   Search,
   Trash2,
   AlertTriangle,
@@ -42,6 +41,7 @@ import { PermissionGuard } from '@/components/auth/permission-guard';
 import { ActionButton } from '@/components/ui/action-button';
 
 import { useConfirm } from '@/components/ui/confirm-dialog';
+import { BranchBadge } from '@/components/ui/branch-badge';
 interface RoomWithBranch extends Room {
   branchName: string;
   branchCode: string;
@@ -271,11 +271,8 @@ export default function RoomsPage() {
       sortValue: (room: RoomWithBranch) => room.branchName,
       render: (room: RoomWithBranch) => (
         <div className="flex items-center gap-2">
-          <MapPin className="h-4 w-4 text-gray-400" />
-          <div>
-            <div className="font-medium">{room.branchName}</div>
-            <div className="text-gray-500">{room.branchCode}</div>
-          </div>
+          <BranchBadge branchId={room.branchId} name={room.branchName} />
+          {room.branchCode && <span className="text-gray-500">{room.branchCode}</span>}
         </div>
       ),
     }] : []),

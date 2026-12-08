@@ -27,6 +27,7 @@ import { Tooltip } from '@/components/ui/tooltip';
 
 import { useConfirm } from '@/components/ui/confirm-dialog';
 import { authFetch } from '@/lib/auth-fetch';
+import { BranchBadge } from '@/components/ui/branch-badge';
 export default function TeachersPage() {
   const confirm = useConfirm();
   const { selectedBranchId, isAllBranches } = useBranch();
@@ -215,16 +216,12 @@ export default function TeachersPage() {
         <div className="flex flex-wrap gap-1">
           {!isAllBranches ? (
             // ถ้าเลือกสาขาเฉพาะ แสดงแค่ badge ของสาขานั้น
-            <Badge variant="outline">
-              {getBranchName(selectedBranchId!)}
-            </Badge>
+            <BranchBadge branchId={selectedBranchId} />
           ) : (
             // ถ้าดูทุกสาขา แสดงทุกสาขาที่ครูสอน
             <>
               {teacher.availableBranches.slice(0, 2).map((branchId) => (
-                <Badge key={branchId} variant="outline">
-                  {getBranchName(branchId)}
-                </Badge>
+                <BranchBadge key={branchId} branchId={branchId} />
               ))}
               {teacher.availableBranches.length > 2 && (
                 <Badge variant="outline">

@@ -12,7 +12,6 @@ import {
 } from 'recharts';
 import { 
   Users, 
-  Building2, 
   Calendar,
   TrendingUp,
   Download,
@@ -23,6 +22,7 @@ import {
   AlertCircle
 } from 'lucide-react';
 import { formatDate } from '@/lib/utils';
+import { BranchBadge } from '@/components/ui/branch-badge';
 
 interface EventStatisticsProps {
   event: Event;
@@ -439,8 +439,7 @@ export default function EventStatistics({
                 <Card key={branch.id}>
                   <CardHeader className="pb-2">
                     <CardTitle className="text-sm font-medium flex items-center gap-2">
-                      <Building2 className="h-4 w-4" />
-                      {branch.name}
+                      <BranchBadge branchId={branch.id} name={branch.name} />
                     </CardTitle>
                   </CardHeader>
                   <CardContent className="space-y-3">

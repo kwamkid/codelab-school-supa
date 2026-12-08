@@ -74,6 +74,7 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { DateRangePicker } from '@/components/ui/date-range-picker';
+import { BranchBadge } from '@/components/ui/branch-badge';
 
 const statusColors = {
   'draft': 'bg-gray-100 text-gray-700',
@@ -980,7 +981,7 @@ export default function ClassDetailPage() {
                 </div>
                 <div>
                   <p className="text-sm text-gray-500">สาขา</p>
-                  <p className="font-medium">{branch.name}</p>
+                  <BranchBadge branchId={branch.id} name={branch.name} />
                 </div>
                 <div>
                   <p className="text-sm text-gray-500">ห้องเรียน</p>

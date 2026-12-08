@@ -66,7 +66,7 @@ Use direct PostgREST fetch for server-side API routes. See `app/api/admin/invoic
 | Sonner | `components/ui/sonner.tsx` | Toast notifications |
 | PageHeader | `components/ui/page-header.tsx` | Page title section |
 | BranchSelector | `components/ui/branch-selector.tsx` | Branch selection dropdown |
-| BranchBadge | `components/ui/branch-badge.tsx` | Branch display badge |
+| BranchBadge | `components/ui/branch-badge.tsx` | **Every visible branch name** (owner 2026-12-09): Pill in the branch's chart colour (BRANCH_COLORS order), `branchId` and/or `name`, one cached branch list (`useBranchList`) — never plain text, never a request per badge |
 | RoleBadge | `components/ui/role-badge.tsx` | Role/permission badge |
 | StatusBadge | `components/ui/status-badge.tsx` | Status indicator |
 | ActionButton | `components/ui/action-button.tsx` | Multi-action button |

@@ -99,6 +99,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
+import { BranchBadge } from '@/components/ui/branch-badge';
 
 
 const statusConfig = {
@@ -770,8 +771,7 @@ export default function TrialBookingDetailPage({ params }: { params: { id: strin
                                         <span>{session.startTime?.slice(0, 5)} - {session.endTime?.slice(0, 5)}</span>
                                       </div>
                                       <div className="flex items-center gap-1.5">
-                                        <MapPin className="h-3.5 w-3.5 text-gray-400 shrink-0" />
-                                        <span>{branch?.name}</span>
+                                        <BranchBadge branchId={branch?.id} name={branch?.name} size="sm" />
                                       </div>
                                       <div className="flex items-center gap-1.5">
                                         <User className="h-3.5 w-3.5 text-gray-400 shrink-0" />

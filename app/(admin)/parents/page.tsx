@@ -55,6 +55,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+import { BranchBadge } from '@/components/ui/branch-badge';
 
 interface StudentEnrollment {
   id: string;
@@ -404,9 +405,7 @@ export default function ParentsPage() {
       render: (parent) => loadingBranches ? (
         <InlineLoading />
       ) : parent.preferredBranchId ? (
-        <Badge variant="outline">
-          {getBranchName(parent.preferredBranchId)}
-        </Badge>
+        <BranchBadge branchId={parent.preferredBranchId} />
       ) : (
         <span className="text-gray-400">-</span>
       ),
@@ -430,9 +429,7 @@ export default function ParentsPage() {
 
             return enrolledBranches.size > 0 ? (
               Array.from(enrolledBranches).map(branchId => (
-                <Badge key={branchId} variant="outline">
-                  {getBranchName(branchId)}
-                </Badge>
+                <BranchBadge key={branchId} branchId={branchId} />
               ))
             ) : (
               <span className="text-gray-400">ยังไม่ลงคอร์ส</span>
@@ -589,9 +586,7 @@ export default function ParentsPage() {
 
                   return studentBranches.size > 0 ? (
                     Array.from(studentBranches).map(branchId => (
-                      <Badge key={branchId} variant="outline">
-                        {getBranchName(branchId)}
-                      </Badge>
+                      <BranchBadge key={branchId} branchId={branchId} />
                     ))
                   ) : null;
                 })()}

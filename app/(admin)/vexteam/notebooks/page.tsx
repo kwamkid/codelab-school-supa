@@ -25,6 +25,7 @@ import { LEVELS, type Level } from '@/lib/vex/types'
 import { cn } from '@/lib/utils'
 import { SeasonSelect, currentSeasonCode, type SeasonOption } from '@/components/vex/season-select'
 import { BookOpen, Copy, ExternalLink, FileCheck2, Check, Loader2, Pencil, X } from 'lucide-react'
+import { BranchBadge } from '@/components/ui/branch-badge'
 
 interface TeamRow {
   id: string
@@ -276,7 +277,7 @@ export default function VexNotebooksPage() {
           <span className="text-xl font-bold leading-none">{t.team_number}</span>
           <span className="flex items-center gap-2 text-sm text-gray-400">
             <LevelBadge level={t.level} logoHeight={15} className="border-0 bg-transparent px-0 py-0" />
-            {!selectedBranchId && t.branchName}
+            {!selectedBranchId && t.branchName && <BranchBadge name={t.branchName} size="sm" />}
           </span>
         </div>
       ),

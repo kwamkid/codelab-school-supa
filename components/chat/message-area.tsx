@@ -15,6 +15,7 @@ import { chatPlatformBrand } from '@/lib/chat/platform-brand';
 import { MessageList } from './message-list';
 import { MessageInput, type MessageInputHandle } from './message-input';
 import { Tooltip } from '@/components/ui/tooltip';
+import { BranchBadge } from '@/components/ui/branch-badge';
 
 interface MessageAreaProps {
   conversation: ChatConversation | null;
@@ -195,12 +196,7 @@ export default function MessageArea({
         {hasBadges && (
           <div className="chip-row mt-1.5 md:flex-wrap md:overflow-visible">
             {contactBranches.map((branch) => (
-              <span
-                key={branch.id}
-                className="pill bg-indigo-100 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300"
-              >
-                {branch.name}
-              </span>
+              <BranchBadge key={branch.id} branchId={branch.id} name={branch.name} />
             ))}
             {tags.map((tag) => (
               <span

@@ -52,6 +52,7 @@ import { ActionButton } from '@/components/ui/action-button';
 import { PermissionGuard } from '@/components/auth/permission-guard';
 import { useAuth } from '@/hooks/useAuth';
 import { Tooltip } from '@/components/ui/tooltip';
+import { BranchBadge } from '@/components/ui/branch-badge';
 
 const statusColors = {
   'draft': 'bg-gray-100 text-gray-700',
@@ -299,7 +300,7 @@ export default function ClassesPage() {
       label: 'สาขา',
       defaultWidth: 80,
       sortValue: (cls: Class) => getBranchName(cls.branchId),
-      render: (cls: Class) => (loadingLookup ? <InlineLoading /> : <div className="text-sm">{getBranchName(cls.branchId)}</div>),
+      render: (cls: Class) => (loadingLookup ? <InlineLoading /> : <BranchBadge branchId={cls.branchId} name={getBranchName(cls.branchId)} size="sm" />),
     }] : []),
     {
       key: 'teacher',

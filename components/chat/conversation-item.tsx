@@ -9,6 +9,7 @@ import { FunnelPill, AdBadge } from './funnel-panel';
 import type { ChatFunnelInfo } from '@/lib/chat/funnel';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { LinkIcon, Users, Hourglass } from 'lucide-react';
+import { BranchBadge } from '@/components/ui/branch-badge';
 
 interface ConversationItemProps {
   conversation: ChatConversation;
@@ -163,7 +164,7 @@ export function ConversationItem({ conversation, isActive, onClick, onHover, bra
             )}
             <AdBadge info={funnel} size="sm" />
             {contactBranches.map((branch) => (
-              <Pill key={branch.id} tone="indigo" size="sm">{branch.name}</Pill>
+              <BranchBadge key={branch.id} branchId={branch.id} name={branch.name} size="sm" />
             ))}
             {tags.map((tag) => (
               <Pill key={tag} size="sm" className={getTagColor(tag)}>{tag}</Pill>

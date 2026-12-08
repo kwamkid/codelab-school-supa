@@ -37,6 +37,7 @@ import { useBranch } from '@/contexts/BranchContext';
 import { PermissionGuard } from '@/components/auth/permission-guard';
 import { ActionButton } from '@/components/ui/action-button';
 import type { ReschedulePreview } from '@/lib/services/reschedule';
+import { BranchBadge } from '@/components/ui/branch-badge';
 
 export default function HolidaysPage() {
   const { selectedBranchId, isAllBranches } = useBranch();
@@ -257,9 +258,7 @@ export default function HolidaysPage() {
           {holiday.branches?.map(branchId => {
             const branch = branches.find(b => b.id === branchId);
             return branch ? (
-              <Badge key={branchId} variant="outline">
-                {branch.name}
-              </Badge>
+              <BranchBadge key={branchId} branchId={branchId} name={branch.name} />
             ) : null;
           })}
         </div>

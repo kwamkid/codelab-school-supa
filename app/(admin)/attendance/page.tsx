@@ -49,6 +49,7 @@ import {
 import { SectionLoading } from '@/components/ui/loading';
 import { AttendanceDialog } from '@/components/attendance/attendance-dialog';
 import { Tooltip } from '@/components/ui/tooltip';
+import { BranchBadge } from '@/components/ui/branch-badge';
 
 interface ClassWithDetails extends Class {
   subject?: Subject;
@@ -393,9 +394,7 @@ export default function AttendancePage() {
       key: 'branch', label: 'สาขา', defaultWidth: 120,
       sortValue: (cls: ClassWithDetails) => cls.branch?.name,
       render: (cls: ClassWithDetails) => (
-        <Badge variant="outline">
-          {cls.branch?.name}
-        </Badge>
+        <BranchBadge branchId={cls.branchId} name={cls.branch?.name} />
       ),
     }] : []),
     {

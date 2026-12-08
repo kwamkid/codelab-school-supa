@@ -36,6 +36,7 @@ import { Enrollment } from '@/types/models';
 
 import { ChangeTeacherPanel } from './change-teacher-dialog';
 import { AttendanceChecker } from '@/components/attendance/attendance-checker';
+import { BranchBadge } from '@/components/ui/branch-badge';
 
 const THAI_MONTHS_ABBR = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
 
@@ -357,8 +358,8 @@ export default function ClassDetailDialog({
               <span className="text-sm">
                 <span className="text-gray-500">ห้อง:</span>{' '}
                 <span className="font-medium">{event.extendedProps.roomName}</span>
-                <span className="text-gray-400 ml-1">({event.extendedProps.branchName})</span>
               </span>
+              {event.extendedProps.branchName && <BranchBadge name={event.extendedProps.branchName} size="sm" />}
             </div>
             <div className="flex items-center gap-2">
               <span className="text-gray-500 text-sm">ครูผู้สอน:</span>

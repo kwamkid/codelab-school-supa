@@ -10,13 +10,13 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
 import { toast } from 'sonner';
 import { MakeupClass } from '@/types/models';
 import { scheduleMakeupClass } from '@/lib/services/makeup';
 import { useAuth } from '@/hooks/useAuth';
 import { formatDate } from '@/lib/utils';
 import MakeupScheduleFields, { ScheduleFormData } from './makeup-schedule-fields';
+import { BranchBadge } from '@/components/ui/branch-badge';
 
 interface ScheduleMakeupDialogProps {
   open: boolean;
@@ -134,9 +134,7 @@ export default function ScheduleMakeupDialog({
                 ? `${makeupRequest.studentNickname} (${makeupRequest.studentName.split(' ')[0]})`
                 : makeupRequest.studentName}
             </span>
-            <Badge variant="outline" className="text-red-600 border-red-200 ml-auto shrink-0 text-xs">
-              {makeupRequest.branchName}
-            </Badge>
+            <BranchBadge branchId={makeupRequest.branchId} name={makeupRequest.branchName} size="sm" className="ml-auto shrink-0" />
           </div>
           <div className="flex items-center gap-2">
             <BookOpen className="h-3.5 w-3.5 text-gray-400 shrink-0" />

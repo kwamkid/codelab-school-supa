@@ -85,6 +85,7 @@ import { SectionLoading, InlineLoading } from '@/components/ui/loading';
 import { usePagination } from '@/components/ui/pagination';
 import { DataTable, type DataTableColumn } from '@/components/ui/data-table';
 import { Tooltip } from '@/components/ui/tooltip';
+import { BranchBadge } from '@/components/ui/branch-badge';
 
 const statusColors = {
   'active': 'bg-green-100 text-green-700',
@@ -613,7 +614,7 @@ export default function EnrollmentsPage() {
       label: 'สาขา',
       defaultWidth: 90,
       sortValue: (e: Enrollment) => getBranchName(e.branchId),
-      render: (e: Enrollment) => (loadingBranches ? <InlineLoading /> : <span className="text-sm">{getBranchName(e.branchId)}</span>),
+      render: (e: Enrollment) => (loadingBranches ? <InlineLoading /> : <BranchBadge branchId={e.branchId} name={getBranchName(e.branchId)} size="sm" />),
     }] : []),
     {
       key: 'enrolledAt',
@@ -721,7 +722,7 @@ export default function EnrollmentsPage() {
           {renderPaymentBadge(enrollment)}
           {renderStatusBadge(enrollment)}
           {isAllBranches && (
-            <span className="text-sm text-gray-400">{getBranchName(enrollment.branchId)}</span>
+            <BranchBadge branchId={enrollment.branchId} name={getBranchName(enrollment.branchId)} size="sm" />
           )}
         </div>
         {enrollment.status !== 'dropped' && enrollment.payment.status === 'partial' && (

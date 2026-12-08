@@ -38,6 +38,7 @@ import BirthdayCard from '@/components/dashboard/birthday-card';
 import { useTeacherKpi, TeacherKpiSummary, TeacherKpiAdvice } from '@/components/teacher/my-kpi-card';
 import { currentMonthStr } from '@/components/ui/calendar';
 import { TeacherSelect } from '@/components/ui/teacher-select';
+import { BranchBadge } from '@/components/ui/branch-badge';
 
 const PICK_KEY = 'teacher-page:view-id';
 const PICK_NAME_KEY = 'teacher-page:view-name';
@@ -164,9 +165,7 @@ function ScheduleCard({
               {studentCount} คน
               {item.max_students != null && ` / ${item.max_students}`}
             </span>
-            {item.branch_name && (
-              <span className="text-gray-400">{item.branch_name}</span>
-            )}
+            {item.branch_name && <BranchBadge name={item.branch_name} size="sm" />}
           </div>
 
           {/* Students */}
@@ -265,8 +264,9 @@ function UpcomingDays({ days, onPickDay }: { days: ScheduleDay[]; onPickDay: (da
                             <span className="text-sm text-gray-500">ครั้งที่ {it.session_number}{it.total_sessions != null && `/${it.total_sessions}`}</span>
                           )}
                           <span className="text-sm text-gray-500">
-                            {[it.room_name, it.branch_name, who].filter(Boolean).join(' · ')}
+                            {[it.room_name, who].filter(Boolean).join(' · ')}
                           </span>
+                          {it.branch_name && <BranchBadge name={it.branch_name} size="sm" />}
                         </div>
                       );
                     })

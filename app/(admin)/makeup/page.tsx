@@ -59,6 +59,7 @@ import { useSupabaseAuth } from '@/hooks/useSupabaseAuth';
 import ScheduleMakeupDialog from '@/components/makeup/schedule-makeup-dialog';
 import CreateMakeupDialog from '@/components/makeup/create-makeup-dialog';
 import { Tooltip } from '@/components/ui/tooltip';
+import { BranchBadge } from '@/components/ui/branch-badge';
 
 const statusColors = {
   'pending': 'bg-yellow-100 text-yellow-700',
@@ -349,7 +350,7 @@ export default function MakeupPage() {
     ...(isAllBranches ? [{
       key: 'branch', label: 'สาขา', defaultWidth: 100,
       sortValue: (makeup: MakeupClass) => makeup.branchName,
-      render: (makeup: MakeupClass) => <span className="text-sm">{makeup.branchName}</span>,
+      render: (makeup: MakeupClass) => <BranchBadge branchId={makeup.branchId} name={makeup.branchName} size="sm" />,
     }] : []),
     {
       key: 'reason', label: 'เหตุผล', defaultWidth: 200,
@@ -587,7 +588,7 @@ export default function MakeupPage() {
 
         {/* Branch (when viewing all branches) */}
         {isAllBranches && (
-          <p className="text-base text-gray-400">{makeup.branchName}</p>
+          <div><BranchBadge branchId={makeup.branchId} name={makeup.branchName} size="sm" /></div>
         )}
 
         {/* Primary action */}

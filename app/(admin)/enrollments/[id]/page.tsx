@@ -21,7 +21,6 @@ import {
   DollarSign,
   Calendar,
   Clock,
-  MapPin,
   User,
   Users,
   School,
@@ -93,6 +92,7 @@ import { getInvoiceCompany } from '@/lib/services/invoice-companies';
 import { InvoiceCompany } from '@/types/models';
 import { Tooltip } from '@/components/ui/tooltip';
 import { authFetch } from '@/lib/auth-fetch';
+import { BranchBadge } from '@/components/ui/branch-badge';
 
 const statusColors = {
   'active': 'bg-green-100 text-green-700',
@@ -980,10 +980,7 @@ export default function EnrollmentDetailPage() {
                   </div>
                   <div>
                     <p className="text-sm text-gray-500">สาขา</p>
-                    <div className="flex items-center gap-2">
-                      <MapPin className="h-4 w-4 text-gray-400" />
-                      <p className="font-medium">{branch?.name}</p>
-                    </div>
+                    <BranchBadge branchId={branch?.id} name={branch?.name} />
                   </div>
                 </div>
                 

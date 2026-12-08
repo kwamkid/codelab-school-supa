@@ -40,7 +40,6 @@ import {
   Eye,
   UserCheck,
   AlertCircle,
-  Building2,
   Download,
   CheckCircle2,
   XCircle,
@@ -53,6 +52,7 @@ import { toast } from 'sonner';
 import { formatDate, formatPhoneNumber } from '@/lib/utils';
 import { useAuth } from '@/hooks/useAuth';
 import { Tooltip } from '@/components/ui/tooltip';
+import { BranchBadge } from '@/components/ui/branch-badge';
 
 interface RegistrationListProps {
   eventId: string;
@@ -663,9 +663,7 @@ export default function RegistrationList({
       key: 'branch', label: 'สาขา', defaultWidth: 130,
       sortValue: (registration) => getBranchName(registration.branchId),
       render: (registration) => (
-          <Badge variant="outline">
-            {getBranchName(registration.branchId)}
-          </Badge>
+          <BranchBadge branchId={registration.branchId} name={getBranchName(registration.branchId)} />
       ),
     },
     {
@@ -967,10 +965,7 @@ export default function RegistrationList({
                                 <Phone className="h-3 w-3" />
                                 {formatPhoneNumber(registration.parentPhone)}
                               </span>
-                              <span className="flex items-center gap-1">
-                                <Building2 className="h-3 w-3" />
-                                {getBranchName(registration.branchId)}
-                              </span>
+                              <BranchBadge branchId={registration.branchId} name={getBranchName(registration.branchId)} size="sm" />
                             </div>
                           </div>
                           <div className="text-right shrink-0">
@@ -1086,9 +1081,8 @@ export default function RegistrationList({
                     <Calendar className="h-4 w-4 inline mr-1" />
                     {formatDate(selectedRegistration.scheduleDate, 'long')} เวลา {selectedRegistration.scheduleTime}
                   </p>
-                  <p>
-                    <Building2 className="h-4 w-4 inline mr-1" />
-                    สาขา {getBranchName(selectedRegistration.branchId)}
+                  <p className="flex items-center gap-1.5">
+                    สาขา <BranchBadge branchId={selectedRegistration.branchId} name={getBranchName(selectedRegistration.branchId)} />
                   </p>
                 </div>
               </div>
@@ -1257,8 +1251,8 @@ export default function RegistrationList({
                   <p className="font-medium">
                     {getScheduleDisplay(editingRegistration.scheduleId)}
                   </p>
-                  <p className="text-gray-700">
-                    สาขา: {getBranchName(editingRegistration.branchId)}
+                  <p className="text-gray-700 flex items-center gap-1.5">
+                    สาขา: <BranchBadge branchId={editingRegistration.branchId} name={getBranchName(editingRegistration.branchId)} />
                   </p>
                 </div>
 

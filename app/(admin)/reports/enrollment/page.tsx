@@ -27,6 +27,7 @@ import {
 } from 'lucide-react'
 import { useBranch } from '@/contexts/BranchContext'
 import Link from 'next/link'
+import { BranchBadge } from '@/components/ui/branch-badge'
 
 // Default: last 7 days
 const getDefault7Days = () => {
@@ -439,7 +440,7 @@ export default function EnrollmentReportPage() {
                   {stats.byBranch.map((branch) => (
                     <div key={branch.branchId} className="flex items-center justify-between">
                       <div>
-                        <span className="font-medium">{branch.branchName}</span>
+                        <BranchBadge branchId={branch.branchId} name={branch.branchName} />
                         <div className="text-xs text-muted-foreground">
                           {branch.fromTrial} จาก Trial
                         </div>

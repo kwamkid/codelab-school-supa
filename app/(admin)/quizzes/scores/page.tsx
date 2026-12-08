@@ -19,6 +19,7 @@ import { getBranches } from '@/lib/services/branches';
 import { formatDate } from '@/lib/utils';
 import { formatTime } from '@/lib/quiz/helpers';
 import { toast } from 'sonner';
+import { BranchBadge } from '@/components/ui/branch-badge';
 
 function pctColor(p: number) {
   if (p >= 80) return 'bg-green-100 text-green-700 border-green-200';
@@ -189,7 +190,7 @@ function ScoresInner() {
     {
       key: 'branch', label: 'สาขา', defaultWidth: 130,
       sortValue: (r) => r.branch_name || '',
-      render: (r) => <span className="text-gray-600">{r.branch_name || '-'}</span>,
+      render: (r) => r.branch_name ? <BranchBadge name={r.branch_name} size="sm" /> : <span className="text-gray-400">-</span>,
     },
     {
       key: 'school', label: 'โรงเรียน', defaultWidth: 170,

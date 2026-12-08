@@ -32,6 +32,7 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { thaiDateLabel } from '@/lib/format'
 import { cn } from '@/lib/utils'
+import { BranchBadge } from '@/components/ui/branch-badge'
 
 // ---------- types ----------
 
@@ -220,7 +221,7 @@ function Followups() {
             {kind !== 'trial' && (r as AtRiskRow).classCode}
             {r.teacher && `${kind !== 'trial' ? ' · ' : ''}ครู${r.teacher}`}
           </div>
-          {isAllBranches && <div className="text-gray-500">{r.branchName}</div>}
+          {isAllBranches && r.branchName && <div className="mt-1"><BranchBadge name={r.branchName} size="sm" /></div>}
         </>
       ),
     },

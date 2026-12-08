@@ -10,9 +10,10 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { ParentBadge } from '@/components/ui/parent-badge';
 import { StudentMiniCard } from '@/components/students/student-mini-card';
-import { Phone, Mail, MapPin, Users, Home, Edit, Loader2, Plus } from 'lucide-react';
+import { Phone, Mail, Users, Home, Edit, Loader2, Plus } from 'lucide-react';
 import { formatDate } from '@/lib/utils';
 import Link from 'next/link';
+import { BranchBadge } from '@/components/ui/branch-badge';
 
 interface ParentViewDialogProps {
   parentId: string | null;
@@ -102,9 +103,8 @@ export function ParentViewDialog({ parentId, open, onOpenChange }: ParentViewDia
               </div>
             )}
             {branch && (
-              <div className="flex items-center gap-2">
-                <MapPin className="h-4 w-4 text-gray-400 shrink-0" />
-                <span>{branch.name}</span>
+              <div>
+                <BranchBadge branchId={branch.id} name={branch.name} />
               </div>
             )}
             {parent.address && (
