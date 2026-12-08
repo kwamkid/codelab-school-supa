@@ -31,5 +31,6 @@ Round 1 shipped in code 2026-12-07 (files/PDF, drag-drop/paste, `/` quick replie
 ## PWA + push (2026-12-08)
 - [x] Built: manifest/icons/sw.js, push_subscriptions, notifyStaff (chat inbound + online trial booking), new bell with device switch. Bell list + click-through verified in Chrome
 - [x] VAPID env added to Vercel by owner 2026-12-08
-- [ ] After deploy: owner installs on a phone (iPhone: Safari → Add to Home Screen) and turns on the switch under the bell → test push arrives
+- [x] Owner verified on installed iPhone PWA 2026-12-08: "ส่งทดสอบ" push arrives (8e7709e)
+- [ ] Owner to confirm on iPhone: top bar no longer blurred/too tall (viewportFit cover + safe-area, 8e7709e)
 - [ ] Idea: app-icon badge count = unread chats (aoocommerce syncAppBadge), install page /install for staff
