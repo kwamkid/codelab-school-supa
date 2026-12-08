@@ -379,7 +379,7 @@ export function TrialBookingForm({ context, prefill, onSuccess, onCancel }: Tria
           return sd;
         }),
         status,
-        ...(isAdmin ? { contactedAt: new Date(), contactNote: contactNote.trim() || 'Walk-in - ติดต่อโดยตรง' } : {}),
+        ...(isAdmin ? { contactedAt: new Date(), contactNote: contactNote.trim() || undefined } : {}),
         ...(contactNote.trim() && !isAdmin ? { contactNote: contactNote.trim() } : {}),
       };
       if (selectedParentId) bookingData.parentId = selectedParentId;

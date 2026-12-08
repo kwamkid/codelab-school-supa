@@ -13,7 +13,6 @@ import { Tooltip } from '@/components/ui/tooltip'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { thaiDateTimeLabel } from '@/lib/format'
 import { cn } from '@/lib/utils'
-import type { TrialBooking } from '@/types/models'
 import { Loader2, MessageSquareText, Send } from 'lucide-react'
 import { toast } from 'sonner'
 
@@ -23,6 +22,18 @@ interface ContactLog {
   created_by_name: string | null
   created_at: string
 }
+
+/** Filler the old walk-in form wrote when the admin typed nothing (71 rows) —
+ *  not a real note; the source badge already says Walk-in. */
+const FILLER_NOTES = new Set(['Walk-in - ติดต่อโดยตรง'])
+
+/** The booking's own note, or null when empty / auto filler. */
+export function realContactNote(note: string | null | undefined): string | null {
+  const t = note?.trim()
+  return t && !FILLER_NOTES.has(t) ? t : null
+}
+
+type LogBooking = { id: string; contactNote?: string | null; createdAt?: unknown; contactedAt?: unknown }
 
 export type ContactSummary = Record<string, { count: number; lastAt: string }>
 
@@ -48,7 +59,7 @@ function isoOf(v: unknown): string | null {
 
 /** History list + "add note" box. */
 export function ContactLogPanel({ booking, onAdded, autoFocus }: {
-  booking: Pick<TrialBooking, 'id' | 'contactNote' | 'createdAt' | 'contactedAt'>
+  booking: LogBooking
   onAdded?: () => void
   autoFocus?: boolean
 }) {
@@ -90,7 +101,7 @@ export function ContactLogPanel({ booking, onAdded, autoFocus }: {
     }
   }
 
-  const original = booking.contactNote?.trim()
+  const original = realContactNote(booking.contactNote)
   // the old single note was written when the admin pressed "ติดต่อ" (contacted_at);
   // never contacted = it is the parent's booking message (created_at)
   const originalAt = isoOf(booking.contactedAt) ?? isoOf(booking.createdAt)
@@ -148,12 +159,12 @@ export function ContactLogPanel({ booking, onAdded, autoFocus }: {
 
 /** List-row icon: count badge, opens the panel in a popover. */
 export function ContactLogButton({ booking, count, onAdded }: {
-  booking: Pick<TrialBooking, 'id' | 'contactNote' | 'createdAt' | 'contactedAt'>
+  booking: LogBooking
   count: number
   onAdded?: () => void
 }) {
   const [open, setOpen] = useState(false)
-  const total = count + (booking.contactNote?.trim() ? 1 : 0)
+  const total = count + (realContactNote(booking.contactNote) ? 1 : 0)
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <Tooltip label={total ? `ประวัติการติดต่อ (${total})` : 'บันทึกการติดต่อ'}>

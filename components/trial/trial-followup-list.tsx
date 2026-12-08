@@ -6,12 +6,14 @@
 // ข้อมูลจาก /api/admin/trial/followups → RPC get_trial_followups
 
 import Link from 'next/link'
-import { PhoneCall } from 'lucide-react'
+import { ExternalLink, Phone, PhoneCall } from 'lucide-react'
 import { DataTable, type DataTableColumn } from '@/components/ui/data-table'
 import { FormSelect } from '@/components/ui/form-select'
 import { Button } from '@/components/ui/button'
 import { Pill, type PillTone } from '@/components/ui/pill'
 import { thaiDateLabel } from '@/lib/format'
+import { Tooltip } from '@/components/ui/tooltip'
+import { ContactLogButton, realContactNote, useTrialContactSummary } from '@/components/trial/contact-log'
 
 export interface TrialFollowup {
   sessionId: string
@@ -68,6 +70,7 @@ interface Props {
 }
 
 export function TrialFollowupList({ rows, loading, days, onDaysChange, searchTerm, showBranch }: Props) {
+  const { summary: contactSummary, reload: reloadContactSummary } = useTrialContactSummary()
   const q = searchTerm.trim().toLowerCase()
   const list = q
     ? rows.filter((r) => [r.parentName, r.parentPhone, r.studentName, r.subject].some((v) => v?.toLowerCase().includes(q)))
@@ -94,13 +97,15 @@ export function TrialFollowupList({ rows, loading, days, onDaysChange, searchTer
       render: (r) => (
         <>
           <div className="font-medium">{r.parentName}</div>
-          <a href={`tel:${r.parentPhone}`} className="num text-blue-600 hover:underline">{r.parentPhone}</a>
+          <a href={`tel:${r.parentPhone}`} className="num inline-flex items-center gap-1 text-blue-600 hover:underline">
+            <Phone className="h-4 w-4 shrink-0" />{r.parentPhone}
+          </a>
           {r.existingCustomer && <Pill tone="indigo" className="ml-2">ลูกค้าเก่า</Pill>}
         </>
       ),
     },
     {
-      key: 'student', label: 'นักเรียน', defaultWidth: 160, sortValue: (r) => r.studentName,
+      key: 'student', label: 'นักเรียน', defaultWidth: 130, sortValue: (r) => r.studentName,
       render: (r) => {
         const interest = r.interestedLevel ? INTEREST[r.interestedLevel] : null
         return (
@@ -128,8 +133,8 @@ export function TrialFollowupList({ rows, loading, days, onDaysChange, searchTer
       render: (r) => (
         <div className="text-gray-600">
           {r.feedback && <div className="line-clamp-2">ครู: {r.feedback}</div>}
-          {r.contactNote && <div className="line-clamp-2">{r.contactNote}</div>}
-          {!r.feedback && !r.contactNote && <span className="text-gray-400">—</span>}
+          {realContactNote(r.contactNote) && <div className="line-clamp-2">{realContactNote(r.contactNote)}</div>}
+          {!r.feedback && !realContactNote(r.contactNote) && <span className="text-gray-400">—</span>}
         </div>
       ),
     },
@@ -152,11 +157,26 @@ export function TrialFollowupList({ rows, loading, days, onDaysChange, searchTer
       ),
     },
     {
-      key: 'actions', label: '', alwaysVisible: true, stopPropagation: true, sortable: false, defaultWidth: 130,
+      // call = the one focused button; contact log + open booking stay quiet
+      key: 'actions', label: 'จัดการ', align: 'right', alwaysVisible: true, stopPropagation: true, sortable: false, defaultWidth: 150,
       render: (r) => (
-        <Button asChild variant="outline">
-          <Link href={`/trial/${r.bookingId}`}>ดูการจอง</Link>
-        </Button>
+        <div className="flex items-center justify-end gap-1">
+          <Tooltip label={`โทร ${r.parentPhone}`}>
+            <Button asChild size="icon" aria-label="โทร" className="size-11 bg-green-500 hover:bg-green-600 text-white">
+              <a href={`tel:${r.parentPhone}`}><PhoneCall className="h-5 w-5" /></a>
+            </Button>
+          </Tooltip>
+          <ContactLogButton
+            booking={{ id: r.bookingId, contactNote: r.contactNote }}
+            count={contactSummary[r.bookingId]?.count || 0}
+            onAdded={reloadContactSummary}
+          />
+          <Tooltip label="ดูการจอง">
+            <Button asChild variant="ghost" size="icon" aria-label="ดูการจอง" className="size-10 text-gray-400 hover:text-gray-700">
+              <Link href={`/trial/${r.bookingId}`}><ExternalLink className="h-5 w-5" /></Link>
+            </Button>
+          </Tooltip>
+        </div>
       ),
     },
   ]
@@ -172,7 +192,7 @@ export function TrialFollowupList({ rows, loading, days, onDaysChange, searchTer
       </div>
 
       <DataTable
-        storageKey="trial-followups"
+        storageKey="trial-followups-v2"
         columns={columns}
         data={list}
         getRowId={(r) => r.sessionId}
