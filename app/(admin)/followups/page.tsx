@@ -329,7 +329,6 @@ function Followups() {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           {KINDS.map((k) => {
             const s = tally(k, lists[k])
-            const pendingNames = lists[k].filter((r) => statusOf(k, r) === 'pending').map(nameOf)
             const active = k === kind
             return (
               <button
@@ -343,17 +342,7 @@ function Followups() {
                   gradient={KIND_META[k].gradient}
                   label={KIND_META[k].label}
                   value={s.pending ? `${s.pending} คน ยังไม่ได้โทร` : 'โทรครบแล้ว'}
-                  sub={
-                    <>
-                      <div className="truncate">
-                        {pendingNames.length ? `${pendingNames.slice(0, 3).join(', ')}${pendingNames.length > 3 ? ` +${pendingNames.length - 3}` : ''}` : 'ไม่มีใครรอโทร'}
-                      </div>
-                      <div className="truncate">
-                        ทั้งหมด {s.total} · โทรแล้ว {s.contacted} · ติดต่อไม่ได้ {s.no_answer}
-                        {k === 'ending' && ` · ลงต่อแล้ว ${s.renewed}`}
-                      </div>
-                    </>
-                  }
+                  sub={<>ทั้งหมด {s.total} · โทรแล้ว {s.contacted} · ติดต่อไม่ได้ {s.no_answer}{k === 'ending' && ` · ลงต่อแล้ว ${s.renewed}`}</>}
                   className="h-full"
                 />
               </button>
