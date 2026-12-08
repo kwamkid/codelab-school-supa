@@ -5,6 +5,8 @@
 // around their birthday, so staff can prepare a wish. Data from the
 // get_upcoming_birthdays RPC (one round-trip, Bangkok dates). Renders nothing
 // when no birthdays match.
+// Shared: admin dashboard (branch from context) and teacher home (`teacherId`
+// → only kids in sessions that teacher teaches, all branches).
 
 import { useEffect, useState } from 'react'
 import { getClient } from '@/lib/supabase/client'
@@ -40,8 +42,9 @@ function thaiShort(dateStr: string): string {
   return `${THAI_DAYS[d.getDay()]} ${d.getDate()} ${THAI_MONTHS[d.getMonth()]}`
 }
 
-export default function BirthdayCard() {
+export default function BirthdayCard({ teacherId }: { teacherId?: string } = {}) {
   const { selectedBranchId } = useBranch()
+  const branchId = teacherId ? null : selectedBranchId || null
   const [entries, setEntries] = useState<BirthdayEntry[]>([])
   const [open, setOpen] = useState(true)
 
@@ -62,8 +65,9 @@ export default function BirthdayCard() {
       try {
         const supabase = getClient() as any
         const { data, error } = await supabase.rpc('get_upcoming_birthdays', {
-          p_branch_id: selectedBranchId || null,
+          p_branch_id: branchId,
           p_days: 14,
+          p_teacher_id: teacherId || null,
         })
         if (!error && active) setEntries(data || [])
       } catch (e) {
@@ -71,7 +75,7 @@ export default function BirthdayCard() {
       }
     })()
     return () => { active = false }
-  }, [selectedBranchId])
+  }, [branchId, teacherId])
 
   if (entries.length === 0) return null
 
@@ -87,7 +91,7 @@ export default function BirthdayCard() {
           <span className="p-1.5 rounded-lg bg-pink-500 text-white"><Cake className="h-4 w-4" /></span>
           วันเกิดนักเรียนเร็วๆ นี้
           <span className="text-sm font-normal text-gray-500">
-            {open ? '(มีเรียนช่วงวันเกิด ±2 วัน)' : `${entries.length} คน`}
+            {open ? `(${teacherId ? 'เด็กในคาบของฉัน ' : ''}มีเรียนช่วงวันเกิด ±2 วัน)` : `${entries.length} คน`}
           </span>
           <span className="ml-auto flex items-center gap-1 text-sm font-normal text-gray-500">
             {open ? 'ซ่อน' : 'แสดง'}

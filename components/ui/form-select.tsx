@@ -25,6 +25,8 @@ export interface FormSelectOption {
   hint?: string
   /** extra words the search box matches but does not show (category, level …) */
   keywords?: string
+  /** leading visual (avatar, flag …) shown in the list and on the trigger */
+  icon?: React.ReactNode
 }
 
 interface FormSelectProps {
@@ -73,6 +75,7 @@ export function FormSelect({
         {options.map((opt) => (
           <SelectItem key={opt.value} value={opt.value}>
             <span className="flex items-center gap-2">
+              {opt.icon}
               {opt.color && (
                 <span
                   className="w-2.5 h-2.5 rounded-full flex-shrink-0"
@@ -173,6 +176,7 @@ function SearchableSelect({
           )}
         >
           <span className="truncate flex items-center gap-2">
+            {selectedOption?.icon}
             {selectedOption?.color && (
               <span
                 className="w-2.5 h-2.5 rounded-full flex-shrink-0"
@@ -238,6 +242,7 @@ function SearchableSelect({
                     value === opt.value ? 'opacity-100' : 'opacity-0'
                   )}
                 />
+                {opt.icon}
                 {opt.color && (
                   <span
                     className="w-2.5 h-2.5 rounded-full flex-shrink-0"

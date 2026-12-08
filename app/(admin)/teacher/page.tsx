@@ -31,6 +31,12 @@ import {
 import { recordMakeupAttendance, updateMakeupAttendance } from '@/lib/services/makeup';
 import { Check, X } from 'lucide-react';
 import { Tooltip } from '@/components/ui/tooltip';
+import BirthdayCard from '@/components/dashboard/birthday-card';
+import MyKpiCard from '@/components/teacher/my-kpi-card';
+import { TeacherSelect } from '@/components/ui/teacher-select';
+
+const PICK_KEY = 'teacher-page:view-id';
+const PICK_NAME_KEY = 'teacher-page:view-name';
 
 // --- Types ---
 
@@ -229,13 +235,28 @@ export default function TeacherHomePage() {
   const { adminUser, teacher } = useAuth();
   const { selectedBranchId, isAllBranches } = useBranch();
 
-  const teacherId = adminUser?.teacherId;
+  // Executive view: super_admin picks any teacher (remembered per browser)
+  const isExec = adminUser?.role === 'super_admin';
+  const [pickedId, setPickedId] = useState('');
+  const [pickedName, setPickedName] = useState('');
+  useEffect(() => {
+    setPickedId(localStorage.getItem(PICK_KEY) || '');
+    setPickedName(localStorage.getItem(PICK_NAME_KEY) || '');
+  }, []);
+  const pickTeacher = (id: string, t?: { nickname?: string; name: string }) => {
+    const name = t ? t.nickname || t.name : '';
+    setPickedId(id);
+    setPickedName(name);
+    localStorage.setItem(PICK_KEY, id);
+    localStorage.setItem(PICK_NAME_KEY, name);
+  };
+  const teacherId = isExec ? pickedId || undefined : adminUser?.teacherId;
   const [selectedDate, setSelectedDate] = useState<string>(toDateStr(new Date()));
   const [loading, setLoading] = useState(true);
   const [items, setItems] = useState<TeacherScheduleItem[]>([]);
 
   const isToday = selectedDate === toDateStr(new Date());
-  const teacherLabel = teacher?.nickname || teacher?.name || adminUser?.displayName || '';
+  const teacherLabel = isExec ? pickedName : teacher?.nickname || teacher?.name || adminUser?.displayName || '';
 
   // Attendance dialog (opened from a class card)
   const [attItem, setAttItem] = useState<TeacherScheduleItem | null>(null);
@@ -274,7 +295,7 @@ export default function TeacherHomePage() {
   );
 
   // Not a teacher account
-  if (adminUser && !teacherId) {
+  if (adminUser && !isExec && !teacherId) {
     return (
       <Card>
         <CardContent className="flex flex-col items-center justify-center py-20 text-gray-400">
@@ -292,7 +313,9 @@ export default function TeacherHomePage() {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
           <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">
-            สวัสดี{teacherLabel ? ` ครู${teacherLabel}` : ''} 👋
+            {isExec
+              ? `หน้าครู${teacherLabel ? ` · ครู${teacherLabel}` : ''}`
+              : `สวัสดี${teacherLabel ? ` ครู${teacherLabel}` : ''} 👋`}
           </h1>
           <p className="text-base text-gray-600 mt-1">
             {formatDateThai(selectedDate)}
@@ -301,8 +324,11 @@ export default function TeacherHomePage() {
           </p>
         </div>
 
-        {/* Date nav */}
-        <div className="flex items-center gap-2">
+        {/* Date nav (+ teacher picker for executives) */}
+        <div className="flex flex-wrap items-center gap-2">
+          {isExec && (
+            <TeacherSelect value={pickedId} onValueChange={pickTeacher} className="w-56" />
+          )}
           <Button variant="outline" size="icon" className="h-9 w-9" onClick={() => setSelectedDate(addDays(selectedDate, -1))}>
             <ChevronLeft className="h-4 w-4" />
           </Button>
@@ -322,6 +348,17 @@ export default function TeacherHomePage() {
         <StatCard icon={<CalendarDays className="h-5 w-5" />} label="คลาสที่ต้องสอน" value={items.length} />
         <StatCard icon={<Users className="h-5 w-5" />} label="นักเรียนที่ต้องดูแล" value={totalStudents} />
       </div>
+
+      {isExec && !teacherId ? (
+        <Card>
+          <CardContent className="flex flex-col items-center justify-center py-20 text-gray-400">
+            <GraduationCap className="h-12 w-12 mb-3" />
+            <p className="text-lg font-medium">เลือกครูที่มุมขวาบน</p>
+            <p className="mt-1">เพื่อดูหน้าจอแบบที่ครูคนนั้นเห็น พร้อมผลงานรายเดือน</p>
+          </CardContent>
+        </Card>
+      ) : (<>
+      <BirthdayCard teacherId={teacherId} />
 
       {/* Schedule list */}
       {loading ? (
@@ -349,6 +386,16 @@ export default function TeacherHomePage() {
           ))}
         </div>
       )}
+
+      <MyKpiCard
+        teacherId={isExec ? teacherId : undefined}
+        teacherLabel={isExec ? teacherLabel : undefined}
+        onPickDate={(d) => {
+          setSelectedDate(d);
+          document.querySelector('main')?.scrollTo({ top: 0, behavior: 'smooth' });
+        }}
+      />
+      </>)}
 
       {/* Attendance check-in (regular classes) */}
       {attItem && attItem.type === 'class' && (

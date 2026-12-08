@@ -25,37 +25,7 @@ import {
   CalendarCheck, Users, ImageIcon, AlertTriangle,
 } from 'lucide-react'
 import { toast } from 'sonner'
-
-interface SessionRef {
-  date: string
-  label: string
-  no: number
-  /** ชื่อคนที่เช็คให้ (เฉพาะรายการ "คนอื่นเช็คให้") */
-  by?: string | null
-}
-
-interface TeacherRow {
-  id: string
-  nickname: string
-  name: string
-  isActive: boolean
-  sessions: number
-  checked: number
-  selfChecked: number
-  otherChecked: number
-  unknownChecked: number
-  fbSessions: number
-  photoSessions: number
-  attended: number
-  fbStudents: number
-  makeupTotal: number
-  makeupChecked: number
-  trialTotal: number
-  trialChecked: number
-  uncheckedList: SessionRef[]
-  otherCheckedList: SessionRef[]
-  noFbList: SessionRef[]
-}
+import { type TeacherRow, type SessionRef, dayLabel, pct, grade } from '@/lib/teacher-kpi'
 
 interface ReportData {
   month: string
@@ -79,30 +49,6 @@ interface ReportData {
     noFbTeachers: number
   }
   teachers: TeacherRow[]
-}
-
-const THAI_MONTHS_SHORT = [
-  'ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.',
-  'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.',
-]
-
-/** 'YYYY-MM-DD' → '6 ส.ค.' (ไม่แปลงเป็น Date เพื่อกันปัญหา timezone) */
-function dayLabel(d: string): string {
-  const [, m, day] = d.split('-').map(Number)
-  return `${day} ${THAI_MONTHS_SHORT[m - 1]}`
-}
-
-const pct = (a: number, b: number) => (b > 0 ? Math.round((a / b) * 100) : 0)
-
-/** ผลประเมินจากสัดส่วน "คาบที่ส่ง feedback ÷ คาบที่สอน" */
-function grade(row: TeacherRow) {
-  if (row.sessions === 0) return null
-  const rate = pct(row.fbSessions, row.sessions)
-  if (rate >= 80) return { label: 'ดีเยี่ยม', cls: 'bg-emerald-100 text-emerald-700' }
-  if (rate >= 50) return { label: 'ดี', cls: 'bg-blue-100 text-blue-700' }
-  if (rate >= 20) return { label: 'พอใช้', cls: 'bg-amber-100 text-amber-700' }
-  if (rate > 0) return { label: 'ต้องปรับปรุง', cls: 'bg-orange-100 text-orange-700' }
-  return { label: 'ยังไม่ส่งเลย', cls: 'bg-red-100 text-red-700' }
 }
 
 /** แถบสัดส่วน x/y + % ใต้ตัวเลข */

@@ -11,28 +11,12 @@
 // legacy hand-typed e-mails/LINE IDs, see lib/line/line-user-id.ts.
 
 import { NextResponse } from 'next/server'
-import { requireStaff, bearer } from '@/lib/server/admin-auth'
+import { resolveSelfTeacherId as resolveTeacherId } from '@/lib/server/teacher-self'
 import { createServiceClient } from '@/lib/supabase/server'
 import { isLineUserId } from '@/lib/line/line-user-id'
 import { checkOaFriendship } from '@/lib/line/friendship'
 
 export const dynamic = 'force-dynamic'
-
-async function resolveTeacherId(
-  request: Request
-): Promise<{ teacherId?: string; error?: string; status?: number }> {
-  const staff = await requireStaff(bearer(request.headers.get('authorization')))
-  if (!staff.ok) return { error: staff.error, status: staff.status ?? 401 }
-
-  const svc = createServiceClient()
-  const { data: adminUser } = await svc
-    .from('admin_users')
-    .select('teacher_id')
-    .eq('id', staff.adminId!)
-    .maybeSingle()
-  if (!adminUser?.teacher_id) return { error: 'no_teacher_profile', status: 404 }
-  return { teacherId: adminUser.teacher_id }
-}
 
 export async function GET(request: Request) {
   const resolved = await resolveTeacherId(request)

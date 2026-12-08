@@ -46,6 +46,32 @@ const SIZES = {
   lg: { avatar: 'h-10 w-10', fallback: 'text-sm', text: 'text-base' },
 }
 
+// Avatar circle only (photo, else coloured initials).
+function PersonAvatar({ name, imageUrl, size = 'sm', palette, ring }: {
+  name: string
+  imageUrl?: string | null
+  size?: keyof typeof SIZES
+  palette: string[]
+  ring: string
+}) {
+  const s = SIZES[size]
+  return (
+    <Avatar className={cn('shrink-0 ring-1', ring, s.avatar)}>
+      {imageUrl ? <AvatarImage src={imageUrl} alt={name} /> : null}
+      <AvatarFallback className={cn('font-semibold', s.fallback, paletteFor(name, palette))}>
+        {getNameInitials(name)}
+      </AvatarFallback>
+    </Avatar>
+  )
+}
+
+const TEACHER_RING = 'ring-orange-200 dark:ring-orange-500/30'
+
+/** Teacher avatar alone (no name) — e.g. the icon of a TeacherSelect option */
+export function TeacherAvatar(props: { name: string; imageUrl?: string | null; size?: keyof typeof SIZES }) {
+  return <PersonAvatar {...props} palette={TEACHER_PALETTE} ring={TEACHER_RING} />
+}
+
 // Shared internal renderer used by TeacherBadge + ParentBadge so the two
 // role badges stay structurally identical and only differ by colour family.
 export function PersonBadge({
@@ -75,14 +101,7 @@ export function PersonBadge({
         className
       )}
     >
-      {showAvatar && (
-        <Avatar className={cn('shrink-0 ring-1', ring, s.avatar)}>
-          {imageUrl ? <AvatarImage src={imageUrl} alt={name} /> : null}
-          <AvatarFallback className={cn('font-semibold', s.fallback, paletteFor(name, palette))}>
-            {getNameInitials(name)}
-          </AvatarFallback>
-        </Avatar>
-      )}
+      {showAvatar && <PersonAvatar name={name} imageUrl={imageUrl} size={size} palette={palette} ring={ring} />}
       <Tooltip label={name}><span className="truncate font-medium">{name}</span></Tooltip>
     </span>
   )
@@ -99,7 +118,7 @@ export function TeacherBadge(props: {
     <PersonBadge
       {...props}
       palette={TEACHER_PALETTE}
-      ring="ring-orange-200 dark:ring-orange-500/30"
+      ring={TEACHER_RING}
     />
   )
 }

@@ -604,6 +604,12 @@ function AdminLayoutContent({ children }: { children: ReactNode }) {
           iconColor: 'text-indigo-600'
         },
         {
+          name: 'หน้าครู',
+          href: '/teacher',
+          icon: GraduationCap,
+          iconColor: 'text-orange-500'
+        },
+        {
           name: 'กรวยขายจากแชท',
           href: '/reports/chat-funnel',
           icon: Target,
