@@ -75,6 +75,7 @@ import { Loading, PageLoading } from '@/components/ui/loading';
 import { getPendingMakeupCount } from '@/lib/services/makeup';
 import { getNewTrialCount } from '@/lib/services/trial-bookings';
 import { NotificationBell } from '@/components/layout/notification-bell';
+import { useAppShellViewport } from '@/hooks/useAppShellViewport';
 import { formatDate } from '@/lib/utils';
 import { useChatUnreadTotal } from '@/hooks/useChatRealtime';
 import { getClient } from '@/lib/supabase/client';
@@ -157,6 +158,7 @@ const MenuLink = ({ href, children, className, onClick }: MenuLinkProps) => {
 
 // Internal Layout Component ที่อยู่ใน BranchProvider
 function AdminLayoutContent({ children }: { children: ReactNode }) {
+  useAppShellViewport(); // frame = visible area (iOS keyboard) — hooks/useAppShellViewport.ts
   const { user, adminUser, signOut, loading: authLoading, isSuperAdmin, canManageSettings } = useAuth();
   const { selectedBranchId } = useBranch();
   const router = useRouter();
@@ -948,7 +950,7 @@ function AdminLayoutContent({ children }: { children: ReactNode }) {
 
 
   return (
-    <div className="h-[100dvh] overflow-hidden bg-background">
+    <div className="app-shell overflow-hidden bg-background">
       <div className="flex h-full">
         {/* Loading overlay — z-[100] to cover sidebar (z-50) */}
         {navigating && <Loading fullScreen size="lg" className="z-[100]" />}
@@ -1150,7 +1152,7 @@ function AdminLayoutContent({ children }: { children: ReactNode }) {
         {/* Main content area */}
         <div className="flex-1 flex flex-col overflow-hidden">
           {/* Top bar */}
-          <header className="h-16 bg-card border-b border-border shadow-sm px-4 flex items-center justify-between">
+          <header className="admin-topbar h-16 bg-card border-b border-border shadow-sm px-4 flex items-center justify-between">
             <div className="flex items-center gap-4">
               <button
                 onClick={() => setSidebarOpen(true)}
@@ -1283,7 +1285,7 @@ function AdminLayoutContent({ children }: { children: ReactNode }) {
           </header>
 
           {/* Page content */}
-          <main className="h-[calc(100%-4rem)] overflow-y-auto overflow-x-hidden overscroll-contain">
+          <main className="admin-main overflow-y-auto overflow-x-hidden overscroll-contain">
             <div className="p-4 md:p-6 pb-12">
               {/* เรื่องด่วน/ต้องรู้ — บนสุดของทุกหน้า ว่างแล้วยุบเอง.
                   วางในนี้ไม่ใช่ข้าง <main> เพราะ main คิดความสูงจาก h-4rem ของ header.

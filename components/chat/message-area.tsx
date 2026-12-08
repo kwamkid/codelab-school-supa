@@ -193,7 +193,7 @@ export default function MessageArea({
 
         {/* Tags + Branch badges */}
         {hasBadges && (
-          <div className="flex items-center gap-1 mt-1.5 flex-wrap">
+          <div className="chip-row mt-1.5 md:flex-wrap md:overflow-visible">
             {contactBranches.map((branch) => (
               <span
                 key={branch.id}

@@ -113,19 +113,19 @@ export async function POST(request: NextRequest) {
               let content: string | undefined
               let mediaUrl: string | undefined
 
+              const att = echoMsg.attachments?.[0]
               if (echoMsg.text) {
                 content = echoMsg.text
-              } else if (echoMsg.attachments?.length > 0) {
-                const att = echoMsg.attachments[0]
-                messageType = att.type === 'image' ? 'image'
-                  : att.type === 'audio' ? 'audio'
-                  : att.type === 'video' ? 'video'
-                  : att.type === 'file' ? 'file'
-                  : 'text'
+              } else if (att && ['image', 'audio', 'video', 'file'].includes(att.type)) {
+                messageType = att.type
                 mediaUrl = att.payload?.url
-                if (!echoMsg.text && messageType !== 'text') {
-                  content = `[${messageType === 'image' ? 'รูปภาพ' : messageType === 'audio' ? 'เสียง' : messageType === 'video' ? 'วิดีโอ' : 'ไฟล์'}]`
-                }
+                content = `[${messageType === 'image' ? 'รูปภาพ' : messageType === 'audio' ? 'เสียง' : messageType === 'video' ? 'วิดีโอ' : 'ไฟล์'}]`
+              } else {
+                // Page automation / cards (Meta "instant reply", ad welcome message, button/generic
+                // templates) carry no text — show what the card says, never an empty bubble.
+                const p = att?.payload || {}
+                content = p.text || p.elements?.[0]?.title || att?.title || echoMsg.quick_reply?.payload
+                  || (att ? '[การ์ด/ข้อความอัตโนมัติจากเพจ]' : '[ข้อความจากเพจ]')
               }
 
               await insertOutboundMessage({
@@ -138,6 +138,8 @@ export async function POST(request: NextRequest) {
                 platformMessageId: echoMsg.mid,
                 status: 'sent',
                 mergeOnConflict: false,
+                // who sent it: Page inbox / Business Suite / Meta automation (app id) — for the admin report
+                metadata: { echo: true, appId: echoMsg.app_id ?? null, attachmentType: att?.type ?? null, templateType: att?.payload?.template_type ?? null },
               })
               console.log(`FB echo message saved: ${echoMsg.mid}`)
             } catch (echoErr) {

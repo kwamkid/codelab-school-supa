@@ -66,6 +66,12 @@ export default function ChatPage() {
   const [loadingMoreConversations, setLoadingMoreConversations] = useState(false);
   const [hasMoreConversations, setHasMoreConversations] = useState(() => getListSnapshot()?.hasMore ?? true);
   const [mobileView, setMobileView] = useState<MobileView>('list');
+  // Phone: inside a room the room header replaces the app top bar (.chat-room-open in globals.css)
+  useEffect(() => {
+    const root = document.documentElement;
+    root.classList.toggle('chat-room-open', mobileView !== 'list');
+    return () => root.classList.remove('chat-room-open');
+  }, [mobileView]);
   const [branches, setBranches] = useState<Branch[]>([]);
   const [showLinkModal, setShowLinkModal] = useState(false);
   const [linkedParent, setLinkedParent] = useState<LinkedParentInfo | null>(null);

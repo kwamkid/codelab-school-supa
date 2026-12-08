@@ -11,7 +11,7 @@ import {
   useState, useRef, useCallback, KeyboardEvent, useEffect, useMemo,
   forwardRef, useImperativeHandle, ClipboardEvent,
 } from 'react';
-import { Send, Paperclip, X, Loader2, Film, Zap, FileText } from 'lucide-react';
+import { Send, Paperclip, X, Loader2, Film, Zap, FileText, ChevronRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
@@ -84,6 +84,7 @@ export const MessageInput = forwardRef<MessageInputHandle, MessageInputProps>(fu
   const [uploading, setUploading] = useState(false);
   const [attachments, setAttachments] = useState<Attachment[]>([]);
   const [quickReplyOpen, setQuickReplyOpen] = useState(false);
+  const [toolsOpen, setToolsOpen] = useState(false); // phone: ⚡📎 folded behind ›
   const [replies, setReplies] = useState<ChatQuickReply[]>(quickReplyCache || []);
   const [slashIndex, setSlashIndex] = useState(0);
   const [slashDismissed, setSlashDismissed] = useState(false);
@@ -278,7 +279,7 @@ export const MessageInput = forwardRef<MessageInputHandle, MessageInputProps>(fu
         onInsert={insertQuickReply}
       />
 
-      <div className="relative border-t dark:border-slate-700 bg-white dark:bg-slate-800 px-2 py-2 md:px-4 md:py-3">
+      <div className="relative border-t dark:border-slate-700 bg-white dark:bg-slate-800 px-2 pt-2 pb-safe md:px-4 md:pt-3 md:pb-3">
         {/* "/" quick-reply picker */}
         {slashOpen && (
           <div className="absolute left-2 right-2 md:left-4 md:right-4 bottom-full mb-1 z-20 rounded-xl bg-white dark:bg-slate-800 shadow-lg max-h-72 overflow-y-auto">
@@ -361,13 +362,26 @@ export const MessageInput = forwardRef<MessageInputHandle, MessageInputProps>(fu
         />
 
         <div className="flex items-end gap-1">
+          {/* phone: tools fold behind › so the text box gets the width (aoocommerce ChatComposer) */}
+          <Button
+            type="button"
+            size="icon"
+            variant="bare"
+            onClick={() => setToolsOpen((o) => !o)}
+            aria-expanded={toolsOpen}
+            aria-label="เครื่องมือ"
+            className="md:hidden shrink-0 w-8 h-10"
+          >
+            {uploading ? <Loader2 className="w-5 h-5 animate-spin" /> : <ChevronRight className={cn('w-5 h-5 transition-transform', toolsOpen && 'rotate-180')} />}
+          </Button>
+          <div className={cn(toolsOpen ? 'flex' : 'hidden', 'md:flex items-end gap-1 shrink-0')}>
           <Tooltip label="ข้อความสำเร็จรูป (หรือพิมพ์ / )"><Button
             type="button"
             size="icon"
             variant="bare"
             onClick={() => setQuickReplyOpen(true)}
             disabled={disabled || uploading}
-            className="shrink-0 w-8 hover:text-amber-600"
+            className="shrink-0 w-8 h-10 hover:text-amber-600"
           >
             <Zap className="w-5 h-5" />
           </Button></Tooltip>
@@ -378,10 +392,11 @@ export const MessageInput = forwardRef<MessageInputHandle, MessageInputProps>(fu
             variant="bare"
             onClick={() => fileInputRef.current?.click()}
             disabled={disabled || uploading}
-            className="shrink-0 w-8 hover:text-blue-600"
+            className="shrink-0 w-8 h-10 hover:text-blue-600"
           >
             <Paperclip className="w-5 h-5" />
           </Button></Tooltip>
+          </div>
 
           <Textarea
             ref={textareaRef}
@@ -389,11 +404,12 @@ export const MessageInput = forwardRef<MessageInputHandle, MessageInputProps>(fu
             onChange={(e) => setValue(e.target.value)}
             onKeyDown={handleKeyDown}
             onPaste={handlePaste}
-            placeholder="พิมพ์ข้อความ... (พิมพ์ / เพื่อเลือกข้อความสำเร็จรูป)"
+            onFocus={() => setToolsOpen(false)}
+            placeholder="พิมพ์ข้อความ หรือ /"
             disabled={disabled || uploading}
             rows={1}
             className={cn(
-              'flex-1 min-h-11 shadow-none resize-none rounded-xl border border-gray-200 dark:border-slate-600 bg-gray-50 dark:bg-slate-900 px-4 py-2.5 text-base font-[family-name:var(--font-chat)]',
+              'flex-1 min-w-0 min-h-10 shadow-none resize-none rounded-[15px] border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-900 px-3 md:px-4 py-2 leading-6 text-base font-[family-name:var(--font-chat)]',
               'text-gray-900 dark:text-white placeholder:text-gray-400 dark:placeholder:text-gray-500 outline-none',
               'focus:border-blue-300 dark:focus:border-blue-500 focus:bg-white dark:focus:bg-slate-800 focus:ring-2 focus:ring-blue-100 dark:focus:ring-blue-900/30',
               'disabled:opacity-50 disabled:cursor-not-allowed transition-colors',
@@ -406,7 +422,7 @@ export const MessageInput = forwardRef<MessageInputHandle, MessageInputProps>(fu
             disabled={disabled || uploading || !canSend}
             aria-label="ส่ง"
             className={cn(
-              'shrink-0 rounded-xl',
+              'shrink-0 size-10 rounded-full',
               canSend
                 ? 'bg-blue-500 hover:bg-blue-600 text-white'
                 : 'bg-gray-100 dark:bg-slate-700 text-gray-400 dark:text-gray-500',
