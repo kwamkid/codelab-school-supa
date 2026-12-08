@@ -344,10 +344,12 @@ export default function TeacherHomePage() {
       </div>
 
       {/* Stats */}
+      {teacherId && (
       <div className="grid grid-cols-2 gap-3 sm:gap-4">
         <StatCard icon={<CalendarDays className="h-5 w-5" />} label="คลาสที่ต้องสอน" value={items.length} />
         <StatCard icon={<Users className="h-5 w-5" />} label="นักเรียนที่ต้องดูแล" value={totalStudents} />
       </div>
+      )}
 
       {isExec && !teacherId ? (
         <Card>
