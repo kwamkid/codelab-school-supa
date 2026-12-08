@@ -51,7 +51,7 @@ Use direct PostgREST fetch for server-side API routes. See `app/api/admin/invoic
 | Label | `components/ui/label.tsx` | Form labels |
 | Form | `components/ui/form.tsx` | React Hook Form integration |
 | Calendar | `components/ui/calendar.tsx` | Calendar widget |
-| DateRangePicker | `components/ui/date-range-picker.tsx` | Date range picker |
+| DateRangePicker | `components/ui/date-range-picker.tsx` | Every date field (range/single/multiple). Range/single = aoo-techstack picker (`date-picker-core.tsx` + `floating-panel.tsx` + `lib/date-range-presets.ts`, 8 Dec 2026): 2 months + shortcuts, phone bottom sheet, พ.ศ. |
 | TimeRangePicker | `components/ui/time-range-picker.tsx` | Time range picker |
 | Command | `components/ui/command.tsx` | Command palette/autocomplete |
 | AutocompleteInput | `components/ui/autocomplete-input.tsx` | Text autocomplete |

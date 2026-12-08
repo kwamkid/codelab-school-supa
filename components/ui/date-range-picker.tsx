@@ -1,12 +1,21 @@
 "use client"
 
-import Datepicker from "react-tailwindcss-datepicker"
+import { useEffect, useState } from "react"
 import { CalendarDays, ChevronLeft, ChevronRight, X } from "lucide-react"
 
 import { cn } from "@/lib/utils"
 import { Tooltip } from "@/components/ui/tooltip"
 import { Calendar } from "@/components/ui/calendar"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
+import DatePickerCore, { type DateValueType } from "@/components/ui/date-picker-core"
+
+// Central date picker. range/single render the aoo-techstack picker (date-picker-core.tsx: 2 months +
+// shortcuts on desktop, bottom sheet on phone, Buddhist year); multiple keeps the shadcn Calendar.
+// API is unchanged so every page gets the new look.
+
+/** "9 พ.ย. 69" — same short Thai date the rest of the app shows */
+const thaiShort = (d: Date) =>
+  d.toLocaleDateString("th-TH", { day: "numeric", month: "short", year: "2-digit" })
 
 function toDateStr(d: Date | string | null | undefined): string {
   if (!d) return ""
@@ -139,33 +148,18 @@ export function DateRangePicker(props: DateRangePickerProps) {
   if (props.mode === "single") {
     // --- Single date mode ---
     const dateObj = toDate(props.value)
-    const pickerValue = { startDate: dateObj, endDate: dateObj }
-
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const handleChange = (newValue: any) => {
-      const date = toDateStr(newValue?.startDate)
-      props.onChange(date || undefined)
-    }
-
     const picker = (
-      <div className={cn("w-full datepicker-custom", props.withStepper ? "flex-1" : className)}>
-        <Datepicker
-          i18n="en"
-          asSingle={true}
-          useRange={false}
-          value={pickerValue}
-          onChange={handleChange}
-          showShortcuts={false}
-          showFooter={false}
-          displayFormat="D MMM YYYY"
+      <div className={cn("w-full", props.withStepper ? "flex-1" : className)}>
+        <DatePickerCore
+          asSingle
+          value={{ startDate: props.value || null, endDate: props.value || null }}
+          onChange={(v) => props.onChange(toDateStr(v?.startDate as string | null) || undefined)}
           placeholder={placeholder || "เลือกวันที่"}
-          inputClassName={INPUT_CLASS}
-          primaryColor="red"
+          displayFormat={thaiShort}
           minDate={minDate}
           maxDate={maxDate}
           disabled={disabled}
-          popoverDirection={popoverDirection}
-          startFrom={dateObj ?? undefined}
+          popupDirection={popoverDirection}
         />
       </div>
     )
@@ -205,50 +199,35 @@ export function DateRangePicker(props: DateRangePickerProps) {
   }
 
   // --- Range mode (default) ---
-  const startDateObj = toDate(props.value?.from)
-  const endDateObj = toDate(props.value?.to)
-  const pickerValue = {
-    startDate: startDateObj,
-    endDate: endDateObj,
-  }
+  return <RangePicker {...props} />
+}
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const handleChange = (newValue: any) => {
-    const start = toDateStr(newValue?.startDate)
-    const end = toDateStr(newValue?.endDate)
-    if (start && end) {
-      props.onChange({ from: start, to: end })
-    } else {
-      props.onChange(undefined)
-    }
-  }
+/** Range: the core reports every click (start first, then end); the page only hears complete ranges or a clear. */
+function RangePicker({ value, onChange, placeholder, className, minDate, maxDate, disabled, popoverDirection }: DateRangePickerRangeProps) {
+  const [draft, setDraft] = useState<DateValueType>({ startDate: value?.from || null, endDate: value?.to || null })
+  useEffect(() => {
+    setDraft({ startDate: value?.from || null, endDate: value?.to || null })
+  }, [value?.from, value?.to])
 
-  const configs = {
-    footer: {
-      cancel: "ยกเลิก",
-      apply: "ตกลง",
-    },
+  const handleChange = (v: DateValueType) => {
+    setDraft(v)
+    const from = toDateStr(v?.startDate as string | null)
+    const to = toDateStr(v?.endDate as string | null)
+    if (from && to) onChange({ from, to })
+    else if (!from && !to) onChange(undefined)
   }
 
   return (
-    <div className={cn("w-full md:w-auto md:min-w-[280px] datepicker-custom", className)}>
-      <Datepicker
-        i18n="en"
-        configs={configs}
-        value={pickerValue}
+    <div className={cn("w-full md:w-auto md:min-w-[280px]", className)}>
+      <DatePickerCore
+        value={draft}
         onChange={handleChange}
-        showShortcuts={false}
-        showFooter={true}
-        separator="—"
-        displayFormat="D MMM YYYY"
         placeholder={placeholder || "เลือกช่วงวันที่"}
-        inputClassName={INPUT_CLASS}
-        primaryColor="red"
+        displayFormat={thaiShort}
         minDate={minDate}
         maxDate={maxDate}
         disabled={disabled}
-        popoverDirection={popoverDirection}
-        startFrom={startDateObj ?? undefined}
+        popupDirection={popoverDirection}
       />
     </div>
   )

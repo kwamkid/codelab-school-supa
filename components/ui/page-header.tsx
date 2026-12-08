@@ -26,8 +26,8 @@ export function PageHeader({
   className,
 }: PageHeaderProps) {
   return (
-    <div className={cn('flex justify-between items-center mb-8', className)}>
-      <div className="flex items-center gap-1 sm:gap-2">
+    <div className={cn('flex flex-col gap-4 mb-8 sm:flex-row sm:justify-between sm:items-center', className)}>
+      <div className="flex min-w-0 items-center gap-1 sm:gap-2">
         {backHref && (
           <Button asChild variant="ghost" size="icon" className="shrink-0 -ml-2">
             <Link href={backHref} aria-label="ย้อนกลับ">
@@ -46,7 +46,7 @@ export function PageHeader({
           )}
         </div>
       </div>
-      {action && <div className="flex items-center gap-2">{action}</div>}
+      {action && <div className="flex flex-wrap items-center gap-2">{action}</div>}
     </div>
   )
 }
