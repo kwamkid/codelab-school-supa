@@ -17,7 +17,6 @@ import { cn } from '@/lib/utils';
 import {
   Plus,
   Users,
-  Phone,
   Mail,
   Eye,
   Edit,
@@ -41,7 +40,8 @@ import { formatDate, calculateAge } from '@/lib/utils';
 import { PermissionGuard, usePermissions } from '@/components/auth/permission-guard';
 import { useAuth } from '@/hooks/useAuth';
 import { ActionButton } from '@/components/ui/action-button';
-import { ParentBadge } from '@/components/ui/parent-badge';
+import { ParentInfo } from '@/components/ui/person-info';
+import { Pill } from '@/components/ui/pill';
 import { SectionLoading, InlineLoading } from '@/components/ui/loading';
 import { toast } from 'sonner';
 import {
@@ -312,19 +312,15 @@ export default function ParentsPage() {
       defaultWidth: 240,
       sortValue: (parent) => parent.displayName,
       render: (parent) => (
-        <div className="flex items-center gap-3">
-          <ParentBadge
-            name={parent.displayName}
-            imageUrl={parent.pictureUrl}
-            size="lg"
-          />
-          <div>
+        <div className="min-w-0 space-y-1">
+          <ParentInfo name={parent.displayName} imageUrl={parent.pictureUrl} phone={parent.phone} href={`/parents/${parent.id}`} size="lg" />
+          <div className="pl-12">
             {parent.enrollmentStatus === 'active' ? (
-              <Badge className="bg-green-100 text-green-700">กำลังเรียน</Badge>
+              <Pill tone="green" size="xs">กำลังเรียน</Pill>
             ) : parent.enrollmentStatus === 'completed' || parent.enrollmentStatus === 'mixed' ? (
-              <Badge className="bg-orange-100 text-orange-700">จบคอร์สแล้ว</Badge>
+              <Pill tone="orange" size="xs">จบคอร์สแล้ว</Pill>
             ) : (
-              <Badge variant="secondary">ยังไม่ลงคอร์ส</Badge>
+              <Pill tone="gray" size="xs">ยังไม่ลงคอร์ส</Pill>
             )}
           </div>
         </div>
@@ -332,17 +328,11 @@ export default function ParentsPage() {
     },
     {
       key: 'contact',
-      label: 'ติดต่อ',
+      label: 'อีเมล',
       defaultWidth: 200,
       sortable: false,
       render: (parent) => (
         <div className="space-y-1">
-          {parent.phone && (
-            <div className="flex items-center gap-1">
-              <Phone className="h-3 w-3" />
-              {parent.phone}
-            </div>
-          )}
           {parent.email && (
             <div className="flex items-center gap-1">
               <Mail className="h-3 w-3" />

@@ -77,6 +77,8 @@ export interface StudentInfoData {
   birthdate?: Date | string | null
   schoolName?: string | null
   gradeLevel?: string | null
+  /** students.profile_image — photo instead of initials */
+  imageUrl?: string | null
 }
 
 function ageOf(b: StudentInfoData['birthdate']): number | null {
@@ -110,7 +112,7 @@ export function StudentInfo({
   )
   return (
     <div className={cn('flex min-w-0 items-center gap-2', s.text, className)}>
-      {avatar && <PersonAvatar name={student.nickname?.trim() || name} size={size} palette={[studentColor(name)]} ring="ring-transparent" />}
+      {avatar && <PersonAvatar name={student.nickname?.trim() || name} imageUrl={student.imageUrl} size={size} palette={[studentColor(name)]} ring="ring-transparent" />}
       <div className="min-w-0">
         <Tooltip label={nick ? `${name} (${nick})` : name} onlyWhenClipped>
           {href ? <Link href={href} className="block truncate hover:underline">{title}</Link> : <div className="truncate">{title}</div>}

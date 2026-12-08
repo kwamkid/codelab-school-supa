@@ -15,7 +15,6 @@ import {
   User,
   Cake,
   School,
-  Phone,
   AlertCircle,
   Edit,
   Users,
@@ -29,6 +28,8 @@ import Link from 'next/link';
 import { cn } from '@/lib/utils';
 import { Badge } from "@/components/ui/badge";
 import { calculateAge } from '@/lib/utils';
+import { ParentInfo, StudentInfo } from '@/components/ui/person-info';
+import { Pill } from '@/components/ui/pill';
 import { toast } from 'sonner';
 import { usePermissions } from '@/components/auth/permission-guard';
 import { useAuth } from '@/hooks/useAuth';
@@ -179,31 +180,18 @@ export default function StudentsPage() {
       defaultWidth: 260,
       sortValue: (student) => student.name,
       render: (student) => (
-        <div className="flex items-start gap-3">
-          {student.profileImage ? (
-            <img
-              src={student.profileImage}
-              alt={student.name}
-              className="w-12 h-12 rounded-full object-cover flex-shrink-0"
-            />
-          ) : (
-            <div className={cn(
-              'w-12 h-12 rounded-full flex items-center justify-center flex-shrink-0',
-              student.gender === 'M' ? 'bg-blue-100 text-blue-500' : 'bg-pink-100 text-pink-500'
-            )}>
-              <User className="h-6 w-6" />
+        <div className="min-w-0 space-y-1">
+          <StudentInfo
+            student={{ name: student.name, nickname: student.nickname, imageUrl: student.profileImage }}
+            show={['nickname']}
+            size="lg"
+          />
+          {(student.studentCode || !student.isActive) && (
+            <div className="flex flex-wrap items-center gap-1.5 pl-12">
+              {student.studentCode && <span className="font-mono text-sm text-red-600">{student.studentCode}</span>}
+              {!student.isActive && <Pill tone="red" size="xs">ไม่ใช้งาน</Pill>}
             </div>
           )}
-          <div className="min-w-0">
-            {student.studentCode && (
-              <p className="font-mono text-sm text-red-600">{student.studentCode}</p>
-            )}
-            <p className="font-medium truncate">{student.name}</p>
-            <p className="text-gray-600 truncate">{student.nickname || '-'}</p>
-            {!student.isActive && (
-              <Badge variant="destructive" className="mt-1">ไม่ใช้งาน</Badge>
-            )}
-          </div>
         </div>
       ),
     },
@@ -255,18 +243,7 @@ export default function StudentsPage() {
       stopPropagation: true,
       sortValue: (student) => student.parentName,
       render: (student) => (
-        <div className="min-w-0">
-          <Tooltip label={student.parentName}><Link
-            href={`/parents/${student.parentId}`}
-            className="font-medium text-blue-600 hover:underline block truncate"
-          >
-            {student.parentName}
-          </Link></Tooltip>
-          <p className="text-gray-500 flex items-center gap-1">
-            <Phone className="h-3 w-3 flex-shrink-0" />
-            <span className="truncate">{student.parentPhone}</span>
-          </p>
-        </div>
+        <ParentInfo name={student.parentName} phone={student.parentPhone} href={`/parents/${student.parentId}`} size="sm" />
       ),
     },
     {
