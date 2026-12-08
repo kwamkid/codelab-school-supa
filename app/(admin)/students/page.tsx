@@ -429,7 +429,8 @@ export default function StudentsPage() {
         }
       >
         <DataTable<StudentWithInfo>
-          storageKey="students-list"
+          storageKey="students-list-v2"
+          fitWidth
           columns={columns}
           data={filteredStudents}
           getRowId={(student) => student.id}
