@@ -964,7 +964,7 @@ function AdminLayoutContent({ children }: { children: ReactNode }) {
         {/* Sidebar */}
         <div
           className={cn(
-            'fixed inset-y-0 left-0 z-50 w-64 transform bg-[#faf7f5] dark:bg-card shadow-lg transition-all duration-200 ease-in-out lg:static lg:translate-x-0',
+            'fixed inset-y-0 left-0 z-50 w-64 pt-safe transform bg-[#faf7f5] dark:bg-card shadow-lg transition-all duration-200 ease-in-out lg:static lg:translate-x-0',
             sidebarOpen ? 'translate-x-0' : '-translate-x-full',
             sidebarCollapsed ? 'lg:w-20' : 'lg:w-64'
           )}
@@ -1167,12 +1167,15 @@ function AdminLayoutContent({ children }: { children: ReactNode }) {
           {/* Top bar */}
           <header className="admin-topbar h-14 bg-card border-b border-border px-4 lg:px-6 flex items-center justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
-              <button
+              <Button
+                variant="bare"
+                size="icon"
                 onClick={() => setSidebarOpen(true)}
-                className="lg:hidden"
+                className="lg:hidden w-10 -ml-2 mr-1 hover:text-foreground"
+                aria-label="เปิดเมนู"
               >
-                <Menu className="h-6 w-6 text-muted-foreground" />
-              </button>
+                <Menu className="h-6 w-6" />
+              </Button>
 
               {/* Branch Selector - Desktop */}
               <div className="hidden lg:flex items-center gap-2">
@@ -1187,11 +1190,12 @@ function AdminLayoutContent({ children }: { children: ReactNode }) {
                 <BranchSelector />
               </div>
 
-              {/* Theme Toggle */}
-              <ThemeToggle />
-
-              {/* Notification Bell — list + phone push (components/layout/notification-bell.tsx) */}
-              {user && <NotificationBell authUserId={user.uid} />}
+              {/* Theme + bell: frameless icons side by side */}
+              <div className="flex items-center">
+                <ThemeToggle />
+                {/* Notification Bell — list + phone push (components/layout/notification-bell.tsx) */}
+                {user && <NotificationBell authUserId={user.uid} />}
+              </div>
 
               {/* User Dropdown */}
               <DropdownMenu>

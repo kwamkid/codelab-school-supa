@@ -115,7 +115,7 @@ export default function MessageArea({
         </div>
       )}
       {/* Header */}
-      <div className="px-3 py-2.5 border-b dark:border-slate-700 bg-white dark:bg-slate-800">
+      <div className="chat-room-header px-3 py-2.5 border-b dark:border-slate-700 bg-white dark:bg-slate-800">
         <div className="flex items-center gap-2">
           {/* Mobile back button */}
           {onBack && (

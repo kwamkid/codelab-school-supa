@@ -8,7 +8,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { Bell, CheckCheck, GraduationCap, Smartphone } from 'lucide-react'
+import { Bell, CheckCheck, GraduationCap, Send, Smartphone } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Switch } from '@/components/ui/switch'
@@ -35,6 +35,7 @@ export function NotificationBell({ authUserId }: { authUserId: string }) {
   const [items, setItems] = useState<Item[]>([])
   const [push, setPush] = useState<PushState | null>(null)
   const [busy, setBusy] = useState(false)
+  const [testing, setTesting] = useState(false)
   const guard = useRef(false)
 
   const load = useCallback(async () => {
@@ -87,16 +88,31 @@ export function NotificationBell({ authUserId }: { authUserId: string }) {
     }
   }
 
+  // "ส่งทดสอบ" — same as aoocommerce PushNotificationToggle: fire one push to this login's devices
+  const sendTest = async () => {
+    if (testing) return
+    setTesting(true)
+    try {
+      const res = await authFetch('/api/push/test', { method: 'POST' })
+      if (!res.ok) throw new Error()
+      toast.success('ส่งแล้ว — ถ้าไม่ขึ้นภายในไม่กี่วินาที ลองปิดแล้วเปิดแจ้งเตือนใหม่')
+    } catch {
+      toast.error('ส่งทดสอบไม่สำเร็จ')
+    } finally {
+      setTesting(false)
+    }
+  }
+
   const canToggle = push === 'subscribed' || push === 'unsubscribed'
 
   return (
     <Popover open={open} onOpenChange={(v) => { setOpen(v); if (v) load() }}>
       <Tooltip label="การแจ้งเตือน">
         <PopoverTrigger asChild>
-          <Button variant="ghost" size="icon" className="relative" aria-label="การแจ้งเตือน">
-            <Bell className="h-5 w-5 text-muted-foreground" />
+          <Button variant="bare" size="icon" className="relative w-8 hover:text-foreground" aria-label="การแจ้งเตือน">
+            <Bell className="h-5 w-5" />
             {items.length > 0 && (
-              <span className="absolute top-1 right-1 min-w-5 h-5 px-1 bg-primary text-primary-foreground text-sm leading-5 rounded-full text-center num">
+              <span className="absolute top-0.5 -right-1 min-w-5 h-5 px-1 bg-primary text-primary-foreground text-sm leading-5 rounded-full text-center num">
                 {items.length > 99 ? '99+' : items.length}
               </span>
             )}
@@ -139,6 +155,12 @@ export function NotificationBell({ authUserId }: { authUserId: string }) {
             <div className="min-w-0 flex-1">
               <p className="text-base font-medium">แจ้งเตือนบนเครื่องนี้</p>
               <p className="text-sm text-muted-foreground">{PUSH_HINT[push]}</p>
+              {push === 'subscribed' && (
+                <Button variant="outline" size="sm" className="mt-2" disabled={testing} onClick={sendTest}>
+                  <Send className="w-4 h-4 mr-1.5" />
+                  {testing ? 'กำลังส่ง…' : 'ส่งทดสอบ'}
+                </Button>
+              )}
             </div>
             {canToggle && (
               <Switch checked={push === 'subscribed'} disabled={busy} onCheckedChange={togglePush} aria-label="แจ้งเตือนบนเครื่องนี้" />

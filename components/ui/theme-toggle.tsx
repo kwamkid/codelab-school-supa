@@ -16,8 +16,9 @@ export function ThemeToggle() {
 
   return (
     <Tooltip label={isDark ? 'สลับเป็นโหมดสว่าง' : 'สลับเป็นโหมดมืด'}><Button
-      variant="ghost"
+      variant="bare"
       size="icon"
+      className="w-8 hover:text-foreground"
       onClick={() => setTheme(isDark ? 'light' : 'dark')}
       aria-label="Toggle theme"
     >
