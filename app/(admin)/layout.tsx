@@ -1194,7 +1194,7 @@ function AdminLayoutContent({ children }: { children: ReactNode }) {
               <div className="flex items-center">
                 <ThemeToggle />
                 {/* Notification Bell — list + phone push (components/layout/notification-bell.tsx) */}
-                {user && <NotificationBell authUserId={user.uid} />}
+                {user && <NotificationBell authUserId={user.uid} chatUnread={chatUnreadCount} />}
               </div>
 
               {/* User Dropdown */}

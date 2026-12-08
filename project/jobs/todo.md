@@ -33,4 +33,4 @@ Round 1 shipped in code 2026-12-07 (files/PDF, drag-drop/paste, `/` quick replie
 - [x] VAPID env added to Vercel by owner 2026-12-08
 - [x] Owner verified on installed iPhone PWA 2026-12-08: "ส่งทดสอบ" push arrives (8e7709e)
 - [ ] Owner to confirm on iPhone: top bar no longer blurred/too tall (viewportFit cover + safe-area, 8e7709e)
-- [ ] Idea: app-icon badge count = unread chats (aoocommerce syncAppBadge), install page /install for staff
+- [ ] App-icon number built (waiting 1:1 rooms ≤3 days + unread bell) — owner to confirm on iPhone after deploy · idea: /install page for staff

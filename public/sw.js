@@ -11,7 +11,8 @@ self.addEventListener('push', (event) => {
   } catch (e) {
     if (event.data) p.body = event.data.text();
   }
-  event.waitUntil(
+  event.waitUntil(Promise.all([
+    setBadge(p.badge),
     self.registration.showNotification(p.title, {
       body: p.body,
       tag: p.tag,
@@ -19,9 +20,21 @@ self.addEventListener('push', (event) => {
       icon: '/icons/icon-192.png',
       badge: '/icons/badge-96.png',
       data: { url: p.url },
-    })
-  );
+    }),
+  ]));
 });
+
+// App-icon number (Badging API, iOS 16.4+ installed app / desktop Chrome). The OS never
+// counts notifications onto a PWA icon — we must set it. The server sends the exact
+// number (unread chat + unread bell) with each push; the page re-syncs it when read.
+function setBadge(n) {
+  try {
+    if (typeof n !== 'number' || !self.navigator || !('setAppBadge' in self.navigator)) return Promise.resolve();
+    return (n > 0 ? self.navigator.setAppBadge(n) : self.navigator.clearAppBadge()).catch(() => {});
+  } catch (e) {
+    return Promise.resolve();
+  }
+}
 
 // Tap → focus an open window and navigate it, else open a new one
 self.addEventListener('notificationclick', (event) => {

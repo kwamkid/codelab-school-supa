@@ -134,3 +134,17 @@ export async function ensurePushSubscription(): Promise<void> {
     console.warn('[push] auto re-subscribe failed', err)
   }
 }
+
+/**
+ * Set the number on the installed app's icon (iOS 16.4+ home-screen app, desktop Chrome/Edge).
+ * Called by the bell whenever unread chat + unread bell changes, so reading clears it.
+ * Silent no-op where unsupported.
+ */
+export async function syncAppBadge(count: number): Promise<void> {
+  const n = Math.max(0, Math.round(count || 0))
+  const nav = navigator as Navigator & { setAppBadge?: (n: number) => Promise<void>; clearAppBadge?: () => Promise<void> }
+  try {
+    if (n > 0 && typeof nav.setAppBadge === 'function') await nav.setAppBadge(n)
+    else if (n === 0 && typeof nav.clearAppBadge === 'function') await nav.clearAppBadge()
+  } catch { /* not installed / not allowed */ }
+}

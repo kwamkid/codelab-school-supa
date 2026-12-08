@@ -15,8 +15,10 @@ import { Switch } from '@/components/ui/switch'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Tooltip } from '@/components/ui/tooltip'
 import { getUnreadNotifications, markNotificationAsRead } from '@/lib/services/notifications'
-import { disablePush, enablePush, ensurePushSubscription, getPushState, type PushState } from '@/lib/push/client'
+import { disablePush, enablePush, ensurePushSubscription, getPushState, syncAppBadge, type PushState } from '@/lib/push/client'
 import { authFetch } from '@/lib/auth-fetch'
+import { countBadgeChats } from '@/lib/push/badge'
+import { getClient } from '@/lib/supabase/client'
 import { thaiDateTimeLabel } from '@/lib/format'
 
 interface Item { id: string; type: string; title: string; body: string; actionUrl?: string; sentAt?: any }
@@ -29,7 +31,7 @@ const PUSH_HINT: Record<PushState, string> = {
   'unsubscribed': 'เปิดเพื่อให้แชทใหม่และคนจองทดลองเรียนเด้งที่เครื่องนี้',
 }
 
-export function NotificationBell({ authUserId }: { authUserId: string }) {
+export function NotificationBell({ authUserId, chatUnread = 0 }: { authUserId: string; chatUnread?: number }) {
   const router = useRouter()
   const [open, setOpen] = useState(false)
   const [items, setItems] = useState<Item[]>([])
@@ -49,6 +51,16 @@ export function NotificationBell({ authUserId }: { authUserId: string }) {
     document.addEventListener('visibilitychange', onVisible)
     return () => { clearInterval(t); document.removeEventListener('visibilitychange', onVisible) }
   }, [load])
+
+  // app-icon number (lib/push/badge.ts — same number the server sends with each push).
+  // chatUnread (sidebar total) only tells us "chat changed" → re-count waiting rooms.
+  const [badgeChats, setBadgeChats] = useState<number | null>(null)
+  useEffect(() => {
+    countBadgeChats(getClient()).then(setBadgeChats).catch(() => {})
+  }, [chatUnread])
+  useEffect(() => {
+    if (badgeChats !== null) syncAppBadge(badgeChats + items.length)
+  }, [badgeChats, items.length])
 
   useEffect(() => {
     ensurePushSubscription().finally(() => getPushState().then(setPush))

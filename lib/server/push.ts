@@ -5,6 +5,7 @@
 //  • no VAPID env → silently does nothing
 import webpush from 'web-push'
 import { createServiceClient } from '@/lib/supabase/server'
+import { countBadgeChats } from '@/lib/push/badge'
 
 export interface PushPayload {
   title: string
@@ -13,6 +14,33 @@ export interface PushPayload {
   url?: string
   /** same tag replaces the previous notification */
   tag?: string
+  /** number on the app icon — filled per admin by sendPushToAdmins (iOS/Android never count for a PWA) */
+  badge?: number
+}
+
+/**
+ * App-icon number per admin (definition: lib/push/badge.ts) — sent with every push so the
+ * service worker sets the exact number (aoocommerce pattern — never "+1" on the device).
+ */
+async function badgeCounts(supabase: any, adminIds: string[]): Promise<Map<string, number>> {
+  const out = new Map<string, number>()
+  try {
+    const [chat, { data: admins }] = await Promise.all([
+      countBadgeChats(supabase),
+      supabase.from('admin_users').select('id, auth_user_id').in('id', adminIds),
+    ])
+    const authIds = (admins || []).map((a: any) => a.auth_user_id).filter(Boolean)
+    const bell = new Map<string, number>()
+    if (authIds.length) {
+      const { data: rows } = await supabase
+        .from('notifications').select('user_id').eq('is_read', false).in('user_id', authIds).limit(5000)
+      for (const r of rows || []) bell.set(r.user_id, (bell.get(r.user_id) || 0) + 1)
+    }
+    for (const a of admins || []) out.set(a.id, chat + (bell.get(a.auth_user_id) || 0))
+  } catch (e) {
+    console.error('[push] badge count failed', e)
+  }
+  return out
 }
 
 let vapidReady = false
@@ -33,16 +61,16 @@ export async function sendPushToAdmins(adminIds: string[], payload: PushPayload)
     const supabase = createServiceClient() as any
     const { data: subs } = await supabase
       .from('push_subscriptions')
-      .select('id, endpoint, p256dh, auth')
+      .select('id, admin_user_id, endpoint, p256dh, auth')
       .in('admin_user_id', adminIds)
     if (!subs?.length) return
-    const body = JSON.stringify(payload)
+    const badges = await badgeCounts(supabase, adminIds)
     const dead: string[] = []
     await Promise.all(subs.map(async (s: any) => {
       try {
         await webpush.sendNotification(
           { endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } },
-          body,
+          JSON.stringify({ ...payload, badge: badges.get(s.admin_user_id) }),
           { TTL: 60 * 60 * 12, urgency: 'high' },
         )
       } catch (e: any) {
