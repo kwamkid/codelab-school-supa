@@ -39,9 +39,16 @@ export function useTrialContactSummary() {
   return { summary, reload }
 }
 
+/** Booking createdAt arrives as Date or string — ISO for the date label, null if unusable. */
+function isoOf(v: unknown): string | null {
+  if (!v) return null
+  const d = v instanceof Date ? v : new Date(String(v))
+  return Number.isNaN(d.getTime()) ? null : d.toISOString()
+}
+
 /** History list + "add note" box. */
 export function ContactLogPanel({ booking, onAdded, autoFocus }: {
-  booking: Pick<TrialBooking, 'id' | 'contactNote' | 'createdAt'>
+  booking: Pick<TrialBooking, 'id' | 'contactNote' | 'createdAt' | 'contactedAt'>
   onAdded?: () => void
   autoFocus?: boolean
 }) {
@@ -84,23 +91,29 @@ export function ContactLogPanel({ booking, onAdded, autoFocus }: {
   }
 
   const original = booking.contactNote?.trim()
+  // the old single note was written when the admin pressed "ติดต่อ" (contacted_at);
+  // never contacted = it is the parent's booking message (created_at)
+  const originalAt = isoOf(booking.contactedAt) ?? isoOf(booking.createdAt)
 
   return (
     <div className="space-y-3">
-      <div className="space-y-2">
+      {/* send button sits inside the box, bottom-right (chat-composer style) */}
+      <div className="relative">
         <Textarea
           value={note}
           onChange={(e) => setNote(e.target.value)}
-          placeholder="คุยอะไรไป ผลเป็นยังไง นัดโทรกลับเมื่อไหร่…"
+          placeholder="คุยอะไรไป · นัดโทรกลับเมื่อไหร่…"
           rows={2}
+          className="pr-14"
           autoFocus={autoFocus}
           onKeyDown={(e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) add() }}
         />
-        <div className="flex justify-end">
-          <Button onClick={add} disabled={!note.trim() || saving}>
-            {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-            บันทึก
-          </Button>
+        <div className="absolute bottom-2 right-2">
+          <Tooltip label={'บันทึก\n⌘/Ctrl + Enter'} box="inline-flex">
+            <Button size="icon" aria-label="บันทึก" className="size-9" onClick={add} disabled={!note.trim() || saving}>
+              {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+            </Button>
+          </Tooltip>
         </div>
       </div>
 
@@ -118,7 +131,9 @@ export function ContactLogPanel({ booking, onAdded, autoFocus }: {
           ))}
           {original && (
             <li className="border-l-2 border-gray-200 pl-3">
-              <div className="text-sm text-muted-foreground">ข้อความตอนจอง / บันทึกเดิม</div>
+              <div className="text-sm text-muted-foreground">
+                {originalAt ? `${thaiDateTimeLabel(originalAt)} · ` : ''}ข้อความตอนจอง / บันทึกเดิม
+              </div>
               <div className="whitespace-pre-wrap break-words text-gray-700">{original}</div>
             </li>
           )}
@@ -133,7 +148,7 @@ export function ContactLogPanel({ booking, onAdded, autoFocus }: {
 
 /** List-row icon: count badge, opens the panel in a popover. */
 export function ContactLogButton({ booking, count, onAdded }: {
-  booking: Pick<TrialBooking, 'id' | 'contactNote' | 'createdAt'>
+  booking: Pick<TrialBooking, 'id' | 'contactNote' | 'createdAt' | 'contactedAt'>
   count: number
   onAdded?: () => void
 }) {
@@ -158,7 +173,11 @@ export function ContactLogButton({ booking, count, onAdded }: {
           </Button>
         </PopoverTrigger>
       </Tooltip>
-      <PopoverContent align="end" className="w-[380px] max-w-[calc(100vw-1rem)] max-h-[70vh] overflow-y-auto">
+      <PopoverContent
+        align="end"
+        collisionPadding={16}
+        className="w-[380px] max-w-[calc(100vw-1rem)] max-h-[min(70vh,var(--radix-popover-content-available-height))] overflow-y-auto"
+      >
         <div className="font-semibold mb-2">ประวัติการติดต่อ</div>
         {open && <ContactLogPanel booking={booking} onAdded={onAdded} autoFocus />}
       </PopoverContent>
