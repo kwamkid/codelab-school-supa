@@ -258,6 +258,9 @@
 :where(.dark) [class~="text-slate-700"], :where(.dark) [class~="text-slate-800"], :where(.dark) [class~="text-slate-900"] { color: theme("colors.slate.300"); }
 :where(.dark) [class~="text-slate-600"] { color: theme("colors.slate.400"); }
 
+/* SearchInput draws its own clear button — hide Safari/Chrome's native one */
+.search-input-field::-webkit-search-cancel-button, .search-input-field::-webkit-search-decoration { -webkit-appearance: none; appearance: none; }
+
 /* Custom styles */
 .bg-codelab-red {
   background-color: var(--cl-red);

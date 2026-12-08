@@ -54,6 +54,33 @@ function isFloatingTarget(e: Event) {
   return !!t?.closest?.('[data-floating-panel],[data-floating-backdrop]')
 }
 
+const TYPING = 'input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]):not([type=file]):not([type=hidden]):not([type=range]), textarea, [contenteditable="true"]'
+
+/**
+ * Touch screens: no field inside an open dialog may take focus until the user touches or types.
+ * Radix's open-autofocus is only one source — `autoFocus`, `ref.focus()` in effects and timers also
+ * pop the keyboard (+ iOS AutoFill bar) over half the dialog. One capture listener blurs them all;
+ * the first pointerdown/keydown ends the guard (aoocommerce Modal, owner 8 Dec 2026).
+ */
+function useTouchFocusGuard(ref: React.RefObject<HTMLElement | null>) {
+  React.useLayoutEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia('(pointer: coarse)').matches) return
+    const isTyping = (el: EventTarget | null) => el instanceof HTMLElement && el.matches(TYPING)
+    const active = document.activeElement
+    if (isTyping(active) && ref.current?.contains(active as Node)) (active as HTMLElement).blur()
+    const onFocusIn = (e: FocusEvent) => { if (isTyping(e.target)) (e.target as HTMLElement).blur() }
+    const stop = () => {
+      document.removeEventListener('focusin', onFocusIn, true)
+      document.removeEventListener('pointerdown', stop, true)
+      document.removeEventListener('keydown', stop, true)
+    }
+    document.addEventListener('focusin', onFocusIn, true)
+    document.addEventListener('pointerdown', stop, true)
+    document.addEventListener('keydown', stop, true)
+    return stop
+  }, [ref])
+}
+
 function DialogContent({
   className,
   children,
@@ -66,10 +93,13 @@ function DialogContent({
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
   showCloseButton?: boolean
 }) {
+  const contentRef = React.useRef<HTMLDivElement>(null)
+  useTouchFocusGuard(contentRef)
   return (
     <DialogPortal data-slot="dialog-portal">
       <DialogOverlay />
       <DialogPrimitive.Content
+        ref={contentRef}
         data-slot="dialog-content"
         className={cn(
           "bg-background data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 fixed top-[50%] left-[50%] z-50 grid w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 rounded-lg border p-6 shadow-lg duration-200 sm:max-w-lg",

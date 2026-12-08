@@ -6,12 +6,13 @@
 
 import { authFetch } from '@/lib/auth-fetch';
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { Zap, Plus, X, Trash2, Search, Loader2, ImagePlus, Pencil, FileText, Paperclip, Send } from 'lucide-react';
+import { Zap, Plus, X, Trash2, Loader2, ImagePlus, Pencil, FileText, Paperclip, Send } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { SearchInput } from '@/components/ui/search-input';
 import { ChatQuickReply, QuickReplyFile } from '@/types/models';
 import { getQuickReplies, createQuickReply, updateQuickReply, deleteQuickReply } from '@/lib/services/chat';
 import { toast } from 'sonner';
@@ -131,10 +132,7 @@ export function QuickReplyDialog({ open, onClose, resolveText = (t) => t, onSend
         ) : mode === 'list' ? (
           <>
             <div className="px-5 pb-3 flex gap-2 flex-shrink-0">
-              <div className="relative flex-1">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
-                <Input type="search" name="quick-reply-search" autoComplete="off" autoCorrect="off" enterKeyHint="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="ค้นหาข้อความสำเร็จรูป..." className="pl-9" />
-              </div>
+              <SearchInput value={search} onChange={setSearch} placeholder="ค้นหาข้อความสำเร็จรูป..." className="flex-1" />
               <Button onClick={() => { setEditingReply(null); setMode('form'); }} variant="outline" className="shrink-0">
                 <Plus className="h-4 w-4" /> เพิ่ม
               </Button>
