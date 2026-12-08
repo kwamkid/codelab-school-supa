@@ -13,6 +13,7 @@ import { Button } from '@/components/ui/button'
 import { Pill, type PillTone } from '@/components/ui/pill'
 import { thaiDateLabel } from '@/lib/format'
 import { Tooltip } from '@/components/ui/tooltip'
+import { SubjectBadge } from '@/components/ui/subject-badge'
 import { ContactLogButton, realContactNote, useTrialContactSummary } from '@/components/trial/contact-log'
 
 export interface TrialFollowup {
@@ -22,6 +23,7 @@ export interface TrialFollowup {
   parentPhone: string
   studentName: string
   subject: string
+  subjectColor?: string | null
   branchId: string
   branchName: string
   teacher: string | null
@@ -120,8 +122,8 @@ export function TrialFollowupList({ rows, loading, days, onDaysChange, searchTer
       key: 'subject', label: 'วิชา · ครู', defaultWidth: 170, sortValue: (r) => r.subject,
       render: (r) => (
         <>
-          <div>{r.subject}</div>
-          <div className="text-gray-500">ครู{r.teacher || ' -'}</div>
+          <SubjectBadge name={r.subject} color={r.subjectColor} wrap />
+          <div className="mt-1 text-gray-500">ครู{r.teacher || ' -'}</div>
         </>
       ),
     },
