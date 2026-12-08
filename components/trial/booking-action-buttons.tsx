@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
+import { Tooltip } from '@/components/ui/tooltip';
 import { PermissionGuard } from '@/components/auth/permission-guard';
 import {
   PhoneCall,
@@ -20,6 +21,8 @@ interface BookingActionButtonsProps {
   onMarkAttended?: (booking: TrialBooking) => void;
   onCancel: (booking: TrialBooking) => void;
   onDelete: (booking: TrialBooking) => void;
+  /** rendered right after the primary icon (e.g. the contact-history icon) */
+  leading?: React.ReactNode;
 }
 
 // Primary action = next status color + label (only for actionable statuses)
@@ -42,6 +45,7 @@ export function BookingActionButtons({
   onMarkAttended,
   onCancel,
   onDelete,
+  leading,
 }: BookingActionButtonsProps) {
   const primary = primaryActions[booking.status];
 
@@ -50,91 +54,68 @@ export function BookingActionButtons({
 
   return (
     <div className="flex items-center justify-end gap-1" onClick={(e) => e.stopPropagation()}>
-      {/* Primary action — colored by next status */}
-      {primary && (
-        booking.status === 'new' ? (
-          <PermissionGuard requiredRole={['super_admin', 'branch_admin']}>
-            <Button
-              size="sm"
-              className={`h-7 gap-1 text-sm px-2.5 ${primary.color}`}
-              onClick={() => onContact(booking)}
-            >
-              <primary.icon className="h-3.5 w-3.5" />
-              {primary.label}
+      {/* Primary action = the one focused icon (filled, next-status colour); the rest stay quiet */}
+      {primary && (() => {
+        const icon = <primary.icon className="h-5 w-5" />;
+        const cls = `size-11 rounded-full shadow-sm ${primary.color}`;
+        const click = booking.status === 'new' ? () => onContact(booking)
+          : booking.status === 'contacted' && onSchedule ? () => onSchedule(booking)
+          : booking.status === 'scheduled' && onMarkAttended ? () => onMarkAttended(booking)
+          : null;
+        if (click) {
+          return (
+            <PermissionGuard requiredRole={['super_admin', 'branch_admin']}>
+              <Tooltip label={primary.label}>
+                <Button size="icon" aria-label={primary.label} className={cls} onClick={click}>{icon}</Button>
+              </Tooltip>
+            </PermissionGuard>
+          );
+        }
+        const href = booking.status === 'completed'
+          ? `/enrollments/new?from=trial&bookingId=${booking.id}`
+          : `/trial/${booking.id}`;
+        return (
+          <Tooltip label={primary.label}>
+            <Button size="icon" aria-label={primary.label} className={cls} asChild>
+              <Link href={href}>{icon}</Link>
             </Button>
-          </PermissionGuard>
-        ) : booking.status === 'contacted' && onSchedule ? (
-          <PermissionGuard requiredRole={['super_admin', 'branch_admin']}>
-            <Button
-              size="sm"
-              className={`h-7 gap-1 text-sm px-2.5 ${primary.color}`}
-              onClick={() => onSchedule(booking)}
-            >
-              <primary.icon className="h-3.5 w-3.5" />
-              {primary.label}
-            </Button>
-          </PermissionGuard>
-        ) : booking.status === 'scheduled' && onMarkAttended ? (
-          <PermissionGuard requiredRole={['super_admin', 'branch_admin']}>
-            <Button
-              size="sm"
-              className={`h-7 gap-1 text-sm px-2.5 ${primary.color}`}
-              onClick={() => onMarkAttended(booking)}
-            >
-              <primary.icon className="h-3.5 w-3.5" />
-              {primary.label}
-            </Button>
-          </PermissionGuard>
-        ) : booking.status === 'completed' ? (
-          <Button
-            size="sm"
-            className={`h-7 gap-1 text-sm px-2.5 ${primary.color}`}
-            asChild
-          >
-            <Link href={`/enrollments/new?from=trial&bookingId=${booking.id}`}>
-              <primary.icon className="h-3.5 w-3.5" />
-              {primary.label}
-            </Link>
-          </Button>
-        ) : (
-          <Button
-            size="sm"
-            className={`h-7 gap-1 text-sm px-2.5 ${primary.color}`}
-            asChild
-          >
-            <Link href={`/trial/${booking.id}`}>
-              <primary.icon className="h-3.5 w-3.5" />
-              {primary.label}
-            </Link>
-          </Button>
-        )
-      )}
+          </Tooltip>
+        );
+      })()}
+
+      {leading}
 
       {/* Cancel button — ghost, no border */}
       <PermissionGuard requiredRole={['super_admin', 'branch_admin']}>
         {canCancel && (
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => onCancel(booking)}
-            className="h-7 w-7 p-0 text-red-400 hover:text-red-600"
-          >
-            <XCircle className="h-3.5 w-3.5" />
-          </Button>
+          <Tooltip label="ยกเลิกการจอง">
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label="ยกเลิกการจอง"
+              onClick={() => onCancel(booking)}
+              className="size-10 text-gray-300 hover:text-red-600"
+            >
+              <XCircle className="h-5 w-5" />
+            </Button>
+          </Tooltip>
         )}
       </PermissionGuard>
 
       {/* Delete button */}
       <PermissionGuard requiredRole={['super_admin', 'branch_admin']}>
         {canDelete && (
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => onDelete(booking)}
-            className="h-7 w-7 p-0 text-gray-400 hover:text-gray-600"
-          >
-            <Trash2 className="h-3.5 w-3.5" />
-          </Button>
+          <Tooltip label="ลบรายการ">
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label="ลบรายการ"
+              onClick={() => onDelete(booking)}
+              className="size-10 text-gray-300 hover:text-gray-600"
+            >
+              <Trash2 className="h-5 w-5" />
+            </Button>
+          </Tooltip>
         )}
       </PermissionGuard>
     </div>

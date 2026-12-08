@@ -16,6 +16,7 @@ import { Loader2, Phone } from 'lucide-react';
 import { TrialBooking } from '@/types/models';
 import { updateBookingStatus } from '@/lib/services/trial-bookings';
 import { toast } from 'sonner';
+import { authFetch } from '@/lib/auth-fetch';
 
 interface ContactNoteDialogProps {
   isOpen: boolean;
@@ -40,7 +41,17 @@ export function ContactNoteDialog({
 
     setLoading(true);
     try {
-      await updateBookingStatus(booking.id, 'contacted', note.trim() || undefined);
+      // status only — the note goes to the contact history (contact_note keeps
+      // what the parent wrote when booking)
+      await updateBookingStatus(booking.id, 'contacted');
+      if (note.trim()) {
+        const res = await authFetch('/api/admin/trial/contact-logs', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ bookingId: booking.id, note: note.trim() }),
+        });
+        if (!res.ok) throw new Error('log');
+      }
       toast.success('บันทึกการติดต่อเรียบร้อย');
       setNote('');
       onClose();

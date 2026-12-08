@@ -36,6 +36,8 @@ import {
 } from 'lucide-react';
 import { CancelBookingDialog } from '@/components/trial/cancel-booking-dialog';
 import { ContactNoteDialog } from '@/components/trial/contact-note-dialog';
+import { ContactLogButton, useTrialContactSummary } from '@/components/trial/contact-log';
+import { thaiDateLabel } from '@/lib/format';
 import { BookingActionButtons } from '@/components/trial/booking-action-buttons';
 import { useRouter } from 'next/navigation';
 import { TrialBooking } from '@/types/models';
@@ -109,6 +111,7 @@ export default function TrialBookingsPage() {
   const [cancelDialogOpen, setCancelDialogOpen] = useState(false);
   const [bookingToCancel, setBookingToCancel] = useState<TrialBooking | null>(null);
   const [contactDialogOpen, setContactDialogOpen] = useState(false);
+  const { summary: contactSummary, reload: reloadContactSummary } = useTrialContactSummary();
   const [bookingToContact, setBookingToContact] = useState<TrialBooking | null>(null);
   const [sessionModalOpen, setSessionModalOpen] = useState(false);
   const [bookingToSchedule, setBookingToSchedule] = useState<TrialBooking | null>(null);
@@ -341,21 +344,24 @@ export default function TrialBookingsPage() {
     return subject ? (
       <Badge
         key={subjectId}
-        className="text-sm h-5 px-1.5 truncate max-w-full"
+        className="text-sm px-1.5 py-0.5 max-w-full whitespace-normal text-left leading-tight justify-start"
         style={{
           backgroundColor: `${subject.color}20`,
           color: subject.color,
           borderColor: subject.color
         }}
       >
-        {subject.name}
+        <span className="line-clamp-2 break-words">{subject.name}</span>
       </Badge>
     ) : null;
   };
 
+  // "ศ. 27 พ.ย. 69" — 2-digit year keeps the date column narrow
   const createdDateLabel = (booking: TrialBooking) => {
     const d = toDate(booking.createdAt);
-    return d ? `${getShortDayName(d.getDay())} ${formatDate(booking.createdAt)}` : formatDate(booking.createdAt);
+    if (!d) return formatDate(booking.createdAt);
+    const ymd = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    return `${getShortDayName(d.getDay())} ${thaiDateLabel(ymd)}`;
   };
 
   const bookingActions = (booking: TrialBooking) => (
@@ -366,32 +372,38 @@ export default function TrialBookingsPage() {
       onMarkAttended={handleMarkAttendedClick}
       onCancel={handleCancelClick}
       onDelete={handleDeleteClick}
+      leading={
+        <ContactLogButton
+          booking={booking}
+          count={contactSummary[booking.id]?.count || 0}
+          onAdded={reloadContactSummary}
+        />
+      }
     />
   );
 
   const bookingColumns: DataTableColumn<TrialBooking>[] = [
     {
-      key: 'createdAt', label: 'วันที่', defaultWidth: 110,
+      // booking channel rides under the time — saves a whole column so the table fits one screen
+      key: 'createdAt', label: 'วันที่', defaultWidth: 120,
       sortValue: (b) => toDate(b.createdAt),
       render: (b) => (
         <div className="whitespace-nowrap text-gray-600">
           <div>{createdDateLabel(b)}</div>
-          <div className="text-sm text-gray-400">{formatDate(b.createdAt, 'time')}</div>
+          <div className="mt-1 flex items-center gap-1.5 text-sm text-gray-400">
+            {formatDate(b.createdAt, 'time')}
+            {getSourceBadge(b.source)}
+          </div>
         </div>
       ),
     },
-    {
-      key: 'source', label: 'ช่องทาง', defaultWidth: 90,
-      sortValue: (b) => sourceConfig[b.source]?.label,
-      render: (b) => getSourceBadge(b.source),
-    },
     ...(isAllBranches ? [{
-      key: 'branch', label: 'สาขา', defaultWidth: 110,
+      key: 'branch', label: 'สาขา', defaultWidth: 135,
       sortValue: (b: TrialBooking) => (b.branchId ? branchesMap.get(b.branchId)?.name || b.branchId : null),
       render: (b: TrialBooking) => getBranchBadge(b.branchId),
     }] : []),
     {
-      key: 'parent', label: 'ผู้ปกครอง', alwaysVisible: true, defaultWidth: 160,
+      key: 'parent', label: 'ผู้ปกครอง', alwaysVisible: true, defaultWidth: 185,
       sortValue: (b) => b.parentName,
       render: (b) => (
         <div className="min-w-0">
@@ -404,13 +416,13 @@ export default function TrialBookingsPage() {
       ),
     },
     {
-      key: 'students', label: 'นักเรียน', defaultWidth: 180,
+      key: 'students', label: 'นักเรียน', defaultWidth: 200,
       sortValue: (b) => b.students[0]?.name,
       render: (b) => (
         <div className="space-y-2 min-w-0">
           {b.students.map((student, idx) => (
             <div key={idx} className="min-w-0">
-              <div className="font-medium truncate">{student.name}</div>
+              <div className="font-medium line-clamp-1 break-all">{student.name}</div>
               <div className="space-y-0.5">
                 {student.birthdate && (
                   <div className="text-sm text-gray-600 flex items-center gap-1">
@@ -420,7 +432,7 @@ export default function TrialBookingsPage() {
                 )}
                 {student.schoolName && (
                   <Tooltip label={`${student.schoolName}${student.gradeLevel ? ` (${student.gradeLevel})` : ''}`}>
-                    <div className="text-sm text-gray-600 truncate">
+                    <div className="text-sm text-gray-600 line-clamp-1 break-all">
                       {student.schoolName}
                       {student.gradeLevel && ` (${student.gradeLevel})`}
                     </div>
@@ -433,7 +445,7 @@ export default function TrialBookingsPage() {
       ),
     },
     {
-      key: 'subjects', label: 'วิชา', defaultWidth: 150,
+      key: 'subjects', label: 'วิชา', defaultWidth: 130,
       sortValue: (b) => {
         const firstId = b.students.flatMap((s) => s.subjectInterests)[0];
         return firstId ? subjectsMap.get(firstId)?.name : null;
@@ -456,12 +468,12 @@ export default function TrialBookingsPage() {
       ),
     },
     {
-      key: 'status', label: 'สถานะ', defaultWidth: 120,
+      key: 'status', label: 'สถานะ', defaultWidth: 110,
       sortValue: (b) => statusConfig[b.status]?.label,
       render: (b) => getStatusBadge(b.status),
     },
     {
-      key: 'actions', label: 'จัดการ', align: 'right', alwaysVisible: true, stopPropagation: true, sortable: false, defaultWidth: 170,
+      key: 'actions', label: 'จัดการ', align: 'right', alwaysVisible: true, stopPropagation: true, sortable: false, defaultWidth: 190,
       render: (b) => bookingActions(b),
     },
   ];
@@ -584,7 +596,8 @@ export default function TrialBookingsPage() {
         />
       ) : (
         <DataTable
-          storageKey="trial-bookings"
+          storageKey="trial-bookings-v3"
+          fitWidth
           columns={bookingColumns}
           data={filteredBookings}
           getRowId={(b) => b.id}
