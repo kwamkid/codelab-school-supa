@@ -33,4 +33,6 @@ Round 1 shipped in code 2026-12-07 (files/PDF, drag-drop/paste, `/` quick replie
 - [x] VAPID env added to Vercel by owner 2026-12-08
 - [x] Owner verified on installed iPhone PWA 2026-12-08: "ส่งทดสอบ" push arrives (8e7709e)
 - [ ] Owner to confirm on iPhone: top bar no longer blurred/too tall (viewportFit cover + safe-area, 8e7709e)
-- [ ] App-icon number built (waiting 1:1 rooms ≤3 days + unread bell) — owner to confirm on iPhone after deploy · idea: /install page for staff
+- [x] App-icon number verified on reinstalled iPhone app 2026-12-08 (56519ed) · white-on-red icon (718fc11)
+- [ ] Owner to confirm on iPhone: push tap opens the room without the stale overlay (5403762) · composer centred + ⚡📎 always visible (ccab0c6)
+- [ ] Idea: /install page for staff
