@@ -26,9 +26,9 @@
 | File | KB | Sections | About |
 |---|---|---|---|
 | [followups.md](jobs/followups.md) | 1 | 0 | Dated checks: `- [ ] YYYY-MM-DD · <topic> · <check> → <action>` |
-| [ideas.md](jobs/ideas.md) | 1 | 3 | Loose ideas not committed to: `## YYYY-MM-DD — <title>`. |
+| [ideas.md](jobs/ideas.md) | 1 | 4 | Loose ideas not committed to: `## YYYY-MM-DD — <title>`. |
 | [owner-checks.md](jobs/owner-checks.md) | 1 | 0 | Checks only the owner can do (real device, real shop, money). Never blocks closing a topic. |
-| [todo.md](jobs/todo.md) | 4 | 3 | Work not yet picked up by any chat, grouped by topic. |
+| [todo.md](jobs/todo.md) | 3 | 2 | Work not yet picked up by any chat, grouped by topic. |
 
 ### jobs/doing/
 | File | KB | Sections | About |
@@ -40,7 +40,7 @@
 | File | KB | Sections | About |
 |---|---|---|---|
 | [2026-11.md](jobs/done/2026-11.md) | 1 | 1 | Finished topics, newest first. |
-| [2026-12.md](jobs/done/2026-12.md) | 3 | 2 | Finished topics, newest first. |
+| [2026-12.md](jobs/done/2026-12.md) | 4 | 3 | Finished topics, newest first. |
 
 ### jobs/plans/
 | File | KB | Sections | About |
@@ -52,5 +52,6 @@
 | File | KB | Sections | About |
 |---|---|---|---|
 | [customer-source-attribution.md](knowledge/learning/customer-source-attribution.md) | 2 | 2 | How to measure where enrolling families came from, and how to pull year stats quickly. |
+| [pwa-ios.md](knowledge/learning/pwa-ios.md) | 1 | 0 | Installed web app (Add to Home Screen) on iPhone: what broke and why. Full blueprint: aoo-techstack/pwa-push/P |
 | [scripting.md](knowledge/learning/scripting.md) | 1 | 0 | Ad-hoc test scripts against this repo. |
 | [vex-competition-data.md](knowledge/learning/vex-competition-data.md) | 2 | 2 | Where to get VEX match results / rankings / skills for analysis, and how to read them. |

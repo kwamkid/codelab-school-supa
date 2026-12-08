@@ -2,10 +2,9 @@
 > Work not yet picked up by any chat, grouped by topic.
 
 <!-- toc -->
-**Contents** (3)
+**Contents** (2)
 - 📊 Teacher attendance data — 2026-11-20
 - 💬 Chat upgrade (aoo parity, no funnel) — 2026-12-07
-- PWA + push (2026-12-08)
 <!-- /toc -->
 
 ---
@@ -27,12 +26,3 @@ Round 1 shipped in code 2026-12-07 (files/PDF, drag-drop/paste, `/` quick replie
 - [x] `chat_hours` edited from the clock button on /reports/chat-admins (default now every day 08:30–21:00)
 - [ ] Link FB chats to parents (phone capture) so the funnel moves past "ทักเข้ามา"
 - [ ] Mobile: "รอคำตอบ" from a message is desktop-hover only — mobile adds via the panel; consider long-press
-
-## PWA + push (2026-12-08)
-- [x] Built: manifest/icons/sw.js, push_subscriptions, notifyStaff (chat inbound + online trial booking), new bell with device switch. Bell list + click-through verified in Chrome
-- [x] VAPID env added to Vercel by owner 2026-12-08
-- [x] Owner verified on installed iPhone PWA 2026-12-08: "ส่งทดสอบ" push arrives (8e7709e)
-- [ ] Owner to confirm on iPhone: top bar no longer blurred/too tall (viewportFit cover + safe-area, 8e7709e)
-- [x] App-icon number verified on reinstalled iPhone app 2026-12-08 (56519ed) · white-on-red icon (718fc11)
-- [ ] Owner to confirm on iPhone: push tap opens the room without the stale overlay (5403762) · composer centred + ⚡📎 always visible (ccab0c6)
-- [ ] Idea: /install page for staff

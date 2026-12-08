@@ -3,10 +3,11 @@
 > Loose ideas not committed to: `## YYYY-MM-DD — <title>`.
 
 <!-- toc -->
-**Contents** (3)
+**Contents** (4)
 - 2026-11-20 — Customer-source card on executive report
 - 2026-11-20 — Drop backup_teacher_merge_20260824
 - 2026-11-20 — Teacher attendance-check rate dropping
+- 2026-12-08 — /install page for staff
 <!-- /toc -->
 
 ---
@@ -19,3 +20,6 @@ Now RLS-locked; can be dropped once the owner confirms the Aug teacher merge is 
 
 ## 2026-11-20 — Teacher attendance-check rate dropping
 Check rate fell 70% (Jun) → 20% (Nov 2026). Possible nudge: teacher digest / dashboard alert for unchecked sessions.
+
+## 2026-12-08 — /install page for staff
+Page explaining how to install the PWA on iPhone/Android and turn on push (iOS needs Add to Home Screen first).
