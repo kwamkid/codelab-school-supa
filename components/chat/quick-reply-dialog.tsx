@@ -133,7 +133,7 @@ export function QuickReplyDialog({ open, onClose, resolveText = (t) => t, onSend
             <div className="px-5 pb-3 flex gap-2 flex-shrink-0">
               <div className="relative flex-1">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
-                <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="ค้นหาตามชื่อหรือข้อความ..." className="pl-9" />
+                <Input type="search" name="quick-reply-search" autoComplete="off" autoCorrect="off" enterKeyHint="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="ค้นหาข้อความสำเร็จรูป..." className="pl-9" />
               </div>
               <Button onClick={() => { setEditingReply(null); setMode('form'); }} variant="outline" className="shrink-0">
                 <Plus className="h-4 w-4" /> เพิ่ม

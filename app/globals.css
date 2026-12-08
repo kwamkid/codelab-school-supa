@@ -320,6 +320,14 @@ button[aria-busy="true"]::after,
 /* bottom safe area (iPhone home bar) under the chat composer — not while the keyboard covers it */
 .pb-safe { padding-bottom: max(0.5rem, env(safe-area-inset-bottom)); }
 html.keyboard-open .pb-safe { padding-bottom: 0.5rem; }
+/* Keyboard up on a phone: a centred dialog sits behind it (fixed = layout viewport). Re-centre it in
+   the visible area and cap its height to it, so a search field + list stay above the keyboard. */
+@media (max-width: 767px) {
+  html.keyboard-open [data-slot="dialog-content"] {
+    top: calc(var(--app-shell-h, 100dvh) / 2);
+    max-height: calc(var(--app-shell-h, 100dvh) - 1rem) !important;
+  }
+}
 
 @layer components {
   /* digits that line up in tables / KPI numbers */
