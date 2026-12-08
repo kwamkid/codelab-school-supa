@@ -29,7 +29,7 @@ import { TrialBookingForm } from '@/components/shared/trial-booking-form';
 import { CompactEnrollmentForm } from '@/components/shared/compact-enrollment-form';
 import { adminMutation } from '@/lib/admin-mutation';
 import { authFetch } from '@/lib/auth-fetch';
-import { setStaleReloadUrl } from '@/components/ui/stale-page-overlay';
+import { OPEN_URL_EVENT, setStaleReloadUrl } from '@/components/ui/stale-page-overlay';
 import { optimistic } from '@/lib/optimistic';
 
 type PanelView = 'info' | 'trial' | 'enrollment';
@@ -122,6 +122,18 @@ export default function ChatPage() {
     if (id) handleSelectConversation(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Push tap while /chat is already open → open that room in place (no reload)
+  useEffect(() => {
+    const onOpen = (e: Event) => {
+      const id = new URL((e as CustomEvent<string>).detail, window.location.origin).searchParams.get('c');
+      if (!id) return;
+      e.preventDefault();
+      handleSelectConversation(id);
+    };
+    window.addEventListener(OPEN_URL_EVENT, onOpen);
+    return () => window.removeEventListener(OPEN_URL_EVENT, onOpen);
+  }, [handleSelectConversation]);
 
   // "หน้านี้เปิดค้างไว้นาน" → โหลดใหม่แล้วกลับมาห้องเดิม
   const selectedIdRef = useRef(selectedConversationId);

@@ -36,7 +36,22 @@ function setBadge(n) {
   }
 }
 
-// Tap → focus an open window and navigate it, else open a new one
+// Tap → focus the open app and ask the page to open the URL (it knows if it was asleep long:
+// stale → full load, fresh → soft navigation / open the chat room in place — components/ui/stale-page-overlay.tsx).
+// No answer within 1.5s (page without the listener) → navigate; no window → open one.
+function askPageToOpen(client, url) {
+  return new Promise((resolve) => {
+    try {
+      const ch = new MessageChannel();
+      const timer = setTimeout(() => resolve(false), 1500);
+      ch.port1.onmessage = () => { clearTimeout(timer); resolve(true); };
+      client.postMessage({ type: 'open-url', url }, [ch.port2]);
+    } catch (e) {
+      resolve(false);
+    }
+  });
+}
+
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
   const url = (event.notification.data && event.notification.data.url) || '/';
@@ -45,9 +60,11 @@ self.addEventListener('notificationclick', (event) => {
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clients) => {
       for (const client of clients) {
         if ('focus' in client) {
-          client.focus();
-          if ('navigate' in client && client.url !== target) return client.navigate(target).catch(() => {});
-          return undefined;
+          return Promise.resolve(client.focus()).catch(() => {}).then(() => askPageToOpen(client, url)).then((handled) => {
+            if (handled) return undefined;
+            if ('navigate' in client) return client.navigate(target).catch(() => self.clients.openWindow(target));
+            return self.clients.openWindow(target);
+          });
         }
       }
       return self.clients.openWindow(target);
