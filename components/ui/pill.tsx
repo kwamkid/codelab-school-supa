@@ -6,6 +6,8 @@
 import { X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
+export type PillSize = 'md' | 'sm' | 'xs'
+
 export type PillTone = 'gray' | 'red' | 'orange' | 'amber' | 'green' | 'emerald' | 'blue' | 'indigo' | 'violet' | 'teal'
 
 const TONES: Record<PillTone, string> = {
@@ -22,12 +24,12 @@ const TONES: Record<PillTone, string> = {
 }
 
 /** `onRemove` adds a small × (tags, branches …) — `removeLabel` names it for screen readers */
-/** size 'sm' = compact padding for dense rows (text stays text-sm) */
+/** size 'sm' = compact padding for dense rows (text stays text-sm) · 'xs' = small chip for crowded table cells */
 export function Pill({ tone = 'gray', size = 'md', className, children, onRemove, removeLabel = 'ลบ' }: {
-  tone?: PillTone; size?: 'md' | 'sm'; className?: string; children: React.ReactNode; onRemove?: () => void; removeLabel?: string
+  tone?: PillTone; size?: PillSize; className?: string; children: React.ReactNode; onRemove?: () => void; removeLabel?: string
 }) {
   return (
-    <span className={cn('pill', size === 'sm' && 'pill-sm', TONES[tone], className)}>
+    <span className={cn('pill', size === 'sm' && 'pill-sm', size === 'xs' && 'pill-xs', TONES[tone], className)}>
       {children}
       {onRemove && (
         <button type="button" onClick={onRemove} aria-label={removeLabel} className="press-flat -mr-0.5 rounded hover:opacity-70">

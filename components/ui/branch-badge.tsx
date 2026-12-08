@@ -11,7 +11,7 @@
 
 import { useEffect, useState } from 'react';
 import { Building2 } from 'lucide-react';
-import { Pill, type PillTone } from '@/components/ui/pill';
+import { Pill, type PillTone, type PillSize } from '@/components/ui/pill';
 import { getBranches } from '@/lib/services/branches';
 import type { Branch } from '@/types/models';
 import { cn } from '@/lib/utils';
@@ -48,7 +48,7 @@ export function BranchBadge({
   branchId?: string | null;
   /** branch name if already known (skips the lookup for the label) */
   name?: string | null;
-  size?: 'sm' | 'md';
+  size?: PillSize;
   showIcon?: boolean;
   className?: string;
 }) {

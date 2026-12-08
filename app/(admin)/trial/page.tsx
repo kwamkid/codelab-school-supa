@@ -7,6 +7,8 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/ui/page-header';
 import { Badge } from '@/components/ui/badge';
+import { Pill, type PillTone } from '@/components/ui/pill';
+import { SubjectBadge } from '@/components/ui/subject-badge';
 import { ParentBadge } from '@/components/ui/parent-badge';
 import { DataTable, type DataTableColumn } from '@/components/ui/data-table';
 import { Tooltip } from '@/components/ui/tooltip';
@@ -73,9 +75,9 @@ const statusConfig = {
 };
 
 const sourceConfig = {
-  online: { label: 'Online', color: 'bg-blue-100 text-blue-700' },
-  walkin: { label: 'Walk-in', color: 'bg-green-100 text-green-700' },
-  phone: { label: 'โทรศัพท์', color: 'bg-purple-100 text-purple-700' }
+  online: { label: 'Online', tone: 'blue' as PillTone },
+  walkin: { label: 'Walk-in', tone: 'green' as PillTone },
+  phone: { label: 'โทรศัพท์', tone: 'violet' as PillTone }
 };
 
 /** createdAt arrives as Date, ISO string or an old Firestore-style timestamp */
@@ -236,14 +238,12 @@ export default function TrialBookingsPage() {
   const getSourceBadge = (source: TrialBooking['source']) => {
     const config = sourceConfig[source];
     return (
-      <Badge className={config.color}>
-        {config.label}
-      </Badge>
+      <Pill tone={config.tone} size="xs">{config.label}</Pill>
     );
   };
 
   const getBranchBadge = (branchId?: string) => (
-    <BranchBadge branchId={branchId} name={branchId ? branchesMap.get(branchId)?.name : undefined} />
+    <BranchBadge size="xs" branchId={branchId} name={branchId ? branchesMap.get(branchId)?.name : undefined} />
   );
 
   const handleDeleteClick = (booking: TrialBooking) => {
@@ -341,19 +341,7 @@ export default function TrialBookingsPage() {
 
   const subjectBadge = (subjectId: string) => {
     const subject = subjectsMap.get(subjectId);
-    return subject ? (
-      <Badge
-        key={subjectId}
-        className="text-sm px-1.5 py-0.5 max-w-full whitespace-normal text-left leading-tight justify-start"
-        style={{
-          backgroundColor: `${subject.color}20`,
-          color: subject.color,
-          borderColor: subject.color
-        }}
-      >
-        <span className="line-clamp-2 break-words">{subject.name}</span>
-      </Badge>
-    ) : null;
+    return subject ? <SubjectBadge key={subjectId} name={subject.name} color={subject.color} wrap /> : null;
   };
 
   // "ศ. 27 พ.ย. 69" — 2-digit year keeps the date column narrow
