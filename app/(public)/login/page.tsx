@@ -161,7 +161,7 @@ export default function LoginPage() {
   // the page doesn't flash back to login before redirecting to the dashboard.
   if (isOAuthCallback || user) {
     return (
-      <div className="min-h-screen w-full flex flex-col items-center justify-center bg-gradient-to-br from-red-500 via-red-600 to-orange-500 text-white p-6">
+      <div className="min-h-screen w-full flex flex-col items-center justify-center bg-primary text-white p-6">
         {settings?.logoUrl ? (
           <Image
             src={settings.logoUrl}
@@ -251,7 +251,8 @@ export default function LoginPage() {
       </div>
 
       {/* Right Side - Login Form */}
-      <div className="w-full lg:w-1/2 xl:w-2/5 flex items-center justify-center bg-gray-50 p-6 sm:p-8 lg:p-12">
+      {/* phone (installed app opens here): flat brand red, white logo — owner 8 Dec 2026 */}
+      <div className="w-full lg:w-1/2 xl:w-2/5 flex items-center justify-center bg-primary lg:bg-gray-50 p-6 sm:p-8 lg:p-12">
         <div className="w-full max-w-md">
           {/* Mobile Logo */}
           <div className="flex justify-center mb-8 lg:hidden">
@@ -261,7 +262,7 @@ export default function LoginPage() {
                 alt={settings.schoolName || 'School Logo'}
                 width={160}
                 height={40}
-                className="object-contain"
+                className="object-contain brightness-0 invert"
                 priority
                 unoptimized
               />
@@ -271,7 +272,7 @@ export default function LoginPage() {
                 alt="CodeLab Logo"
                 width={160}
                 height={40}
-                className="object-contain"
+                className="object-contain brightness-0 invert"
                 priority
               />
             )}
@@ -414,7 +415,7 @@ export default function LoginPage() {
           </Card>
 
           {/* Footer */}
-          <p className="text-center text-sm text-gray-400 mt-8">
+          <p className="text-center text-sm text-white/80 lg:text-gray-400 mt-8">
             {settings?.schoolName || 'CodeLab School'} Management System
           </p>
         </div>
