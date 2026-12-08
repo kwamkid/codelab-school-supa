@@ -318,6 +318,9 @@ button[aria-busy="true"]::after,
   html.chat-room-open .chat-room-header { padding-top: env(safe-area-inset-top, 0px); box-sizing: content-box; position: sticky; top: 0; z-index: 20; }
 }
 /* bottom safe area (iPhone home bar) under the chat composer — not while the keyboard covers it */
+/* Chat room header painted in the platform colour (LINE green · Messenger blue · IG pink — aoocommerce
+   .chat-head-brand). Colour comes from lib/chat/platform-brand.ts via --chat-brand. */
+.chat-head-brand { background-color: var(--chat-brand, #6b7280); color: #fff; }
 .pb-safe { padding-bottom: max(0.5rem, env(safe-area-inset-bottom)); }
 html.keyboard-open .pb-safe { padding-bottom: 0.5rem; }
 /* Keyboard up on a phone: a centred dialog sits behind it (fixed = layout viewport). Re-centre it in

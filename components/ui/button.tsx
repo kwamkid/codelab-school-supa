@@ -22,6 +22,8 @@ const buttonVariants = cva(
         link: "text-primary underline-offset-4 hover:underline active:opacity-70",
         // icon only, no frame/background at any state (owner 8 Dec 2026: chat composer icons) — colour change only
         bare: "bg-transparent text-gray-500 active:opacity-70",
+        // on a coloured band (chat room header in the platform colour): translucent white, white icon
+        glass: "rounded-lg bg-white/20 text-white hover:bg-white/30 active:bg-white/35",
       },
       // ความสูงคงที่ ไม่ปล่อยให้ padding คำนวณเอง — ตัวหนังสือ 16px ในปุ่มสูง 40px
       // ดูโดนบีบ (เจ้าของทักเอง) ปุ่มปกติจึงเป็น 44px เท่ากับ input/select

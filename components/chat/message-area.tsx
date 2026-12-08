@@ -11,6 +11,7 @@ import { PendingStrip, type AddPendingFn, type SetPendingStatusFn } from './pend
 import { AdReferralCard, FunnelPill } from './funnel-panel';
 import type { ChatFunnelInfo } from '@/lib/chat/funnel';
 import { ChannelIcon } from './channel-icon';
+import { chatPlatformBrand } from '@/lib/chat/platform-brand';
 import { MessageList } from './message-list';
 import { MessageInput, type MessageInputHandle } from './message-input';
 import { Tooltip } from '@/components/ui/tooltip';
@@ -115,26 +116,31 @@ export default function MessageArea({
         </div>
       )}
       {/* Header */}
-      <div className="chat-room-header px-3 py-2.5 border-b dark:border-slate-700 bg-white dark:bg-slate-800">
+      {/* header in the platform colour (aoocommerce ChatRoomHeader) — tells at a glance which channel you answer on */}
+      <div
+        className="chat-room-header chat-head-brand px-3 py-2.5"
+        style={{ ['--chat-brand' as string]: chatPlatformBrand(channel?.type).color }}
+      >
         <div className="flex items-center gap-2">
           {/* Mobile back button */}
           {onBack && (
             <Button
-              variant="ghost"
+              variant="bare"
               size="icon"
               onClick={onBack}
-              className="md:hidden shrink-0 -ml-1"
+              aria-label="กลับ"
+              className="md:hidden shrink-0 -ml-1 w-9 text-white"
             >
               <ArrowLeft className="w-5 h-5" />
             </Button>
           )}
 
           <div className="flex items-center gap-2 flex-1 min-w-0">
-            <h2 className="text-base font-semibold text-gray-900 dark:text-white truncate">
+            <h2 className="text-base font-semibold text-white truncate">
               {displayName}
             </h2>
             {channel && (
-              <ChannelIcon type={channel.type} size="sm" />
+              <ChannelIcon type={channel.type} size="sm" className="ring-2 ring-white bg-white" />
             )}
             <FunnelPill info={funnel} className="shrink-0" />
           </div>
@@ -145,46 +151,40 @@ export default function MessageArea({
             <>
               {/* phone: bare icon, same size as the profile icon (owner 8 Dec 2026) */}
               <Tooltip label="จองทดลองเรียน"><Button
-                variant="bare" size="icon" onClick={onTrialBooking} aria-label="จองทดลองเรียน"
-                className="sm:hidden shrink-0 w-9 text-orange-600 dark:text-orange-400"
+                variant="glass" size="icon" onClick={onTrialBooking} aria-label="จองทดลองเรียน"
+                className="sm:hidden shrink-0 size-9"
               >
                 <BookOpen className="w-5 h-5" />
               </Button></Tooltip>
-              <button
-                onClick={onTrialBooking}
-                className="hidden sm:flex 2xl:hidden shrink-0 items-center gap-1 px-2 py-1 rounded-full text-sm font-medium bg-orange-100 text-orange-700 hover:bg-orange-200 dark:bg-orange-900/30 dark:text-orange-300 dark:hover:bg-orange-900/50 transition-colors"
-              >
+              <Button variant="glass" size="sm" onClick={onTrialBooking} className="hidden sm:flex 2xl:hidden shrink-0">
                 <BookOpen className="w-4 h-4" />
                 ทดลองเรียน
-              </button>
+              </Button>
             </>
           )}
           {onEnrollment && (
             <>
               <Tooltip label="ลงทะเบียน"><Button
-                variant="bare" size="icon" onClick={onEnrollment} aria-label="ลงทะเบียน"
-                className="sm:hidden shrink-0 w-9 text-blue-600 dark:text-blue-400"
+                variant="glass" size="icon" onClick={onEnrollment} aria-label="ลงทะเบียน"
+                className="sm:hidden shrink-0 size-9"
               >
                 <GraduationCap className="w-5 h-5" />
               </Button></Tooltip>
-              <button
-                onClick={onEnrollment}
-                className="hidden sm:flex 2xl:hidden shrink-0 items-center gap-1 px-2 py-1 rounded-full text-sm font-medium bg-blue-100 text-blue-700 hover:bg-blue-200 dark:bg-blue-900/30 dark:text-blue-300 dark:hover:bg-blue-900/50 transition-colors"
-              >
+              <Button variant="glass" size="sm" onClick={onEnrollment} className="hidden sm:flex 2xl:hidden shrink-0">
                 <GraduationCap className="w-4 h-4" />
                 ลงทะเบียน
-              </button>
+              </Button>
             </>
           )}
 
           {/* Mobile: toggle action panel */}
           {onTogglePanel && (
             <Tooltip label="ข้อมูลลูกค้า"><Button
-              variant="bare"
+              variant="glass"
               size="icon"
               onClick={onTogglePanel}
               aria-label="ข้อมูลลูกค้า"
-              className="2xl:hidden shrink-0 w-9 text-gray-700 dark:text-gray-200"
+              className="2xl:hidden shrink-0 size-9"
             >
               <User className="w-5 h-5" />
             </Button></Tooltip>
