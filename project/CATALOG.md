@@ -19,7 +19,7 @@
 ### features/
 | File | KB | Sections | About |
 |---|---|---|---|
-| [app-features.md](features/app-features.md) | 2 | 4 | What the app can do, in customer wording: what it does · what it uses/connects · limits · date. |
+| [app-features.md](features/app-features.md) | 3 | 5 | What the app can do, in customer wording: what it does · what it uses/connects · limits · date. |
 | [platforms.md](features/platforms.md) | 1 | 0 | Outside systems the app connects to, with status live / partial / planned / none. |
 
 ### jobs/
