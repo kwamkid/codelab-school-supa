@@ -11,7 +11,7 @@ import {
   useState, useRef, useCallback, KeyboardEvent, useEffect, useMemo,
   forwardRef, useImperativeHandle, ClipboardEvent,
 } from 'react';
-import { Send, Paperclip, X, Loader2, Film, Zap, FileText, ChevronRight } from 'lucide-react';
+import { Send, Paperclip, X, Loader2, Film, Zap, FileText } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
@@ -84,7 +84,6 @@ export const MessageInput = forwardRef<MessageInputHandle, MessageInputProps>(fu
   const [uploading, setUploading] = useState(false);
   const [attachments, setAttachments] = useState<Attachment[]>([]);
   const [quickReplyOpen, setQuickReplyOpen] = useState(false);
-  const [toolsOpen, setToolsOpen] = useState(false); // phone: ⚡📎 folded behind ›
   const [replies, setReplies] = useState<ChatQuickReply[]>(quickReplyCache || []);
   const [slashIndex, setSlashIndex] = useState(0);
   const [slashDismissed, setSlashDismissed] = useState(false);
@@ -107,7 +106,10 @@ export const MessageInput = forwardRef<MessageInputHandle, MessageInputProps>(fu
     const ta = textareaRef.current;
     if (!ta) return;
     ta.style.height = 'auto';
-    ta.style.height = `${Math.min(ta.scrollHeight, 160)}px`;
+    // scrollHeight has no borders but height is border-box → add them, else the box is 2px short
+    // of one line and the text/placeholder sits off-centre (owner 8 Dec 2026)
+    const borders = ta.offsetHeight - ta.clientHeight;
+    ta.style.height = `${Math.min(ta.scrollHeight + borders, 160)}px`;
   }, []);
   useEffect(resizeTextarea, [value, resizeTextarea]);
 
@@ -362,19 +364,8 @@ export const MessageInput = forwardRef<MessageInputHandle, MessageInputProps>(fu
         />
 
         <div className="flex items-end gap-1">
-          {/* phone: tools fold behind › so the text box gets the width (aoocommerce ChatComposer) */}
-          <Button
-            type="button"
-            size="icon"
-            variant="bare"
-            onClick={() => setToolsOpen((o) => !o)}
-            aria-expanded={toolsOpen}
-            aria-label="เครื่องมือ"
-            className="md:hidden shrink-0 w-8 h-10"
-          >
-            {uploading ? <Loader2 className="w-5 h-5 animate-spin" /> : <ChevronRight className={cn('w-5 h-5 transition-transform', toolsOpen && 'rotate-180')} />}
-          </Button>
-          <div className={cn(toolsOpen ? 'flex' : 'hidden', 'md:flex items-end gap-1 shrink-0')}>
+          {/* ⚡📎 always visible — folding them behind › on phone hid the keyboard and confused (owner 8 Dec 2026) */}
+          <div className="flex items-end shrink-0">
           <Tooltip label="ข้อความสำเร็จรูป (หรือพิมพ์ / )"><Button
             type="button"
             size="icon"
@@ -404,7 +395,6 @@ export const MessageInput = forwardRef<MessageInputHandle, MessageInputProps>(fu
             onChange={(e) => setValue(e.target.value)}
             onKeyDown={handleKeyDown}
             onPaste={handlePaste}
-            onFocus={() => setToolsOpen(false)}
             placeholder="พิมพ์ข้อความ หรือ /"
             disabled={disabled || uploading}
             rows={1}
