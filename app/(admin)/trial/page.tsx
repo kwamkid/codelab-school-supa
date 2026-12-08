@@ -39,6 +39,8 @@ import {
 import { CancelBookingDialog } from '@/components/trial/cancel-booking-dialog';
 import { ContactNoteDialog } from '@/components/trial/contact-note-dialog';
 import { ContactLogButton, useTrialContactSummary } from '@/components/trial/contact-log';
+import { EnrolledAfterInfo, enrolledCoursesText, useTrialEnrolledAfter } from '@/components/trial/enrolled-after';
+import { useConfirm } from '@/components/ui/confirm-dialog';
 import { thaiDateLabel } from '@/lib/format';
 import { BookingActionButtons } from '@/components/trial/booking-action-buttons';
 import { useRouter } from 'next/navigation';
@@ -47,7 +49,8 @@ import {
   getTrialBookings,
   getTrialBookingStats,
   deleteTrialBooking,
-  cancelTrialBooking
+  cancelTrialBooking,
+  updateBookingStatus
 } from '@/lib/services/trial-bookings';
 import { getActiveBranches } from '@/lib/services/branches';
 import { getSubjects } from '@/lib/services/subjects';
@@ -114,6 +117,27 @@ export default function TrialBookingsPage() {
   const [bookingToCancel, setBookingToCancel] = useState<TrialBooking | null>(null);
   const [contactDialogOpen, setContactDialogOpen] = useState(false);
   const { summary: contactSummary, reload: reloadContactSummary } = useTrialContactSummary();
+  const { matches: enrolledMatches, reload: reloadEnrolled } = useTrialEnrolledAfter();
+  const confirm = useConfirm();
+
+  // เรียนแล้ว + family enrolled after the trial → admin confirms the move to ลงทะเบียนแล้ว
+  const handleConfirmEnrolled = async (booking: TrialBooking) => {
+    const courses = enrolledMatches[booking.id] || [];
+    const ok = await confirm({
+      title: 'ยืนยันว่าลงคอร์สแล้ว?',
+      description: `ครอบครัว ${booking.parentName} ลงคอร์สหลังวันทดลองแล้ว:\n${enrolledCoursesText(courses)}\n\nสถานะจะเปลี่ยนเป็น "ลงทะเบียนแล้ว"`,
+    });
+    if (!ok) return;
+    try {
+      await updateBookingStatus(booking.id, 'converted');
+      toast.success('ย้ายเป็นลงทะเบียนแล้ว');
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.trialBookings(selectedBranchId) });
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.trialStats(selectedBranchId) });
+      reloadEnrolled();
+    } catch {
+      toast.error('เปลี่ยนสถานะไม่สำเร็จ');
+    }
+  };
   const [bookingToContact, setBookingToContact] = useState<TrialBooking | null>(null);
   const [sessionModalOpen, setSessionModalOpen] = useState(false);
   const [bookingToSchedule, setBookingToSchedule] = useState<TrialBooking | null>(null);
@@ -360,6 +384,7 @@ export default function TrialBookingsPage() {
       onMarkAttended={handleMarkAttendedClick}
       onCancel={handleCancelClick}
       onDelete={handleDeleteClick}
+      onConfirmEnrolled={enrolledMatches[booking.id] ? handleConfirmEnrolled : undefined}
       leading={
         <ContactLogButton
           booking={booking}
@@ -458,7 +483,12 @@ export default function TrialBookingsPage() {
     {
       key: 'status', label: 'สถานะ', defaultWidth: 110,
       sortValue: (b) => statusConfig[b.status]?.label,
-      render: (b) => getStatusBadge(b.status),
+      render: (b) => (
+        <div>
+          {getStatusBadge(b.status)}
+          {b.status === 'completed' && enrolledMatches[b.id] && <EnrolledAfterInfo courses={enrolledMatches[b.id]} />}
+        </div>
+      ),
     },
     {
       key: 'actions', label: 'จัดการ', align: 'right', alwaysVisible: true, stopPropagation: true, sortable: false, defaultWidth: 190,
@@ -517,6 +547,8 @@ export default function TrialBookingsPage() {
           </div>
         ))}
       </div>
+
+      {booking.status === 'completed' && enrolledMatches[booking.id] && <EnrolledAfterInfo courses={enrolledMatches[booking.id]} />}
 
       {/* Primary action button (stops propagation itself) */}
       {bookingActions(booking)}

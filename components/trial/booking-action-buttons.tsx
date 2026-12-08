@@ -11,6 +11,7 @@ import {
   GraduationCap,
   XCircle,
   Trash2,
+  UserCheck,
 } from 'lucide-react';
 import { TrialBooking } from '@/types/models';
 
@@ -23,7 +24,11 @@ interface BookingActionButtonsProps {
   onDelete: (booking: TrialBooking) => void;
   /** rendered right after the primary icon (e.g. the contact-history icon) */
   leading?: React.ReactNode;
+  /** completed booking whose family already enrolled → primary becomes "confirm enrolled" */
+  onConfirmEnrolled?: (booking: TrialBooking) => void;
 }
+
+const CONFIRM_ENROLLED = { label: 'ยืนยันว่าลงคอร์สแล้ว', icon: UserCheck, color: 'bg-emerald-500 hover:bg-emerald-600 text-white' };
 
 // Primary action = next status color + label (only for actionable statuses)
 const primaryActions: Record<string, {
@@ -46,8 +51,10 @@ export function BookingActionButtons({
   onCancel,
   onDelete,
   leading,
+  onConfirmEnrolled,
 }: BookingActionButtonsProps) {
-  const primary = primaryActions[booking.status];
+  const confirmEnrolled = booking.status === 'completed' && !!onConfirmEnrolled;
+  const primary = confirmEnrolled ? CONFIRM_ENROLLED : primaryActions[booking.status];
 
   const canCancel = booking.status === 'new' || booking.status === 'contacted' || booking.status === 'scheduled';
   const canDelete = booking.status === 'new' || booking.status === 'cancelled';
@@ -58,7 +65,8 @@ export function BookingActionButtons({
       {primary && (() => {
         const icon = <primary.icon className="h-5 w-5" />;
         const cls = `size-11 ${primary.color}`;
-        const click = booking.status === 'new' ? () => onContact(booking)
+        const click = confirmEnrolled ? () => onConfirmEnrolled!(booking)
+          : booking.status === 'new' ? () => onContact(booking)
           : booking.status === 'contacted' && onSchedule ? () => onSchedule(booking)
           : booking.status === 'scheduled' && onMarkAttended ? () => onMarkAttended(booking)
           : null;
