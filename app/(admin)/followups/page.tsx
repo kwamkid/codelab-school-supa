@@ -11,7 +11,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
-import { CalendarX2, PhoneCall, RefreshCw, TestTube, UserX } from 'lucide-react'
+import { CalendarX2, ClipboardCheck, PhoneCall, RefreshCw, TestTube, UserX } from 'lucide-react'
 import { toast } from 'sonner'
 import { authFetch } from '@/lib/auth-fetch'
 import { useAdminJson } from '@/hooks/useAdminJson'
@@ -33,6 +33,9 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { thaiDateLabel } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { BranchBadge } from '@/components/ui/branch-badge'
+import { KpiCard, type KpiGradient } from '@/components/ui/kpi-card'
+import { Section } from '@/components/ui/section'
+import { Notice } from '@/components/ui/notice'
 
 // ---------- types ----------
 
@@ -59,7 +62,7 @@ interface TrialRow extends Base {
 }
 interface AtRiskRow extends Base {
   enrollmentId: string; studentName: string; studentNickname: string | null; classId: string; classCode: string
-  streak: number; absent: number; excused: number; lastPresent: string | null
+  streak: number; absent: number; excused: number; lastPresent: string | null; lastChecked: string | null
 }
 interface EndingRow extends Base {
   enrollmentId: string; studentName: string; studentNickname: string | null; classId: string; classCode: string
@@ -71,11 +74,19 @@ type AnyRow = TrialRow | AtRiskRow | EndingRow
 
 // ---------- config ----------
 
-const KIND_META: Record<Kind, { label: string; icon: typeof TestTube; hint: string }> = {
-  trial: { label: 'ทดลองเรียนแล้วหายไป', icon: TestTube, hint: 'มาทดลองเรียนแล้ว แต่ครอบครัวยังไม่สมัครคอร์สใดเลย (ดูจากเบอร์โทร) — โทรชวนสมัคร' },
-  at_risk: { label: 'เด็กเสี่ยงเลิกเรียน', icon: UserX, hint: 'ไม่ได้มาเรียน (ขาด/ลา/ป่วย) ติดกันหลายคาบล่าสุดที่เช็คชื่อ — โทรถามสาเหตุก่อนเด็กหลุด' },
-  ending: { label: 'จะจบคอร์ส', icon: CalendarX2, hint: 'คลาสจะจบเร็ว ๆ นี้ — โทรชวนลงคอร์สถัดไป (ลงต่อแล้วจะขึ้นป้ายเขียว ไม่ต้องโทร)' },
+const KIND_META: Record<Kind, { label: string; icon: typeof TestTube; gradient: KpiGradient; who: string; todo: string }> = {
+  trial: { label: 'ทดลองเรียนแล้วหายไป', icon: TestTube, gradient: 'violet',
+    who: 'มาทดลองเรียนแล้ว แต่ครอบครัวยังไม่สมัครคอร์สไหนเลย (เทียบจากเบอร์โทร)',
+    todo: 'โทรถามว่าเด็กชอบไหม แล้วชวนสมัคร' },
+  at_risk: { label: 'เด็กเสี่ยงเลิกเรียน', icon: UserX, gradient: 'rose',
+    who: 'เด็กที่ไม่ได้มาเรียน (ขาด / ลา / ป่วย) ติดกันหลายคาบล่าสุด',
+    todo: 'โทรถามสาเหตุ ก่อนเด็กหลุดไปเลย' },
+  ending: { label: 'จะจบคอร์ส', icon: CalendarX2, gradient: 'amber',
+    who: 'คลาสจะจบเร็ว ๆ นี้ และเด็กยังไม่ได้ลงคอร์สต่อ',
+    todo: 'โทรชวนลงคอร์สถัดไป (ลงต่อแล้วขึ้นป้ายเขียว ไม่ต้องโทร)' },
 }
+
+const KINDS: Kind[] = ['trial', 'at_risk', 'ending']
 
 const REASONS: Record<Kind, string[]> = {
   trial: ['สนใจ รอเปิดรุ่น/รอจังหวะ', 'ขอคิดก่อน', 'ราคาสูงไป', 'เวลาเรียนไม่สะดวก', 'ไกล / การเดินทาง', 'เด็กไม่ชอบ', 'เลือกที่อื่นแล้ว', 'สมัครแล้ว', 'อื่น ๆ'],
@@ -162,7 +173,7 @@ function Followups() {
   // CEO view: ยังไม่ติดต่อ แยกสาขา × ประเภท
   const byBranch = useMemo(() => {
     const map = new Map<string, { name: string } & Record<Kind, { total: number; pending: number }>>()
-    for (const k of ['trial', 'at_risk', 'ending'] as Kind[]) {
+    for (const k of KINDS) {
       for (const r of lists[k]) {
         const x = map.get(r.branchId) ?? { name: r.branchName, trial: { total: 0, pending: 0 }, at_risk: { total: 0, pending: 0 }, ending: { total: 0, pending: 0 } }
         x[k].total++
@@ -179,8 +190,8 @@ function Followups() {
   const branchColumns: DataTableColumn<BranchRow>[] = [
     { key: 'name', label: 'สาขา', alwaysVisible: true, defaultWidth: 180, sortValue: (b) => b.name,
       render: (b) => <span className="font-medium">{b.name}</span> },
-    ...(['trial', 'at_risk', 'ending'] as Kind[]).map((k): DataTableColumn<BranchRow> => ({
-      key: k, label: `${KIND_META[k].label} (ยังไม่ติดต่อ/ทั้งหมด)`, align: 'right', defaultWidth: 260,
+    ...KINDS.map((k): DataTableColumn<BranchRow> => ({
+      key: k, label: KIND_META[k].label, align: 'right', defaultWidth: 260,
       sortValue: (b) => b[k].pending,
       render: (b) => (
         <span className="num">
@@ -196,7 +207,7 @@ function Followups() {
 
   const columns: DataTableColumn<AnyRow>[] = [
     {
-      key: 'student', label: 'นักเรียน / ผู้ปกครอง', alwaysVisible: true, defaultWidth: 220, sortValue: (r) => nameOf(r),
+      key: 'student', label: 'ใคร (เด็ก / ผู้ปกครอง)', alwaysVisible: true, defaultWidth: 220, sortValue: (r) => nameOf(r),
       render: (r) => (
         <>
           <div className="font-medium">{nameOf(r)}</div>
@@ -226,7 +237,7 @@ function Followups() {
       ),
     },
     {
-      key: 'when', label: kind === 'trial' ? 'เมื่อ' : kind === 'at_risk' ? 'ขาดติดกัน' : 'จบคลาส', defaultWidth: 170, sortValue: whenSort,
+      key: 'when', label: kind === 'trial' ? 'มาทดลองเมื่อ' : kind === 'at_risk' ? 'ไม่ได้มาเรียน' : 'คลาสจบวันไหน', defaultWidth: 170, sortValue: whenSort,
       render: (r) => {
         if (kind === 'trial') {
           const x = r as TrialRow
@@ -241,8 +252,11 @@ function Followups() {
           const x = r as AtRiskRow
           return (
             <div className="num">
-              <Pill tone={x.streak >= 3 ? 'red' : 'amber'}>{x.streak} ครั้ง</Pill>
-              <div className="text-gray-500 mt-1">มาล่าสุด {x.lastPresent ? thaiDateLabel(x.lastPresent) : 'ยังไม่เคยมา'}</div>
+              <Pill tone={x.streak >= 3 ? 'red' : 'amber'}>ไม่มา {x.streak} คาบติดกัน</Pill>
+              <div className="mt-1">
+                {[x.absent ? `ขาด ${x.absent}` : null, x.excused ? `ลา/ป่วย ${x.excused}` : null].filter(Boolean).join(' · ')}
+              </div>
+              <div className="text-gray-500">มาเรียนล่าสุด {x.lastPresent ? thaiDateLabel(x.lastPresent) : 'ยังไม่เคยมา'}</div>
             </div>
           )
         }
@@ -256,7 +270,7 @@ function Followups() {
       },
     },
     {
-      key: 'status', label: 'สถานะ', defaultWidth: 240, sortValue: (r) => statusRank[statusOf(kind, r)],
+      key: 'status', label: 'ติดต่อแล้วหรือยัง', defaultWidth: 240, sortValue: (r) => statusRank[statusOf(kind, r)],
       render: (r) => {
         const st = statusOf(kind, r)
         return (
@@ -278,9 +292,16 @@ function Followups() {
         const st = statusOf(kind, r)
         if (st === 'renewed') return null
         return (
-          <Button variant={st === 'pending' ? 'default' : 'outline'} onClick={() => setEditing({ kind, row: r })} className="whitespace-nowrap">
-            <PhoneCall className="h-4 w-4 mr-2" /> บันทึกการติดต่อ
-          </Button>
+          <div className="flex flex-col items-start gap-1">
+            <Button variant={st === 'pending' ? 'default' : 'outline'} onClick={() => setEditing({ kind, row: r })} className="whitespace-nowrap">
+              <PhoneCall className="h-4 w-4 mr-2" /> บันทึกการติดต่อ
+            </Button>
+            {kind === 'at_risk' && (
+              <Link href={`/classes/${(r as AtRiskRow).classId}`} className="text-blue-600 hover:underline inline-flex items-center gap-1">
+                <ClipboardCheck className="h-4 w-4" /> ตรวจการเช็คชื่อ
+              </Link>
+            )}
+          </div>
         )
       },
     },
@@ -295,7 +316,7 @@ function Followups() {
         title="ติดตามลูกค้า"
         icon={PhoneCall}
         iconColor="text-rose-500"
-        description="โทรชวนสมัคร · ถามเด็กที่หายไป · ชวนลงคอร์สต่อ — บันทึกผลทุกครั้งเพื่อให้ทีมเห็นตรงกัน"
+        description="รายชื่อที่ต้องโทรหา 3 กลุ่ม — โทรแล้วกด “บันทึกการติดต่อ” ทุกครั้ง ทีมจะเห็นตรงกันว่าใครโทรแล้ว"
         action={
           <Button variant="outline" onClick={reload} disabled={loading}>
             <RefreshCw className={cn('h-4 w-4 mr-2', loading && 'animate-spin')} /> รีเฟรช
@@ -303,89 +324,107 @@ function Followups() {
         }
       />
 
-      <div className="space-y-5 min-w-0">
-        {/* สรุป 3 งาน — กดเพื่อสลับ */}
+      <div className="space-y-6 min-w-0">
+        {/* 1) สรุปบนสุด: แต่ละงานยังไม่ได้โทรกี่คน ใครบ้าง — กดการ์ดเพื่อดูรายชื่อ */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          {(['trial', 'at_risk', 'ending'] as Kind[]).map((k) => {
+          {KINDS.map((k) => {
             const s = tally(k, lists[k])
-            const Icon = KIND_META[k].icon
+            const pendingNames = lists[k].filter((r) => statusOf(k, r) === 'pending').map(nameOf)
             const active = k === kind
             return (
               <button
                 key={k}
                 type="button"
                 onClick={() => switchKind(k)}
-                className={cn(
-                  'rounded-xl border p-4 text-left transition-colors min-w-0',
-                  active ? 'border-rose-400 bg-rose-50 dark:bg-rose-950/30' : 'border-gray-200 bg-white hover:bg-gray-50',
-                )}
+                className={cn('press-flat text-left rounded-xl min-w-0 transition', active ? 'ring-4 ring-offset-2 ring-gray-900/70' : 'opacity-80 hover:opacity-100')}
               >
-                <div className="flex items-center gap-2 font-medium">
-                  <Icon className="h-5 w-5 text-rose-500 shrink-0" />
-                  <span className="truncate">{KIND_META[k].label}</span>
-                </div>
-                <div className="mt-2 flex items-baseline gap-2">
-                  <span className={cn('num text-3xl font-bold', s.pending ? 'text-red-600' : 'text-emerald-600')}>{s.pending}</span>
-                  <span className="text-gray-600">ยังไม่ติดต่อ</span>
-                </div>
-                <div className="num text-gray-500 mt-1">
-                  ทั้งหมด {s.total} · ติดต่อแล้ว {s.contacted} · ติดต่อไม่ได้ {s.no_answer}
-                  {k === 'ending' && ` · ลงต่อแล้ว ${s.renewed}`}
-                </div>
+                <KpiCard
+                  icon={KIND_META[k].icon}
+                  gradient={KIND_META[k].gradient}
+                  label={KIND_META[k].label}
+                  value={s.pending ? `${s.pending} คน ยังไม่ได้โทร` : 'โทรครบแล้ว'}
+                  sub={
+                    <>
+                      <div className="truncate">
+                        {pendingNames.length ? `${pendingNames.slice(0, 3).join(', ')}${pendingNames.length > 3 ? ` +${pendingNames.length - 3}` : ''}` : 'ไม่มีใครรอโทร'}
+                      </div>
+                      <div className="truncate">
+                        ทั้งหมด {s.total} · โทรแล้ว {s.contacted} · ติดต่อไม่ได้ {s.no_answer}
+                        {k === 'ending' && ` · ลงต่อแล้ว ${s.renewed}`}
+                      </div>
+                    </>
+                  }
+                  className="h-full"
+                />
               </button>
             )
           })}
         </div>
 
-        {isAllBranches && byBranch.length > 1 && (
+        {/* 2) รายชื่อของงานที่เลือก */}
+        <Section
+          title={KIND_META[kind].label}
+          icon={KIND_META[kind].icon}
+          count={t.total}
+          description={<>{KIND_META[kind].who} — <span className="font-medium text-gray-900">{KIND_META[kind].todo}</span></>}
+        >
+          {kind === 'at_risk' && (
+            <Notice tone="amber" icon={ClipboardCheck} title="รายชื่อนี้คิดจากการเช็คชื่อ — ต้องเช็คชื่อให้ครบและถูกทุกคาบ">
+              ถ้าเด็กมาเรียนจริงแต่ขึ้นชื่ออยู่ตรงนี้ แปลว่าเช็คชื่อผิด (กดเป็นขาด) — กด &quot;ตรวจการเช็คชื่อ&quot; แล้วแก้เป็น &quot;มา&quot; ชื่อจะหายไปเอง ·
+              คาบที่ยังไม่ได้เช็คชื่อจะไม่ถูกนับเลย ถ้าไม่เช็คชื่อ รายชื่อนี้จะไม่ตรงกับความจริง
+            </Notice>
+          )}
+
+          <StatusFilterTabs
+            value={status}
+            onChange={(v) => setStatus(v as typeof status)}
+            tabs={[
+              { value: 'pending', label: 'ยังไม่ติดต่อ', count: t.pending, always: true,
+                activeBg: 'bg-red-500', inactiveBg: 'bg-red-50', inactiveLabel: 'text-red-600', inactiveCount: 'text-red-700' },
+              { value: 'no_answer', label: 'ติดต่อไม่ได้', count: t.no_answer, always: true,
+                activeBg: 'bg-amber-500', inactiveBg: 'bg-amber-50', inactiveLabel: 'text-amber-600', inactiveCount: 'text-amber-700' },
+              { value: 'contacted', label: 'ติดต่อแล้ว', count: t.contacted, always: true,
+                activeBg: 'bg-green-500', inactiveBg: 'bg-green-50', inactiveLabel: 'text-green-600', inactiveCount: 'text-green-700' },
+              ...(kind === 'ending' ? [{ value: 'renewed', label: 'ลงต่อแล้ว', count: t.renewed, always: true,
+                activeBg: 'bg-emerald-600', inactiveBg: 'bg-emerald-50', inactiveLabel: 'text-emerald-600', inactiveCount: 'text-emerald-700' }] : []),
+              { value: 'all', label: 'ทั้งหมด', count: t.total, always: true, separatorBefore: true,
+                activeBg: 'bg-indigo-500', inactiveBg: 'bg-indigo-50', inactiveLabel: 'text-indigo-600', inactiveCount: 'text-indigo-700' },
+            ]}
+          />
+
+          <div className="flex flex-wrap items-center gap-3">
+            <FormSelect
+              value={windows[kind]}
+              onValueChange={(v) => setWindows((w) => ({ ...w, [kind]: v }))}
+              options={WINDOW_OPTIONS[kind]}
+              className="w-[240px]"
+            />
+            <SearchInput value={search} onChange={setSearch} placeholder="ค้นหาเด็ก ผู้ปกครอง เบอร์ หรือคอร์ส" className="w-full sm:w-[360px]" />
+          </div>
+
           <DataTable
-            storageKey="followups-by-branch"
-            columns={branchColumns}
-            data={byBranch}
-            getRowId={(b) => b.name}
-            hideFooter
+            storageKey={`followups-${kind}`}
+            columns={columns}
+            data={list}
+            getRowId={(r) => refIdOf(kind, r)}
+            emptyIcon={KIND_META[kind].icon}
+            emptyMessage={status === 'pending' ? 'ไม่มีใครรอโทรในกลุ่มนี้' : 'ไม่มีรายการ'}
+            emptyDescription={status === 'pending' ? 'ทุกคนในกลุ่มนี้ได้รับการติดต่อแล้ว' : undefined}
           />
+        </Section>
+
+        {/* 3) ผู้บริหาร: ยังไม่ติดต่อแยกสาขา */}
+        {isAllBranches && byBranch.length > 1 && (
+          <Section title="แยกตามสาขา" description="ยังไม่ติดต่อ / ทั้งหมด ของแต่ละงาน">
+            <DataTable
+              storageKey="followups-by-branch"
+              columns={branchColumns}
+              data={byBranch}
+              getRowId={(b) => b.name}
+              hideFooter
+            />
+          </Section>
         )}
-
-        <h2 className="text-xl font-semibold text-gray-900 pt-1">{KIND_META[kind].label}</h2>
-        <p className="text-gray-600 -mt-3">{KIND_META[kind].hint}</p>
-
-        <StatusFilterTabs
-          value={status}
-          onChange={(v) => setStatus(v as typeof status)}
-          tabs={[
-            { value: 'pending', label: 'ยังไม่ติดต่อ', count: t.pending, always: true,
-              activeBg: 'bg-red-500', inactiveBg: 'bg-red-50', inactiveLabel: 'text-red-600', inactiveCount: 'text-red-700' },
-            { value: 'no_answer', label: 'ติดต่อไม่ได้', count: t.no_answer, always: true,
-              activeBg: 'bg-amber-500', inactiveBg: 'bg-amber-50', inactiveLabel: 'text-amber-600', inactiveCount: 'text-amber-700' },
-            { value: 'contacted', label: 'ติดต่อแล้ว', count: t.contacted, always: true,
-              activeBg: 'bg-green-500', inactiveBg: 'bg-green-50', inactiveLabel: 'text-green-600', inactiveCount: 'text-green-700' },
-            ...(kind === 'ending' ? [{ value: 'renewed', label: 'ลงต่อแล้ว', count: t.renewed, always: true,
-              activeBg: 'bg-emerald-600', inactiveBg: 'bg-emerald-50', inactiveLabel: 'text-emerald-600', inactiveCount: 'text-emerald-700' }] : []),
-            { value: 'all', label: 'ทั้งหมด', count: t.total, always: true, separatorBefore: true,
-              activeBg: 'bg-indigo-500', inactiveBg: 'bg-indigo-50', inactiveLabel: 'text-indigo-600', inactiveCount: 'text-indigo-700' },
-          ]}
-        />
-
-        <div className="flex flex-wrap items-center gap-3">
-          <FormSelect
-            value={windows[kind]}
-            onValueChange={(v) => setWindows((w) => ({ ...w, [kind]: v }))}
-            options={WINDOW_OPTIONS[kind]}
-            className="w-[240px]"
-          />
-          <SearchInput value={search} onChange={setSearch} placeholder="ค้นหาชื่อเด็ก ผู้ปกครอง เบอร์ หรือคอร์ส" className="w-full sm:w-[360px]" />
-        </div>
-
-        <DataTable
-          storageKey={`followups-${kind}`}
-          columns={columns}
-          data={list}
-          getRowId={(r) => refIdOf(kind, r)}
-          emptyIcon={KIND_META[kind].icon}
-          emptyMessage={status === 'pending' ? 'ไม่มีรายชื่อที่ต้องติดต่อ' : 'ไม่มีรายการ'}
-          emptyDescription={status === 'pending' ? 'ทุกคนในกลุ่มนี้ได้รับการติดต่อแล้ว' : undefined}
-        />
       </div>
 
       <FollowupDialog target={editing} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); reload() }} />
