@@ -181,21 +181,22 @@ export default function TeachersPage() {
       key: 'subjects',
       label: 'วิชาที่สอน',
       defaultWidth: 240,
-      sortValue: (teacher) => teacher.specialties.length,
+      sortValue: (teacher) => teacher.specialties.filter((id) => getSubject(id)).length,
       render: (teacher) => (
-        <div className="flex flex-wrap gap-1">
-          {teacher.specialties.slice(0, 3).map((subjectId) => {
-            const subject = getSubject(subjectId);
-            return (
-              <SubjectBadge key={subjectId} name={getSubjectName(subjectId)} color={subject?.color} size="xs" />
-            );
-          })}
-          {teacher.specialties.length > 3 && (
-            <Badge variant="secondary">
-              +{teacher.specialties.length - 3}
-            </Badge>
-          )}
-        </div>
+        // only open subjects — closed ones (e.g. Little Innovator) aren't loaded and showed as a raw id
+        (() => {
+          const open = teacher.specialties.map(getSubject).filter((s): s is NonNullable<typeof s> => !!s);
+          return (
+            <div className="flex flex-wrap gap-1">
+              {open.slice(0, 3).map((subject) => (
+                <SubjectBadge key={subject.id} name={subject.name} color={subject.color} size="xs" />
+              ))}
+              {open.length > 3 && (
+                <Badge variant="secondary">+{open.length - 3}</Badge>
+              )}
+            </div>
+          );
+        })()
       ),
     },
     {
