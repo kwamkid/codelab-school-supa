@@ -36,8 +36,8 @@ async function badge(size, file) {
 
 // Logo is ~1200×1070 (wide): its corners reach ~0.67 × width from the centre → maskable safe circle
 // (Ø80%) fits a logo ≤ 0.6 of the canvas.
-await icon(192, 0.66, 'icon-192.png');
-await icon(512, 0.66, 'icon-512.png');
-await icon(512, 0.58, 'maskable-512.png');
-await icon(180, 0.64, 'apple-touch-icon.png');
+await icon(192, 0.73, 'icon-192.png');
+await icon(512, 0.73, 'icon-512.png');
+await icon(512, 0.6, 'maskable-512.png');
+await icon(180, 0.70, 'apple-touch-icon.png');
 await badge(96, 'badge-96.png');
