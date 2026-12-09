@@ -32,6 +32,8 @@ Plan + owner decisions: [plans/vex-overseas-trip-form.md](../plans/vex-overseas-
 - [x] Info page: HtmlEditor (WYSIWYG designMode iframe + phone/computer switch · code tab code only) + HtmlFrame — ba5f4af
 - [ ] รอคุณแอม: drag the China venue pin onto the real building and save (current pin 31.21407,119.6715 is approximate) — /vexteam/trips/8ba1b87f-f6eb-4242-b655-07aca77a0d50?tab=settings
 - [ ] รอคุณแอม: China trip coach fee is 0 · dorm hotel has no coordinates · refund terms copied from organiser — fill/confirm before sending the parent link (deadline 11 Dec)
+- [x] Admin test mode (owner 2026-12-10): `/vexteam/trips/[id]/test` = same form (TripForm shared with LIFF) as the admin with 2 sample kids on the season's first team; rows `is_test` (migration `20261210_vex_trip_test_mode` applied), out of counts/slip badge, "ข้อมูลทดสอบ" filter, clear button. Pressed: save + slip + admin list + clear OK
+- [ ] When the organizer export is built: it must skip is_test rows unless the "ข้อมูลทดสอบ" filter is on (so staff can try the export with test data)
 - [ ] รอคุณแอม: keep or delete sample trip 2c7ad5d5… now that the real China trip exists
 
 ## Resume note

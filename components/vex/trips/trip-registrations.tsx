@@ -48,7 +48,9 @@ export function TripRegistrations({ trip, registrations, onChanged }: { trip: Tr
   const [refund, setRefund] = useState<Record<string, number | null>>({})
   const [busy, setBusy] = useState(false)
 
-  const active = registrations.filter((r) => r.status === 'submitted')
+  const real = registrations.filter((r) => !r.is_test)
+  const test = registrations.filter((r) => r.is_test)
+  const active = real.filter((r) => r.status === 'submitted')
   const count = (s: PayState) => active.filter((r) => r.balance.state === s).length
   const tabs: StatusFilterTab[] = [
     { value: 'all', label: 'ทั้งหมด', count: active.length, activeBg: 'bg-gray-800', inactiveBg: 'bg-gray-50', inactiveLabel: 'text-gray-600', inactiveCount: 'text-gray-900', always: true },
@@ -56,10 +58,12 @@ export function TripRegistrations({ trip, registrations, onChanged }: { trip: Tr
     { value: 'pending', label: 'รอตรวจสลิป', count: count('pending') + active.filter((r) => r.balance.state === 'partial' && r.balance.pending > 0).length, activeBg: 'bg-amber-500', inactiveBg: 'bg-amber-50', inactiveLabel: 'text-amber-700', inactiveCount: 'text-amber-700' },
     { value: 'paid', label: 'โอนครบ', count: count('paid'), activeBg: 'bg-green-600', inactiveBg: 'bg-green-50', inactiveLabel: 'text-green-700', inactiveCount: 'text-green-700' },
     { value: 'refund', label: 'รอคืนเงิน', count: count('refund'), activeBg: 'bg-violet-600', inactiveBg: 'bg-violet-50', inactiveLabel: 'text-violet-700', inactiveCount: 'text-violet-700' },
-    { value: 'cancelled', label: 'ยกเลิก', count: registrations.length - active.length, activeBg: 'bg-gray-500', inactiveBg: 'bg-gray-50', inactiveLabel: 'text-gray-500', inactiveCount: 'text-gray-600', separatorBefore: true },
+    { value: 'cancelled', label: 'ยกเลิก', count: real.length - active.length, activeBg: 'bg-gray-500', inactiveBg: 'bg-gray-50', inactiveLabel: 'text-gray-500', inactiveCount: 'text-gray-600', separatorBefore: true },
+    ...(test.length ? [{ value: 'test', label: 'ข้อมูลทดสอบ', count: test.length, activeBg: 'bg-amber-600', inactiveBg: 'bg-amber-50', inactiveLabel: 'text-amber-800', inactiveCount: 'text-amber-800' }] : []),
   ]
 
-  const rows = registrations.filter((r) => {
+  const rows = (filter === 'test' ? test : real).filter((r) => {
+    if (filter === 'test') return true
     if (filter === 'cancelled') return r.status === 'cancelled'
     if (r.status !== 'submitted') return false
     if (filter === 'all') return true
@@ -201,7 +205,7 @@ export function TripRegistrations({ trip, registrations, onChanged }: { trip: Tr
   const columns: DataTableColumn<AdminRegistration>[] = [
     {
       key: 'family', label: 'ครอบครัว', alwaysVisible: true, defaultWidth: 170, sortValue: (r) => r.familyName,
-      render: (r) => (<><div className="font-medium">{r.familyName}</div><div className="text-gray-500">{r.familyPhone || '—'}</div></>),
+      render: (r) => (<><div className="font-medium">{r.familyName}{r.is_test && <Pill tone="amber" size="sm" className="ml-1">ทดสอบ</Pill>}</div><div className="text-gray-500">{r.familyPhone || '—'}</div></>),
     },
     { key: 'branch', label: 'สาขา', defaultWidth: 110, sortValue: (r) => r.branchName, render: (r) => r.branchName || <span className="text-gray-400">—</span> },
     {

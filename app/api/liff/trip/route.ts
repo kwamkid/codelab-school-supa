@@ -20,12 +20,13 @@ export async function POST(request: NextRequest) {
     const tripId = String(body.tripId || '')
     if (!/^[0-9a-f-]{36}$/i.test(tripId)) return NextResponse.json({ success: false, error: 'ลิงก์ไม่ถูกต้อง' }, { status: 400 })
 
+    const actor = { lineUserId: user.lineUserId }
     const action = (body.action as string) || 'data'
     let data
-    if (action === 'data') data = await getTripForParent(user.lineUserId, tripId)
-    else if (action === 'save') data = await saveTripRegistration(user.lineUserId, tripId, body.registration || {})
-    else if (action === 'cancel') data = await cancelTripRegistration(user.lineUserId, tripId)
-    else if (action === 'slip') data = await addTripSlip(user.lineUserId, tripId, { amount: body.amount, transferredAt: body.transferredAt, image: body.image })
+    if (action === 'data') data = await getTripForParent(actor, tripId)
+    else if (action === 'save') data = await saveTripRegistration(actor, tripId, body.registration || {})
+    else if (action === 'cancel') data = await cancelTripRegistration(actor, tripId)
+    else if (action === 'slip') data = await addTripSlip(actor, tripId, { amount: body.amount, transferredAt: body.transferredAt, image: body.image })
     else return NextResponse.json({ success: false, error: 'Unknown action' }, { status: 400 })
 
     return NextResponse.json({ success: true, ...data })

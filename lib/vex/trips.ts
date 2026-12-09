@@ -1,10 +1,12 @@
 // lib/vex/trips.ts
 // Server data layer for VEX overseas trips (vex.trips + children). Service role only.
 //   Admin: listTrips / getTripAdmin / createTrip / updateTrip / deleteTrip / reviewPayment / addRefund / pendingSlipCount
-//   LIFF : getTripForParent / saveTripRegistration / cancelTripRegistration / addTripSlip
+//   LIFF : getTripForParent / saveTripRegistration / cancelTripRegistration / addTripSlip (actor = parent LINE id or admin test mode)
+//   Test : clearTripTestData — test rows are is_test, out of listTrips counts + the pending-slip badge
 // Money rules live in lib/vex/trip-pricing.ts — never re-derive totals here.
 
 import { createServiceClient } from '@/lib/supabase/server'
+import type { FormTestActor } from '@/lib/server/form-test'
 import { vexDb } from '@/lib/vex/supabase'
 import { getViewerContext } from '@/lib/supabase/services/liff-data'
 import { nightDates, priceTrip, tripBalance } from '@/lib/vex/trip-pricing'
@@ -78,7 +80,7 @@ export async function listTrips() {
   const db = vexDb()
   const trips = (check(await db.from('trips').select('*').order('created_at', { ascending: false })) || []) as Trip[]
   if (trips.length === 0) return []
-  const regs = (check(await db.from('trip_registrations').select('id, trip_id, status, total_amount').in('trip_id', trips.map((t) => t.id))) || []) as any[]
+  const regs = (check(await db.from('trip_registrations').select('id, trip_id, status, total_amount').in('trip_id', trips.map((t) => t.id)).eq('is_test', false)) || []) as any[]
   const regIds = regs.map((r) => r.id)
   const pays = regIds.length
     ? ((check(await db.from('trip_payments').select('registration_id, kind, amount, status').in('registration_id', regIds)) || []) as any[])
@@ -98,7 +100,7 @@ export async function listTrips() {
 }
 
 export async function pendingSlipCount(): Promise<number> {
-  const { count } = await vexDb().from('trip_payments').select('id', { count: 'exact', head: true }).eq('status', 'pending')
+  const { count } = await vexDb().from('trip_payments').select('id, trip_registrations!inner(is_test)', { count: 'exact', head: true }).eq('status', 'pending').eq('trip_registrations.is_test', false)
   return count || 0
 }
 
@@ -127,7 +129,7 @@ export async function getTripAdmin(tripId: string) {
   ])
   const parentById = new Map<string, any>((parents || []).map((p: any) => [p.id, p]))
   const branchName = await branchNames(Array.from(new Set(regs.map((r) => r.branch_id).filter(Boolean))))
-  const studentById = new Map<string, any>((students || []).map((s: any) => [s.id, s]))
+  const studentById = new Map<string, any>([...(students || []), ...TRIP_TEST_KIDS].map((s: any) => [s.id, s]))
   const teamIds = Array.from(new Set(travelers.map((t) => t.team_id).filter(Boolean)))
   const teamRows = teamIds.length ? ((check(await db.from('teams').select('id, team_number').in('id', teamIds)) || []) as any[]) : []
   const teamNumber = new Map<string, string>(teamRows.map((t) => [t.id, t.team_number]))
@@ -150,7 +152,7 @@ export async function getTripAdmin(tripId: string) {
     return {
       ...r,
       total_amount: num(r.total_amount),
-      familyName: p?.display_name || p?.line_display_name || r.contact_name || 'ผู้ปกครอง',
+      familyName: r.is_test ? r.updated_by_name || 'ทดสอบ' : p?.display_name || p?.line_display_name || r.contact_name || 'ผู้ปกครอง',
       familyPhone: r.contact_phone || p?.phone || null,
       branchName: r.branch_id ? branchName.get(r.branch_id) || null : null,
       travelers: trav,
@@ -360,21 +362,70 @@ async function payToOf(branchId: string | null): Promise<TripPayTo | null> {
 
 // ---- LIFF (parent) --------------------------------------------------------
 
-async function resolveFamily(lineUserId: string) {
+/**
+ * Who is filling the form: a real parent (LINE) or an admin trying the form (test mode, owner 2026-12-10).
+ * Test mode = two sample kids on the first team of the trip's season + level (real team number and branch,
+ * so the pay-to account shows), registration keyed by the admin's id and flagged is_test.
+ */
+export type TripActor = { lineUserId: string } | FormTestActor
+
+export const TRIP_TEST_KIDS = [
+  { id: '00000000-0000-4000-8000-00000000a001', name: 'นักเรียนทดสอบ หนึ่ง', nickname: 'ทดสอบ 1', birthdate: '2015-05-01' },
+  { id: '00000000-0000-4000-8000-00000000a002', name: 'นักเรียนทดสอบ สอง', nickname: 'ทดสอบ 2', birthdate: '2017-08-15' },
+]
+
+interface TripFamily {
+  parentId: string
+  name: string
+  phone: string
+  actorName: string
+  lineId: string | null
+  isTest: boolean
+  /** eligible kids only, each with their team */
+  kids: { id: string; name: string; nickname: string | null; birthdate: string | null; team: TripKidTeam }[]
+}
+
+async function familyOf(actor: TripActor, cfg: Pick<Trip, 'season' | 'levels'>): Promise<TripFamily> {
+  if ('testAdminId' in actor) {
+    const teams = (check(await vexDb().from('teams').select('id, team_number, name, level, branch_id').eq('season', cfg.season).order('team_number')) || []) as any[]
+    const t = teams.find((x) => !cfg.levels.length || cfg.levels.includes(x.level))
+    const team: TripKidTeam = t
+      ? { teamId: t.id, teamNumber: t.team_number, teamName: t.name, level: t.level, branchId: t.branch_id }
+      : { teamId: '', teamNumber: 'TEST', teamName: 'ทีมทดสอบ', level: cfg.levels[0] || '', branchId: null }
+    return {
+      parentId: actor.testAdminId,
+      name: `ทดสอบ — ${actor.adminName}`,
+      phone: '0800000000',
+      actorName: `ทดสอบ ${actor.adminName}`,
+      lineId: null,
+      isTest: true,
+      kids: TRIP_TEST_KIDS.map((k) => ({ ...k, team })),
+    }
+  }
   const supabase = createServiceClient() as any
-  const viewer = await getViewerContext(supabase, lineUserId)
+  const viewer = await getViewerContext(supabase, actor.lineUserId)
   if (!viewer) throw Object.assign(new Error('บัญชี LINE นี้ยังไม่ได้ลงทะเบียนกับ CodeLab'), { status: 403 })
   const { data: students } = await supabase
     .from('students')
     .select('id, name, nickname, birthdate')
     .eq('parent_id', viewer.parent.id)
     .eq('is_active', true)
-  return { viewer, students: (students || []) as any[] }
+  const all = (students || []) as any[]
+  const teams = await tripKidTeams(cfg, all.map((s) => s.id))
+  return {
+    parentId: viewer.parent.id,
+    name: viewer.parent.display_name || viewer.parent.line_display_name || '',
+    phone: viewer.parent.phone || '',
+    actorName: viewer.actorName,
+    lineId: actor.lineUserId,
+    isTest: false,
+    kids: all.filter((s) => teams.has(s.id)).map((s) => ({ id: s.id, name: s.name, nickname: s.nickname, birthdate: s.birthdate || null, team: teams.get(s.id)! })),
+  }
 }
 
-async function loadMyRegistration(tripId: string, parentId: string) {
+async function loadMyRegistration(tripId: string, parentId: string, isTest: boolean) {
   const db = vexDb()
-  const reg = check(await db.from('trip_registrations').select('*').eq('trip_id', tripId).eq('parent_id', parentId).maybeSingle()) as any
+  const reg = check(await db.from('trip_registrations').select('*').eq('trip_id', tripId).eq('parent_id', parentId).eq('is_test', isTest).maybeSingle()) as any
   if (!reg) return null
   const [trav, pays] = await Promise.all([
     db.from('trip_travelers').select('*').eq('registration_id', reg.id).order('sort_order'),
@@ -390,28 +441,24 @@ async function loadMyRegistration(tripId: string, parentId: string) {
   }
 }
 
-export async function getTripForParent(lineUserId: string, tripId: string) {
+export async function getTripForParent(actor: TripActor, tripId: string) {
   const cfg = await loadTripConfig(tripId)
   if (!cfg) throw Object.assign(new Error('ไม่พบทริปนี้ (ลิงก์อาจไม่ถูกต้อง)'), { status: 404 })
-  const { viewer, students: all } = await resolveFamily(lineUserId)
-  const teams = await tripKidTeams(cfg, all.map((s) => s.id))
-  const students = all.filter((s) => teams.has(s.id))
-  if (!students.length) {
+  const fam = await familyOf(actor, cfg)
+  if (!fam.kids.length) {
     throw Object.assign(new Error(`ลูกของคุณยังไม่มีชื่อในทีม VEX ที่ไปแข่งรายการนี้ (ซีซั่น ${cfg.season}) — ติดต่อแอดมินเพื่อเพิ่มชื่อเข้าทีมก่อนนะคะ`), { status: 403 })
   }
-  const registration = await loadMyRegistration(tripId, viewer.parent.id)
-  const payTo = await payToOf(registration?.branch_id || teams.get(students[0].id)!.branchId)
+  const registration = await loadMyRegistration(tripId, fam.parentId, fam.isTest)
+  const payTo = await payToOf(registration?.branch_id || fam.kids[0].team.branchId)
   return {
     payTo,
     trip: cfg,
     editable: tripIsEditable(cfg),
+    test: fam.isTest,
     family: {
-      name: viewer.parent.display_name || viewer.parent.line_display_name || '',
-      phone: viewer.parent.phone || '',
-      students: students.map((s) => {
-        const t = teams.get(s.id)!
-        return { id: s.id, name: s.name, nickname: s.nickname, birthdate: s.birthdate || null, teamNumber: t.teamNumber, teamName: t.teamName }
-      }),
+      name: fam.name,
+      phone: fam.phone,
+      students: fam.kids.map((s) => ({ id: s.id, name: s.name, nickname: s.nickname, birthdate: s.birthdate, teamNumber: s.team.teamNumber, teamName: s.team.teamName })),
     },
     registration,
     balance: registration ? tripBalance(registration.total_amount, registration.payments) : null,
@@ -509,25 +556,27 @@ function priceRegistration(cfg: TripConfig, reg: any, travelers: { kind: any; ta
   return priceTrip(cfg, { ...reg, travelers }, (v) => formatMoney(v, cfg.currency))
 }
 
-export async function saveTripRegistration(lineUserId: string, tripId: string, input: TripRegistrationInput) {
+export async function saveTripRegistration(actor: TripActor, tripId: string, input: TripRegistrationInput) {
   const cfg = await loadTripConfig(tripId)
   if (!cfg) throw new Error('ไม่พบทริปนี้')
-  if (!tripIsEditable(cfg)) throw new Error('เลยกำหนดแก้ไขแล้ว ติดต่อแอดมินหากต้องการเปลี่ยนแปลง')
-  const { viewer, students } = await resolveFamily(lineUserId)
-  const teams = await tripKidTeams(cfg, students.map((s) => s.id))
+  const fam = await familyOf(actor, cfg)
+  // test mode may try the form after the deadline too (admins check the locked view separately)
+  if (!fam.isTest && !tripIsEditable(cfg)) throw new Error('เลยกำหนดแก้ไขแล้ว ติดต่อแอดมินหากต้องการเปลี่ยนแปลง')
+  const teams = new Map(fam.kids.map((k) => [k.id, k.team]))
   const travelers = validateTravelers(input, new Set(teams.keys())).map((t) => ({
     ...t, tall: t.kind === 'adult' ? true : t.tall !== false, diet: txt(t.diet, 200),
   }))
   const picks = cleanPicks(cfg, input, travelers.length)
 
   const db = vexDb()
-  const existing = check(await db.from('trip_registrations').select('adjustments, terms_accepted_at').eq('trip_id', tripId).eq('parent_id', viewer.parent.id).maybeSingle()) as any
+  const existing = check(await db.from('trip_registrations').select('adjustments, terms_accepted_at').eq('trip_id', tripId).eq('parent_id', fam.parentId).eq('is_test', fam.isTest).maybeSingle()) as any
   const adjustments = (existing?.adjustments || []) as TripAdjustment[]
   const priced = priceRegistration(cfg, { parent_accompanies: !!input.parent_accompanies, ...picks, adjustments }, travelers)
 
   const row = {
     trip_id: tripId,
-    parent_id: viewer.parent.id,
+    parent_id: fam.parentId,
+    is_test: fam.isTest,
     branch_id: teams.get(travelers.find((t) => t.kind === 'kid')!.student_id!)!.branchId,
     parent_accompanies: !!input.parent_accompanies,
     contact_name: txt(input.contact_name, 200),
@@ -538,8 +587,8 @@ export async function saveTripRegistration(lineUserId: string, tripId: string, i
     price_lines: priced.lines,
     terms_accepted_at: cfg.refund_terms?.trim() ? existing?.terms_accepted_at || new Date().toISOString() : null,
     status: 'submitted',
-    updated_by_name: viewer.actorName,
-    updated_by_line_id: lineUserId,
+    updated_by_name: fam.actorName,
+    updated_by_line_id: fam.lineId,
     updated_at: new Date().toISOString(),
   }
   const saved = check(await db.from('trip_registrations').upsert(row, { onConflict: 'trip_id,parent_id' }).select('id').single()) as { id: string }
@@ -554,7 +603,7 @@ export async function saveTripRegistration(lineUserId: string, tripId: string, i
       registration_id: saved.id,
       kind: t.kind,
       student_id: t.kind === 'kid' ? t.student_id : null,
-      team_id: t.kind === 'kid' ? teams.get(t.student_id!)!.teamId : null,
+      team_id: t.kind === 'kid' ? teams.get(t.student_id!)!.teamId || null : null,
       passport_name: txt(t.passport_name, 200)!.toUpperCase(),
       passport_number,
       passport_expiry: t.passport_expiry,
@@ -565,7 +614,7 @@ export async function saveTripRegistration(lineUserId: string, tripId: string, i
       sort_order: i,
     }
   })))
-  return getTripForParent(lineUserId, tripId)
+  return getTripForParent(actor, tripId)
 }
 
 /** Re-price every live registration with the trip's current prices (after the admin edits the config). */
@@ -617,21 +666,35 @@ export async function updateRegistrationAdmin(registrationId: string, body: { ad
   check(await db.from('trip_registrations').update(patch).eq('id', registrationId))
 }
 
-export async function cancelTripRegistration(lineUserId: string, tripId: string) {
+export async function cancelTripRegistration(actor: TripActor, tripId: string) {
   const cfg = await loadTripConfig(tripId)
   if (!cfg) throw new Error('ไม่พบทริปนี้')
-  if (!tripIsEditable(cfg)) throw new Error('เลยกำหนดแก้ไขแล้ว ติดต่อแอดมิน')
-  const { viewer } = await resolveFamily(lineUserId)
+  const fam = await familyOf(actor, cfg)
+  if (!fam.isTest && !tripIsEditable(cfg)) throw new Error('เลยกำหนดแก้ไขแล้ว ติดต่อแอดมิน')
   check(await vexDb().from('trip_registrations').update({
-    status: 'cancelled', total_amount: 0, updated_by_name: viewer.actorName, updated_by_line_id: lineUserId, updated_at: new Date().toISOString(),
-  }).eq('trip_id', tripId).eq('parent_id', viewer.parent.id))
-  return getTripForParent(lineUserId, tripId)
+    status: 'cancelled', total_amount: 0, updated_by_name: fam.actorName, updated_by_line_id: fam.lineId, updated_at: new Date().toISOString(),
+  }).eq('trip_id', tripId).eq('parent_id', fam.parentId).eq('is_test', fam.isTest))
+  return getTripForParent(actor, tripId)
+}
+
+/** Remove every test registration of a trip (payments/travellers cascade; slip files removed too). */
+export async function clearTripTestData(tripId: string) {
+  const db = vexDb()
+  const regs = (check(await db.from('trip_registrations').select('id').eq('trip_id', tripId).eq('is_test', true)) || []) as any[]
+  if (!regs.length) return 0
+  const pays = (check(await db.from('trip_payments').select('slip_path').in('registration_id', regs.map((r) => r.id))) || []) as any[]
+  const paths = pays.map((p) => p.slip_path).filter(Boolean)
+  if (paths.length) await (createServiceClient() as any).storage.from(TRIP_SLIP_BUCKET).remove(paths)
+  check(await db.from('trip_registrations').delete().eq('trip_id', tripId).eq('is_test', true))
+  return regs.length
 }
 
 /** Parent sends a transfer slip (JPEG data URL, resized client-side). Allowed after the deadline too. */
-export async function addTripSlip(lineUserId: string, tripId: string, input: { amount: number; transferredAt?: string | null; image: string }) {
-  const { viewer } = await resolveFamily(lineUserId)
-  const reg = await loadMyRegistration(tripId, viewer.parent.id)
+export async function addTripSlip(actor: TripActor, tripId: string, input: { amount: number; transferredAt?: string | null; image: string }) {
+  const cfg = await loadTripConfig(tripId)
+  if (!cfg) throw new Error('ไม่พบทริปนี้')
+  const fam = await familyOf(actor, cfg)
+  const reg = await loadMyRegistration(tripId, fam.parentId, fam.isTest)
   if (!reg || reg.status !== 'submitted') throw new Error('กรุณาส่งฟอร์มลงทะเบียนก่อนแจ้งโอน')
   const amount = num(input.amount)
   if (!(amount > 0)) throw new Error('กรุณากรอกยอดที่โอน')
@@ -647,7 +710,7 @@ export async function addTripSlip(lineUserId: string, tripId: string, input: { a
 
   check(await vexDb().from('trip_payments').insert({
     registration_id: reg.id, kind: 'payment', amount, slip_path: path,
-    transferred_at: txt(input.transferredAt, 20), status: 'pending', created_by_name: viewer.actorName,
+    transferred_at: txt(input.transferredAt, 20), status: 'pending', created_by_name: fam.actorName,
   }))
-  return getTripForParent(lineUserId, tripId)
+  return getTripForParent(actor, tripId)
 }

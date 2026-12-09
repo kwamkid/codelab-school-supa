@@ -101,6 +101,8 @@ export interface TripPayment {
 }
 export interface TripRegistration extends Omit<TripRegistrationInput, 'travelers' | 'terms_accepted'> {
   id: string; trip_id: string; parent_id: string; branch_id: string | null; total_amount: number; status: 'submitted' | 'cancelled'
+  /** made from the admin test page (lib/server/form-test.ts) — never counted */
+  is_test?: boolean
   adjustments: TripAdjustment[]; admin_note: string | null; terms_accepted_at: string | null
   /** server snapshot of the priced lines at the last save / re-price */
   price_lines?: { key: string; label: string; detail: string; amount: number }[]

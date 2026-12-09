@@ -5,7 +5,8 @@
 // · สรุปส่งผู้จัด (counts to send the organiser) · ตั้งค่าทริป
 
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
-import { ClipboardList, Plane, Settings2, Trash2, Users } from 'lucide-react'
+import Link from 'next/link'
+import { ClipboardList, FlaskConical, Plane, Settings2, Trash2, Users } from 'lucide-react'
 import { PageHeader } from '@/components/ui/page-header'
 import { Button } from '@/components/ui/button'
 import { Pill } from '@/components/ui/pill'
@@ -32,7 +33,9 @@ function TripDetail() {
   const { data, loading, reload } = useAdminJson<{ trip: TripConfig; registrations: AdminRegistration[] }>(`/api/admin/vex/trips/${id}`)
 
   if (!data) return <PageLoading />
-  const { trip, registrations } = data
+  const { trip } = data
+  // test rows (admin test page) stay out of counts and the summary; the ผู้สมัคร tab lists them under their own filter
+  const registrations = data.registrations.filter((r) => !r.is_test)
   const closed = !trip.is_open || new Date(trip.deadline).getTime() < Date.now()
   const pending = registrations.reduce((s, r) => s + r.payments.filter((p) => p.status === 'pending').length, 0)
 
@@ -52,6 +55,7 @@ function TripDetail() {
         badge={closed ? <Pill tone="gray">ปิดรับแล้ว</Pill> : <Pill tone="green">เปิดรับ</Pill>}
         action={
           <>
+            <Button variant="outline" asChild><Link href={`/vexteam/trips/${trip.id}/test`}><FlaskConical className="h-4 w-4" />ทดลองกรอกฟอร์ม</Link></Button>
             <TripLinkButton tripId={trip.id} />
             {isSuperAdmin() && <Button variant="ghost" size="icon" onClick={remove} aria-label="ลบทริป"><Trash2 className="h-5 w-5 text-red-500" /></Button>}
           </>
@@ -66,7 +70,7 @@ function TripDetail() {
           <TabsTrigger value="summary"><ClipboardList />สรุปส่งผู้จัด</TabsTrigger>
           <TabsTrigger value="settings"><Settings2 />ตั้งค่าทริป</TabsTrigger>
         </TabsList>
-        <TabsContent variant="line" value="registrations"><TripRegistrations trip={trip} registrations={registrations} onChanged={reload} /></TabsContent>
+        <TabsContent variant="line" value="registrations"><TripRegistrations trip={trip} registrations={data.registrations} onChanged={reload} /></TabsContent>
         <TabsContent variant="line" value="summary"><TripSummary trip={trip} registrations={registrations} /></TabsContent>
         <TabsContent variant="line" value="settings"><TripSettingsForm key={trip.updated_at} trip={trip} onSaved={() => reload()} /></TabsContent>
       </Tabs>

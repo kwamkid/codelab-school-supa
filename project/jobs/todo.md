@@ -2,9 +2,10 @@
 > Work not yet picked up by any chat, grouped by topic.
 
 <!-- toc -->
-**Contents** (2)
+**Contents** (3)
 - 📊 Teacher attendance data — 2026-11-20
 - 💬 Chat upgrade (aoo parity, no funnel) — 2026-12-07
+- 🧪 Admin test mode for every parent form — 2026-12-10
 <!-- /toc -->
 
 ---
@@ -26,3 +27,10 @@ Round 1 shipped in code 2026-12-07 (files/PDF, drag-drop/paste, `/` quick replie
 - [x] `chat_hours` edited from the clock button on /reports/chat-admins (default now every day 08:30–21:00)
 - [ ] Link FB chats to parents (phone capture) so the funnel moves past "ทักเข้ามา"
 - [ ] Mobile: "รอคำตอบ" from a message is desktop-hover only — mobile adds via the panel; consider long-press
+
+## 🧪 Admin test mode for every parent form — 2026-12-10
+Pattern built on the trip form (lib/server/form-test.ts · components/ui/form-test-frame.tsx · rule in .claude/rules/design-system.md). Owner: every form must be filled + exported for real by staff before it goes out.
+- [ ] Event registration `app/liff/events` (+ `/api/events/register`) → test page from the admin event page, is_test on event_registrations
+- [ ] Trial booking `app/liff/trial` (+ `/api/liff/trial-booking`) → test rows must not notify staff push/bell or count in trial reports
+- [ ] Parent signup `app/liff/register` → test family flagged, never linked to a LINE id
+- [ ] Leave request `app/liff/(portal)/makeup` and VEX practice request (`components/vex/practice-calendar.tsx`) → test makeup/practice rows, no LINE noti
