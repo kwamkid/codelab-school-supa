@@ -55,8 +55,10 @@ interface DateRangePickerSingleProps {
   maxDate?: Date
   disabled?: boolean
   popoverDirection?: "up" | "down"
-  /** Show ‹ › prev/next-day buttons around the picker */
+  /** Day navigation: ‹ [picker] › in ONE framed control (no × clear — a day view always has a day) */
   withStepper?: boolean
+  /** with withStepper: a "วันนี้" segment at the left, disabled when the value is already today */
+  withToday?: boolean
 }
 
 // --- Multiple discrete dates mode props ---
@@ -127,7 +129,7 @@ export function DateRangePicker(props: DateRangePickerProps) {
     // --- Single date mode ---
     const dateObj = toDate(props.value)
     const picker = (
-      <div className={cn("w-full", props.withStepper ? "flex-1" : className)}>
+      <div className={cn("w-full", props.withStepper ? "flex-1 min-w-0 h-full [&>div]:h-full border-l border-input dark:border-slate-500" : className)}>
         <DatePickerCore
           asSingle
           value={{ startDate: props.value || null, endDate: props.value || null }}
@@ -138,6 +140,8 @@ export function DateRangePicker(props: DateRangePickerProps) {
           maxDate={maxDate}
           disabled={disabled}
           popupDirection={popoverDirection}
+          clearable={!props.withStepper}
+          bare={props.withStepper}
         />
       </div>
     )
@@ -156,19 +160,34 @@ export function DateRangePicker(props: DateRangePickerProps) {
     const nextDay = new Date(cur); nextDay.setDate(nextDay.getDate() + 1)
     const canPrev = !disabled && (!minDate || prevDay >= startOfDay(minDate))
     const canNext = !disabled && (!maxDate || nextDay <= startOfDay(maxDate))
-    const stepBtn =
-      "h-11 w-11 shrink-0 inline-flex items-center justify-center rounded-md border border-input bg-background text-muted-foreground transition-colors hover:bg-gray-100 hover:text-gray-900 dark:hover:bg-slate-700 dark:hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
+    const todayStr = toDateStr(now)
+    const segBtn =
+      "h-full shrink-0 inline-flex items-center justify-center text-muted-foreground transition-colors hover:bg-gray-100 hover:text-gray-900 dark:hover:bg-slate-700 dark:hover:text-white disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent"
+    const stepBtn = cn(segBtn, "w-11")
+    // explicit left borders (Tooltip wraps with display:contents, so divide-x can't reach the buttons)
+    const seam = "border-l border-input dark:border-slate-500"
 
+    // one frame, segments split by lines: [วันนี้ | ‹ | 📅 date | ›]
     return (
-      <div className={cn("flex items-center gap-1.5", className)}>
+      <div className={cn("flex h-11 items-stretch rounded-md border border-input bg-background dark:border-slate-500 dark:bg-slate-700", className)}>
+        {props.withToday && (
+          <button
+            type="button"
+            onClick={() => props.onChange(todayStr)}
+            disabled={disabled || props.value === todayStr}
+            className={cn(segBtn, "px-4 rounded-l-md font-medium text-gray-900 dark:text-white")}
+          >
+            วันนี้
+          </button>
+        )}
         <Tooltip label="วันก่อนหน้า">
-          <button type="button" onClick={() => shiftDay(-1)} disabled={!canPrev} className={stepBtn} aria-label="วันก่อนหน้า">
+          <button type="button" onClick={() => shiftDay(-1)} disabled={!canPrev} className={cn(stepBtn, props.withToday ? seam : "rounded-l-md")} aria-label="วันก่อนหน้า">
             <ChevronLeft className="h-4 w-4" />
           </button>
         </Tooltip>
         {picker}
         <Tooltip label="วันถัดไป">
-          <button type="button" onClick={() => shiftDay(1)} disabled={!canNext} className={stepBtn} aria-label="วันถัดไป">
+          <button type="button" onClick={() => shiftDay(1)} disabled={!canNext} className={cn(stepBtn, seam, "rounded-r-md")} aria-label="วันถัดไป">
             <ChevronRight className="h-4 w-4" />
           </button>
         </Tooltip>

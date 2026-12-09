@@ -98,6 +98,10 @@ export interface DateRangePickerProps {
   trigger?: ReactNode;
   triggerClassName?: string;
   triggerLabel?: string;
+  /** false = no × clear button (e.g. day navigation, where "no date" makes no sense) */
+  clearable?: boolean;
+  /** no own border/background — the field sits inside a framed group (DateRangePicker withStepper) */
+  bare?: boolean;
   className?: string;
 }
 
@@ -192,6 +196,8 @@ export default function DatePickerCore({
   trigger,
   triggerClassName,
   triggerLabel,
+  clearable = true,
+  bare = false,
   className = '',
 }: DateRangePickerProps) {
   const L = { ...DEFAULT_DATE_RANGE_LABELS, ...labelsProp };
@@ -430,9 +436,15 @@ export default function DatePickerCore({
         <button
           type="button"
           onClick={toggle}
-          className={`flex w-full items-center gap-2 rounded-md border border-input bg-background text-left text-base font-normal transition-colors dark:border-slate-500 dark:bg-slate-700 ${
-            size === 'sm' ? 'h-9 px-2.5' : 'h-11 px-3'
-          } ${open ? 'border-transparent ring-2 ring-[var(--dp-accent)]' : 'hover:border-gray-400 dark:hover:border-slate-400'} ${
+          className={`flex w-full items-center gap-2 text-left text-base font-normal transition-colors ${
+            bare ? 'h-full' : 'rounded-md border border-input bg-background dark:border-slate-500 dark:bg-slate-700'
+          } ${
+            bare ? 'px-3' : size === 'sm' ? 'h-9 px-2.5' : 'h-11 px-3'
+          } ${
+            bare
+              ? open ? 'bg-gray-100 dark:bg-slate-700' : 'hover:bg-gray-100 dark:hover:bg-slate-700'
+              : open ? 'border-transparent ring-2 ring-[var(--dp-accent)]' : 'hover:border-gray-400 dark:hover:border-slate-400'
+          } ${
             disabled ? 'cursor-not-allowed opacity-50' : 'cursor-pointer'
           }`}
         >
@@ -442,7 +454,7 @@ export default function DatePickerCore({
           ) : (
             <span className="flex-1 truncate text-gray-400 dark:text-slate-400">{placeholder || L.placeholder}</span>
           )}
-          {startDate && !disabled && !readOnly && (
+          {clearable && startDate && !disabled && !readOnly && (
             // span ไม่ใช่ button — ปุ่มซ้อนปุ่มผิด HTML
             <span
               role="button"

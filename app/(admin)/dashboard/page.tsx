@@ -168,30 +168,22 @@ export default function DashboardPage() {
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            className="h-10"
-            disabled={isToday(selectedDate)}
-            onClick={() => setSelectedDate(toDateStr(new Date()))}
-          >
-            วันนี้
-          </Button>
+        <div className="flex items-center gap-2 w-full sm:w-auto">
           <DateRangePicker
             mode="single"
             value={selectedDate}
             onChange={handleDateChange}
             placeholder="เลือกวันที่"
             withStepper
-            className="w-[260px]"
+            withToday
+            className="w-full sm:w-[340px]"
           />
           <Button
             variant="outline"
             size="icon"
             onClick={handleRefresh}
             disabled={loading}
-            className="h-10 w-10"
+            className="shrink-0"
           >
             <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
           </Button>
