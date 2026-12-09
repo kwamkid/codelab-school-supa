@@ -12,7 +12,7 @@
 - [x] Central RowActions in 22 tables (55cc2f0)
 - [x] Round 4 follow-ups tabs + parentId/subjectColor RPCs, attendance sheet + SegmentedControl (09b53d8)
 - [x] Student photos private bucket + reminders (79686a9, 0129703); students list sizes/dates/G10 (bd3c01f)
-- [ ] Round 5: replace every remaining `ParentBadge` / `StudentBadge` and hand-built name/phone/age blocks with ParentInfo/StudentInfo (~22 ParentBadge + ~14 StudentBadge files — grep them), keep tables fitting one screen (DataTable fitWidth)
+- [x] Round 5 (249e544): replace every remaining `ParentBadge` / `StudentBadge` and hand-built name/phone/age blocks with ParentInfo/StudentInfo (~22 ParentBadge + ~14 StudentBadge files — grep them), keep tables fitting one screen (DataTable fitWidth) — done for all admin ParentBadge/StudentBadge uses; left on purpose: VEX calendar/practice chips + vex-team report tooltip + LIFF (inline chips = StudentBadge by design)
 - [ ] Old floating back links ("‹ กลับไปหน้ารายการ…") on /classes/new, /parents/new (and similar form pages) → `PageHeader backHref`
 - [ ] Attendance leftovers: session picker list in `attendance-dialog.tsx` still boxed buttons; `app/(admin)/attendance/[classId]/page.tsx` (session/QR page) not restyled; dashboard `class-detail-dialog.tsx` max-w-2xl narrow for the new checker
 - [ ] รอคุณแอม: clear the auto filler note "Walk-in - ติดต่อโดยตรง" from 71 trial_bookings rows (backup first) — asked, no answer yet (display already hides it)
@@ -24,11 +24,11 @@
 - [x] Timetable: no card, Section expandable full screen, narrow rooms + SubjectBadge (a61ebc3 e3b58aa); teacher day full screen (99ccdef)
 - [ ] รอคุณแอม: diet notes like "ไม่ทานหมู (อิสลาม)" still count as an allergy (allergyText regex in lib/allergy.ts + SQL allergy_text) — ask whether to exclude religious/diet notes or keep them
 - [ ] Allergy alert misses trial kids (no students row) — would need trial_bookings/trial_sessions allergy field; not requested yet, ask before building
-- [ ] Dashboard refresh button (RefreshCw, app/(admin)/dashboard/page.tsx) looks different from the new day-stepper control — restyle to match (.day-stepper classes in globals.css)
-- [ ] Dashboard "ต้องถ่ายรูป" tab always counts today, while allergy tab follows the selected date — make PhotoTodoList take `date` (photo-todo API already takes ?date)
+- [x] Dashboard refresh button (RefreshCw, app/(admin)/dashboard/page.tsx) looks different from the new day-stepper control — restyle to match (.day-stepper classes in globals.css) → now a ⟳ segment inside the stepper: DateRangePicker `onRefresh`/`refreshing` (ad4068d)
+- [x] Dashboard "ต้องถ่ายรูป" tab always counts today, while allergy tab follows the selected date — make PhotoTodoList take `date` (photo-todo API already takes ?date) → done (ad4068d)
 
 ## Resume note
-Resume at: Round 5 — `grep -rln "ParentBadge\|StudentBadge" app components` and convert page by page to ParentInfo/StudentInfo (components/ui/person-info.tsx), browser-check each at http://localhost:3012.
+Resume at: old floating back links → `PageHeader backHref` (/classes/new, /parents/new …), then attendance leftovers. Round 5 + dashboard small items done (249e544, ad4068d).
 ### State
 All work committed and pushed (e3b58aa); only `dev-plan/vex-team-management.md` is dirty (another session — don't commit). tsc clean.
 ### Gotchas
