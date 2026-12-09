@@ -8,7 +8,7 @@ import { cn } from '@/lib/utils'
 
 export type PillSize = 'md' | 'sm' | 'xs'
 
-export type PillTone = 'gray' | 'red' | 'orange' | 'amber' | 'green' | 'emerald' | 'blue' | 'indigo' | 'violet' | 'teal'
+export type PillTone = 'gray' | 'red' | 'orange' | 'amber' | 'green' | 'emerald' | 'blue' | 'indigo' | 'violet' | 'pink' | 'teal'
 
 const TONES: Record<PillTone, string> = {
   gray: 'bg-gray-100 text-gray-600',
@@ -20,6 +20,7 @@ const TONES: Record<PillTone, string> = {
   blue: 'bg-blue-50 text-blue-700',
   indigo: 'bg-indigo-50 text-indigo-700',
   violet: 'bg-violet-100 text-violet-700',
+  pink: 'bg-pink-100 text-pink-700',
   teal: 'bg-teal-50 text-teal-700',
 }
 

@@ -1,6 +1,6 @@
 // app/api/admin/students/allergy-today/route.ts
 // GET ?date=YYYY-MM-DD[&branchId=][&teacherId=] → RPC get_allergy_students_on → { rows: [...] }
-// Students with a real allergy who attend that day (AllergyTodayCard: dashboard + /teacher).
+// Students with a real allergy who attend that day (AllergyTodayList in CareTabs: dashboard + /teacher).
 // Scope: super_admin = all / picked branch / any teacher (executive view of /teacher);
 // branch admin = clamped to admin_users.branch_ids; teacher = only sessions they teach.
 

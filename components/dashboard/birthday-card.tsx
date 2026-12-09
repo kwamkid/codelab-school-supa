@@ -1,6 +1,6 @@
 'use client'
 
-// Dashboard birthday alert: kids whose birthday (next 14 days) falls within
+// Birthday list (a tab of CareTabs): kids whose birthday (next 14 days) falls within
 // ±2 days of one of their own class sessions — i.e. they'll be AT CodeLab
 // around their birthday, so staff can prepare a wish. Data from the
 // get_upcoming_birthdays RPC (one round-trip, Bangkok dates). Renders nothing
@@ -11,13 +11,7 @@
 import { useEffect, useState } from 'react'
 import { getClient } from '@/lib/supabase/client'
 import { useBranch } from '@/contexts/BranchContext'
-import { Card, CardContent } from '@/components/ui/card'
 import { StudentBadge } from '@/components/ui/student-badge'
-import { Cake, ChevronDown } from 'lucide-react'
-import { cn } from '@/lib/utils'
-
-// Collapsed/expanded is remembered per browser so a closed card stays closed.
-const OPEN_KEY = 'dashboard:birthday-open'
 
 interface BirthdayEntry {
   studentName: string
@@ -42,22 +36,11 @@ function thaiShort(dateStr: string): string {
   return `${THAI_DAYS[d.getDay()]} ${d.getDate()} ${THAI_MONTHS[d.getMonth()]}`
 }
 
-export default function BirthdayCard({ teacherId }: { teacherId?: string } = {}) {
+/** Birthday list body — shown inside CareTabs (dashboard + /teacher). Reports its count. */
+export function BirthdayList({ teacherId, onCount }: { teacherId?: string; onCount?: (n: number) => void }) {
   const { selectedBranchId } = useBranch()
   const branchId = teacherId ? null : selectedBranchId || null
   const [entries, setEntries] = useState<BirthdayEntry[]>([])
-  const [open, setOpen] = useState(true)
-
-  useEffect(() => {
-    if (localStorage.getItem(OPEN_KEY) === '0') setOpen(false)
-  }, [])
-
-  const toggle = () => {
-    setOpen((v) => {
-      localStorage.setItem(OPEN_KEY, v ? '0' : '1')
-      return !v
-    })
-  }
 
   useEffect(() => {
     let active = true
@@ -77,29 +60,14 @@ export default function BirthdayCard({ teacherId }: { teacherId?: string } = {})
     return () => { active = false }
   }, [branchId, teacherId])
 
+  useEffect(() => { onCount?.(entries.length) }, [entries.length, onCount])
+
   if (entries.length === 0) return null
 
   return (
-    <Card className="py-0 border-pink-200 bg-pink-50/50">
-      <CardContent className="p-4">
-        <button
-          type="button"
-          onClick={toggle}
-          aria-expanded={open}
-          className="press-flat w-full text-left font-semibold text-base flex items-center gap-2"
-        >
-          <span className="p-1.5 rounded-lg bg-pink-500 text-white"><Cake className="h-4 w-4" /></span>
-          วันเกิดนักเรียนเร็วๆ นี้
-          <span className="text-sm font-normal text-gray-500">
-            {open ? `(${teacherId ? 'เด็กในคาบของฉัน ' : ''}มีเรียนช่วงวันเกิด ±2 วัน)` : `${entries.length} คน`}
-          </span>
-          <span className="ml-auto flex items-center gap-1 text-sm font-normal text-gray-500">
-            {open ? 'ซ่อน' : 'แสดง'}
-            <ChevronDown className={cn('h-4 w-4 transition-transform', open && 'rotate-180')} />
-          </span>
-        </button>
-        {open && (
-        <div className="mt-3 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-x-6 gap-y-4">
+    <div>
+      <p className="mb-3 text-gray-600">{teacherId ? 'เด็กในคาบของฉัน ' : ''}ที่มีเรียนช่วงวันเกิด ±2 วัน (14 วันข้างหน้า)</p>
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-x-6 gap-y-4">
           {entries.map((e, i) => (
             <div key={`${e.fullName}-${i}`} className="min-w-0">
               <div className="flex items-center justify-between gap-2">
@@ -122,9 +90,7 @@ export default function BirthdayCard({ teacherId }: { teacherId?: string } = {})
               </div>
             </div>
           ))}
-        </div>
-        )}
-      </CardContent>
-    </Card>
+      </div>
+    </div>
   )
 }

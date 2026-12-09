@@ -34,8 +34,7 @@ import {
 import { recordMakeupAttendance, updateMakeupAttendance } from '@/lib/services/makeup';
 import { Check, X } from 'lucide-react';
 import { Tooltip } from '@/components/ui/tooltip';
-import BirthdayCard from '@/components/dashboard/birthday-card';
-import AllergyTodayCard from '@/components/dashboard/allergy-today-card';
+import CareTabs from '@/components/dashboard/care-tabs';
 import { useTeacherKpi, TeacherKpiSummary, TeacherKpiAdvice } from '@/components/teacher/my-kpi-card';
 import { currentMonthStr } from '@/components/ui/calendar';
 import { TeacherSelect } from '@/components/ui/teacher-select';
@@ -453,9 +452,8 @@ export default function TeacherHomePage() {
           </CardContent>
         </Card>
       ) : (<>
-      {/* ⚠ เด็กที่แพ้ในคาบของครูคนนี้ วันที่กำลังดู */}
-      <AllergyTodayCard teacherId={teacherId} date={selectedDate} />
-      <BirthdayCard teacherId={teacherId} />
+      {/* เด็กที่ต้องดูแล: แพ้ (วันที่กำลังดู) · วันเกิด — tabs */}
+      <CareTabs teacherId={teacherId} date={selectedDate} showPhoto={false} />
 
       {/* Selected day (today by default) — full cards */}
       <h2 className="flex items-center gap-2 text-xl font-bold text-gray-900">

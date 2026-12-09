@@ -6,12 +6,11 @@
 // one definition in SQL get_students_needing_photo, via /api/admin/students/photo-todo
 // (branch admins clamped, teachers see only their sessions). Camera button opens
 // the shared photo dialog; the row disappears once a photo is saved. Hidden when 0.
-// Collapsible pattern copied from birthday-card.
+// Shown as a tab of CareTabs.
 
 import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
-import { Camera, ChevronDown } from 'lucide-react'
-import { Card, CardContent } from '@/components/ui/card'
+import { Camera } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { StudentInfo } from '@/components/ui/person-info'
 import { Pill } from '@/components/ui/pill'
@@ -20,9 +19,6 @@ import { useBranch } from '@/contexts/BranchContext'
 import { authFetch } from '@/lib/auth-fetch'
 import { bangkokToday } from '@/lib/format'
 import { useStudentPhotoChanges, type StudentPhotoChange } from '@/lib/student-photos'
-import { cn } from '@/lib/utils'
-
-const OPEN_KEY = 'dashboard:photo-todo-open'
 
 interface PhotoTodoRow {
   studentId: string
@@ -36,24 +32,12 @@ interface PhotoTodoRow {
   branchId: string | null
 }
 
-export default function PhotoTodoCard() {
+/** "ต้องถ่ายรูป" list body — a tab of CareTabs. Reports its count. */
+export function PhotoTodoList({ onCount }: { onCount?: (n: number) => void }) {
   const { selectedBranchId } = useBranch()
   const [rows, setRows] = useState<PhotoTodoRow[]>([])
   const [total, setTotal] = useState(0)
-  const [open, setOpen] = useState(true)
   const [picking, setPicking] = useState<PhotoDialogStudent | null>(null)
-
-  useEffect(() => {
-    if (localStorage.getItem(OPEN_KEY) === '0') setOpen(false)
-  }, [])
-
-  const toggle = () => {
-    setOpen((v) => {
-      localStorage.setItem(OPEN_KEY, v ? '0' : '1')
-      return !v
-    })
-  }
-
   useEffect(() => {
     let alive = true
     const q = new URLSearchParams({ date: bangkokToday() })
@@ -81,6 +65,7 @@ export default function PhotoTodoCard() {
   useStudentPhotoChanges(onPhoto)
 
   const kids = new Set(rows.map((r) => r.studentId)).size
+  useEffect(() => { onCount?.(kids) }, [kids, onCount])
 
   // dialog stays mounted outside the card so it survives the last row disappearing
   const dialog = (
@@ -90,27 +75,9 @@ export default function PhotoTodoCard() {
 
   return (
     <>
-    <Card className="py-0 border-amber-200 bg-amber-50/50">
-      <CardContent className="p-4">
-        <button
-          type="button"
-          onClick={toggle}
-          aria-expanded={open}
-          className="press-flat w-full text-left font-semibold text-base flex items-center gap-2"
-        >
-          <span className="p-1.5 rounded-lg bg-amber-500 text-white"><Camera className="h-4 w-4" /></span>
-          วันนี้ต้องถ่ายรูป {kids} คน
-          <span className="text-sm font-normal text-gray-500">
-            {open ? '(เด็กที่มาเรียนวันนี้แต่ยังไม่มีรูป)' : ''}
-          </span>
-          <span className="ml-auto flex items-center gap-1 text-sm font-normal text-gray-500">
-            {open ? 'ซ่อน' : 'แสดง'}
-            <ChevronDown className={cn('h-4 w-4 transition-transform', open && 'rotate-180')} />
-          </span>
-        </button>
-        {open && (
-          <>
-            <div className="mt-3 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-x-6 gap-y-2">
+    <div>
+      <p className="mb-3 text-gray-600">เด็กที่มาเรียนวันนี้แต่ยังไม่มีรูป</p>
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-x-6 gap-y-2">
               {rows.map((r, i) => (
                 <div key={`${r.studentId}-${i}`} className="flex min-w-0 items-center gap-3">
                   <span className="num w-6 shrink-0 text-right text-base font-semibold text-amber-700">{i + 1}.</span>
@@ -131,16 +98,13 @@ export default function PhotoTodoCard() {
                   </Button>
                 </div>
               ))}
-            </div>
-            {total > 0 && (
-              <Link href="/students?photo=missing" className="mt-3 inline-block text-sm text-amber-700 hover:underline">
-                ยังไม่มีรูปทั้งหมด {total} คน (นักเรียนที่กำลังเรียนอยู่) →
-              </Link>
-            )}
-          </>
-        )}
-      </CardContent>
-    </Card>
+      </div>
+      {total > 0 && (
+        <Link href="/students?photo=missing" className="mt-3 inline-block text-sm text-amber-700 hover:underline">
+          ยังไม่มีรูปทั้งหมด {total} คน (นักเรียนที่กำลังเรียนอยู่) →
+        </Link>
+      )}
+    </div>
     {dialog}
     </>
   )

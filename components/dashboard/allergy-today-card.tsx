@@ -1,6 +1,6 @@
 'use client'
 
-// "⚠ วันนี้มีเด็กที่แพ้มาเรียน" (owner 9 Dec 2026) — safety alert, always open, hidden when 0.
+// "เด็กที่แพ้มาเรียน" (owner 9 Dec 2026) — tab of CareTabs, opened first when it has kids.
 // Dashboard: branch from context. /teacher: pass teacherId → only that teacher's sessions
 // (+ date = the day the teacher is looking at). Data: /api/admin/students/allergy-today
 // → RPC get_allergy_students_on (same "real allergy" rule as lib/allergy.ts).
@@ -26,7 +26,8 @@ interface AllergyRow {
   endTime: string | null
 }
 
-export default function AllergyTodayCard({ teacherId, date }: { teacherId?: string; date?: string }) {
+/** Allergy list body — a tab of CareTabs (opened first when it has kids). Reports its count. */
+export function AllergyTodayList({ teacherId, date, onCount }: { teacherId?: string; date?: string; onCount?: (n: number) => void }) {
   const { selectedBranchId } = useBranch()
   const [rows, setRows] = useState<AllergyRow[]>([])
   const day = date || bangkokToday()
@@ -45,18 +46,17 @@ export default function AllergyTodayCard({ teacherId, date }: { teacherId?: stri
   }, [day, teacherId, selectedBranchId])
 
   const kids = new Set(rows.map((r) => r.studentId)).size
+  useEffect(() => { onCount?.(kids) }, [kids, onCount])
   if (kids === 0) return null
 
   return (
-    <div role="alert" className="rounded-xl border-2 border-red-300 bg-red-50 p-4">
-      <div className="flex flex-wrap items-center gap-2 font-semibold text-red-800">
-        <span className="rounded-lg bg-red-600 p-1.5 text-white"><AlertTriangle className="h-5 w-5" /></span>
-        <span className="text-lg">{isToday ? 'วันนี้' : thaiDateLabel(day)} มีเด็กที่แพ้มาเรียน {kids} คน</span>
-        <span className="font-normal text-red-700">— ระวังขนม อาหาร และของที่ให้เด็ก</span>
-      </div>
-      <div className="mt-3 grid grid-cols-1 gap-x-6 gap-y-3 md:grid-cols-2 xl:grid-cols-3">
+    <div role="alert">
+      <p className="mb-3 font-medium text-red-700">
+        {isToday ? 'วันนี้' : thaiDateLabel(day)} — ระวังขนม อาหาร และของที่ให้เด็ก
+      </p>
+      <div className="grid grid-cols-1 gap-x-6 gap-y-3 md:grid-cols-2 xl:grid-cols-3">
         {rows.map((r, i) => (
-          <div key={`${r.studentId}-${i}`} className="min-w-0 rounded-lg bg-white px-3 py-2.5 shadow-sm">
+          <div key={`${r.studentId}-${i}`} className="min-w-0 rounded-lg border border-red-200 bg-red-50 px-3 py-2.5">
             <StudentInfo student={{ name: r.name, nickname: r.nickname }} show={['nickname']} />
             <div className="mt-1.5 flex items-start gap-1.5 font-semibold text-red-700">
               <AlertTriangle className="mt-1 h-4 w-4 shrink-0" />
