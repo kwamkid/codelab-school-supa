@@ -8,10 +8,10 @@
 // trip.id === '' = a new trip: nothing is written until the admin presses บันทึก (POST).
 // Bank accounts are per branch (Settings → การชำระเงิน), not per trip.
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import Link from 'next/link'
-import { Plus, Trash2, Save, Hotel, Bus, Info, Landmark, Receipt, Utensils, MapPin, ScrollText } from 'lucide-react'
+import { Plus, Trash2, Save, Undo2, Hotel, Bus, Info, Landmark, Receipt, Utensils, MapPin, ScrollText } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Section } from '@/components/ui/section'
 import { Input } from '@/components/ui/input'
@@ -25,6 +25,8 @@ import { authFetch } from '@/lib/auth-fetch'
 import { useAdminJson } from '@/hooks/useAdminJson'
 import { bangkokIso, bangkokParts, formatBaht } from '@/lib/format'
 import { HtmlEditor } from '@/components/ui/html-editor'
+import { FormCard, focusFirstField } from '@/components/ui/form-card'
+import { useConfirm } from '@/components/ui/confirm-dialog'
 import { Pill } from '@/components/ui/pill'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { FormSelect } from '@/components/ui/form-select'
@@ -55,8 +57,15 @@ function Field({ label, children, hint }: { label: string; children: React.React
   )
 }
 
+/** "ยกเลิกการแก้ไข" remounts the fields from the saved trip (owner 10 Dec 2026) */
 export function TripSettingsForm({ trip, onSaved }: { trip: TripConfig; onSaved: (id: string) => void }) {
+  const [round, setRound] = useState(0)
+  return <TripSettingsFields key={round} trip={trip} onSaved={onSaved} onReset={() => setRound((n) => n + 1)} />
+}
+
+function TripSettingsFields({ trip, onSaved, onReset }: { trip: TripConfig; onSaved: (id: string) => void; onReset: () => void }) {
   const isNew = !trip.id
+  const confirm = useConfirm()
   const { data: seasonData } = useAdminJson<{ seasons: { code: string; name: string; worlds_end: string | null; current: boolean }[] }>('/api/admin/vex/trips?seasons=1')
   const seasons = seasonData?.seasons || []
   const dl = bangkokParts(trip.deadline)
@@ -89,6 +98,22 @@ export function TripSettingsForm({ trip, onSaved }: { trip: TripConfig; onSaved:
   const [items, setItems] = useState<ItemDraft[]>(trip.items.map((i) => ({ ...i })))
   const [saving, setSaving] = useState(false)
   const set = (patch: Partial<typeof f>) => setF((p) => ({ ...p, ...patch }))
+  const snapshot = JSON.stringify({ f, hotels, transfers, items })
+  const [initial] = useState(snapshot)
+  const dirty = snapshot !== initial
+  const cancel = async () => {
+    if (!dirty) return
+    if (await confirm({ title: 'ยกเลิกการแก้ไขทั้งหมด?', description: 'ทุกช่องจะกลับเป็นค่าที่บันทึกไว้ล่าสุด', destructive: true })) onReset()
+  }
+
+  // a just-added row: open it, scroll to it, cursor in its first field (owner 10 Dec 2026)
+  const [focusId, setFocusId] = useState<string | null>(null)
+  useEffect(() => {
+    if (!focusId) return
+    focusFirstField(document.querySelector<HTMLElement>(`[data-row-id="${focusId}"]`))
+    setFocusId(null)
+  }, [focusId])
+  const isNewRow = (id: string) => id.startsWith('new-')
 
   const setHotel = (i: number, patch: Partial<HotelDraft>) => setHotels((hs) => hs.map((h, k) => (k === i ? { ...h, ...patch } : h)))
   const setRoom = (hi: number, ri: number, patch: any) =>
@@ -216,17 +241,19 @@ export function TripSettingsForm({ trip, onSaved }: { trip: TripConfig; onSaved:
         icon={Hotel}
         iconClassName="text-violet-500"
         description={'ราคาต่อห้องต่อคืน (บาท) · ราคาคืนวันศุกร์/เสาร์ใส่เฉพาะที่ต่างจากปกติ'}
-        action={<Button variant="outline" onClick={() => setHotels((hs) => [...hs, newHotel(hs.length)])}><Plus className="h-5 w-5 mr-1" /> เพิ่มที่พัก</Button>}
+        action={<Button variant="outline" onClick={() => { const h = newHotel(hotels.length); setHotels((hs) => [...hs, h]); setFocusId(h.id) }}><Plus className="h-5 w-5 mr-1" /> เพิ่มที่พัก</Button>}
       >
         {hotels.length === 0 && <p className="text-gray-500">ยังไม่มีที่พัก — ผู้ปกครองจะเลือก “จองที่พักเอง” ได้อย่างเดียว</p>}
         {hotels.map((h, hi) => (
-          <div key={h.id} className="form-card">
-            <div className="form-card-head">
-              <span className="form-card-num num">{hi + 1}</span>
-              <Input value={h.name} onChange={(e) => setHotel(hi, { name: e.target.value })} placeholder="ชื่อที่พัก เช่น Yaohu Grand Hotel" className="flex-1 bg-white font-semibold" />
-              <Button variant="ghost" size="icon" onClick={() => setHotels((hs) => hs.filter((_, k) => k !== hi))} aria-label="ลบที่พัก"><Trash2 className="h-5 w-5 text-red-500" /></Button>
-            </div>
-            <div className="form-card-body">
+          <FormCard
+            key={h.id}
+            rowId={h.id}
+            num={hi + 1}
+            defaultOpen={isNewRow(h.id)}
+            title={<Input value={h.name} onChange={(e) => setHotel(hi, { name: e.target.value })} placeholder="ชื่อที่พัก เช่น Yaohu Grand Hotel" className="bg-white font-semibold" />}
+            summary={`${h.roomTypes.length} แบบห้อง${h.roomTypes.length ? ` · เริ่ม ${formatBaht(Math.min(...h.roomTypes.map((r) => r.price_per_night || 0)))}` : ''}`}
+            actions={<Button variant="ghost" size="icon" onClick={() => setHotels((hs) => hs.filter((_, k) => k !== hi))} aria-label="ลบที่พัก"><Trash2 className="h-5 w-5 text-red-500" /></Button>}
+          >
             <div className="grid gap-3 md:grid-cols-3">
               <Field label="ดาว"><Input value={h.stars || ''} onChange={(e) => setHotel(hi, { stars: e.target.value })} placeholder="★★★★★+" /></Field>
               <Field label="ป้าย (ไม่บังคับ)"><Input value={h.badge || ''} onChange={(e) => setHotel(hi, { badge: e.target.value })} placeholder="ใกล้สนามที่สุด" /></Field>
@@ -252,7 +279,7 @@ export function TripSettingsForm({ trip, onSaved }: { trip: TripConfig; onSaved:
             <div className="space-y-2 border-t pt-4">
               <p className="font-semibold">ประเภทห้อง ({h.roomTypes.length})</p>
               {h.roomTypes.map((r, ri) => (
-                <div key={r.id} className="form-card-row grid gap-2 md:grid-cols-[1.5fr_6rem_8rem_8rem_8rem_7rem_auto] items-end">
+                <div key={r.id} data-row-id={r.id} className="form-card-row grid gap-2 md:grid-cols-[1.5fr_6rem_8rem_8rem_8rem_7rem_auto] items-end">
                   <Field label="ชื่อห้อง"><Input value={r.name} onChange={(e) => setRoom(hi, ri, { name: e.target.value })} placeholder="Double / Twin" /></Field>
                   <Field label="นอนได้"><NumberInput value={r.capacity} onValueChange={(v) => setRoom(hi, ri, { capacity: v })} suffix="คน" /></Field>
                   <Field label="ปกติ / คืน"><NumberInput value={r.price_per_night} onValueChange={(v) => setRoom(hi, ri, { price_per_night: v || 0 })} suffix="฿" /></Field>
@@ -265,10 +292,9 @@ export function TripSettingsForm({ trip, onSaved }: { trip: TripConfig; onSaved:
                   </div>
                 </div>
               ))}
-              <Button variant="outline" onClick={() => setHotel(hi, { roomTypes: [...h.roomTypes, newRoom()] })}><Plus className="h-5 w-5 mr-1" /> เพิ่มประเภทห้อง</Button>
+              <Button variant="outline" onClick={() => { const r = newRoom(); setHotel(hi, { roomTypes: [...h.roomTypes, r] }); setFocusId(r.id) }}><Plus className="h-5 w-5 mr-1" /> เพิ่มประเภทห้อง</Button>
             </div>
-            </div>
-          </div>
+          </FormCard>
         ))}
       </Section>
 
@@ -281,26 +307,33 @@ export function TripSettingsForm({ trip, onSaved }: { trip: TripConfig; onSaved:
         {(['arrival', 'departure'] as const).map((dir) => (
           <TabsContent variant="line" key={dir} value={dir} className="space-y-3">
             <div className="flex justify-end">
-              <Button variant="outline" onClick={() => setTransfers((ts) => [...ts, { id: tmpId(), direction: dir, city: '', route: '', schedule_note: '', price: 0, min_families: null, sort_order: ts.length, price_unit: 'person', ticket_kind: 'flight', hotel_guests_only: false }])}>
+              <Button variant="outline" onClick={() => { const id = tmpId(); setFocusId(id); setTransfers((ts) => [...ts, { id, direction: dir, city: '', route: '', schedule_note: '', price: 0, min_families: null, sort_order: ts.length, price_unit: 'person', ticket_kind: 'flight', hotel_guests_only: false }]) }}>
                 <Plus className="h-5 w-5 mr-1" /> เพิ่มตัวเลือก
               </Button>
             </div>
             {transferRows(dir).length === 0 && <p className="text-gray-500">ไม่มีตัวเลือก (ผู้ปกครองเลือก “เดินทางเอง” ได้เสมอ)</p>}
-            {transferRows(dir).map(({ t, i }) => (
-              <div key={t.id} className="form-card p-4 grid gap-3 md:grid-cols-3">
-                <Field label="ชื่อตัวเลือก"><Input value={t.city} onChange={(e) => setTransfer(i, { city: e.target.value })} placeholder="รถจากสนามบินเซี่ยงไฮ้ (PVG)" /></Field>
-                <Field label="เส้นทาง"><Input value={t.route || ''} onChange={(e) => setTransfer(i, { route: e.target.value })} placeholder="PVG → โรงแรม 242 กม." /></Field>
-                <Field label="เวลา / หมายเหตุ"><Input value={t.schedule_note || ''} onChange={(e) => setTransfer(i, { schedule_note: e.target.value })} placeholder="ต้องแจ้งล่วงหน้า 3 วัน" /></Field>
-                <Field label="ราคา (บาท)"><NumberInput value={t.price} onValueChange={(v) => setTransfer(i, { price: v || 0 })} suffix="฿" /></Field>
-                <Field label="คิดราคา"><FormSelect value={t.price_unit} onValueChange={(v) => setTransfer(i, { price_unit: v as any })} options={[{ value: 'person', label: 'ต่อคน' }, { value: 'family', label: 'ต่อครอบครัว' }]} /></Field>
-                <Field label="ให้กรอก"><FormSelect value={t.ticket_kind} onValueChange={(v) => setTransfer(i, { ticket_kind: v as any })} options={[{ value: 'flight', label: 'เที่ยวบิน' }, { value: 'train', label: 'ขบวนรถไฟ' }]} /></Field>
-                <Field label="ขั้นต่ำ (ทั้งทีม)" hint="ว่าง = ไม่มี"><NumberInput value={t.min_families} onValueChange={(v) => setTransfer(i, { min_families: v })} suffix={t.price_unit === 'person' ? 'คน' : 'ครอบครัว'} /></Field>
-                <div className="flex items-end justify-between gap-2 md:col-span-2">
-                  <label className="flex items-center gap-2 pb-2"><Checkbox checked={t.hotel_guests_only} onCheckedChange={(v) => setTransfer(i, { hotel_guests_only: v === true })} />เฉพาะผู้พักโรงแรมของผู้จัด</label>
-                  <span className="pb-2 text-gray-500">{t.price > 0 ? formatBaht(t.price) : 'ฟรี'}</span>
-                  <Button variant="ghost" size="icon" onClick={() => setTransfers((ts) => ts.filter((_, k) => k !== i))} aria-label="ลบ"><Trash2 className="h-5 w-5 text-red-500" /></Button>
+            {transferRows(dir).map(({ t, i }, n) => (
+              <FormCard
+                key={t.id}
+                rowId={t.id}
+                num={n + 1}
+                defaultOpen={isNewRow(t.id)}
+                title={<Input value={t.city} onChange={(e) => setTransfer(i, { city: e.target.value })} placeholder="ชื่อตัวเลือก เช่น รถจากสนามบินเซี่ยงไฮ้ (PVG)" className="bg-white font-semibold" />}
+                summary={`${t.price > 0 ? formatBaht(t.price) : 'ฟรี'}${t.price > 0 ? ` · ${t.price_unit === 'person' ? 'ต่อคน' : 'ต่อครอบครัว'}` : ''}`}
+                actions={<Button variant="ghost" size="icon" onClick={() => setTransfers((ts) => ts.filter((_, k) => k !== i))} aria-label="ลบตัวเลือก"><Trash2 className="h-5 w-5 text-red-500" /></Button>}
+              >
+                <div className="grid gap-3 md:grid-cols-3">
+                  <Field label="เส้นทาง"><Input value={t.route || ''} onChange={(e) => setTransfer(i, { route: e.target.value })} placeholder="PVG → โรงแรม 242 กม." /></Field>
+                  <Field label="เวลา / หมายเหตุ"><Input value={t.schedule_note || ''} onChange={(e) => setTransfer(i, { schedule_note: e.target.value })} placeholder="ต้องแจ้งล่วงหน้า 3 วัน" /></Field>
+                  <Field label="ให้กรอก"><FormSelect value={t.ticket_kind} onValueChange={(v) => setTransfer(i, { ticket_kind: v as any })} options={[{ value: 'flight', label: 'เที่ยวบิน' }, { value: 'train', label: 'ขบวนรถไฟ' }]} /></Field>
+                  <Field label="ราคา (บาท)" hint="0 = ฟรี"><NumberInput value={t.price} onValueChange={(v) => setTransfer(i, { price: v || 0 })} suffix="฿" /></Field>
+                  <Field label="คิดราคา"><FormSelect value={t.price_unit} onValueChange={(v) => setTransfer(i, { price_unit: v as any })} options={[{ value: 'person', label: 'ต่อคน' }, { value: 'family', label: 'ต่อครอบครัว' }]} /></Field>
+                  <Field label="ขั้นต่ำ (ทั้งทีม)" hint="ว่าง = ไม่มี"><NumberInput value={t.min_families} onValueChange={(v) => setTransfer(i, { min_families: v })} suffix={t.price_unit === 'person' ? 'คน' : 'ครอบครัว'} /></Field>
+                  <Field label="ใครใช้ได้">
+                    <label className="field-check"><Checkbox checked={t.hotel_guests_only} onCheckedChange={(v) => setTransfer(i, { hotel_guests_only: v === true })} />เฉพาะผู้พักโรงแรมของผู้จัด</label>
+                  </Field>
                 </div>
-              </div>
+              </FormCard>
             ))}
           </TabsContent>
         ))}
@@ -312,23 +345,33 @@ export function TripSettingsForm({ trip, onSaved }: { trip: TripConfig; onSaved:
         icon={Utensils}
         iconClassName="text-rose-500"
         description="เช่น อาหารกลางวันที่สนาม (เลือกวันได้), ประกัน (บังคับ) — อาหารเช้า/เย็นของโรงแรมตั้งที่ส่วนที่พัก"
-        action={<Button variant="outline" onClick={() => setItems((xs) => [...xs, { id: tmpId(), name: '', note: '', unit: 'person', dates: [], required: false, price: 0, sort_order: xs.length }])}><Plus className="h-5 w-5 mr-1" /> เพิ่มรายการ</Button>}
+        action={<Button variant="outline" onClick={() => { const id = tmpId(); setItems((xs) => [...xs, { id, name: '', note: '', unit: 'person', dates: [], required: false, price: 0, sort_order: xs.length }]); setFocusId(id) }}><Plus className="h-5 w-5 mr-1" /> เพิ่มรายการ</Button>}
       >
         {items.length === 0 && <p className="text-gray-500">ยังไม่มีรายการ</p>}
         {items.map((it, i) => (
-          <div key={it.id} className="form-card p-4 grid gap-3 md:grid-cols-3">
-            <Field label="ชื่อรายการ"><Input value={it.name} onChange={(e) => setItem(i, { name: e.target.value })} placeholder="อาหารกลางวันที่สนาม" /></Field>
-            <Field label="ราคา (บาท)" ><NumberInput value={it.price} onValueChange={(v) => setItem(i, { price: v || 0 })} suffix="฿" /></Field>
-            <Field label="คิดราคา"><FormSelect value={it.unit} onValueChange={(v) => setItem(i, { unit: v as any })} options={UNIT_OPTIONS} /></Field>
-            <Field label="วันที่ (ไม่บังคับ)" hint="เลือกวัน = คิดต่อวัน ผู้ปกครองติ๊กวันเองได้ · ว่าง = ครั้งเดียว">
-              <DateRangePicker mode="multiple" values={it.dates} onChange={(dates) => setItem(i, { dates })} />
-            </Field>
-            <Field label="หมายเหตุ"><Input value={it.note || ''} onChange={(e) => setItem(i, { note: e.target.value })} placeholder="ข้าวกล่อง + ซุป/ผลไม้ พักเที่ยง 1 ชม." /></Field>
-            <div className="flex items-end justify-between gap-2">
-              <label className="flex items-center gap-2 pb-2"><Checkbox checked={it.required} onCheckedChange={(v) => setItem(i, { required: v === true })} />บังคับทุกคน</label>
-              <Button variant="ghost" size="icon" onClick={() => setItems((xs) => xs.filter((_, k) => k !== i))} aria-label="ลบ"><Trash2 className="h-5 w-5 text-red-500" /></Button>
+          <FormCard
+            key={it.id}
+            rowId={it.id}
+            num={i + 1}
+            defaultOpen={isNewRow(it.id)}
+            title={<Input value={it.name} onChange={(e) => setItem(i, { name: e.target.value })} placeholder="ชื่อรายการ เช่น อาหารกลางวันที่สนาม" className="bg-white font-semibold" />}
+            summary={`${formatBaht(it.price)} · ${ITEM_UNIT_LABEL[it.unit]}${it.dates.length ? ` · ${it.dates.length} วัน` : ''}${it.required ? ' · บังคับ' : ''}`}
+            actions={<Button variant="ghost" size="icon" onClick={() => setItems((xs) => xs.filter((_, k) => k !== i))} aria-label="ลบรายการ"><Trash2 className="h-5 w-5 text-red-500" /></Button>}
+          >
+            <div className="grid gap-3 md:grid-cols-3">
+              <Field label="ราคา (บาท)"><NumberInput value={it.price} onValueChange={(v) => setItem(i, { price: v || 0 })} suffix="฿" /></Field>
+              <Field label="คิดราคา"><FormSelect value={it.unit} onValueChange={(v) => setItem(i, { unit: v as any })} options={UNIT_OPTIONS} /></Field>
+              <Field label="บังคับไหม">
+                <label className="field-check"><Checkbox checked={it.required} onCheckedChange={(v) => setItem(i, { required: v === true })} />บังคับทุกคน</label>
+              </Field>
+              <Field label="วันที่ (ไม่บังคับ)" hint="เลือกวัน = คิดต่อวัน ผู้ปกครองติ๊กวันเองได้ · ว่าง = ครั้งเดียว">
+                <DateRangePicker mode="multiple" values={it.dates} onChange={(dates) => setItem(i, { dates })} />
+              </Field>
+              <div className="md:col-span-2">
+                <Field label="หมายเหตุ"><Input value={it.note || ''} onChange={(e) => setItem(i, { note: e.target.value })} placeholder="ข้าวกล่อง + ซุป/ผลไม้ พักเที่ยง 1 ชม." /></Field>
+              </div>
             </div>
-          </div>
+          </FormCard>
         ))}
       </Section>
 
@@ -352,7 +395,11 @@ export function TripSettingsForm({ trip, onSaved }: { trip: TripConfig; onSaved:
         <HtmlEditor value={f.info_html} onChange={(info_html) => set({ info_html })} placeholder="ข้อมูลงาน กำหนดการ สถานที่ … (วางข้อความจาก PDF ได้)" />
       </Section>
 
-      <div className="sticky bottom-0 bg-white/90 backdrop-blur py-3 flex justify-end">
+      <div className="form-save-bar">
+        {dirty && <span className="form-save-bar-note">มีการแก้ไขที่ยังไม่บันทึก</span>}
+        <Button variant="outline" size="lg" onClick={cancel} disabled={!dirty || saving}>
+          <Undo2 className="h-5 w-5 mr-1" /> ยกเลิกการแก้ไข
+        </Button>
         <Button onClick={save} disabled={saving} size="lg">
           <Save className="h-5 w-5 mr-1" /> {saving ? 'กำลังบันทึก…' : isNew ? 'บันทึก / สร้างทริป' : 'บันทึกการตั้งค่า'}
         </Button>

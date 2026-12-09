@@ -632,7 +632,17 @@ html.keyboard-open .pb-safe { padding-bottom: 0.5rem; }
    tinted head; nested rows (room types) are tinted rows inside it. */
 @layer components {
   .form-card { @apply overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm; }
-  .form-card-head { @apply flex items-center gap-3 border-b border-gray-200 bg-primary/5 px-4 py-3; }
+  .form-card-head { @apply flex items-center gap-2 bg-primary/5 px-2 py-2 sm:gap-3 sm:px-3; }
+  .form-card-head:has(+ .form-card-body:not([hidden])) { @apply border-b border-gray-200; }
+  .form-card-toggle { @apply shrink-0 text-gray-500; }
+  .form-card-toggle svg { @apply h-5 w-5 -rotate-90 transition-transform; }
+  .form-card-toggle[data-open='true'] svg { @apply rotate-0; }
+  .form-card-summary { @apply hidden shrink-0 whitespace-nowrap text-gray-600 sm:inline; }
+  /* a checkbox that sits in a field grid: same height as the inputs beside it */
+  .field-check { @apply flex h-11 items-center gap-2; }
+  /* save / cancel at the bottom of a long settings form, stays in view */
+  .form-save-bar { @apply sticky bottom-0 z-10 flex flex-wrap items-center justify-end gap-3 bg-white/90 py-3 backdrop-blur dark:bg-background/90; }
+  .form-save-bar-note { @apply mr-auto font-medium text-amber-700; }
   .form-card-num { @apply inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary text-base font-semibold text-white; }
   .form-card-body { @apply space-y-4 p-4; }
   .form-card-row { @apply rounded-lg border border-blue-200 bg-blue-50/60 p-3; }
