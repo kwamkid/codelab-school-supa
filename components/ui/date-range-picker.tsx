@@ -42,6 +42,8 @@ interface DateRangePickerRangeProps {
   maxDate?: Date
   disabled?: boolean
   popoverDirection?: "up" | "down"
+  /** false = no "วันนี้ / 7 วันที่แล้ว …" column (future ranges like hotel stays, trip dates) */
+  showShortcuts?: boolean
 }
 
 // --- Single date mode props ---
@@ -208,7 +210,7 @@ export function DateRangePicker(props: DateRangePickerProps) {
 }
 
 /** Range: the core reports every click (start first, then end); the page only hears complete ranges or a clear. */
-function RangePicker({ value, onChange, placeholder, className, minDate, maxDate, disabled, popoverDirection }: DateRangePickerRangeProps) {
+function RangePicker({ value, onChange, placeholder, className, minDate, maxDate, disabled, popoverDirection, showShortcuts }: DateRangePickerRangeProps) {
   const [draft, setDraft] = useState<DateValueType>({ startDate: value?.from || null, endDate: value?.to || null })
   useEffect(() => {
     setDraft({ startDate: value?.from || null, endDate: value?.to || null })
@@ -233,6 +235,7 @@ function RangePicker({ value, onChange, placeholder, className, minDate, maxDate
         maxDate={maxDate}
         disabled={disabled}
         popupDirection={popoverDirection}
+        showShortcuts={showShortcuts}
       />
     </div>
   )

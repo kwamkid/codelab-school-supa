@@ -143,6 +143,10 @@ export function TripForm({ call, ready = true, onBack }: {
   /** page tabs (owner 2026-12-10: info and form were one very long page) + the form's current step */
   const [view, setView] = useState<'info' | 'form' | 'pay'>('info')
   const [stepKey, setStepKey] = useState('people')
+  /** top of the tabs — every step change / tab jump scrolls here so the next fields start at the top
+      (window.scrollTo did nothing when the page scrolls inside a container) */
+  const topRef = useRef<HTMLDivElement>(null)
+  const toTop = () => requestAnimationFrame(() => topRef.current?.scrollIntoView({ block: 'start' }))
 
   // form state
   const [mode, setMode] = useState<'coach' | 'family' | ''>('')
@@ -286,11 +290,11 @@ export function TripForm({ call, ready = true, onBack }: {
 
   // ---- steps (owner 2026-12-10) — only the ones this family needs; each checks its own fields
   const steps = [
-    { key: 'people', label: 'ผู้เดินทาง' },
-    ...(family ? [{ key: 'stay', label: 'วันเดินทาง + ที่พัก' }] : []),
-    ...(family && (trip?.transfers.length || 0) > 0 ? [{ key: 'transfer', label: 'รถรับส่ง' }] : []),
-    ...(mode && (trip?.items.length || 0) > 0 ? [{ key: 'items', label: 'อาหาร + อื่น ๆ' }] : []),
-    { key: 'summary', label: 'สรุป + ส่ง' },
+    { key: 'people', label: 'ผู้เดินทาง', icon: Users },
+    ...(family ? [{ key: 'stay', label: 'วันเดินทาง + ที่พัก', icon: Hotel }] : []),
+    ...(family && (trip?.transfers.length || 0) > 0 ? [{ key: 'transfer', label: 'รถรับส่ง', icon: Bus }] : []),
+    ...(mode && (trip?.items.length || 0) > 0 ? [{ key: 'items', label: 'อาหาร + อื่น ๆ', icon: Utensils }] : []),
+    { key: 'summary', label: 'สรุป + ส่ง', icon: Wallet },
   ]
   const cur = steps.some((x) => x.key === stepKey) ? stepKey : 'people'
   const stepIdx = steps.findIndex((x) => x.key === cur)
@@ -319,7 +323,7 @@ export function TripForm({ call, ready = true, onBack }: {
       if (err) { setStepKey(steps[i].key); toast.error(err); return }
     }
     setStepKey(key)
-    window.scrollTo({ top: 0 })
+    toTop()
   }
   const next = () => goStep(steps[stepIdx + 1].key)
 
@@ -347,7 +351,7 @@ export function TripForm({ call, ready = true, onBack }: {
       fill(res)
       toast.success('บันทึกแล้ว')
       setView('pay')
-      window.scrollTo({ top: 0 })
+      toTop()
     } catch (e: any) {
       toast.error(e?.message || 'บันทึกไม่สำเร็จ')
     } finally {
@@ -412,6 +416,7 @@ export function TripForm({ call, ready = true, onBack }: {
       </div>
 
       <Tabs value={view} onValueChange={(v) => setView(v as any)}>
+        <div ref={topRef} />
         <TabsList variant="line" className="liff-tabs">
           <TabsTrigger value="info"><Info />ข้อมูลทริป</TabsTrigger>
           <TabsTrigger value="form"><ClipboardList />{registered ? 'แก้ไขฟอร์ม' : 'กรอกฟอร์ม'}</TabsTrigger>
@@ -428,7 +433,7 @@ export function TripForm({ call, ready = true, onBack }: {
           </section>
         )}
           <div className="bg-white px-4 py-5">
-            <Button className="w-full" size="lg" onClick={() => { setView('form'); window.scrollTo({ top: 0 }) }}>
+            <Button className="w-full" size="lg" onClick={() => { setView('form'); toTop() }}>
               {registered ? 'ดู / แก้ไขฟอร์ม' : 'เริ่มกรอกฟอร์ม'}<ChevronRight className="h-5 w-5" />
             </Button>
           </div>
@@ -520,7 +525,7 @@ export function TripForm({ call, ready = true, onBack }: {
           <Section icon={CalendarRange} title="วันเดินทาง">
             <div className="space-y-1">
               <Label className="text-base">วันไป – วันกลับ</Label>
-              <DateRangePicker value={travel} onChange={(r) => pickTravel(r || {})} disabled={locked} />
+              <DateRangePicker value={travel} onChange={(r) => pickTravel(r || {})} disabled={locked} showShortcuts={false} />
               {trip.date_start && <p className="text-gray-500">ช่วงงาน {thaiDateLabel(trip.date_start)} – {thaiDateLabel(trip.date_end)}</p>}
             </div>
           </Section>
@@ -563,7 +568,7 @@ export function TripForm({ call, ready = true, onBack }: {
               <div className="space-y-4 rounded-lg bg-gray-50 p-3">
                 <div className="space-y-1">
                   <Label className="text-base">วันเข้าพัก – วันออก</Label>
-                  <DateRangePicker value={stay} onChange={(r) => setStay(r || {})} disabled={locked} />
+                  <DateRangePicker value={stay} onChange={(r) => setStay(r || {})} disabled={locked} showShortcuts={false} />
                   {nights.length > 0 && <p className="text-gray-600">{nights.length} คืน · {nights.map((d) => thaiWeekdayDateLabel(d)).join(', ')}</p>}
                 </div>
                 <div className="space-y-3">
