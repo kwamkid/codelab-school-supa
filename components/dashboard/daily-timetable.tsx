@@ -5,6 +5,7 @@ import { User, Users, GraduationCap, Clock } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { TeacherBadge } from '@/components/ui/teacher-badge';
 import { Tooltip } from '@/components/ui/tooltip';
+import { SubjectBadge } from '@/components/ui/subject-badge';
 import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover';
 import { cn } from '@/lib/utils';
 
@@ -172,41 +173,35 @@ function EventCard({ event, onClick, hidden, onPickHidden }: {
       <button
         onClick={onClick}
         className={cn(
-          'w-full h-full text-left rounded-lg border p-2.5 transition-all hover:shadow-md hover:scale-[1.01] cursor-pointer',
+          'w-full h-full text-left rounded-lg border p-2 transition-all hover:shadow-md hover:scale-[1.01] cursor-pointer',
           getEventBg(event)
         )}
       >
-        {/* Subject + session no. (inline) + type badge */}
-        <div className="flex items-center gap-1.5 mb-1">
-          <div
-            className="w-2.5 h-2.5 rounded-full flex-shrink-0"
-            style={{ backgroundColor: event.subject_color }}
-          />
-          <span className="font-semibold text-gray-900 dark:text-gray-100 text-sm truncate min-w-0">
-            {event.subject_name}
-          </span>
-          {event.session_number != null && (
-            <span className="text-orange-600 dark:text-orange-400 font-semibold text-[11px] shrink-0 whitespace-nowrap">
-              ({event.session_number}{event.total_sessions != null ? `/${event.total_sessions}` : ''})
-            </span>
-          )}
+        {/* Subject badge (wraps to 2 lines in the narrow room column) + type badge */}
+        <div className="flex items-start gap-1 mb-1">
+          <SubjectBadge name={event.subject_name} color={event.subject_color} size="sm" wrap className="min-w-0" />
           {/* Leave room on the right for the clash badge overlay */}
           <span className={cn('ml-auto shrink-0', hidden && hidden.length > 0 && 'mr-7')}>
             {getTypeBadge(event.event_type)}
           </span>
         </div>
 
-        {/* Class code (de-emphasised) + this class's own time range */}
-        <div className="flex items-center justify-between gap-2 mb-1.5">
-          {event.class_name ? (
-            <p className="text-[10px] text-gray-400 dark:text-gray-500 truncate">
-              {event.class_name}
-            </p>
+        {/* Session no. + this class's own time range */}
+        <div className="flex items-center justify-between gap-1 text-xs whitespace-nowrap">
+          {event.session_number != null ? (
+            <span className="text-orange-600 dark:text-orange-400 font-semibold">
+              ครั้งที่ {event.session_number}{event.total_sessions != null ? `/${event.total_sessions}` : ''}
+            </span>
           ) : <span />}
-          <span className="text-[10px] text-gray-400 dark:text-gray-500 shrink-0 whitespace-nowrap">
+          <span className="text-gray-500 dark:text-gray-400">
             {event.start_time.substring(0, 5)}-{event.end_time.substring(0, 5)}
           </span>
         </div>
+
+        {/* Class code (de-emphasised) */}
+        {event.class_name && (
+          <p className="text-[10px] text-gray-400 dark:text-gray-500 truncate mt-0.5">{event.class_name}</p>
+        )}
 
         {/* Teacher (avatar + name) + right info */}
         <div className="flex items-center justify-between gap-2 mt-1">
@@ -355,13 +350,13 @@ export default function DailyTimetable({ events, rooms, onEventClick }: DailyTim
         <table className="w-full border-collapse">
           <thead>
             <tr>
-              <th className="sticky left-0 z-10 bg-gray-50 dark:bg-slate-800 border border-gray-200 dark:border-slate-700 px-3 py-2.5 text-xs font-semibold text-gray-600 dark:text-gray-300 text-left w-[96px] min-w-[96px]">
+              <th className="sticky left-0 z-10 bg-gray-50 dark:bg-slate-800 border border-gray-200 dark:border-slate-700 px-3 py-2.5 text-xs font-semibold text-gray-600 dark:text-gray-300 text-left w-[68px] min-w-[68px]">
                 เวลา
               </th>
               {sortedRooms.map((room) => (
                 <th
                   key={room.room_id}
-                  className="border border-gray-200 dark:border-slate-700 px-2 py-2 text-xs font-semibold text-gray-600 dark:text-gray-300 text-center bg-gray-50 dark:bg-slate-800 min-w-[150px]"
+                  className="border border-gray-200 dark:border-slate-700 px-2 py-2 text-sm font-semibold text-gray-600 dark:text-gray-300 text-center bg-gray-50 dark:bg-slate-800 min-w-[120px] w-[120px] leading-tight"
                 >
                   {room.room_name}
                 </th>
