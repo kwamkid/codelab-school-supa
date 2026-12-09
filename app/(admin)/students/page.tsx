@@ -25,13 +25,6 @@ import { toast } from 'sonner';
 import { usePermissions } from '@/components/auth/permission-guard';
 import { useAuth } from '@/hooks/useAuth';
 import { RowActions, RowAction } from '@/components/ui/row-actions';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Tooltip } from '@/components/ui/tooltip';
 import { FormSelect } from '@/components/ui/form-select';
 import { Camera } from 'lucide-react';
@@ -44,7 +37,13 @@ import { SubjectBadge } from '@/components/ui/subject-badge';
 import type { PillTone } from '@/components/ui/pill';
 import Link from 'next/link';
 import { allergyText } from '@/lib/allergy';
-import { AllergyDialog } from '@/components/students/allergy-dialog';
+import { PageHeader } from '@/components/ui/page-header';
+import { Button } from '@/components/ui/button';
+import SubjectSearchSelect from '@/components/ui/subject-search-select';
+import { getSubjects } from '@/lib/services/subjects';
+import type { Subject } from '@/types/models';
+import { useRouter } from 'next/navigation';
+import { Mars, Venus, CameraOff, Image as ImageIcon, SlidersHorizontal, UserX, UserCheck as UserOn } from 'lucide-react';
 
 type StudentWithInfo = Student & { 
   parentName: string; 
@@ -105,14 +104,16 @@ export default function StudentsPage() {
   const [searchTerm, setSearchTerm] = useState('');
   const [filterGender, setFilterGender] = useState<string>('all');
   const [filterStatus, setFilterStatus] = useState<string>('active');
-  const [filterAllergy, setFilterAllergy] = useState<string>('all');
+  // วิชา + สถานะเรียน (main filters) · ตัวกรองเพิ่มเติม = เพศ / บัญชี / รูปถ่าย
+  const [filterSubject, setFilterSubject] = useState<string>('');
+  const [filterClass, setFilterClass] = useState<string>('all');
+  const [showAdvanced, setShowAdvanced] = useState(false);
+  const router = useRouter();
   const [deletingId, setDeletingId] = useState<string | null>(null);
   // รูปถ่าย: 'missing' = ต้องมีรูปตามกติกา (ยังไม่มีรูป + กำลังเรียนคลาสที่ยังไม่จบ) — same RPC as the dashboard card
   const [filterPhoto, setFilterPhoto] = useState<string>('all');
   const [missingIds, setMissingIds] = useState<Set<string> | null>(null);
   const [photoStudent, setPhotoStudent] = useState<StudentWithInfo | null>(null);
-  // ประวัติแพ้ modal — null = closed, string = open with this search
-  const [allergySearch, setAllergySearch] = useState<string | null>(null);
 
   useEffect(() => {
     if (new URLSearchParams(window.location.search).get('photo') === 'missing') setFilterPhoto('missing');
@@ -159,6 +160,18 @@ export default function StudentsPage() {
     staleTime: 5 * 60 * 1000,
   });
   const classesByStudent = useMemo(() => groupStudentClasses(classRows), [classRows]);
+  // subject id → students who took it (not dropped / moved away)
+  const studentsBySubject = useMemo(() => {
+    const m = new Map<string, Set<string>>();
+    for (const r of classRows) {
+      if (!r.subjectId || r.enrollmentStatus === 'dropped' || r.enrollmentStatus === 'transferred') continue;
+      if (!m.has(r.subjectId)) m.set(r.subjectId, new Set());
+      m.get(r.subjectId)!.add(r.studentId);
+    }
+    return m;
+  }, [classRows]);
+  const { data: subjects = [] } = useQuery<Subject[]>({ queryKey: ['subjects', 'all'], queryFn: getSubjects, staleTime: 10 * 60 * 1000 });
+  const subjectOptions = useMemo(() => subjects.filter((s) => studentsBySubject.has(s.id)), [subjects, studentsBySubject]);
 
   const { data: branches = [], isLoading: loadingBranches } = useQuery<Branch[]>({
     queryKey: QUERY_KEYS.branches,
@@ -172,6 +185,21 @@ export default function StudentsPage() {
   useEffect(() => {
     // Debug logs removed
   }, [students, loadingStudents]);
+
+  // With a subject filter, the class columns (and the สถานะเรียน filter) show THAT subject's class;
+  // the student's other classes move to the "+ …" line.
+  const viewClasses = useMemo(() => {
+    if (!filterSubject) return classesByStudent;
+    const bySubject = groupStudentClasses(classRows.filter((r) => r.subjectId === filterSubject));
+    const out = new Map(classesByStudent);
+    bySubject.forEach((v, id) => {
+      const all = classesByStudent.get(id);
+      const rest = (all ? [all.main, ...all.others] : [])
+        .filter((c) => c.enrollmentId !== v.main.enrollmentId && c.statusKey !== 'dropped' && c.statusKey !== 'transferred');
+      out.set(id, { main: v.main, others: rest });
+    });
+    return out;
+  }, [filterSubject, classRows, classesByStudent]);
 
   // Filter students
   const filteredStudents = useMemo(() => {
@@ -199,18 +227,33 @@ export default function StudentsPage() {
       );
     }
     
-    if (filterAllergy !== 'all') {
-      filtered = filtered.filter(student => 
-        filterAllergy === 'yes' ? !!allergyText(student.allergies) : !allergyText(student.allergies)
-      );
+    if (filterSubject) {
+      const ids = studentsBySubject.get(filterSubject);
+      filtered = filtered.filter((student) => ids?.has(student.id));
+    }
+
+    if (filterClass !== 'all') {
+      filtered = filtered.filter((student) => {
+        const key = viewClasses.get(student.id)?.main.statusKey;
+        return filterClass === 'none' ? !key : key === filterClass;
+      });
     }
     
     if (filterPhoto === 'missing') {
       filtered = missingIds ? filtered.filter((student) => missingIds.has(student.id) && !student.profileImage) : [];
     }
 
-    return filtered;
-  }, [students, searchTerm, filterGender, filterStatus, filterAllergy, filterPhoto, missingIds]);
+    // studying first → starting soon → … → never enrolled (table header sort still overrides)
+    const rank = (id: string) => {
+      const c = viewClasses.get(id);
+      return c ? CLASS_STATUS[c.main.statusKey].rank : 99;
+    };
+    return filtered
+      .map((student, i) => ({ student, i, k: rank(student.id) }))
+      .sort((a, b) => a.k - b.k || a.i - b.i)
+      .map((x) => x.student);
+  }, [students, searchTerm, filterGender, filterStatus, filterSubject, filterClass, filterPhoto, missingIds, studentsBySubject, viewClasses]);
+  const advancedCount = [filterGender !== 'all', filterStatus !== 'active', filterPhoto !== 'all'].filter(Boolean).length;
 
   // Statistics - นับจากข้อมูลจริง ไม่ขึ้นกับ filter
   const stats = useMemo(() => {
@@ -220,7 +263,7 @@ export default function StudentsPage() {
       inactive: students.filter(s => !s.isActive).length,
       male: students.filter(s => s.gender === 'M').length,
       female: students.filter(s => s.gender === 'F').length,
-      withAllergies: students.filter(s => allergyText(s.allergies)).length,
+      withAllergies: students.filter(s => s.isActive && allergyText(s.allergies)).length, // = /students/allergies
     };
   }, [students]);
 
@@ -271,9 +314,9 @@ export default function StudentsPage() {
       label: 'คลาส',
       defaultWidth: 130,
       stopPropagation: true,
-      sortValue: (student) => classesByStudent.get(student.id)?.main.subjectName ?? null,
+      sortValue: (student) => viewClasses.get(student.id)?.main.subjectName ?? null,
       render: (student) => {
-        const c = classesByStudent.get(student.id);
+        const c = viewClasses.get(student.id);
         if (!c) return <span className="text-gray-400">ยังไม่เคยลงเรียน</span>;
         return (
           <div className="min-w-0 space-y-1">
@@ -298,9 +341,9 @@ export default function StudentsPage() {
       key: 'dates',
       label: 'เรียน',
       defaultWidth: 140,
-      sortValue: (student) => classesByStudent.get(student.id)?.main.startDate ?? null,
+      sortValue: (student) => viewClasses.get(student.id)?.main.startDate ?? null,
       render: (student) => {
-        const m = classesByStudent.get(student.id)?.main;
+        const m = viewClasses.get(student.id)?.main;
         if (!m?.startDate && !m?.endDate) return <span className="text-gray-400">-</span>;
         return (
           <div className="num leading-snug whitespace-nowrap">
@@ -315,11 +358,11 @@ export default function StudentsPage() {
       label: 'สถานะ',
       defaultWidth: 110,
       sortValue: (student) => {
-        const c = classesByStudent.get(student.id);
+        const c = viewClasses.get(student.id);
         return c ? CLASS_STATUS[c.main.statusKey].rank : 99;
       },
       render: (student) => {
-        const c = classesByStudent.get(student.id);
+        const c = viewClasses.get(student.id);
         if (!c) return <span className="text-gray-400">-</span>;
         const st = CLASS_STATUS[c.main.statusKey];
         return <Pill tone={st.tone} size="xs">{st.label}</Pill>;
@@ -347,9 +390,9 @@ export default function StudentsPage() {
         if (!text) return <span className="text-gray-400">-</span>;
         return (
           <Tooltip label={`แพ้: ${text}`}>
-            <button type="button" onClick={() => setAllergySearch(student.nickname || student.name)} className="press-flat">
+            <Link href={`/students/allergies?q=${encodeURIComponent(student.nickname || student.name)}`}>
               <Pill tone="red" size="xs"><AlertCircle className="h-3 w-3" /> แพ้</Pill>
-            </button>
+            </Link>
           </Tooltip>
         );
       },
@@ -401,20 +444,20 @@ export default function StudentsPage() {
   // Phase 1: แสดง Header + Cards ก่อนเสมอ
   return (
     <div>
-      <div className="mb-8">
-        <h1 className="text-xl sm:text-3xl font-bold text-gray-900 flex items-center gap-3">
-          <Globe className="h-8 w-8 text-blue-500" />
-          นักเรียนทั้งหมด
-        </h1>
-        <p className="text-gray-600 mt-1">
-          รายชื่อนักเรียนทั้งหมดในระบบ
-          {(loadingStudents || fetchingStudents) && (
-            <span className="text-orange-500 ml-2">
-              (กำลังโหลดข้อมูล...)
-            </span>
-          )}
-        </p>
-      </div>
+      <PageHeader
+        title="นักเรียนทั้งหมด"
+        icon={Globe}
+        iconColor="text-blue-500"
+        description={loadingStudents || fetchingStudents ? 'กำลังโหลดข้อมูล...' : 'รายชื่อนักเรียนทั้งหมดในระบบ'}
+        action={
+          <Button variant="outline" asChild>
+            <Link href="/students/allergies">
+              <AlertTriangle className="h-4 w-4 mr-2 text-red-500" />
+              มีประวัติแพ้{!loadingStudents && ` (${stats.withAllergies})`}
+            </Link>
+          </Button>
+        }
+      />
 
       {/* Summary Cards — full-colour (matches the parents list) */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
@@ -422,14 +465,14 @@ export default function StudentsPage() {
           { label: 'นักเรียนทั้งหมด', value: stats.total, sub: `ใช้งาน ${stats.active} • ไม่ใช้งาน ${stats.inactive}`, Icon: GraduationCap, bg: 'bg-gradient-to-br from-gray-700 to-gray-900' },
           { label: 'นักเรียนชาย', value: stats.male, sub: `${stats.total > 0 ? ((stats.male / stats.total) * 100).toFixed(0) : 0}%`, Icon: User, bg: 'bg-gradient-to-br from-blue-500 to-blue-600' },
           { label: 'นักเรียนหญิง', value: stats.female, sub: `${stats.total > 0 ? ((stats.female / stats.total) * 100).toFixed(0) : 0}%`, Icon: User, bg: 'bg-gradient-to-br from-pink-500 to-pink-600' },
-          { label: 'มีประวัติแพ้', value: stats.withAllergies, sub: 'กดเพื่อดูว่าใครแพ้อะไร', Icon: AlertTriangle, bg: 'bg-gradient-to-br from-red-500 to-red-600' },
+          { label: 'มีประวัติแพ้', value: stats.withAllergies, sub: 'กดเพื่อดูรายชื่อ', Icon: AlertTriangle, bg: 'bg-gradient-to-br from-red-500 to-red-600' },
         ].map((stat) => {
           const isAllergy = stat.label === 'มีประวัติแพ้';
           return (
           <div
             key={stat.label}
             className={cn('rounded-xl p-4 text-white shadow-sm', stat.bg, isAllergy && 'cursor-pointer hover:opacity-90 transition-opacity')}
-            {...(isAllergy ? { role: 'button', tabIndex: 0, onClick: () => setAllergySearch(''), onKeyDown: (e: React.KeyboardEvent) => { if (e.key === 'Enter') setAllergySearch(''); } } : {})}
+            {...(isAllergy ? { role: 'button', tabIndex: 0, onClick: () => router.push('/students/allergies'), onKeyDown: (e: React.KeyboardEvent) => { if (e.key === 'Enter') router.push('/students/allergies'); } } : {})}
           >
             <div className="flex items-center justify-between">
               <span className="text-sm font-medium text-white/90">{stat.label}</span>
@@ -448,59 +491,79 @@ export default function StudentsPage() {
         })}
       </div>
 
-      {/* Filters - แสดงทันที */}
-      <div className="flex flex-col md:flex-row gap-4 mb-6">
-        <SearchInput
-          placeholder="ค้นหาชื่อ, ชื่อเล่น, ผู้ปกครอง, โรงเรียน..."
-          value={searchTerm}
-          onChange={setSearchTerm}
-          disabled={loadingStudents}
-          className="flex-1"
-        />
-        
-        <Select value={filterGender} onValueChange={setFilterGender} disabled={loadingStudents}>
-          <SelectTrigger className="w-[150px]">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">ทุกเพศ</SelectItem>
-            <SelectItem value="M">ชาย</SelectItem>
-            <SelectItem value="F">หญิง</SelectItem>
-          </SelectContent>
-        </Select>
-        
-        <Select value={filterStatus} onValueChange={setFilterStatus} disabled={loadingStudents}>
-          <SelectTrigger className="w-[150px]">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="active">ใช้งาน</SelectItem>
-            <SelectItem value="inactive">ไม่ใช้งาน</SelectItem>
-            <SelectItem value="all">ทั้งหมด</SelectItem>
-          </SelectContent>
-        </Select>
+      {/* Filters: main row + ตัวกรองเพิ่มเติม (เพศ / บัญชี / รูปถ่าย) */}
+      <div className="space-y-3 mb-6">
+        <div className="flex flex-wrap items-center gap-3">
+          <SearchInput
+            placeholder="ค้นหาเด็ก, ชื่อเล่น, ผู้ปกครอง, โรงเรียน..."
+            value={searchTerm}
+            onChange={setSearchTerm}
+            disabled={loadingStudents}
+            className="flex-[1_1_18rem]"
+          />
+          <FormSelect
+            value={filterClass}
+            onValueChange={setFilterClass}
+            disabled={loadingStudents}
+            className="w-[190px]"
+            options={[
+              { value: 'all', label: 'ทุกสถานะเรียน' },
+              { value: 'studying', label: 'กำลังเรียน' },
+              { value: 'upcoming', label: 'รอเริ่มเรียน' },
+              { value: 'finished', label: 'เรียนจบแล้ว' },
+              { value: 'none', label: 'ยังไม่เคยลงเรียน' },
+            ]}
+          />
+          <SubjectSearchSelect
+            subjects={subjectOptions}
+            value={filterSubject}
+            onValueChange={setFilterSubject}
+            allLabel="ทุกวิชา"
+            placeholder="ทุกวิชา"
+            className="w-[230px]"
+          />
+          <Button variant={showAdvanced || advancedCount ? 'secondary' : 'outline'} onClick={() => setShowAdvanced((v) => !v)}>
+            <SlidersHorizontal className="h-4 w-4 mr-2" />
+            ตัวกรองเพิ่มเติม{advancedCount > 0 && ` (${advancedCount})`}
+          </Button>
+        </div>
 
-        <FormSelect
-          value={filterPhoto}
-          onValueChange={setFilterPhoto}
-          disabled={loadingStudents}
-          className="w-[200px]"
-          options={[
-            { value: 'all', label: 'รูปถ่าย: ทั้งหมด' },
-            { value: 'missing', label: 'ยังไม่มีรูป (กำลังเรียน)' },
-          ]}
-        />
-
-        <Select value={filterAllergy} onValueChange={setFilterAllergy} disabled={loadingStudents}>
-          <SelectTrigger className="w-[180px]">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">ทุกคน</SelectItem>
-            <SelectItem value="yes">มีประวัติแพ้</SelectItem>
-            <SelectItem value="no">ไม่มีประวัติแพ้</SelectItem>
-          </SelectContent>
-        </Select>
+        {(showAdvanced || advancedCount > 0) && (
+          <div className="flex flex-wrap items-center gap-3">
+            <FormSelect
+              value={filterGender}
+              onValueChange={setFilterGender}
+              disabled={loadingStudents}
+              className="w-[160px]"
+              options={[
+                { value: 'all', label: 'ทุกเพศ', icon: <Users className="h-4 w-4 text-gray-500" /> },
+                { value: 'M', label: 'ชาย', icon: <Mars className="h-4 w-4 text-blue-500" /> },
+                { value: 'F', label: 'หญิง', icon: <Venus className="h-4 w-4 text-pink-500" /> },
+              ]}
+            />
+            <FormSelect
+              value={filterStatus}
+              onValueChange={setFilterStatus}
+              disabled={loadingStudents}
+              className="w-[180px]"
+              options={[
+                { value: 'active', label: 'บัญชีใช้งาน', icon: <UserOn className="h-4 w-4 text-green-600" /> },
+                { value: 'inactive', label: 'ไม่ใช้งาน', icon: <UserX className="h-4 w-4 text-gray-500" /> },
+                { value: 'all', label: 'ทุกบัญชี', icon: <Users className="h-4 w-4 text-gray-500" /> },
+              ]}
+            />
+            <FormSelect
+              value={filterPhoto}
+              onValueChange={setFilterPhoto}
+              disabled={loadingStudents}
+              className="w-[230px]"
+              options={[
+                { value: 'all', label: 'รูปถ่าย: ทั้งหมด', icon: <ImageIcon className="h-4 w-4 text-gray-500" /> },
+                { value: 'missing', label: 'ยังไม่มีรูป (กำลังเรียน)', icon: <CameraOff className="h-4 w-4 text-amber-600" /> },
+              ]}
+            />
+          </div>
+        )}
       </div>
 
       {/* Students Table - แสดง skeleton หรือข้อมูล */}
@@ -530,7 +593,7 @@ export default function StudentsPage() {
           emptyIcon={Users}
           emptyMessage="ไม่พบข้อมูลนักเรียน"
           emptyDescription={
-            searchTerm || filterGender !== 'all' || filterStatus !== 'active' || filterAllergy !== 'all' || filterPhoto !== 'all'
+            searchTerm || filterGender !== 'all' || filterStatus !== 'active' || filterSubject || filterClass !== 'all' || filterPhoto !== 'all'
               ? 'ลองปรับเงื่อนไขการค้นหา'
               : 'ยังไม่มีนักเรียนในระบบ'
           }
@@ -543,12 +606,7 @@ export default function StudentsPage() {
         student={photoStudent ? { id: photoStudent.id, name: photoStudent.name, nickname: photoStudent.nickname, profileImage: photoStudent.profileImage } : null}
       />
 
-      <AllergyDialog
-        open={allergySearch !== null}
-        onOpenChange={(o) => !o && setAllergySearch(null)}
-        students={students}
-        initialSearch={allergySearch ?? ''}
-      />
+
     </div>
   );
 }

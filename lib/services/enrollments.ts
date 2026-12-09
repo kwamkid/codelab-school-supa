@@ -996,6 +996,7 @@ export interface StudentClassRow {
   classStatus: string
   startDate: string | null
   endDate: string | null
+  subjectId: string | null
   subjectName: string
   subjectColor: string | null
 }
@@ -1007,7 +1008,7 @@ export async function getStudentClassRows(): Promise<StudentClassRow[]> {
   for (let from = 0; ; from += PAGE) {
     const { data, error } = await (supabase as any)
       .from('enrollments')
-      .select('id, student_id, status, classes!enrollments_class_id_fkey(id, name, status, start_date, end_date, subjects(name, color))')
+      .select('id, student_id, status, classes!enrollments_class_id_fkey(id, name, status, start_date, end_date, subject_id, subjects(name, color))')
       .order('id')
       .range(from, from + PAGE - 1)
     if (error) throw error
@@ -1023,6 +1024,7 @@ export async function getStudentClassRows(): Promise<StudentClassRow[]> {
         classStatus: c.status,
         startDate: c.start_date ? String(c.start_date).slice(0, 10) : null,
         endDate: c.end_date ? String(c.end_date).slice(0, 10) : null,
+        subjectId: c.subject_id ?? null,
         subjectName: c.subjects?.name?.trim() || c.name,
         subjectColor: c.subjects?.color ?? null,
       })
