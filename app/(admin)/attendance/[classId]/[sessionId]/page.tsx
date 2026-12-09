@@ -1,7 +1,8 @@
 'use client';
 
 import { useRouter, useParams } from 'next/navigation';
-import { Button } from '@/components/ui/button';
+import { ClipboardCheck } from 'lucide-react';
+import { PageHeader } from '@/components/ui/page-header';
 import { AttendanceChecker } from '@/components/attendance/attendance-checker';
 
 export default function AttendanceCheckPage() {
@@ -14,9 +15,7 @@ export default function AttendanceCheckPage() {
 
   return (
     <div className="space-y-4">
-      <Button variant="ghost" onClick={back} className="mb-2">
-        ← กลับ
-      </Button>
+      <PageHeader title="เช็คชื่อ" icon={ClipboardCheck} backHref={`/attendance/${classId}`} className="mb-0" />
       <AttendanceChecker
         classId={classId}
         scheduleId={sessionId}

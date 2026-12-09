@@ -3,21 +3,19 @@
 import { useState, useMemo, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
 import { TeacherBadge } from '@/components/ui/teacher-badge';
-import { Input } from '@/components/ui/input';
+import { TeacherSelect } from '@/components/ui/teacher-select';
+import SubjectSearchSelect from '@/components/ui/subject-search-select';
+import { SearchInput } from '@/components/ui/search-input';
 import { DateRangePicker } from '@/components/ui/date-range-picker';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { Button } from '@/components/ui/button';
 import { DataTable, type DataTableColumn } from '@/components/ui/data-table';
 import { PageHeader } from '@/components/ui/page-header';
+import { StickyBar } from '@/components/ui/sticky-bar';
+import { Section } from '@/components/ui/section';
+import { EmptyState } from '@/components/ui/empty-state';
+import { Pill, type PillTone } from '@/components/ui/pill';
+import { SubjectBadge } from '@/components/ui/subject-badge';
 import { useAuth } from '@/hooks/useAuth';
 import { useBranch } from '@/contexts/BranchContext';
 import { getClasses, getClassSchedules } from '@/lib/services/classes';
@@ -27,22 +25,15 @@ import { getActiveBranches } from '@/lib/services/branches';
 import { getRoomsByBranch } from '@/lib/services/rooms';
 // Removed: getEnrollmentsByClass - use cls.enrolledCount instead to reduce egress
 import { Class, ClassSchedule, Subject, Teacher, Branch, Room } from '@/types/models';
-import { formatTime, getDayName, formatDate } from '@/lib/utils';
-import { cn } from '@/lib/utils';
+import { formatTime, getDayName } from '@/lib/utils';
 import { format } from 'date-fns';
 import { th } from 'date-fns/locale';
-import { 
-  Calendar as CalendarIcon, 
-  Clock, 
-  Users, 
-  MapPin, 
+import {
+  Calendar as CalendarIcon,
+  MapPin,
   CheckCircle,
   XCircle,
   AlertCircle,
-  Search,
-  Filter,
-  BookOpen,
-  UserCheck,
   ClipboardCheck,
   Building2
 } from 'lucide-react';
@@ -255,8 +246,9 @@ export default function AttendancePage() {
   // Filter states
   const [selectedDate, setSelectedDate] = useState<Date>(new Date());
   const [searchTerm, setSearchTerm] = useState('');
-  const [selectedSubject, setSelectedSubject] = useState<string>('all');
-  const [selectedTeacher, setSelectedTeacher] = useState<string>('all');
+  // '' = all (FormSelect "all" row)
+  const [selectedSubject, setSelectedSubject] = useState<string>('');
+  const [selectedTeacher, setSelectedTeacher] = useState<string>('');
   
   // Fetch attendance data
   const { classes, subjects, teachers, isLoading, refetch: refetchAttendance } = useAttendanceData(
@@ -303,12 +295,12 @@ export default function AttendancePage() {
     }
     
     // Subject filter
-    if (selectedSubject !== 'all') {
+    if (selectedSubject) {
       filtered = filtered.filter(cls => cls.subjectId === selectedSubject);
     }
     
     // Teacher filter
-    if (selectedTeacher !== 'all') {
+    if (selectedTeacher) {
       filtered = filtered.filter(cls => cls.teacherId === selectedTeacher);
     }
     
@@ -332,22 +324,22 @@ export default function AttendancePage() {
       const came = att.filter(a => a.status === 'present' || a.status === 'late').length;
 
       if (total === 0) {
-        return { label: 'เช็คแล้ว', icon: 'check' as Icon, className: 'bg-green-100 text-green-700' };
+        return { label: 'เช็คแล้ว', icon: 'check' as Icon, tone: 'green' as PillTone };
       }
       if (came === total) {
-        return { label: `มาครบ ${came}/${total}`, icon: 'check' as Icon, className: 'bg-green-100 text-green-700' };
+        return { label: `มาครบ ${came}/${total}`, icon: 'check' as Icon, tone: 'green' as PillTone };
       }
       if (came === 0) {
-        return { label: `ขาดหมด 0/${total}`, icon: 'cancel' as Icon, className: 'bg-orange-100 text-orange-700' };
+        return { label: `ขาดหมด 0/${total}`, icon: 'cancel' as Icon, tone: 'orange' as PillTone };
       }
-      return { label: `มาเรียน ${came}/${total}`, icon: 'alert' as Icon, className: 'bg-yellow-100 text-yellow-700' };
+      return { label: `มาเรียน ${came}/${total}`, icon: 'alert' as Icon, tone: 'amber' as PillTone };
     }
 
     if (schedule?.status === 'cancelled') {
-      return { label: 'ยกเลิก', icon: 'cancel' as Icon, className: 'bg-gray-100 text-gray-500' };
+      return { label: 'ยกเลิก', icon: 'cancel' as Icon, tone: 'gray' as PillTone };
     }
 
-    return { label: 'ยังไม่เช็คชื่อ', icon: 'alert' as Icon, className: 'bg-red-100 text-red-700' };
+    return { label: 'ยังไม่เช็คชื่อ', icon: 'alert' as Icon, tone: 'red' as PillTone };
   };
   
   // Open the attendance modal for a class (defaults to the selected date's session)
@@ -361,103 +353,88 @@ export default function AttendancePage() {
   
   const columns: DataTableColumn<ClassWithDetails>[] = [
     {
-      key: 'time', label: 'เวลา', defaultWidth: 140,
+      key: 'time', label: 'เวลา', defaultWidth: 120,
       sortValue: (cls) => cls.startTime,
       render: (cls) => (
-        <div className="flex items-center gap-2 font-medium">
-          <Clock className="h-4 w-4 text-muted-foreground" />
-          <span>{formatTime(cls.startTime)} - {formatTime(cls.endTime)}</span>
-        </div>
+        <span className="num whitespace-nowrap font-medium">
+          {formatTime(cls.startTime)} - {formatTime(cls.endTime)}
+        </span>
       ),
     },
     {
-      key: 'class', label: 'คลาสเรียน', alwaysVisible: true, defaultWidth: 260,
+      key: 'class', label: 'คลาสเรียน', alwaysVisible: true, defaultWidth: 280,
       sortValue: (cls) => cls.subject?.name,
       render: (cls) => (
-        <div className="space-y-1">
-          <div className="flex items-center gap-2">
-            <div
-              className="w-2 h-2 rounded-full flex-shrink-0"
-              style={{ backgroundColor: cls.subject?.color || '#ccc' }}
-            />
-            <span className="font-medium">
-              {cls.subject?.name} ครั้งที่ {cls.todaySchedule?.sessionNumber}
+        <div className="min-w-0 space-y-1">
+          <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+            {cls.subject && <SubjectBadge name={cls.subject.name} color={cls.subject.color} size="xs" />}
+            <span className="whitespace-nowrap text-sm text-muted-foreground">
+              ครั้งที่ {cls.todaySchedule?.sessionNumber}{cls.totalSessions ? `/${cls.totalSessions}` : ''}
             </span>
           </div>
-          <div className="text-sm text-muted-foreground">
-            {cls.name}
-          </div>
+          <div className="truncate text-sm text-muted-foreground">{cls.name}</div>
         </div>
       ),
     },
     ...(isAllBranches ? [{
-      key: 'branch', label: 'สาขา', defaultWidth: 120,
+      key: 'branch', label: 'สาขา', defaultWidth: 110,
       sortValue: (cls: ClassWithDetails) => cls.branch?.name,
       render: (cls: ClassWithDetails) => (
-        <BranchBadge branchId={cls.branchId} name={cls.branch?.name} />
+        <BranchBadge branchId={cls.branchId} name={cls.branch?.name} size="xs" />
       ),
     }] : []),
     {
       key: 'teacher', label: 'ครู / ห้อง', defaultWidth: 180,
       sortValue: (cls) => (cls.actualTeacher || cls.teacher)?.nickname || (cls.actualTeacher || cls.teacher)?.name,
-      render: (cls) => (
-        <div className="space-y-1">
-          <div className="flex items-center gap-2 flex-wrap">
-            <Users className="h-4 w-4 text-muted-foreground shrink-0" />
-            {cls.actualTeacher ? (
-              <>
-                {/* Substitute actually taught this session */}
-                <TeacherBadge
-                  name={cls.actualTeacher.nickname || cls.actualTeacher.name}
-                  imageUrl={cls.actualTeacher.profileImage}
-                  size="sm"
-                />
-                <Badge variant="outline" className="text-sm border-amber-300 text-amber-700">แทน</Badge>
-                <span className="text-sm text-muted-foreground line-through">
-                  {cls.teacher?.nickname || cls.teacher?.name}
-                </span>
-              </>
-            ) : (
-              <TeacherBadge
-                name={cls.teacher?.nickname || cls.teacher?.name}
-                imageUrl={cls.teacher?.profileImage}
-                size="sm"
-              />
+      render: (cls) => {
+        const shown = cls.actualTeacher || cls.teacher;
+        return (
+          <div className="min-w-0 space-y-1">
+            <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+              <TeacherBadge name={shown?.nickname || shown?.name} imageUrl={shown?.profileImage} size="sm" />
+              {cls.actualTeacher && (
+                // Substitute actually taught this session — regular teacher struck through
+                <>
+                  <Pill tone="amber" size="xs">แทน</Pill>
+                  <span className="text-sm text-muted-foreground line-through">
+                    {cls.teacher?.nickname || cls.teacher?.name}
+                  </span>
+                </>
+              )}
+            </div>
+            {cls.room?.name && (
+              <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
+                <MapPin className="h-4 w-4 shrink-0" />
+                <span className="truncate">{cls.room.name}</span>
+              </div>
             )}
           </div>
-          <div className="flex items-center gap-2">
-            <MapPin className="h-4 w-4 text-muted-foreground" />
-            <span className="text-sm">{cls.room?.name}</span>
-          </div>
-        </div>
-      ),
-    },
-    {
-      key: 'students', label: 'นักเรียน', align: 'center', defaultWidth: 100,
-      sortValue: (cls) => cls.actualEnrolledCount ?? cls.enrolledCount,
-      render: (cls) => (
-        <Badge variant="outline">
-          {cls.actualEnrolledCount ?? cls.enrolledCount} คน
-        </Badge>
-      ),
-    },
-    {
-      key: 'status', label: 'สถานะ', defaultWidth: 160,
-      sortValue: (cls) => getAttendanceStatus(cls.todaySchedule).label,
-      render: (cls) => {
-        const attendanceStatus = getAttendanceStatus(cls.todaySchedule);
-        return (
-          <Badge className={cn('gap-1 border-0', attendanceStatus.className)}>
-            {attendanceStatus.icon === 'check' && <CheckCircle className="h-3 w-3" />}
-            {attendanceStatus.icon === 'alert' && <AlertCircle className="h-3 w-3" />}
-            {attendanceStatus.icon === 'cancel' && <XCircle className="h-3 w-3" />}
-            {attendanceStatus.label}
-          </Badge>
         );
       },
     },
     {
-      key: 'actions', label: 'จัดการ', align: 'right', defaultWidth: 56, sortable: false, stopPropagation: true,
+      key: 'students', label: 'นักเรียน', align: 'center', defaultWidth: 80,
+      sortValue: (cls) => cls.actualEnrolledCount ?? cls.enrolledCount,
+      render: (cls) => (
+        <span className="num">{cls.actualEnrolledCount ?? cls.enrolledCount} คน</span>
+      ),
+    },
+    {
+      key: 'status', label: 'สถานะ', defaultWidth: 140,
+      sortValue: (cls) => getAttendanceStatus(cls.todaySchedule).label,
+      render: (cls) => {
+        const st = getAttendanceStatus(cls.todaySchedule);
+        const Icon = st.icon === 'check' ? CheckCircle : st.icon === 'cancel' ? XCircle : AlertCircle;
+        return (
+          <Pill tone={st.tone} size="sm" className="whitespace-nowrap">
+            <Icon className="h-3.5 w-3.5 shrink-0" />
+            {st.label}
+          </Pill>
+        );
+      },
+    },
+    {
+      key: 'actions', label: 'จัดการ', align: 'right', defaultWidth: 64, sortable: false, stopPropagation: true,
       render: (cls) => (
         <RowActions>
           <RowAction icon={ClipboardCheck} label="เช็คชื่อ" tone="primary" onClick={() => openAttendance(cls)} />
@@ -468,12 +445,12 @@ export default function AttendancePage() {
 
   const clearFilters = () => {
     setSearchTerm('');
-    setSelectedSubject('all');
-    setSelectedTeacher('all');
+    setSelectedSubject('');
+    setSelectedTeacher('');
     setSelectedDate(new Date());
   };
   
-  const hasActiveFilters = searchTerm || selectedSubject !== 'all' || selectedTeacher !== 'all';
+  const hasActiveFilters = !!(searchTerm || selectedSubject || selectedTeacher);
   const isToday = selectedDate.toDateString() === new Date().toDateString();
   
   // Format date for input
@@ -482,18 +459,6 @@ export default function AttendancePage() {
     const month = String(date.getMonth() + 1).padStart(2, '0');
     const day = String(date.getDate()).padStart(2, '0');
     return `${year}-${month}-${day}`;
-  };
-  
-  // Handle date change from input
-  const handleDateChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const value = e.target.value;
-    if (!value) return;
-    
-    const [year, month, day] = value.split('-').map(Number);
-    const newDate = new Date(year, month - 1, day);
-    newDate.setHours(0, 0, 0, 0);
-    
-    setSelectedDate(newDate);
   };
   
   // Loading state
@@ -507,22 +472,24 @@ export default function AttendancePage() {
       <div className="space-y-6">
         <PageHeader title="เช็คชื่อนักเรียน" description="เลือกสาขาเพื่อดูคลาสเรียน" className="mb-0" />
         
-        <Card>
-          <CardContent className="py-12">
-            <div className="text-center text-muted-foreground">
-              <Building2 className="h-12 w-12 mx-auto mb-4 text-gray-300" />
-              <p className="text-lg">กรุณาเลือกสาขาเพื่อดูคลาสเรียน</p>
-            </div>
-          </CardContent>
-        </Card>
+        <EmptyState icon={Building2} title="กรุณาเลือกสาขาเพื่อดูคลาสเรียน" />
       </div>
     );
   }
   
+  const pickDate = (date?: string | null) => {
+    if (!date) return;
+    const [year, month, day] = date.split('-').map(Number);
+    const newDate = new Date(year, month - 1, day);
+    newDate.setHours(0, 0, 0, 0);
+    setSelectedDate(newDate);
+  };
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <PageHeader
         title="เช็คชื่อนักเรียน"
+        icon={ClipboardCheck}
         className="mb-0"
         description={
           <>
@@ -530,115 +497,59 @@ export default function AttendancePage() {
             {isAllBranches && ' - ทุกสาขา'}
           </>
         }
+        action={
+          <DateRangePicker
+            mode="single"
+            withStepper
+            value={formatDateForInput(selectedDate)}
+            onChange={pickDate}
+            placeholder="เลือกวันที่"
+          />
+        }
       />
-      
-      {/* Filters */}
-      <Card>
-        <CardHeader className="pb-3">
-          <div className="flex items-center justify-between">
-            <CardTitle className="text-base flex items-center gap-2">
-              <Filter className="h-4 w-4" />
-              ตัวกรอง
-            </CardTitle>
-            {hasActiveFilters && (
-              <Button variant="ghost" size="sm" onClick={clearFilters}>
-                ล้างตัวกรอง
-              </Button>
-            )}
-          </div>
-        </CardHeader>
-        <CardContent>
-          <div className="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-5 gap-4">
-            {/* Date Picker */}
-            <div>
-              <label className="text-sm font-medium mb-2 block">วันที่</label>
-              <DateRangePicker
-                mode="single"
-                value={formatDateForInput(selectedDate)}
-                onChange={(date) => {
-                  if (!date) return;
-                  const [year, month, day] = date.split('-').map(Number);
-                  const newDate = new Date(year, month - 1, day);
-                  newDate.setHours(0, 0, 0, 0);
-                  setSelectedDate(newDate);
-                }}
-                placeholder="เลือกวันที่"
-              />
-            </div>
-            
-            {/* Search */}
-            <div>
-              <label className="text-sm font-medium mb-2 block">ค้นหา</label>
-              <div className="relative">
-                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
-                <Input
-                  placeholder="ชื่อคลาส, รหัส..."
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  className="pl-10 w-full h-9"
-                />
-              </div>
-            </div>
-            
-            {/* Subject Filter */}
-            <div>
-              <label className="text-sm font-medium mb-2 block">วิชา</label>
-              <Select value={selectedSubject} onValueChange={setSelectedSubject}>
-                <SelectTrigger className="w-full h-9">
-                  <div className="flex items-center gap-2">
-                    <BookOpen className="h-4 w-4" />
-                    <SelectValue placeholder="ทุกวิชา" />
-                  </div>
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">ทุกวิชา</SelectItem>
-                  {subjects.map((subject) => (
-                    <SelectItem key={subject.id} value={subject.id}>
-                      {subject.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            
-            {/* Teacher Filter */}
-            <div>
-              <label className="text-sm font-medium mb-2 block">ครู</label>
-              <Select value={selectedTeacher} onValueChange={setSelectedTeacher}>
-                <SelectTrigger className="w-full h-9">
-                  <div className="flex items-center gap-2">
-                    <UserCheck className="h-4 w-4" />
-                    <SelectValue placeholder="ทุกครู" />
-                  </div>
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">ทุกครู</SelectItem>
-                  {availableTeachers.map((teacher) => (
-                    <SelectItem key={teacher.id} value={teacher.id}>
-                      {teacher.nickname || teacher.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            
-            {/* Results Count */}
-            <div className="flex items-center justify-center">
-              <span className="text-sm text-muted-foreground">พบ {filteredClasses.length} คลาส</span>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-      
-      <DataTable<ClassWithDetails>
-        storageKey={isAllBranches ? 'attendance-list-all' : 'attendance-list'}
-        columns={columns}
-        data={filteredClasses}
-        getRowId={(cls) => cls.id}
-        onRowClick={openAttendance}
-        emptyIcon={CalendarIcon}
-        emptyMessage={hasActiveFilters ? 'ไม่พบคลาสที่ตรงกับเงื่อนไข' : `ไม่มีคลาสเรียนใน${isToday ? 'วันนี้' : 'วันที่เลือก'}`}
-      />
+
+      {/* Filters — sticky bar, never inside a Card */}
+      <StickyBar className="flex flex-wrap items-center gap-2">
+        <SearchInput
+          placeholder="ค้นหาคลาส, รหัส, ครู..."
+          value={searchTerm}
+          onChange={setSearchTerm}
+          className="min-w-[12rem] flex-[1_1_14rem]"
+        />
+        <div className="w-full sm:w-56">
+          <SubjectSearchSelect
+            subjects={subjects}
+            value={selectedSubject}
+            onValueChange={setSelectedSubject}
+            allLabel="ทุกวิชา"
+            placeholder="ทุกวิชา"
+          />
+        </div>
+        <TeacherSelect
+          value={selectedTeacher}
+          onValueChange={(id) => setSelectedTeacher(id)}
+          teachers={availableTeachers}
+          allLabel="ทุกครู"
+          placeholder="ทุกครู"
+          className="w-full sm:w-56"
+        />
+        {hasActiveFilters && (
+          <Button variant="ghost" onClick={clearFilters}>ล้างตัวกรอง</Button>
+        )}
+      </StickyBar>
+
+      <Section title="คลาสที่ต้องเช็คชื่อ" count={filteredClasses.length}>
+        <DataTable<ClassWithDetails>
+          storageKey={isAllBranches ? 'attendance-list-all-v2' : 'attendance-list-v2'}
+          fitWidth
+          columns={columns}
+          data={filteredClasses}
+          getRowId={(cls) => cls.id}
+          onRowClick={openAttendance}
+          emptyIcon={CalendarIcon}
+          emptyMessage={hasActiveFilters ? 'ไม่พบคลาสที่ตรงกับเงื่อนไข' : `ไม่มีคลาสเรียนใน${isToday ? 'วันนี้' : 'วันที่เลือก'}`}
+        />
+      </Section>
 
       {/* Attendance modal */}
       {attClass?.todaySchedule && (
