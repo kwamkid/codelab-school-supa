@@ -187,6 +187,8 @@ function AdminLayoutContent({ children }: { children: ReactNode }) {
   const [vexPendingCount, setVexPendingCount] = useState(0);
   // VEX overseas trips: transfer slips waiting for admin review
   const [tripSlipCount, setTripSlipCount] = useState(0);
+  // ติดตามลูกค้า: people not contacted yet (all 3 lists, selected branch)
+  const [followupCount, setFollowupCount] = useState(0);
 
   // Notifications state
 
@@ -314,6 +316,33 @@ function AdminLayoutContent({ children }: { children: ReactNode }) {
   }, [user, adminUser?.role]);
 
 
+  // Follow-up badge — counts "ยังไม่ติดต่อ" for the selected branch; the page fires
+  // 'followups-changed' after each save so the number drops right away.
+  useEffect(() => {
+    if (!user) return;
+    if (adminUser?.role !== 'super_admin' && adminUser?.role !== 'branch_admin') return;
+
+    const loadFollowups = async () => {
+      try {
+        const { authFetch } = await import('@/lib/auth-fetch');
+        const qs = new URLSearchParams({ count: 'pending' });
+        if (selectedBranchId) qs.set('branchId', selectedBranchId);
+        const res = await authFetch(`/api/admin/followups?${qs}`);
+        if (res.ok) setFollowupCount((await res.json()).pending || 0);
+      } catch {
+        // non-fatal
+      }
+    };
+
+    loadFollowups();
+    const interval = setInterval(loadFollowups, 300000); // every 5 min
+    window.addEventListener('followups-changed', loadFollowups);
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener('followups-changed', loadFollowups);
+    };
+  }, [user, adminUser?.role, selectedBranchId]);
+
   useEffect(() => {
     if (!authLoading && !user) {
       router.push('/login');
@@ -436,6 +465,7 @@ function AdminLayoutContent({ children }: { children: ReactNode }) {
       href: '/followups',
       icon: PhoneCall,
       iconColor: 'text-rose-500',
+      badge: followupCount > 0 ? followupCount : undefined,
       requiredRole: ['super_admin', 'branch_admin']
     },
     {
@@ -804,7 +834,7 @@ function AdminLayoutContent({ children }: { children: ReactNode }) {
         },
       ]
     },
-  ], [pendingMakeupCount, newTrialCount, chatUnreadCount, vexPendingCount, tripSlipCount]); // dependencies สำหรับ badges
+  ], [pendingMakeupCount, newTrialCount, chatUnreadCount, vexPendingCount, tripSlipCount, followupCount]); // dependencies สำหรับ badges
 
   // สถิติการใช้งานเมนู (/reports/usage) — log 1 แถวต่อการเปิดหน้า ผ่าน /api/admin/track-view
   // (best-effort ไม่รอผล) · path เดิมซ้ำภายใน 30 วินาทีไม่นับ · uuid ใน path → [id]

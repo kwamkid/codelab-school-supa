@@ -2,6 +2,7 @@
 // ติดตามลูกค้า (/followups) — super_admin + branch_admin (ครู 403, แอดมินสาขา clamp ตาม branch_ids)
 //  GET  ?branchId=&trialDays=120&minStreak=2&endingDays=30
 //       → { trial, atRisk, ending } (RPC get_trial_followups / get_at_risk_students / get_ending_students)
+//       &count=pending → { pending } = people not contacted yet in all 3 lists (sidebar badge, default windows)
 //  POST { kind: 'trial'|'at_risk'|'ending', refId, episode, status: 'contacted'|'no_answer', reason?, note? }
 //       → บันทึกการติดต่อของ "รอบ" นั้น (customer_followups)
 // migration 20261010_customer_followups
@@ -33,6 +34,7 @@ export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url)
     const branchId = searchParams.get('branchId') || null
+    const countOnly = searchParams.get('count') === 'pending'
 
     let branchIds: string[] | null
     if (scope!.branchIds === null) {
@@ -42,7 +44,7 @@ export async function GET(request: NextRequest) {
         return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
       }
       branchIds = branchId ? [branchId] : scope!.branchIds
-      if (branchIds.length === 0) return NextResponse.json({ trial: [], atRisk: [], ending: [] })
+      if (branchIds.length === 0) return NextResponse.json(countOnly ? { pending: 0 } : { trial: [], atRisk: [], ending: [] })
     }
 
     const supabase = createServiceClient() as any
@@ -52,6 +54,12 @@ export async function GET(request: NextRequest) {
       supabase.rpc('get_ending_students', { p_branch_ids: branchIds, p_days: clamp(searchParams.get('endingDays'), 30, 1, 365) }),
     ])
     for (const r of [trial, atRisk, ending]) if (r.error) throw r.error
+    if (countOnly) {
+      // same rule as the page's "ยังไม่ติดต่อ": no follow-up this episode, and (ending) not renewed yet
+      const pending = [...(trial.data ?? []), ...(atRisk.data ?? []), ...(ending.data ?? [])]
+        .filter((r: { followup?: unknown; renewedTo?: unknown }) => !r.followup && !r.renewedTo).length
+      return NextResponse.json({ pending })
+    }
     return NextResponse.json({ trial: trial.data ?? [], atRisk: atRisk.data ?? [], ending: ending.data ?? [] })
   } catch (e) {
     console.error('[followups] GET error:', e)

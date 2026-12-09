@@ -462,6 +462,7 @@ function FollowupDialog({ target, onClose, onSaved }: {
       const json = await res.json()
       if (!res.ok) throw new Error(json.error || 'บันทึกไม่สำเร็จ')
       toast.success('บันทึกแล้ว')
+      window.dispatchEvent(new Event('followups-changed'))
       onSaved()
     } catch (e) {
       toast.error(e instanceof Error ? e.message : 'บันทึกไม่สำเร็จ')
