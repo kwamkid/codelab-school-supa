@@ -269,7 +269,7 @@ export default function StudentsPage() {
     {
       key: 'class',
       label: 'คลาส',
-      defaultWidth: 170,
+      defaultWidth: 130,
       stopPropagation: true,
       sortValue: (student) => classesByStudent.get(student.id)?.main.subjectName ?? null,
       render: (student) => {
@@ -278,15 +278,15 @@ export default function StudentsPage() {
         return (
           <div className="min-w-0 space-y-1">
             <Link href={`/classes/${c.main.classId}`} className="block max-w-full hover:opacity-80">
-              <SubjectBadge name={c.main.subjectName} color={c.main.subjectColor} size="xs" />
+              <SubjectBadge name={c.main.subjectName} color={c.main.subjectColor} size="xs" wrap />
             </Link>
             {c.others.length > 0 && (() => {
               const done = c.others.filter((o) => o.statusKey === 'finished').length;
               const current = c.others.length - done;
-              const text = [current && `เรียนอยู่อีก ${current}`, done && `จบแล้ว ${done}`].filter(Boolean).join(' · ');
+              const lines = [current && `+ เรียนอยู่อีก ${current}`, done && `+ จบแล้ว ${done} คลาส`].filter(Boolean) as string[];
               return (
                 <Tooltip label={c.others.map((o) => `${o.subjectName} — ${CLASS_STATUS[o.statusKey].label}`).join('\n')}>
-                  <span className="text-sm text-gray-500 cursor-default">+ คลาสอื่น: {text}</span>
+                  <span className="block text-sm text-gray-500 cursor-default">{lines.map((l) => <span key={l} className="block whitespace-nowrap">{l}</span>)}</span>
                 </Tooltip>
               );
             })()}
@@ -313,7 +313,7 @@ export default function StudentsPage() {
     {
       key: 'classStatus',
       label: 'สถานะ',
-      defaultWidth: 130,
+      defaultWidth: 110,
       sortValue: (student) => {
         const c = classesByStudent.get(student.id);
         return c ? CLASS_STATUS[c.main.statusKey].rank : 99;
@@ -322,7 +322,7 @@ export default function StudentsPage() {
         const c = classesByStudent.get(student.id);
         if (!c) return <span className="text-gray-400">-</span>;
         const st = CLASS_STATUS[c.main.statusKey];
-        return <Pill tone={st.tone} size="sm">{st.label}</Pill>;
+        return <Pill tone={st.tone} size="xs">{st.label}</Pill>;
       },
     },
     {
@@ -348,7 +348,7 @@ export default function StudentsPage() {
         return (
           <Tooltip label={`แพ้: ${text}`}>
             <button type="button" onClick={() => setAllergySearch(student.nickname || student.name)} className="press-flat">
-              <Pill tone="red"><AlertCircle className="h-3.5 w-3.5" /> แพ้</Pill>
+              <Pill tone="red" size="xs"><AlertCircle className="h-3 w-3" /> แพ้</Pill>
             </button>
           </Tooltip>
         );
@@ -518,7 +518,7 @@ export default function StudentsPage() {
         }
       >
         <DataTable<StudentWithInfo>
-          storageKey="students-list-v4"
+          storageKey="students-list-v5"
           fitWidth
           columns={columns}
           data={filteredStudents}
