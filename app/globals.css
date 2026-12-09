@@ -624,7 +624,8 @@ html.keyboard-open .pb-safe { padding-bottom: 0.5rem; }
   .device-phone-slot { --device-w: calc(390px + 1.5rem); --device-h: calc(844px + 3.25rem); width: calc(var(--device-w) * var(--device-scale, 1)); height: calc(var(--device-h) * var(--device-scale, 1)); }
   .device-phone { @apply relative bg-neutral-900 shadow-xl; width: var(--device-w); height: var(--device-h); padding: 2.5rem 0.75rem 0.75rem; border-radius: 3.25rem; transform: scale(var(--device-scale, 1)); transform-origin: top left; }
   .device-phone-island { @apply absolute left-1/2 top-3 z-10 h-6 w-28 -translate-x-1/2 rounded-full bg-neutral-900; }
-  .device-phone-screen { @apply block h-full w-full border-0 bg-white; border-radius: 2.5rem; }
+  /* screen backdrop = bezel colour and clip-path, not border-radius on a white iframe: that left a white hairline round the curve */
+  .device-phone-screen { @apply block h-full w-full border-0 bg-neutral-900; clip-path: inset(0 round 2.5rem); }
   .device-desktop-screen { @apply block w-full border-0 bg-white shadow-md rounded-lg; height: 80vh; }
 }
 
