@@ -1,6 +1,7 @@
 // app/(admin)/data-cleaning/page.tsx
 'use client';
 
+import { StudentPhotoImg } from '@/components/students/student-photo-picker';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   getOrphanedStudents,
@@ -85,11 +86,7 @@ export default function DataCleaningPage() {
       render: (student) => (
         <div className="flex items-start gap-3">
           {student.profileImage ? (
-            <img
-              src={student.profileImage}
-              alt={student.name}
-              className="w-12 h-12 rounded-full object-cover flex-shrink-0"
-            />
+            <StudentPhotoImg photo={student.profileImage} alt={student.name} className="w-12 h-12 rounded-full" />
           ) : (
             <div className="w-12 h-12 rounded-full bg-gray-200 flex items-center justify-center flex-shrink-0">
               <User className="h-6 w-6 text-gray-500" />

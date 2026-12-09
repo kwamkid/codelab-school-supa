@@ -1,5 +1,6 @@
 'use client';
 
+import { StudentPhotoImg } from '@/components/students/student-photo-picker';
 import { useState, useEffect } from 'react';
 import { authFetch } from '@/lib/auth-fetch';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -344,11 +345,7 @@ export default function TestNotificationsPage() {
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-3">
                           {student.profileImage ? (
-                            <img
-                              src={student.profileImage}
-                              alt={student.name}
-                              className="w-10 h-10 rounded-full object-cover"
-                            />
+                            <StudentPhotoImg photo={student.profileImage} alt={student.name} className="w-10 h-10 rounded-full" />
                           ) : (
                             <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
                               <User className="w-5 h-5 text-primary" />

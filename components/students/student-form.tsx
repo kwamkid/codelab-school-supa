@@ -17,6 +17,7 @@ import { SchoolNameCombobox } from "@/components/ui/school-name-combobox";
 import { toast } from 'sonner';
 import { Loader2, Save, X, AlertCircle, User, GraduationCap, HeartPulse, Phone, ToggleLeft } from 'lucide-react';
 import Link from 'next/link';
+import { StudentPhotoPicker } from '@/components/students/student-photo-picker';
 
 interface StudentFormProps {
   parentId: string;
@@ -39,7 +40,6 @@ export default function StudentForm({ parentId, student, isEdit = false, returnT
     gender: student?.gender || 'M' as 'M' | 'F',
     schoolName: student?.schoolName || '',
     gradeLevel: student?.gradeLevel || '',
-    profileImage: student?.profileImage || '',
     allergies: student?.allergies || '',
     specialNeeds: student?.specialNeeds || '',
     emergencyContact: student?.emergencyContact || '',
@@ -88,7 +88,6 @@ export default function StudentForm({ parentId, student, isEdit = false, returnT
         isActive: formData.isActive,
         ...(formData.schoolName && { schoolName: formData.schoolName }),
         ...(formData.gradeLevel && { gradeLevel: formData.gradeLevel }),
-        ...(formData.profileImage && { profileImage: formData.profileImage }),
         ...(formData.allergies && { allergies: formData.allergies }),
         ...(formData.specialNeeds && { specialNeeds: formData.specialNeeds }),
         ...(formData.emergencyContact && { emergencyContact: formData.emergencyContact }),
@@ -164,13 +163,13 @@ export default function StudentForm({ parentId, student, isEdit = false, returnT
                 ]}
               />
             </Field>
-            <Field label="รูปโปรไฟล์ URL" span={2}>
-              <Input
-                id="profileImage"
-                value={formData.profileImage}
-                onChange={(e) => setFormData({ ...formData, profileImage: e.target.value })}
-                placeholder="https://..."
-              />
+            <Field label="รูปนักเรียน" span={2}>
+              {isEdit && student?.id ? (
+                // saves on its own (private bucket) — not part of this form's submit
+                <StudentPhotoPicker studentId={student.id} photo={student.profileImage} name={student.name} />
+              ) : (
+                <p className="text-base text-gray-500">บันทึกก่อนแล้วค่อยเพิ่มรูป</p>
+              )}
             </Field>
           </FieldGrid>
         </FormSection>

@@ -17,6 +17,7 @@ import { PersonAvatar, PERSON_SIZES } from '@/components/ui/teacher-badge'
 import { PARENT_PALETTE, PARENT_RING } from '@/components/ui/parent-badge'
 import { studentColor } from '@/components/ui/student-badge'
 import { Tooltip } from '@/components/ui/tooltip'
+import { useStudentPhotoUrl } from '@/lib/student-photos'
 
 type Size = keyof typeof PERSON_SIZES
 
@@ -77,7 +78,8 @@ export interface StudentInfoData {
   birthdate?: Date | string | null
   schoolName?: string | null
   gradeLevel?: string | null
-  /** students.profile_image — photo instead of initials */
+  /** students.profile_image — photo instead of initials. A private storage path
+   *  (student-photos bucket) is resolved to a signed URL automatically (batched). */
   imageUrl?: string | null
 }
 
@@ -105,6 +107,7 @@ export function StudentInfo({
   const grade = show.includes('grade') ? student.gradeLevel?.trim() : null
   const meta = [age != null ? `${age} ปี` : null, [school, grade].filter(Boolean).join(' · ') || null].filter(Boolean).join(' · ')
   const s = PERSON_SIZES[size]
+  const photo = useStudentPhotoUrl(student.imageUrl)
   const title = (
     <span className="truncate font-medium text-gray-900 dark:text-gray-100">
       {name}{nick && <span className="font-normal text-gray-500"> ({nick})</span>}
@@ -112,7 +115,7 @@ export function StudentInfo({
   )
   return (
     <div className={cn('flex min-w-0 items-center gap-2', s.text, className)}>
-      {avatar && <PersonAvatar name={student.nickname?.trim() || name} imageUrl={student.imageUrl} size={size} palette={[studentColor(name)]} ring="ring-transparent" />}
+      {avatar && <PersonAvatar name={student.nickname?.trim() || name} imageUrl={photo} size={size} palette={[studentColor(name)]} ring="ring-transparent" />}
       <div className="min-w-0">
         <Tooltip label={nick ? `${name} (${nick})` : name} onlyWhenClipped>
           {href ? <Link href={href} className="block truncate hover:underline">{title}</Link> : <div className="truncate">{title}</div>}

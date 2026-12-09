@@ -10,6 +10,7 @@ import { Tooltip } from '@/components/ui/tooltip';
 import { DetailPanel, DetailSection, DetailRows, DetailRow } from '@/components/ui/detail-panel';
 import { FormActions } from '@/components/ui/form-layout';
 import { StudentInfo } from '@/components/ui/person-info';
+import { StudentPhotoNudge } from '@/components/students/student-photo-nudge';
 import { SubjectBadge } from '@/components/ui/subject-badge';
 import { BranchBadge } from '@/components/ui/branch-badge';
 import { Pill } from '@/components/ui/pill';
@@ -490,6 +491,17 @@ export function AttendanceChecker({
                           }}
                           show={['nickname', 'age']}
                         />
+                        {!student.imageUrl && (
+                          <div className="ml-10 mt-1">
+                            <StudentPhotoNudge
+                              studentId={student.studentId}
+                              photo={student.imageUrl}
+                              name={student.studentName}
+                              nickname={student.studentNickname}
+                              onChange={(path) => setAttendance((prev) => prev.map((x) => x.studentId === student.studentId ? { ...x, imageUrl: path } : x))}
+                            />
+                          </div>
+                        )}
                         <Link
                           href={`/parents/${student.parentId}`}
                           className="ml-10 block truncate text-sm text-blue-600 hover:underline dark:text-blue-400"

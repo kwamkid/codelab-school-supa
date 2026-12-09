@@ -6,6 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { User, Cake, School, Edit } from 'lucide-react';
 import { formatDate, calculateAge } from '@/lib/utils';
+import { StudentPhotoImg } from '@/components/students/student-photo-picker';
 
 interface StudentMiniCardProps {
   student: Student;
@@ -34,11 +35,7 @@ export function StudentMiniCard({ student, variant = 'full', editHref }: Student
       <div className="flex items-start justify-between">
         <div className="flex items-start gap-3 min-w-0">
           {student.profileImage ? (
-            <img
-              src={student.profileImage}
-              alt={student.name}
-              className={`${avatarSize} rounded-lg object-cover shrink-0`}
-            />
+            <StudentPhotoImg photo={student.profileImage} alt={student.name} className={`${avatarSize} rounded-lg`} />
           ) : (
             // No photo yet → gender-based avatar (boy = blue, girl = pink)
             <div

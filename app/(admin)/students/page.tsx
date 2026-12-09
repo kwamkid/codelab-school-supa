@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useMemo } from 'react';
+import { useEffect, useState, useMemo, useCallback } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Student, Branch } from '@/types/models';
 import { getAllStudentsWithParents, deleteStudent } from '@/lib/services/parents';
@@ -38,6 +38,12 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Tooltip } from '@/components/ui/tooltip';
+import { FormSelect } from '@/components/ui/form-select';
+import { Camera } from 'lucide-react';
+import { StudentPhotoDialog } from '@/components/students/student-photo-picker';
+import { useStudentPhotoChanges, type StudentPhotoChange } from '@/lib/student-photos';
+import { authFetch } from '@/lib/auth-fetch';
+import { bangkokToday } from '@/lib/format';
 
 type StudentWithInfo = Student & { 
   parentName: string; 
@@ -59,6 +65,32 @@ export default function StudentsPage() {
   const [filterStatus, setFilterStatus] = useState<string>('active');
   const [filterAllergy, setFilterAllergy] = useState<string>('all');
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  // รูปถ่าย: 'missing' = ต้องมีรูปตามกติกา (ยังไม่มีรูป + กำลังเรียนคลาสที่ยังไม่จบ) — same RPC as the dashboard card
+  const [filterPhoto, setFilterPhoto] = useState<string>('all');
+  const [missingIds, setMissingIds] = useState<Set<string> | null>(null);
+  const [photoStudent, setPhotoStudent] = useState<StudentWithInfo | null>(null);
+
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get('photo') === 'missing') setFilterPhoto('missing');
+  }, []);
+
+  useEffect(() => {
+    if (filterPhoto !== 'missing' || missingIds) return;
+    let alive = true;
+    authFetch(`/api/admin/students/photo-todo?date=${bangkokToday()}`)
+      .then((r) => (r.ok ? r.json() : Promise.reject()))
+      .then((j) => alive && setMissingIds(new Set<string>(j.missingIds || [])))
+      .catch(() => alive && setMissingIds(new Set()));
+    return () => { alive = false; };
+  }, [filterPhoto, missingIds]);
+
+  // a photo saved anywhere (dialog here, edit form…) → patch the cached row
+  const onPhotoChange = useCallback((c: StudentPhotoChange) => {
+    queryClient.setQueryData<StudentWithInfo[]>(QUERY_KEYS.students, (old) =>
+      old?.map((s) => (s.id === c.studentId ? { ...s, profileImage: c.path || undefined } : s)));
+    setPhotoStudent((s) => (s && s.id === c.studentId ? { ...s, profileImage: c.path || undefined } : s));
+  }, [queryClient]);
+  useStudentPhotoChanges(onPhotoChange);
 
   // ============================================
   // 🎯 Query 1: Students (Load First - Priority)
@@ -121,8 +153,12 @@ export default function StudentsPage() {
       );
     }
     
+    if (filterPhoto === 'missing') {
+      filtered = missingIds ? filtered.filter((student) => missingIds.has(student.id) && !student.profileImage) : [];
+    }
+
     return filtered;
-  }, [students, searchTerm, filterGender, filterStatus, filterAllergy]);
+  }, [students, searchTerm, filterGender, filterStatus, filterAllergy, filterPhoto, missingIds]);
 
   // Statistics - นับจากข้อมูลจริง ไม่ขึ้นกับ filter
   const stats = useMemo(() => {
@@ -256,11 +292,12 @@ export default function StudentsPage() {
       key: 'actions',
       label: 'จัดการ',
       align: 'right',
-      defaultWidth: 96,
+      defaultWidth: 136,
       sortable: false,
       stopPropagation: true,
       render: (student) => (
         <RowActions>
+          <RowAction icon={Camera} label="ถ่ายรูป" tone="primary" onClick={() => setPhotoStudent(student)} />
           <RowAction kind="edit" href={`/parents/${student.parentId}/students/${student.id}/edit`} />
           {isSuperAdmin && (
             <RowAction
@@ -366,6 +403,17 @@ export default function StudentsPage() {
           </SelectContent>
         </Select>
 
+        <FormSelect
+          value={filterPhoto}
+          onValueChange={setFilterPhoto}
+          disabled={loadingStudents}
+          className="w-[200px]"
+          options={[
+            { value: 'all', label: 'รูปถ่าย: ทั้งหมด' },
+            { value: 'missing', label: 'ยังไม่มีรูป (กำลังเรียน)' },
+          ]}
+        />
+
         <Select value={filterAllergy} onValueChange={setFilterAllergy} disabled={loadingStudents}>
           <SelectTrigger className="w-[180px]">
             <SelectValue />
@@ -405,12 +453,18 @@ export default function StudentsPage() {
           emptyIcon={Users}
           emptyMessage="ไม่พบข้อมูลนักเรียน"
           emptyDescription={
-            searchTerm || filterGender !== 'all' || filterStatus !== 'active' || filterAllergy !== 'all'
+            searchTerm || filterGender !== 'all' || filterStatus !== 'active' || filterAllergy !== 'all' || filterPhoto !== 'all'
               ? 'ลองปรับเงื่อนไขการค้นหา'
               : 'ยังไม่มีนักเรียนในระบบ'
           }
         />
       </Section>
+
+      <StudentPhotoDialog
+        open={!!photoStudent}
+        onOpenChange={(o) => !o && setPhotoStudent(null)}
+        student={photoStudent ? { id: photoStudent.id, name: photoStudent.name, nickname: photoStudent.nickname, profileImage: photoStudent.profileImage } : null}
+      />
 
       {/* Allergies Details - แสดงเฉพาะเมื่อมีข้อมูลแล้ว */}
       {!loadingStudents && filteredStudents.some(s => s.allergies) && (
