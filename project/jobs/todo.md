@@ -34,5 +34,8 @@ Pattern built on the trip form (lib/server/form-test.ts · components/ui/form-te
   → `/events/[id]/test` (button "ทดลองกรอกฟอร์ม"), no seat/FB/LINE, "ข้อมูลทดสอบ" in status filter — e4486ba
 - [x] Trial booking `app/liff/trial` (+ `/api/liff/trial-booking`) → test rows must not notify staff push/bell or count in trial reports
   → `/trial/test`, "ข้อมูลทดสอบ" tab on /trial, RPCs + badge + reports + FB bulk sync skip is_test — e4486ba
-- [ ] Parent signup `app/liff/register` → test family flagged, never linked to a LINE id
-- [ ] Leave request `app/liff/(portal)/makeup` and VEX practice request (`components/vex/practice-calendar.tsx`) → test makeup/practice rows, no LINE noti
+- [x] Parent signup `app/liff/register` → test family flagged, never linked to a LINE id
+  → `/parents/test` (RegisterForm shared), parents/students.is_test, "ข้อมูลทดสอบ" in /parents status filter; lists/searches/phone checks/FB phone match/student report/dashboard total skip it — 1d4e6ba
+- [x] Leave request `app/liff/(portal)/makeup` and VEX practice request (`components/vex/practice-calendar.tsx`) → test makeup/practice rows, no LINE noti
+  → `/makeup/test` (ScheduleView + MakeupView shared; sample family virtually enrolled via form_test_liff_* RPCs; test leave can't be scheduled — DB check) · `/vexteam/practices/test` (real team kids, is_test, notify skips) — 1d4e6ba
+- [ ] Owner to press the 3 test pages in a browser (verified via lib functions + SQL only, 2026-12-10)
