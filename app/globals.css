@@ -587,9 +587,12 @@ html.keyboard-open .pb-safe { padding-bottom: 0.5rem; }
   .html-editor-tool { @apply h-9 w-9 text-gray-700 dark:text-foreground; }
   .html-editor-tool svg { @apply h-5 w-5; }
   .html-editor-sep { @apply mx-1 h-6 w-px bg-border; }
-  .html-editor-page { @apply block w-full border-0 bg-white; height: 32rem; }
-  .html-editor-preview { @apply overflow-hidden rounded-lg border border-border bg-white; }
-  .html-editor-preview-label { @apply border-b border-border bg-gray-50 px-4 py-2 text-sm font-medium text-gray-600 dark:bg-muted; }
+  .html-editor-devices { @apply ml-auto flex items-center gap-0.5 rounded-md bg-white p-0.5 dark:bg-background; }
+  .html-editor-tool[data-active='true'] { @apply bg-primary/10 text-primary; }
+  /* phone = a 390px-wide page on a grey stage, computer = full width */
+  .html-editor-stage { @apply bg-gray-100 dark:bg-muted; }
+  .html-editor-page { @apply mx-auto block w-full border-0 bg-white; height: 36rem; }
+  .html-editor-page.is-mobile { max-width: 390px; @apply shadow-md; }
 }
 
 /* ===== Map pins (components/ui/pin-map.tsx — Leaflet divIcon markers) =====

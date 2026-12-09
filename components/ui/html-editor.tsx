@@ -1,15 +1,16 @@
 'use client'
 
 // Edit an admin-written HTML page two ways (owner 10 Dec 2026, trip info page):
-//   • "แก้แบบเห็นหน้าจริง" — WYSIWYG: the page itself is editable (iframe designMode) with a toolbar
-//   • "โค้ด HTML" — code box + live preview side by side
+//   • "แก้แบบเห็นหน้าจริง" — WYSIWYG: the page itself is editable (iframe designMode) with a toolbar and
+//     a 📱 phone / 🖥 computer width switch (phone first — parents open it in LINE). This IS the preview.
+//   • "โค้ด HTML" — the raw code only (a second preview beside it confused the owner)
 // Both use the same document look as the read-only HtmlFrame (lib/html-doc.ts), so what you edit is what
 // parents see. The editable page lives in a sandboxed iframe: its <style> can't restyle the app and
 // nothing in it (scripts, onerror=…) runs. Toolbar uses execCommand on that iframe's document.
 
 import { useEffect, useRef, useState } from 'react'
 import {
-  Bold, Heading2, Heading3, Image as ImageIcon, Italic, Link2, List, ListOrdered, Pilcrow, Redo2, RemoveFormatting, Underline, Undo2,
+  Bold, Heading2, Heading3, Image as ImageIcon, Italic, Link2, List, ListOrdered, Monitor, Pilcrow, Redo2, RemoveFormatting, Smartphone, Underline, Undo2,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -17,8 +18,8 @@ import { Textarea } from '@/components/ui/textarea'
 import { Tooltip } from '@/components/ui/tooltip'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { HtmlFrame } from '@/components/ui/html-frame'
 import { htmlDocument } from '@/lib/html-doc'
+import { cn } from '@/lib/utils'
 
 const EDIT_CSS = `body{min-height:calc(100vh - 32px);outline:none}body:empty:before{content:attr(data-placeholder);color:#9ca3af}`
 
@@ -26,6 +27,7 @@ export function HtmlEditor({ value, onChange, placeholder = 'พิมพ์เ�
   value: string; onChange: (html: string) => void; placeholder?: string
 }) {
   const [mode, setMode] = useState<'visual' | 'code'>('visual')
+  const [device, setDevice] = useState<'mobile' | 'desktop'>('mobile')
   const frame = useRef<HTMLIFrameElement>(null)
   const last = useRef(value) // what the editable page last reported — avoids reloading it while typing
   const [doc0, setDoc0] = useState(() => htmlDocument(value, EDIT_CSS)) // srcDoc, set only on (re)load
@@ -40,8 +42,13 @@ export function HtmlEditor({ value, onChange, placeholder = 'พิมพ์เ�
     if (!d) return
     d.designMode = 'on'
     d.body.dataset.placeholder = placeholder
+    // the browser re-serialises the HTML on load (whitespace, <tbody> …): only a real edit counts,
+    // so clicking / arrow keys don't mark the form "unsaved"
+    let seen = d.body.innerHTML
     const emit = () => {
-      const html = d.body.innerHTML === '<br>' ? '' : d.body.innerHTML
+      if (d.body.innerHTML === seen) return
+      seen = d.body.innerHTML
+      const html = seen === '<br>' ? '' : seen
       last.current = html
       onChange(html)
     }
@@ -95,26 +102,29 @@ export function HtmlEditor({ value, onChange, placeholder = 'พิมพ์เ�
             <span className="html-editor-sep" />
             <Tool label="ย้อนกลับ" icon={Undo2} onClick={() => exec('undo')} />
             <Tool label="ทำซ้ำ" icon={Redo2} onClick={() => exec('redo')} />
+            <div className="html-editor-devices">
+              {([['mobile', 'ดูแบบมือถือ', Smartphone], ['desktop', 'ดูแบบคอมพิวเตอร์', Monitor]] as const).map(([d, label, Icon]) => (
+                <Tooltip key={d} label={label}>
+                  <Button type="button" variant="ghost" size="icon" className="html-editor-tool" data-active={device === d} onClick={() => setDevice(d)} aria-label={label} aria-pressed={device === d}><Icon /></Button>
+                </Tooltip>
+              ))}
+            </div>
           </div>
-          <iframe
-            ref={frame}
-            title="แก้ไขเนื้อหา"
-            sandbox="allow-same-origin"
-            srcDoc={doc0}
-            onLoad={onLoad}
-            className="html-editor-page"
-          />
+          <div className="html-editor-stage">
+            <iframe
+              ref={frame}
+              title="แก้ไขเนื้อหา"
+              sandbox="allow-same-origin"
+              srcDoc={doc0}
+              onLoad={onLoad}
+              className={cn('html-editor-page', device === 'mobile' && 'is-mobile')}
+            />
+          </div>
         </div>
       </TabsContent>
 
       <TabsContent variant="line" value="code">
-        <div className="grid gap-4 lg:grid-cols-2">
-          <Textarea value={value} onChange={(e) => onChange(e.target.value)} rows={22} className="font-mono text-sm" spellCheck={false} placeholder="<h2>ข้อมูลงาน</h2> …" />
-          <div className="html-editor-preview">
-            <p className="html-editor-preview-label">ตัวอย่าง (ผู้ปกครองเห็นแบบนี้)</p>
-            {value.trim() ? <HtmlFrame html={value} title="ตัวอย่าง" /> : <p className="p-4 text-gray-500">ยังไม่มีเนื้อหา</p>}
-          </div>
-        </div>
+        <Textarea value={value} onChange={(e) => onChange(e.target.value)} rows={22} className="font-mono text-sm" spellCheck={false} placeholder="<h2>ข้อมูลงาน</h2> …" />
       </TabsContent>
     </Tabs>
   )
