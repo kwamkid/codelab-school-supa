@@ -9,9 +9,7 @@ import ClassDetailDialog from '@/components/dashboard/class-detail-dialog';
 import { CalendarEvent, clearDashboardCache } from '@/lib/services/dashboard';
 import { Section } from '@/components/ui/section';
 import { LoadingOverlay } from '@/components/ui/loading-overlay';
-import { RefreshCw } from 'lucide-react';
 import { toast } from 'sonner';
-import { Button } from '@/components/ui/button';
 import { DateRangePicker } from '@/components/ui/date-range-picker';
 import { getClient } from '@/lib/supabase/client';
 
@@ -177,17 +175,10 @@ export default function DashboardPage() {
             placeholder="เลือกวันที่"
             withStepper
             withToday
-            className="w-full sm:w-[340px]"
+            onRefresh={handleRefresh}
+            refreshing={loading}
+            className="w-full sm:w-[380px]"
           />
-          <Button
-            variant="outline"
-            size="icon"
-            onClick={handleRefresh}
-            disabled={loading}
-            className="shrink-0"
-          >
-            <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
-          </Button>
         </div>
       </div>
 

@@ -58,7 +58,7 @@ export default function CareTabs({ teacherId, date, showPhoto = true }: { teache
       </div>
       {showPhoto && (
         <div className={active === 'photo' ? '' : 'hidden'}>
-          <PhotoTodoList onCount={setPhoto} />
+          <PhotoTodoList date={date} onCount={setPhoto} />
         </div>
       )}
       <div className={active === 'birthday' ? '' : 'hidden'}>

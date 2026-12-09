@@ -33,14 +33,16 @@ interface PhotoTodoRow {
 }
 
 /** "ต้องถ่ายรูป" list body — a tab of CareTabs. Reports its count. */
-export function PhotoTodoList({ onCount }: { onCount?: (n: number) => void }) {
+/** `date` = the day to list (YYYY-MM-DD, default today) — dashboard passes its selected date. */
+export function PhotoTodoList({ date, onCount }: { date?: string; onCount?: (n: number) => void }) {
   const { selectedBranchId } = useBranch()
   const [rows, setRows] = useState<PhotoTodoRow[]>([])
   const [total, setTotal] = useState(0)
   const [picking, setPicking] = useState<PhotoDialogStudent | null>(null)
   useEffect(() => {
     let alive = true
-    const q = new URLSearchParams({ date: bangkokToday() })
+    const day = date || bangkokToday()
+    const q = new URLSearchParams({ date: day })
     if (selectedBranchId) q.set('branchId', selectedBranchId)
     authFetch(`/api/admin/students/photo-todo?${q}`)
       .then((r) => (r.ok ? r.json() : null))
@@ -51,7 +53,7 @@ export function PhotoTodoList({ onCount }: { onCount?: (n: number) => void }) {
       })
       .catch((e) => console.error('[photo-todo] load error:', e))
     return () => { alive = false }
-  }, [selectedBranchId])
+  }, [selectedBranchId, date])
 
   const onPhoto = useCallback((c: StudentPhotoChange) => {
     if (!c.path) return
@@ -76,7 +78,7 @@ export function PhotoTodoList({ onCount }: { onCount?: (n: number) => void }) {
   return (
     <>
     <div>
-      <p className="mb-3 text-gray-600">เด็กที่มาเรียนวันนี้แต่ยังไม่มีรูป</p>
+      <p className="mb-3 text-gray-600">เด็กที่มาเรียน{!date || date === bangkokToday() ? 'วันนี้' : 'วันนั้น'}แต่ยังไม่มีรูป</p>
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-x-6 gap-y-2">
               {rows.map((r, i) => (
                 <div key={`${r.studentId}-${i}`} className="flex min-w-0 items-center gap-3">

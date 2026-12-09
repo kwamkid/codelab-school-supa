@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { ChevronLeft, ChevronRight, X } from "lucide-react"
+import { ChevronLeft, ChevronRight, RefreshCw, X } from "lucide-react"
 
 import { cn } from "@/lib/utils"
 import { Tooltip } from "@/components/ui/tooltip"
@@ -59,6 +59,9 @@ interface DateRangePickerSingleProps {
   withStepper?: boolean
   /** with withStepper: a "วันนี้" segment at the left, disabled when the value is already today */
   withToday?: boolean
+  /** with withStepper: a ⟳ segment at the right end of the same control (spins while `refreshing`) */
+  onRefresh?: () => void
+  refreshing?: boolean
 }
 
 // --- Multiple discrete dates mode props ---
@@ -189,6 +192,13 @@ export function DateRangePicker(props: DateRangePickerProps) {
             <ChevronRight className="h-4 w-4" />
           </button>
         </Tooltip>
+        {props.onRefresh && (
+          <Tooltip label="โหลดใหม่">
+            <button type="button" onClick={props.onRefresh} disabled={disabled} className={cn("day-stepper-btn day-stepper-arrow", props.refreshing && "pointer-events-none")} aria-label="โหลดใหม่">
+              <RefreshCw className={cn("h-4 w-4", props.refreshing && "animate-spin")} />
+            </button>
+          </Tooltip>
+        )}
       </div>
     )
   }
