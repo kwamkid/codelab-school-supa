@@ -437,7 +437,7 @@ export default function DatePickerCore({
           type="button"
           onClick={toggle}
           className={`flex w-full items-center gap-2 text-left text-base font-normal transition-colors ${
-            bare ? 'h-full' : 'rounded-md border border-input bg-background dark:border-slate-500 dark:bg-slate-700'
+            bare ? 'h-full outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/40' : 'rounded-md border border-input bg-background dark:border-slate-500 dark:bg-slate-700'
           } ${
             bare ? 'px-3' : size === 'sm' ? 'h-9 px-2.5' : 'h-11 px-3'
           } ${

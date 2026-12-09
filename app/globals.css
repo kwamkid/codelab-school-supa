@@ -459,6 +459,29 @@ html.keyboard-open .pb-safe { padding-bottom: 0.5rem; }
       bg-white/95 backdrop-blur border-b border-gray-100 dark:bg-background/95 dark:border-border;
   }
 
+  /* Day stepper (DateRangePicker mode="single" withStepper) — owner 9 Dec 2026: no divider lines, "tech" look.
+     Soft track; the date sits on a raised white chip; arrows are ghost squares; "วันนี้" shows a live dot when on today. */
+  .day-stepper {
+    @apply flex h-11 items-center gap-1 rounded-xl bg-gray-100 p-1 ring-1 ring-inset ring-black/5
+      dark:bg-slate-800 dark:ring-white/10;
+  }
+  .day-stepper-btn {
+    @apply inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-lg text-gray-500 transition-all
+      hover:bg-white hover:text-gray-900 hover:shadow-sm active:scale-95
+      disabled:pointer-events-none disabled:opacity-40
+      dark:text-slate-400 dark:hover:bg-slate-700 dark:hover:text-white;
+  }
+  .day-stepper-arrow { @apply w-9; }
+  .day-stepper-today { @apply px-3 font-medium text-gray-700 dark:text-slate-200; }
+  .day-stepper-today[data-on="true"] { @apply text-primary opacity-100; }
+  .day-stepper-dot { @apply relative flex h-2 w-2; }
+  .day-stepper-dot::before { content: ""; @apply absolute inset-0 rounded-full bg-primary opacity-60 animate-ping; }
+  .day-stepper-dot::after { content: ""; @apply relative h-2 w-2 rounded-full bg-primary; }
+  .day-stepper-date {
+    @apply h-9 min-w-0 flex-1 overflow-hidden rounded-lg bg-white font-medium shadow-sm ring-1 ring-black/5
+      dark:bg-slate-700 dark:ring-white/10;
+  }
+
   /* dim the page while it re-fetches; parent must be `relative` */
   .loading-overlay { @apply absolute inset-0 z-20 flex items-start justify-center pt-32 bg-white/60 dark:bg-background/60; }
 }
