@@ -612,12 +612,17 @@ html.keyboard-open .pb-safe { padding-bottom: 0.5rem; }
   .liff-tabs { @apply sticky top-0 z-20 bg-white px-4; }
 
   /* Admin "ทดลองกรอกฟอร์ม" (components/ui/form-test-frame.tsx) — amber banner + the parent form on a grey stage */
-  .form-test-banner { @apply flex flex-wrap items-center gap-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-amber-900; }
-  .form-test-devices { @apply flex items-center gap-0.5 rounded-md bg-white p-0.5 dark:bg-background; }
+  .form-test-layout { @apply flex flex-col-reverse gap-4 text-base lg:flex-row lg:items-start; }
+  .form-test-panel { @apply flex flex-wrap items-center gap-3 text-base; }
+  .form-test-layout .form-test-panel { @apply lg:sticky lg:top-4 lg:w-80 lg:flex-col lg:items-stretch; }
+  .form-test-banner { @apply flex flex-1 items-start gap-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-amber-900; }
+  .form-test-devices { @apply flex items-center gap-0.5 self-start rounded-md bg-white p-0.5 dark:bg-background; }
   .form-test-stage { @apply flex justify-center rounded-lg bg-gray-100 p-4 dark:bg-muted; }
-  /* fit the phone to the window so the bottom sheet / save button are visible without page scrolling */
-  /* phone mockup (bezel + island, after aoosocial PreviewFrame): the screen is a real 390×844 viewport */
-  .device-phone { @apply relative shrink-0 bg-neutral-900 shadow-xl; width: calc(390px + 1.5rem); height: min(calc(844px + 3.25rem), max(36rem, calc(var(--app-shell-h, 100dvh) - 21rem))); padding: 2.5rem 0.75rem 0.75rem; border-radius: 3.25rem; }
+  .form-test-layout .form-test-stage { @apply lg:flex-1; }
+  /* phone mockup (bezel + island, after aoosocial PreviewFrame): the screen is always a real 390×844 viewport;
+     FormTestFrame sets --device-scale so the whole device fits a short window (slot keeps the scaled size) */
+  .device-phone-slot { --device-w: calc(390px + 1.5rem); --device-h: calc(844px + 3.25rem); width: calc(var(--device-w) * var(--device-scale, 1)); height: calc(var(--device-h) * var(--device-scale, 1)); }
+  .device-phone { @apply relative bg-neutral-900 shadow-xl; width: var(--device-w); height: var(--device-h); padding: 2.5rem 0.75rem 0.75rem; border-radius: 3.25rem; transform: scale(var(--device-scale, 1)); transform-origin: top left; }
   .device-phone-island { @apply absolute left-1/2 top-3 z-10 h-6 w-28 -translate-x-1/2 rounded-full bg-neutral-900; }
   .device-phone-screen { @apply block h-full w-full border-0 bg-white; border-radius: 2.5rem; }
   .device-desktop-screen { @apply block w-full border-0 bg-white shadow-md rounded-lg; height: 80vh; }

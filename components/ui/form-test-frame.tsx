@@ -6,7 +6,7 @@
 // full-width "computer" screen, with a test banner and "ล้างข้อมูลทดสอบ". Server side + checklist:
 // lib/server/form-test.ts · browser calls: lib/form-test-client.ts.
 
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { FlaskConical, Monitor, Smartphone, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -29,6 +29,21 @@ export function FormTestFrame({
   const [busy, setBusy] = useState(false)
   /** bumped after a clear → the iframe reloads the empty form */
   const [round, setRound] = useState(0)
+  // the phone is always a real 390×844 screen; on a short window the whole device is scaled down
+  // (owner 2026-12-10: shrinking only the height made a squat phone)
+  const slot = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const el = slot.current
+    if (!el || device !== 'mobile') return
+    const fit = () => {
+      const natural = (el.firstElementChild as HTMLElement | null)?.offsetHeight || 1 // offsetHeight ignores the transform
+      const room = window.innerHeight - (el.getBoundingClientRect().top + window.scrollY) - 24
+      el.style.setProperty('--device-scale', String(Math.max(0.55, Math.min(1, room / natural))))
+    }
+    fit()
+    window.addEventListener('resize', fit)
+    return () => window.removeEventListener('resize', fit)
+  }, [device])
 
   const clear = async () => {
     if (!onClear) return
@@ -45,32 +60,42 @@ export function FormTestFrame({
     }
   }
 
-  return (
-    <div className="space-y-4 text-base">
+  const panel = (
+    <div className="form-test-panel">
       <div className="form-test-banner">
         <FlaskConical className="h-5 w-5 shrink-0" />
-        <div className="flex-1 min-w-0">
+        <div className="min-w-0">
           <p className="font-semibold">โหมดทดลอง — ฟอร์มเดียวกับที่ผู้ปกครองเห็น</p>
           <p>กรอก ส่ง แนบสลิปได้จริง ข้อมูลติดป้าย "ทดสอบ" แยกจากของจริง ไม่นับในยอดและตัวเลข{note ? <> · {note}</> : null}</p>
         </div>
-        <div className="form-test-devices">
-          <Button type="button" variant={device === 'mobile' ? 'secondary' : 'ghost'} size="sm" onClick={() => setDevice('mobile')}><Smartphone className="h-4 w-4" />มือถือ</Button>
-          <Button type="button" variant={device === 'desktop' ? 'secondary' : 'ghost'} size="sm" onClick={() => setDevice('desktop')}><Monitor className="h-4 w-4" />คอมพิวเตอร์</Button>
-        </div>
-        {onClear && (
-          <Button type="button" variant="outline" onClick={clear} disabled={busy}><Trash2 className="h-4 w-4" />ล้างข้อมูลทดสอบ</Button>
-        )}
       </div>
+      <div className="form-test-devices">
+        <Button type="button" variant={device === 'mobile' ? 'secondary' : 'ghost'} size="sm" onClick={() => setDevice('mobile')}><Smartphone className="h-4 w-4" />มือถือ</Button>
+        <Button type="button" variant={device === 'desktop' ? 'secondary' : 'ghost'} size="sm" onClick={() => setDevice('desktop')}><Monitor className="h-4 w-4" />คอมพิวเตอร์</Button>
+      </div>
+      {onClear && (
+        <Button type="button" variant="outline" onClick={clear} disabled={busy}><Trash2 className="h-4 w-4" />ล้างข้อมูลทดสอบ</Button>
+      )}
+    </div>
+  )
+
+  // phone: device left, panel beside it (owner 2026-12-10: the banner on top left the phone tiny) · computer: panel on top
+  return (
+    <div className={device === 'mobile' ? 'form-test-layout' : 'space-y-4'}>
+      {device === 'desktop' && panel}
       <div className="form-test-stage">
         {device === 'mobile' ? (
-          <div className="device-phone">
-            <span className="device-phone-island" aria-hidden />
-            <iframe key={round} src={src} title="ฟอร์มทดลอง (มือถือ)" className="device-phone-screen" />
+          <div ref={slot} className="device-phone-slot">
+            <div className="device-phone">
+              <span className="device-phone-island" aria-hidden />
+              <iframe key={round} src={src} title="ฟอร์มทดลอง (มือถือ)" className="device-phone-screen" />
+            </div>
           </div>
         ) : (
           <iframe key={round} src={src} title="ฟอร์มทดลอง (คอมพิวเตอร์)" className="device-desktop-screen" />
         )}
       </div>
+      {device === 'mobile' && panel}
     </div>
   )
 }
