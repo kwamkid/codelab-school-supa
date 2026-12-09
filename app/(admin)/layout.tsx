@@ -436,7 +436,7 @@ function AdminLayoutContent({ children }: { children: ReactNode }) {
       name: 'divider-1',
       isDivider: true
     },
-    // --- งานหลัก (Sales & Operations) ---
+    // --- งานเรียน: ทดลอง / ลงทะเบียน / ลาและชดเชย ---
     {
       name: 'ทดลองเรียน',
       href: '/trial',
@@ -453,6 +453,19 @@ function AdminLayoutContent({ children }: { children: ReactNode }) {
       requiredRole: ['super_admin', 'branch_admin']
     },
     {
+      name: 'ลาและชดเชย',
+      href: '/makeup',
+      icon: Repeat,
+      iconColor: 'text-yellow-600',
+      badge: pendingMakeupCount > 0 ? pendingMakeupCount : undefined,
+      requiredRole: ['super_admin', 'branch_admin']
+    },
+    {
+      name: 'divider-1b',
+      isDivider: true
+    },
+    // --- ลูกค้า: แชท / ติดตาม / รายชื่อ ---
+    {
       name: 'แชท',
       href: '/chat',
       icon: MessageCircle,
@@ -466,14 +479,6 @@ function AdminLayoutContent({ children }: { children: ReactNode }) {
       icon: PhoneCall,
       iconColor: 'text-rose-500',
       badge: followupCount > 0 ? followupCount : undefined,
-      requiredRole: ['super_admin', 'branch_admin']
-    },
-    {
-      name: 'ลาและชดเชย',
-      href: '/makeup',
-      icon: Repeat,
-      iconColor: 'text-yellow-600',
-      badge: pendingMakeupCount > 0 ? pendingMakeupCount : undefined,
       requiredRole: ['super_admin', 'branch_admin']
     },
     {
