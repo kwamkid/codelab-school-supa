@@ -983,3 +983,51 @@ export async function deleteEnrollment(
     throw error;
   }
 }
+
+// ---------------------------------------------------------------------------
+// Students list (/students): each student's classes in one read — class, subject,
+// start/end, class status, enrollment status. Paged past PostgREST's 1,000-row cap.
+export interface StudentClassRow {
+  enrollmentId: string
+  studentId: string
+  enrollmentStatus: string
+  classId: string
+  classCode: string
+  classStatus: string
+  startDate: string | null
+  endDate: string | null
+  subjectName: string
+  subjectColor: string | null
+}
+
+export async function getStudentClassRows(): Promise<StudentClassRow[]> {
+  const supabase = getClient()
+  const PAGE = 1000
+  const out: StudentClassRow[] = []
+  for (let from = 0; ; from += PAGE) {
+    const { data, error } = await (supabase as any)
+      .from('enrollments')
+      .select('id, student_id, status, classes!enrollments_class_id_fkey(id, name, status, start_date, end_date, subjects(name, color))')
+      .order('id')
+      .range(from, from + PAGE - 1)
+    if (error) throw error
+    for (const r of data || []) {
+      const c = r.classes
+      if (!c) continue
+      out.push({
+        enrollmentId: r.id,
+        studentId: r.student_id,
+        enrollmentStatus: r.status,
+        classId: c.id,
+        classCode: c.name,
+        classStatus: c.status,
+        startDate: c.start_date ? String(c.start_date).slice(0, 10) : null,
+        endDate: c.end_date ? String(c.end_date).slice(0, 10) : null,
+        subjectName: c.subjects?.name?.trim() || c.name,
+        subjectColor: c.subjects?.color ?? null,
+      })
+    }
+    if (!data || data.length < PAGE) break
+  }
+  return out
+}

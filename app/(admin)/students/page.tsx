@@ -12,8 +12,6 @@ import { InlineLoading } from '@/components/ui/loading';
 import { DataTable, type DataTableColumn } from '@/components/ui/data-table';
 import {
   User,
-  Cake,
-  School,
   AlertCircle,
   Users,
   Globe,
@@ -23,7 +21,6 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Badge } from "@/components/ui/badge";
-import { calculateAge } from '@/lib/utils';
 import { ParentInfo, StudentInfo } from '@/components/ui/person-info';
 import { Pill } from '@/components/ui/pill';
 import { toast } from 'sonner';
@@ -43,12 +40,57 @@ import { Camera } from 'lucide-react';
 import { StudentPhotoDialog } from '@/components/students/student-photo-picker';
 import { useStudentPhotoChanges, type StudentPhotoChange } from '@/lib/student-photos';
 import { authFetch } from '@/lib/auth-fetch';
-import { bangkokToday } from '@/lib/format';
+import { bangkokToday, thaiDateLabel } from '@/lib/format';
+import { getStudentClassRows, type StudentClassRow } from '@/lib/services/enrollments';
+import { SubjectBadge } from '@/components/ui/subject-badge';
+import type { PillTone } from '@/components/ui/pill';
+import Link from 'next/link';
 
 type StudentWithInfo = Student & { 
   parentName: string; 
   parentPhone: string;
 };
+
+// The class shown on a student's row: studying now > starting soon > paused > latest finished.
+const CLASS_STATUS: Record<string, { label: string; tone: PillTone; rank: number }> = {
+  studying: { label: 'กำลังเรียน', tone: 'green', rank: 0 },
+  upcoming: { label: 'รอเริ่มเรียน', tone: 'blue', rank: 1 },
+  paused: { label: 'พักเรียน', tone: 'amber', rank: 2 },
+  finished: { label: 'เรียนจบแล้ว', tone: 'gray', rank: 3 },
+  transferred: { label: 'ย้ายคลาส', tone: 'gray', rank: 4 },
+  dropped: { label: 'ยกเลิก', tone: 'red', rank: 5 },
+  cancelled: { label: 'คลาสยกเลิก', tone: 'red', rank: 6 },
+};
+type ClassStatusKey = keyof typeof CLASS_STATUS;
+
+function classStatusOf(r: StudentClassRow): ClassStatusKey {
+  if (r.enrollmentStatus === 'dropped') return 'dropped';
+  if (r.enrollmentStatus === 'transferred') return 'transferred';
+  if (r.enrollmentStatus === 'paused') return 'paused';
+  if (r.classStatus === 'cancelled') return 'cancelled';
+  if (r.classStatus === 'completed' || r.enrollmentStatus === 'completed') return 'finished';
+  if (r.classStatus === 'started') return 'studying';
+  return 'upcoming';
+}
+
+type StudentClass = StudentClassRow & { statusKey: ClassStatusKey };
+interface StudentClasses { main: StudentClass; others: StudentClass[] }
+
+function groupStudentClasses(rows: StudentClassRow[]): Map<string, StudentClasses> {
+  const by = new Map<string, StudentClass[]>();
+  for (const r of rows) {
+    const list = by.get(r.studentId) ?? [];
+    list.push({ ...r, statusKey: classStatusOf(r) });
+    by.set(r.studentId, list);
+  }
+  const out = new Map<string, StudentClasses>();
+  by.forEach((list, id) => {
+    list.sort((a, b) => CLASS_STATUS[a.statusKey].rank - CLASS_STATUS[b.statusKey].rank
+      || (b.startDate ?? '').localeCompare(a.startDate ?? ''));
+    out.set(id, { main: list[0], others: list.slice(1).filter((c) => c.statusKey !== 'dropped' && c.statusKey !== 'transferred') });
+  });
+  return out;
+}
 
 // Cache keys
 const QUERY_KEYS = {
@@ -108,6 +150,14 @@ export default function StudentsPage() {
   // ============================================
   // 🎯 Query 2: Branches (Load After - Optional)
   // ============================================
+  // each student's classes (class · start · status · end columns)
+  const { data: classRows = [] } = useQuery<StudentClassRow[]>({
+    queryKey: ['students', 'class-rows'],
+    queryFn: getStudentClassRows,
+    staleTime: 5 * 60 * 1000,
+  });
+  const classesByStudent = useMemo(() => groupStudentClasses(classRows), [classRows]);
+
   const { data: branches = [], isLoading: loadingBranches } = useQuery<Branch[]>({
     queryKey: QUERY_KEYS.branches,
     queryFn: getActiveBranches,
@@ -197,66 +247,81 @@ export default function StudentsPage() {
   const columns: DataTableColumn<StudentWithInfo>[] = [
     {
       key: 'student',
-      label: 'ข้อมูลนักเรียน',
+      label: 'นักเรียน',
       alwaysVisible: true,
-      defaultWidth: 260,
+      defaultWidth: 300,
       sortValue: (student) => student.name,
       render: (student) => (
         <div className="min-w-0 space-y-1">
           <StudentInfo
-            student={{ name: student.name, nickname: student.nickname, imageUrl: student.profileImage }}
-            show={['nickname']}
+            student={{
+              name: student.name, nickname: student.nickname, imageUrl: student.profileImage, gender: student.gender,
+              birthdate: student.birthdate, schoolName: student.schoolName, gradeLevel: student.gradeLevel,
+            }}
+            show={['nickname', 'gender', 'age', 'school', 'grade']}
             size="lg"
           />
-          {(student.studentCode || !student.isActive) && (
-            <div className="flex flex-wrap items-center gap-1.5 pl-12">
-              {student.studentCode && <span className="font-mono text-sm text-red-600">{student.studentCode}</span>}
-              {!student.isActive && <Pill tone="red" size="xs">ไม่ใช้งาน</Pill>}
-            </div>
-          )}
+          {!student.isActive && <div className="pl-12"><Pill tone="red" size="xs">ไม่ใช้งาน</Pill></div>}
         </div>
       ),
     },
     {
-      key: 'genderAge',
-      label: 'เพศ / อายุ',
+      key: 'class',
+      label: 'คลาส',
+      defaultWidth: 220,
+      stopPropagation: true,
+      sortValue: (student) => classesByStudent.get(student.id)?.main.subjectName ?? null,
+      render: (student) => {
+        const c = classesByStudent.get(student.id);
+        if (!c) return <span className="text-gray-400">ยังไม่เคยลงเรียน</span>;
+        return (
+          <div className="min-w-0 space-y-1">
+            <Link href={`/classes/${c.main.classId}`} className="block max-w-full hover:opacity-80">
+              <SubjectBadge name={c.main.subjectName} color={c.main.subjectColor} size="sm" />
+            </Link>
+            {c.others.length > 0 && (
+              <Tooltip label={c.others.map((o) => `${o.subjectName} — ${CLASS_STATUS[o.statusKey].label}`).join('\n')}>
+                <span className="text-sm text-gray-500 cursor-default">+ อีก {c.others.length} คลาส</span>
+              </Tooltip>
+            )}
+          </div>
+        );
+      },
+    },
+    {
+      key: 'start',
+      label: 'เริ่มเรียน',
       defaultWidth: 120,
-      sortValue: (student) => (student.birthdate ? calculateAge(student.birthdate) : null),
-      render: (student) => (
-        <div className="space-y-1">
-          <Badge
-            className={student.gender === 'M'
-              ? 'bg-blue-100 text-blue-700'
-              : 'bg-pink-100 text-pink-700'
-            }
-          >
-            {student.gender === 'M' ? 'ชาย' : 'หญิง'}
-          </Badge>
-          <p className="flex items-center gap-1">
-            <Cake className="h-3 w-3 text-gray-400" />
-            {calculateAge(student.birthdate)} ปี
-          </p>
-        </div>
-      ),
+      sortValue: (student) => classesByStudent.get(student.id)?.main.startDate ?? null,
+      render: (student) => {
+        const d = classesByStudent.get(student.id)?.main.startDate;
+        return d ? <span className="num">{thaiDateLabel(d, { year: true })}</span> : <span className="text-gray-400">-</span>;
+      },
     },
     {
-      key: 'school',
-      label: 'โรงเรียน',
-      defaultWidth: 180,
-      sortValue: (student) => student.schoolName || null,
-      render: (student) => student.schoolName ? (
-        <div className="min-w-0">
-          <Tooltip label={student.schoolName}><p className="font-medium flex items-center gap-1">
-            <School className="h-3 w-3 text-gray-400 flex-shrink-0" />
-            <span className="truncate">{student.schoolName}</span>
-          </p></Tooltip>
-          {student.gradeLevel && (
-            <p className="text-gray-500 truncate">{student.gradeLevel}</p>
-          )}
-        </div>
-      ) : (
-        <span className="text-gray-400">-</span>
-      ),
+      key: 'classStatus',
+      label: 'สถานะ',
+      defaultWidth: 130,
+      sortValue: (student) => {
+        const c = classesByStudent.get(student.id);
+        return c ? CLASS_STATUS[c.main.statusKey].rank : 99;
+      },
+      render: (student) => {
+        const c = classesByStudent.get(student.id);
+        if (!c) return <span className="text-gray-400">-</span>;
+        const st = CLASS_STATUS[c.main.statusKey];
+        return <Pill tone={st.tone}>{st.label}</Pill>;
+      },
+    },
+    {
+      key: 'end',
+      label: 'เรียนจบ',
+      defaultWidth: 120,
+      sortValue: (student) => classesByStudent.get(student.id)?.main.endDate ?? null,
+      render: (student) => {
+        const d = classesByStudent.get(student.id)?.main.endDate;
+        return d ? <span className="num">{thaiDateLabel(d, { year: true })}</span> : <span className="text-gray-400">-</span>;
+      },
     },
     {
       key: 'parent',

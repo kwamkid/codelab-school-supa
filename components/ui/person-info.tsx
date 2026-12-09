@@ -70,12 +70,14 @@ export function ParentInfo({
 
 // ---------------------------------------------------------------- student
 
-export type StudentField = 'nickname' | 'age' | 'school' | 'grade'
+export type StudentField = 'nickname' | 'gender' | 'age' | 'school' | 'grade'
 
 export interface StudentInfoData {
   name?: string | null
   nickname?: string | null
   birthdate?: Date | string | null
+  /** 'M' | 'F' — shown as ชาย/หญิง when show includes 'gender' */
+  gender?: string | null
   schoolName?: string | null
   gradeLevel?: string | null
   /** students.profile_image — photo instead of initials. A private storage path
@@ -105,7 +107,8 @@ export function StudentInfo({
   const age = show.includes('age') ? ageOf(student.birthdate) : null
   const school = show.includes('school') ? student.schoolName?.trim() : null
   const grade = show.includes('grade') ? student.gradeLevel?.trim() : null
-  const meta = [age != null ? `${age} ปี` : null, [school, grade].filter(Boolean).join(' · ') || null].filter(Boolean).join(' · ')
+  const gender = show.includes('gender') ? (student.gender === 'M' ? 'ชาย' : student.gender === 'F' ? 'หญิง' : null) : null
+  const meta = [gender, age != null ? `${age} ปี` : null, [school, grade].filter(Boolean).join(' · ') || null].filter(Boolean).join(' · ')
   const s = PERSON_SIZES[size]
   const photo = useStudentPhotoUrl(student.imageUrl)
   const title = (
