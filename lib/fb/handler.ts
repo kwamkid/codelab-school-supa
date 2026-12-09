@@ -80,6 +80,7 @@ export async function sendFBConversionInternal(
       .from('parents')
       .select('id, phone, email, display_name')
       .eq('phone', phone.replace(/\D/g, ''))
+      .eq('is_test', false) // admin test families never match a real customer
       .limit(1)
       .maybeSingle()
     parentRow = data || null

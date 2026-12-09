@@ -58,9 +58,10 @@ function mapToParent(row: ParentRow): Parent {
 export async function getParents(): Promise<Parent[]> {
   try {
     const supabase = getClient();
-    const { data, error } = await supabase
+    const { data, error } = await (supabase as any)
       .from(TABLE_NAME)
       .select('*')
+      .eq('is_test', false) // admin "ทดลองกรอกฟอร์ม" families never count
       .order('created_at', { ascending: false });
 
     if (error) throw error;
@@ -159,10 +160,11 @@ export async function getParentByPhone(phone: string): Promise<Parent | null> {
   try {
     const cleanPhone = phone.replace(/[-\s]/g, '');
     const supabase = getClient();
-    const { data, error } = await supabase
+    const { data, error } = await (supabase as any)
       .from(TABLE_NAME)
       .select('*')
       .eq('phone', cleanPhone)
+      .eq('is_test', false)
       .limit(1)
       .single();
 
@@ -463,10 +465,11 @@ export async function deleteStudent(
 export async function checkParentPhoneExists(phone: string, excludeId?: string): Promise<boolean> {
   try {
     const supabase = getClient();
-    let query = supabase
+    let query = (supabase as any)
       .from(TABLE_NAME)
       .select('id')
-      .eq('phone', phone);
+      .eq('phone', phone)
+      .eq('is_test', false);
 
     if (excludeId) {
       query = query.neq('id', excludeId);
@@ -550,12 +553,13 @@ export async function searchParentsUnified(searchTerm: string): Promise<ParentSe
     const isPhoneSearch = /^[0-9]{3,}$/.test(cleanPhone);
 
     // Search parents by name or phone
-    let parentQuery = supabase
+    let parentQuery = (supabase as any)
       .from('parents')
       .select(`
         *,
         students (*)
-      `);
+      `)
+      .eq('is_test', false);
 
     if (isPhoneSearch) {
       parentQuery = parentQuery.ilike('phone', `%${cleanPhone}%`);
@@ -597,13 +601,14 @@ export async function searchParentsUnified(searchTerm: string): Promise<ParentSe
 
     // Also search by student name/nickname (only if not phone search)
     if (!isPhoneSearch) {
-      const { data: studentMatches, error: studentError } = await supabase
+      const { data: studentMatches, error: studentError } = await (supabase as any)
         .from('students')
         .select(`
           *,
           parents:parent_id (*)
         `)
         .or(`name.ilike.%${term}%,nickname.ilike.%${term}%`)
+        .eq('is_test', false)
         .limit(10);
 
       if (!studentError && studentMatches) {
@@ -660,7 +665,7 @@ export async function getAllStudentsWithParents(): Promise<(Student & {
     const supabase = getClient();
 
     // Join students with parents
-    const { data, error } = await supabase
+    const { data, error } = await (supabase as any)
       .from('students')
       .select(`
         *,
@@ -671,6 +676,7 @@ export async function getAllStudentsWithParents(): Promise<(Student & {
           picture_url
         )
       `)
+      .eq('is_test', false) // admin test families: /parents → ข้อมูลทดสอบ only
       .order('birthdate', { ascending: true });
 
     if (error) throw error;
@@ -871,7 +877,9 @@ export async function canDeleteParent(parentId: string): Promise<{
 }
 
 // Get all parents with students and enrollments in one query (optimized for list page)
+// Includes admin "ทดลองกรอกฟอร์ม" families (isTest) — the /parents page shows them only under "ข้อมูลทดสอบ".
 export async function getParentsWithStudentsAndEnrollments(): Promise<(Parent & {
+  isTest?: boolean;
   students: (Student & {
     enrollments: { id: string; classId: string; branchId: string; status: string }[];
   })[];
@@ -910,6 +918,7 @@ export async function getParentsWithStudentsAndEnrollments(): Promise<(Parent & 
       preferredBranchId: row.preferred_branch_id || undefined,
       createdAt: new Date(row.created_at),
       lastLoginAt: new Date(row.last_login_at),
+      isTest: !!row.is_test,
       students: (row.students || []).map((student: any) => ({
         id: student.id,
         parentId: student.parent_id,

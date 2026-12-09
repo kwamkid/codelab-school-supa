@@ -41,6 +41,8 @@ export interface PracticeForNotify {
   kid_id: string
   /** เหตุผลที่ไม่อนุมัติ — แนบท้ายข้อความ kind 'rejected' */
   reject_reason?: string | null
+  /** admin "ทดลองกรอกฟอร์ม" row — never notifies anyone (kids are real, so the real parent would get it) */
+  is_test?: boolean
 }
 
 /**
@@ -56,6 +58,7 @@ export async function notifyParentPractice(
       instead of sending one message per row. */
   allDates?: string[]
 ): Promise<void> {
+  if (practice.is_test) return
   try {
     // Prefer the REAL parent of the kid's linked student
     // (kid.student_id → students.parent_id → parents.line_user_id). Fall back to
@@ -174,11 +177,12 @@ async function coachesForTeams(teamIds: string[]): Promise<Map<string, CoachTarg
 
 /** แจ้งครูผู้ดูแลทันทีที่แอดมินอนุมัติ/นัดวันซ้อม ว่าจะมีเด็กเข้ามา */
 export async function notifyCoachPractice(
-  practice: { team_id: string; practice_date: string; start_time: string | null; end_time: string | null },
+  practice: { team_id: string; practice_date: string; start_time: string | null; end_time: string | null; is_test?: boolean },
   kidNickname?: string | null,
   /** นัดหลายวันรวดเดียว (แอดมินเพิ่มซ้อม) — รวมเป็นข้อความเดียว */
   allDates?: string[]
 ): Promise<void> {
+  if (practice.is_test) return // admin test row
   try {
     const coach = (await coachesForTeams([practice.team_id])).get(practice.team_id)
     if (!coach) return // ยังไม่ได้ระบุครู หรือครูยังไม่ผูก LINE

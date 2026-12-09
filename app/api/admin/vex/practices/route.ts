@@ -55,6 +55,7 @@ export async function POST(request: Request) {
       .select('kid_id, practice_date')
       .in('practice_date', dates)
       .neq('status', 'rejected')
+      .eq('is_test', false)
       .in('kid_id', kids.map((k: any) => k.id))
     const already = new Set((existing || []).map((p: any) => `${p.kid_id}|${p.practice_date}`))
 
@@ -132,11 +133,13 @@ export async function GET(request: Request) {
   const url = new URL(request.url)
   const status = url.searchParams.get('status') // proposed | approved | rejected | all
   const teamId = url.searchParams.get('team_id')
+  // admin "ทดลองกรอกฟอร์ม" rows (is_test) only with ?test=1 — never in the calendar or the badge
+  const testOnly = url.searchParams.get('test') === '1'
   const VALID_STATUSES = ['proposed', 'approved', 'rejected']
 
   const db = vexDb()
   try {
-    let q = db.from('practices').select('*')
+    let q = db.from('practices').select('*').eq('is_test', testOnly)
     // 'all' (or anything not a real enum value) → no status filter.
     if (status && VALID_STATUSES.includes(status)) q = q.eq('status', status)
     if (teamId && teamId !== 'all') q = q.eq('team_id', teamId)
@@ -162,9 +165,13 @@ export async function GET(request: Request) {
     // Submitter label: parent_id = the family that actually submitted (parents can
     // submit for another family's kid), null parent_id = admin-scheduled → reviewed_by.
     // Both live in public.* (vexDb is scoped to the vex schema) → restSelect.
-    const parentIds = Array.from(new Set(rows.map((p: any) => p.parent_id).filter(Boolean)))
+    // test rows: parent_id = the admin who filled the test form (admin_users.id)
+    const parentIds = Array.from(new Set(rows.filter((p: any) => !p.is_test).map((p: any) => p.parent_id).filter(Boolean)))
     const adminIds = Array.from(
-      new Set(rows.filter((p: any) => !p.parent_id && p.reviewed_by).map((p: any) => p.reviewed_by))
+      new Set([
+        ...rows.filter((p: any) => !p.parent_id && p.reviewed_by).map((p: any) => p.reviewed_by),
+        ...rows.filter((p: any) => p.is_test && p.parent_id).map((p: any) => p.parent_id),
+      ])
     )
     const [submitterParents, submitterAdmins] = await Promise.all([
       parentIds.length
@@ -211,7 +218,9 @@ export async function GET(request: Request) {
         ? coachNameMap.get(teamMap.get(p.team_id).coach_teacher_id) ?? null
         : null,
       submitterType: p.parent_id ? 'parent' : 'admin',
-      submitterName: p.parent_id
+      submitterName: p.is_test
+        ? adminNameMap.get(p.parent_id) ?? null
+        : p.parent_id
         ? parentNameMap.get(p.parent_id) ?? null
         : adminNameMap.get(p.reviewed_by) ?? null,
     }))

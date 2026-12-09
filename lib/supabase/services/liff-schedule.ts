@@ -45,7 +45,23 @@ export async function getParentScheduleEvents(
       console.error('[getParentScheduleEvents] RPC error:', error)
       return { events: [], students: [], stats: {} }
     }
+    return presentScheduleData(data)
+  } catch (error) {
+    console.error('[getParentScheduleEvents] Error:', error)
+    return { events: [], students: [], stats: {} }
+  }
+}
 
+/**
+ * get_liff_schedule output → calendar events + students + stats. Shared with the admin test mode
+ * (form_test_liff_schedule returns the same shape, lib/supabase/services/form-test-family.ts).
+ */
+export function presentScheduleData(data: any): {
+  events: ScheduleEvent[]
+  students: StudentScheduleData[]
+  stats: Record<string, StudentStats>
+} {
+  {
     const events: ScheduleEvent[] = []
 
     // Times in the DB are Thai wall-clock. NEVER materialize them into Date
@@ -172,9 +188,6 @@ export async function getParentScheduleEvents(
     }
 
     return { events, students, stats }
-  } catch (error) {
-    console.error('[getParentScheduleEvents] Error:', error)
-    return { events: [], students: [], stats: {} }
   }
 }
 

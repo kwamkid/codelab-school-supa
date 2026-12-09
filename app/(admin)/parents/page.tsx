@@ -26,7 +26,8 @@ import {
   BellOff,
   Loader2,
   RefreshCw,
-  CornerDownRight
+  CornerDownRight,
+  FlaskConical
 } from 'lucide-react';
 import { LineIcon } from '@/components/ui/line-icon';
 import { Tooltip } from '@/components/ui/tooltip';
@@ -61,6 +62,7 @@ interface ParentWithInfo extends Parent {
   students: StudentWithEnrollment[];
   activeStudentCount?: number;
   enrollmentStatus?: 'active' | 'completed' | 'never' | 'mixed';
+  isTest?: boolean;
 }
 
 
@@ -183,9 +185,12 @@ export default function ParentsPage() {
     });
   }, [parentsRaw, classesMap]);
 
+  // admin "ทดลองกรอกฟอร์ม" families (is_test) — never in the cards/counts, only under "ข้อมูลทดสอบ"
+  const testParents = useMemo(() => allParentsData.filter((p) => p.isTest), [allParentsData]);
+
   // Filter parents
   const scopedParents = useMemo(() => {
-    let filtered = [...allParentsData];
+    let filtered = allParentsData.filter((p) => !p.isTest);
 
     if (filterBranch !== 'all') {
       filtered = filtered.filter(parent => {
@@ -233,6 +238,7 @@ export default function ParentsPage() {
   }, [scopedParents]);
 
   const filteredParents = useMemo(() => {
+    if (filterStatus === 'test') return testParents;
     if (filterStatus === 'all') return scopedParents;
     return scopedParents.filter(parent => {
       if (filterStatus === 'active') return parent.enrollmentStatus === 'active';
@@ -242,7 +248,7 @@ export default function ParentsPage() {
       if (filterStatus === 'line_not_friend') return !!parent.lineUserId && parent.lineFriendState === 'not_friend';
       return true;
     });
-  }, [scopedParents, filterStatus]);
+  }, [scopedParents, testParents, filterStatus]);
 
   // Toggle row expansion
   const toggleRow = (parentId: string) => {
@@ -301,7 +307,8 @@ export default function ParentsPage() {
       render: (parent) => (
         <div className="min-w-0 space-y-1">
           <ParentInfo name={parent.displayName} imageUrl={parent.pictureUrl} phone={parent.phone} href={`/parents/${parent.id}`} size="lg" />
-          <div className="pl-12">
+          <div className="pl-12 flex flex-wrap gap-1">
+            {parent.isTest && <Pill tone="amber" size="xs">ทดสอบ</Pill>}
             {parent.enrollmentStatus === 'active' ? (
               <Pill tone="green" size="xs">กำลังเรียน</Pill>
             ) : parent.enrollmentStatus === 'completed' || parent.enrollmentStatus === 'mixed' ? (
@@ -602,7 +609,10 @@ export default function ParentsPage() {
         }
         action={
           <PermissionGuard requiredRole={['super_admin', 'branch_admin']}>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 flex-wrap">
+              <Button variant="outline" asChild>
+                <Link href="/parents/test"><FlaskConical className="h-4 w-4" />ทดลองกรอกฟอร์ม</Link>
+              </Button>
               <Button variant="outline" onClick={scanFriendship} disabled={scanning}>
                 {scanning ? (
                   <>
@@ -693,6 +703,7 @@ export default function ParentsPage() {
             { value: 'never', label: 'ยังไม่ลงคอร์ส' },
             { value: 'line_connected', label: 'เชื่อมต่อ LINE แล้ว' },
             { value: 'line_not_friend', label: 'ยังไม่แอด LINE OA' },
+            ...(testParents.length ? [{ value: 'test', label: `ข้อมูลทดสอบ (${testParents.length})` }] : []),
           ]}
         />
       </div>

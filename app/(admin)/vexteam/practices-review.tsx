@@ -24,6 +24,7 @@ import { EmptyState } from '@/components/ui/empty-state'
 import { Check, X, CalendarClock, RotateCcw, Clock } from 'lucide-react'
 import type { PracticeStatus } from '@/lib/vex/types'
 import { Tooltip } from '@/components/ui/tooltip'
+import { Pill } from '@/components/ui/pill'
 
 interface PracticeRow {
   id: string
@@ -43,6 +44,7 @@ interface PracticeRow {
   teamNumber: string | null
   teamName: string | null
   branch_id: string | null
+  is_test?: boolean // admin "ทดลองกรอกฟอร์ม" row — own tab, never counted
 }
 
 interface TeamOption {
@@ -102,7 +104,9 @@ export function PracticesReview({
   const { selectedBranchId } = useBranch()
   const [all, setAll] = useState<PracticeRow[]>([])
   const [loading, setLoading] = useState(true)
-  const [statusFilter, setStatusFilter] = useState<PracticeStatus | 'all'>('proposed')
+  const [statusFilter, setStatusFilter] = useState<PracticeStatus | 'all' | 'test'>('proposed')
+  // rows from the admin test form (is_test) — "ข้อมูลทดสอบ" tab only
+  const [testRows, setTestRows] = useState<PracticeRow[]>([])
   const [teamFilter, setTeamFilter] = useState<string>('all')
   const [busyId, setBusyId] = useState<string | null>(null)
   const [editingId, setEditingId] = useState<string | null>(null)
@@ -112,7 +116,10 @@ export function PracticesReview({
     setLoading(true)
     try {
       // Load ALL statuses once so the tab counts are accurate; filter client-side.
-      const res = await authFetch('/api/admin/vex/practices?status=all')
+      const [res, testRes] = await Promise.all([
+        authFetch('/api/admin/vex/practices?status=all'),
+        authFetch('/api/admin/vex/practices?status=all&test=1'),
+      ])
       const data = await res.json()
       if (!res.ok) {
         toast.error(data.error || 'โหลดคำขอไม่สำเร็จ')
@@ -120,6 +127,7 @@ export function PracticesReview({
       }
       const rows: PracticeRow[] = data.practices || []
       setAll(rows)
+      setTestRows(testRes.ok ? ((await testRes.json()).practices || []) : [])
       onPendingCount?.(rows.filter((r) => r.status === 'proposed').length)
     } catch {
       toast.error('เกิดข้อผิดพลาด')
@@ -155,9 +163,19 @@ export function PracticesReview({
     [teamScoped]
   )
 
+  const testScoped = useMemo(
+    () => (teamFilter !== 'all' ? testRows.filter((r) => r.team_id === teamFilter) : testRows),
+    [testRows, teamFilter]
+  )
+
   const rows = useMemo(
-    () => (statusFilter === 'all' ? teamScoped : teamScoped.filter((r) => r.status === statusFilter)),
-    [teamScoped, statusFilter]
+    () =>
+      statusFilter === 'test'
+        ? testScoped
+        : statusFilter === 'all'
+        ? teamScoped
+        : teamScoped.filter((r) => r.status === statusFilter),
+    [teamScoped, testScoped, statusFilter]
   )
 
   // Team filter options (auto-searchable when >7). Scoped to the selected branch.
@@ -174,6 +192,7 @@ export function PracticesReview({
     { value: 'approved', label: 'อนุมัติแล้ว', count: counts.approved, activeBg: 'bg-green-600', inactiveBg: 'bg-green-50', inactiveLabel: 'text-green-700', inactiveCount: 'text-green-700', always: true },
     { value: 'rejected', label: 'ไม่อนุมัติ', count: counts.rejected, activeBg: 'bg-red-600', inactiveBg: 'bg-red-50', inactiveLabel: 'text-red-700', inactiveCount: 'text-red-700', always: true },
     { value: 'all', label: 'ทั้งหมด', count: counts.all, activeBg: 'bg-gray-700', inactiveBg: 'bg-gray-100', inactiveLabel: 'text-gray-600', inactiveCount: 'text-gray-700', always: true, separatorBefore: true },
+    ...(testScoped.length ? [{ value: 'test', label: 'ข้อมูลทดสอบ', count: testScoped.length, activeBg: 'bg-amber-600', inactiveBg: 'bg-amber-50', inactiveLabel: 'text-amber-800', inactiveCount: 'text-amber-800' }] : []),
   ]
 
   const patch = async (id: string, body: any, successMsg: string) => {
@@ -191,6 +210,7 @@ export function PracticesReview({
         return null
       }
       toast.success(successMsg)
+      setTestRows((prev) => prev.map((r) => (r.id === id ? { ...r, ...data.practice } : r)))
       setAll((prev) => {
         const next = prev.map((r) => (r.id === id ? { ...r, ...data.practice } : r))
         onPendingCount?.(next.filter((r) => r.status === 'proposed').length)
@@ -212,7 +232,7 @@ export function PracticesReview({
   const review = (id: string, status: PracticeStatus) => {
     // ไม่อนุมัติต้องกรอกเหตุผลก่อน (dialog) — สถานะอื่น patch ตรง
     if (status === 'rejected') {
-      const row = all.find((r) => r.id === id)
+      const row = all.find((r) => r.id === id) || testRows.find((r) => r.id === id)
       if (row) setRejectTarget(row)
       return
     }
@@ -324,6 +344,7 @@ export function PracticesReview({
                           </div>
                           <div className="flex items-center gap-2 flex-wrap mt-1">
                             <StudentBadge name={p.kidNickname} />
+                            {p.is_test && <Pill tone="amber" size="sm">ทดสอบ</Pill>}
                             <span className="text-sm text-gray-500">
                               {p.teamNumber}
                               {p.teamName ? ` (${p.teamName})` : ''}

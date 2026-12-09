@@ -107,9 +107,10 @@ export async function GET(request: NextRequest) {
       for (let i = 0; i < ids.length; i += BATCH_SIZE) {
         const batchIds = ids.slice(i, i + BATCH_SIZE)
         const rows = await fetchAllRows<StudentRow>((from, to) => {
-          let q = supabase
+          let q = (supabase as any)
             .from('students')
             .select('id, gender, grade_level, school_name, is_active')
+            .eq('is_test', false)
             .in('id', batchIds)
           if (status === 'active') q = q.eq('is_active', true)
           else if (status === 'inactive') q = q.eq('is_active', false)
@@ -119,9 +120,10 @@ export async function GET(request: NextRequest) {
       }
     } else {
       allStudents = await fetchAllRows<StudentRow>((from, to) => {
-        let q = supabase
+        let q = (supabase as any)
           .from('students')
           .select('id, gender, grade_level, school_name, is_active')
+          .eq('is_test', false)
         if (status === 'active') q = q.eq('is_active', true)
         else if (status === 'inactive') q = q.eq('is_active', false)
         return q.range(from, to)

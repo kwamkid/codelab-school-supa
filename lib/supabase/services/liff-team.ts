@@ -109,6 +109,7 @@ export async function getTeamData(lineUserId: string) {
     .from('practices')
     .select('*')
     .in('team_id', teamIds)
+    .eq('is_test', false) // admin "ทดลองกรอกฟอร์ม" rows stay out of the parent calendar
     .order('practice_date', { ascending: true });
   const practices: any[] = practiceRows || [];
 

@@ -66,6 +66,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ slu
         .from('practices')
         .select('*')
         .eq('team_id', team.id)
+        .eq('is_test', false) // admin "ทดลองกรอกฟอร์ม" rows stay out of the parent calendar
         .order('practice_date', { ascending: false })
         .order('created_at', { ascending: false })
       return NextResponse.json({ ...base, parentId: parent.id, practices: practices || [] })

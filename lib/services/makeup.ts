@@ -70,8 +70,12 @@ export function dbRowToMakeupClass(row: any): MakeupClass {
   } as MakeupClass;
 }
 
+/** isTest = admin "ทดลองกรอกฟอร์ม" leave (makeup_classes.is_test) — /makeup shows it only under "ข้อมูลทดสอบ" */
+export type MakeupClassRow = MakeupClass & { isTest?: boolean };
+
 // Get all makeup classes - Now with denormalized data! ✨
-export async function getMakeupClasses(branchId?: string | null): Promise<MakeupClass[]> {
+// Includes test rows (isTest) — callers that count or list real leaves must drop them.
+export async function getMakeupClasses(branchId?: string | null): Promise<MakeupClassRow[]> {
   try {
     const supabase = getClient();
     let query = supabase
@@ -103,6 +107,7 @@ export async function getMakeupClasses(branchId?: string | null): Promise<Makeup
     return (data || []).map((row: any) => ({
       ...dbRowToMakeupClass(row),
       studentSchoolName: schoolMap.get(row.student_id) || '',
+      isTest: !!row.is_test,
     }));
   } catch (error) {
     console.error('Error getting makeup classes:', error);
@@ -114,10 +119,11 @@ export async function getMakeupClasses(branchId?: string | null): Promise<Makeup
 export async function getPendingMakeupCount(branchId?: string | null): Promise<number> {
   try {
     const supabase = getClient();
-    let query = supabase
+    let query = (supabase as any)
       .from('makeup_classes')
       .select('id', { count: 'exact', head: true })
-      .eq('status', 'pending');
+      .eq('status', 'pending')
+      .eq('is_test', false);
 
     if (branchId) {
       query = query.eq('branch_id', branchId);
@@ -155,10 +161,11 @@ export async function getMakeupClassesByStudent(studentId: string): Promise<Make
 export async function getMakeupClassesByClass(classId: string): Promise<MakeupClass[]> {
   try {
     const supabase = getClient();
-    const { data, error } = await supabase
+    const { data, error } = await (supabase as any)
       .from('makeup_classes')
       .select('*')
       .eq('original_class_id', classId)
+      .eq('is_test', false) // admin test leaves sit on real classes — keep them off the class page
       .order('created_at', { ascending: false });
 
     if (error) throw error;

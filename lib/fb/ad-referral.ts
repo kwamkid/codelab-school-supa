@@ -186,6 +186,7 @@ export async function rememberContactPhone(contactId: string, text?: string): Pr
         .from('parents')
         .select('id')
         .eq('phone', phone)
+        .eq('is_test', false) // admin test families never match a real chat
         .limit(1)
         .maybeSingle()
       if (parent?.id) patch.parent_id = parent.id

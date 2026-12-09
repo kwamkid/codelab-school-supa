@@ -22,7 +22,7 @@ const DEFAULT_MAKEUP_QUOTA = 4;
 // (settings.makeup → makeupLimitPerCourse) so LIFF stays in sync with the
 // admin side; falls back to the default if the setting is missing/misconfigured.
 // A limit of 0 in settings means "unlimited".
-async function getMakeupQuota(supabase: any): Promise<number> {
+export async function getMakeupQuota(supabase: any): Promise<number> {
   try {
     const { data } = await supabase
       .from('settings')
@@ -189,7 +189,14 @@ export async function getMakeupData(lineUserId: string) {
   // Single round-trip; assemble the per-class makeup view + stats in JS.
   const { data, error } = await supabase.rpc('get_liff_makeup', { p_line_user_id: familyLineId });
   if (error) throw error;
+  return buildMakeupView(data, MAKEUP_QUOTA);
+}
 
+/**
+ * get_liff_makeup output → per-student/per-class makeup view + stats. Shared with the admin test
+ * mode (form_test_liff_makeup returns the same shape, lib/supabase/services/form-test-family.ts).
+ */
+export function buildMakeupView(data: any, MAKEUP_QUOTA: number) {
   const studentsRaw: any[] = data?.students ?? [];
   const makeups: any[] = data?.makeups ?? [];
   const enrollments: any[] = data?.enrollments ?? [];
@@ -705,6 +712,7 @@ export async function registerParentWithStudent(
       .from('parents')
       .select('id, line_user_id')
       .eq('phone', phone)
+      .eq('is_test', false) // admin test families may reuse any phone
       .maybeSingle();
 
     if (dup) {
@@ -923,6 +931,6 @@ export async function parentPhoneExists(phone: string): Promise<boolean> {
   const cleaned = (phone || '').replace(/\D/g, '');
   if (cleaned.length < 9) return false;
   const supabase = createServiceClient() as any;
-  const { data } = await supabase.from('parents').select('id').eq('phone', cleaned).limit(1);
+  const { data } = await supabase.from('parents').select('id').eq('phone', cleaned).eq('is_test', false).limit(1);
   return (data || []).length > 0;
 }

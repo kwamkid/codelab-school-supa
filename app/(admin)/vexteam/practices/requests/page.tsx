@@ -6,7 +6,9 @@
 import { useEffect, useState, useCallback } from 'react'
 import { authFetch } from '@/lib/auth-fetch'
 import { PageHeader } from '@/components/ui/page-header'
-import { CalendarClock } from 'lucide-react'
+import Link from 'next/link'
+import { CalendarClock, FlaskConical } from 'lucide-react'
+import { Button } from '@/components/ui/button'
 import { useBranch } from '@/contexts/BranchContext'
 import { PracticesReview } from '../../practices-review'
 import { AddPracticeDialog } from '../../add-practice-dialog'
@@ -41,11 +43,16 @@ export default function VexPracticeRequestsPage() {
         iconColor="text-red-600"
         description="อนุมัติ / ปฏิเสธ / ปรับเวลา คำขอเข้าซ้อมจากผู้ปกครอง"
         action={
-          <AddPracticeDialog
-            branchId={selectedBranchId}
-            // PracticesReview listens for this event and reloads its list
-            onCreated={() => window.dispatchEvent(new Event('vex-practices-changed'))}
-          />
+          <div className="flex items-center gap-2 flex-wrap">
+            <Button variant="outline" asChild>
+              <Link href="/vexteam/practices/test"><FlaskConical className="h-4 w-4" />ทดลองกรอกฟอร์ม</Link>
+            </Button>
+            <AddPracticeDialog
+              branchId={selectedBranchId}
+              // PracticesReview listens for this event and reloads its list
+              onCreated={() => window.dispatchEvent(new Event('vex-practices-changed'))}
+            />
+          </div>
         }
       />
       <PracticesReview teams={teams} />

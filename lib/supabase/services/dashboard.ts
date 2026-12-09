@@ -572,6 +572,7 @@ export async function getOptimizedDashboardStats(branchId?: string): Promise<Das
       .from('makeup_classes')
       .select('id, status, makeup_date, makeup_branch_id')
       .in('status', ['pending', 'scheduled'])
+      .eq('is_test', false)
 
     const { data: makeups } = await makeupQuery
 
