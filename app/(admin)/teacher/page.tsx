@@ -35,6 +35,7 @@ import { recordMakeupAttendance, updateMakeupAttendance } from '@/lib/services/m
 import { Check, X } from 'lucide-react';
 import { Tooltip } from '@/components/ui/tooltip';
 import CareTabs from '@/components/dashboard/care-tabs';
+import { Section } from '@/components/ui/section';
 import { useTeacherKpi, TeacherKpiSummary, TeacherKpiAdvice } from '@/components/teacher/my-kpi-card';
 import { currentMonthStr } from '@/components/ui/calendar';
 import { TeacherSelect } from '@/components/ui/teacher-select';
@@ -455,12 +456,15 @@ export default function TeacherHomePage() {
       {/* เด็กที่ต้องดูแล: แพ้ (วันที่กำลังดู) · วันเกิด — tabs */}
       <CareTabs teacherId={teacherId} date={selectedDate} showPhoto={false} />
 
-      {/* Selected day (today by default) — full cards */}
-      <h2 className="flex items-center gap-2 text-xl font-bold text-gray-900">
-        <span className="h-6 w-1.5 rounded-full bg-orange-500" />
-        {isToday ? 'วันนี้' : 'วันที่เลือก'}
-        <span className="text-base font-normal text-gray-500">{formatDateThai(selectedDate)}</span>
-      </h2>
+      {/* Selected day (today by default) — full cards; "ดูเต็มจอ" = Section expandable */}
+      <Section
+        expandable
+        title={<span className="flex flex-wrap items-center gap-2">
+          <span className="h-6 w-1.5 rounded-full bg-orange-500" />
+          {isToday ? 'วันนี้' : 'วันที่เลือก'}
+          <span className="text-base font-normal text-gray-500">{formatDateThai(selectedDate)}</span>
+        </span>}
+      >
       {loading && days.length === 0 ? (
         <Card>
           <CardContent className="flex items-center justify-center py-20">
@@ -486,6 +490,7 @@ export default function TeacherHomePage() {
           ))}
         </div>
       )}
+      </Section>
 
       {/* Next 6 days — compact */}
       {upcoming.length > 0 && <UpcomingDays days={upcoming} onPickDay={jumpToDay} />}
