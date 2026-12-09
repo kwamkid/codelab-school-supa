@@ -640,18 +640,21 @@ export function TripForm({ call, ready = true, onBack }: {
                     const setQ = (patch: Partial<typeof q>) => setRoomQty((m) => ({ ...m, [r.id]: { ...q, ...patch } }))
                     return (
                       <div key={r.id} className={cn('rounded-lg border bg-white p-3 space-y-2', q.qty > 0 ? 'border-primary' : 'border-gray-200')}>
-                        <div className="flex items-start justify-between gap-3">
-                          <div className="min-w-0">
-                            <p className="font-semibold">{r.name}</p>
-                            <p className="text-gray-600">{r.capacity ? `นอนได้ ${r.capacity} คน · ` : ''}{r.breakfast_included ? `รวมอาหารเช้า ${r.breakfast_included} คน` : 'ไม่รวมอาหารเช้า'}</p>
-                            <p className="text-gray-600 num">{roomPriceText(r, money)}</p>
-                          </div>
+                        <div className="flex items-center justify-between gap-3">
+                          <p className="min-w-0 font-semibold">{r.name}</p>
                           <QtyStepper value={q.qty} onChange={(v) => setQ({ qty: v, extra: Math.min(q.extra, v) })} max={10} disabled={locked} />
                         </div>
+                        <div className="text-gray-600">
+                          <p>{r.capacity ? `นอนได้ ${r.capacity} คน · ` : ''}{r.breakfast_included ? `รวมอาหารเช้า ${r.breakfast_included} คน` : 'ไม่รวมอาหารเช้า'}</p>
+                          <p className="num">{roomPriceText(r, money)}</p>
+                        </div>
                         {q.qty > 0 && r.extra_bed_allowed && (
-                          <div className="flex items-center justify-between gap-3 border-t pt-2">
-                            <span>เตียงเสริม <span className="block text-gray-500">+{hotel.extra_bed_pct}% ของค่าห้อง/คืน (ไม่ค่อยคุ้ม)</span></span>
-                            <QtyStepper value={q.extra} onChange={(v) => setQ({ extra: v })} max={q.qty} disabled={locked} />
+                          <div className="space-y-1 border-t pt-2">
+                            <div className="flex items-center justify-between gap-3">
+                              <span>เตียงเสริม</span>
+                              <QtyStepper value={q.extra} onChange={(v) => setQ({ extra: v })} max={q.qty} disabled={locked} />
+                            </div>
+                            <p className="text-gray-500">+{hotel.extra_bed_pct}% ของค่าห้อง/คืน (ไม่ค่อยคุ้ม)</p>
                           </div>
                         )}
                       </div>
