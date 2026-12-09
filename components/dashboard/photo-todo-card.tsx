@@ -12,8 +12,8 @@ import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { Camera, ChevronDown } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
+import { Button } from '@/components/ui/button'
 import { StudentInfo } from '@/components/ui/person-info'
-import { RowActions, RowAction } from '@/components/ui/row-actions'
 import { Pill } from '@/components/ui/pill'
 import { StudentPhotoDialog, type PhotoDialogStudent } from '@/components/students/student-photo-picker'
 import { useBranch } from '@/contexts/BranchContext'
@@ -112,7 +112,8 @@ export default function PhotoTodoCard() {
           <>
             <div className="mt-3 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-x-6 gap-y-2">
               {rows.map((r, i) => (
-                <div key={`${r.studentId}-${i}`} className="flex min-w-0 items-center gap-2">
+                <div key={`${r.studentId}-${i}`} className="flex min-w-0 items-center gap-3">
+                  <span className="num w-6 shrink-0 text-right text-base font-semibold text-amber-700">{i + 1}.</span>
                   <div className="min-w-0 flex-1">
                     <StudentInfo student={{ name: r.name, nickname: r.nickname }} show={['nickname']} />
                     <div className="flex min-w-0 items-center gap-2 pl-10 text-sm text-gray-600">
@@ -121,14 +122,13 @@ export default function PhotoTodoCard() {
                       {r.kind === 'makeup' && <Pill tone="blue" size="xs">ชดเชย</Pill>}
                     </div>
                   </div>
-                  <RowActions>
-                    <RowAction
-                      icon={Camera}
-                      label="ถ่ายรูป"
-                      tone="primary"
-                      onClick={() => setPicking({ id: r.studentId, name: r.name, nickname: r.nickname, profileImage: null })}
-                    />
-                  </RowActions>
+                  <Button
+                    variant="outline"
+                    className="shrink-0 border-amber-300 bg-white text-amber-700 hover:bg-amber-100 hover:text-amber-800"
+                    onClick={() => setPicking({ id: r.studentId, name: r.name, nickname: r.nickname, profileImage: null })}
+                  >
+                    <Camera className="h-4 w-4" /> ถ่ายรูป
+                  </Button>
                 </div>
               ))}
             </div>
