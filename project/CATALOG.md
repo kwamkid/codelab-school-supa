@@ -19,7 +19,7 @@
 ### features/
 | File | KB | Sections | About |
 |---|---|---|---|
-| [app-features.md](features/app-features.md) | 5 | 9 | What the app can do, in customer wording: what it does · what it uses/connects · limits · date. |
+| [app-features.md](features/app-features.md) | 6 | 11 | What the app can do, in customer wording: what it does · what it uses/connects · limits · date. |
 | [platforms.md](features/platforms.md) | 1 | 0 | Outside systems the app connects to, with status live / partial / planned / none. |
 
 ### jobs/
@@ -33,7 +33,7 @@
 ### jobs/doing/
 | File | KB | Sections | About |
 |---|---|---|---|
-| [re-ui.md](jobs/doing/re-ui.md) | 3 | 2 | - [x] Round 1 ParentInfo/StudentInfo + DetailPanel, trial pages (384642d) |
+| [re-ui.md](jobs/doing/re-ui.md) | 4 | 2 | - [x] Round 1 ParentInfo/StudentInfo + DetailPanel, trial pages (384642d) |
 | [vex-iq-national-pages.md](jobs/doing/vex-iq-national-pages.md) | 2 | 2 | Static pages in `public/` (no login needed) for the 2999Z / VEX IQ class before Thailand VEX IQ National (23–2 |
 | [vex-overseas-trip-form.md](jobs/doing/vex-overseas-trip-form.md) | 6 | 2 | Plan + owner decisions: [plans/vex-overseas-trip-form.md](../plans/vex-overseas-trip-form.md). Overview in CLA |
 
@@ -56,4 +56,5 @@
 | [dev-server.md](knowledge/learning/dev-server.md) | 1 | 0 | Local `next dev` (Turbopack, port 3012) traps. |
 | [pwa-ios.md](knowledge/learning/pwa-ios.md) | 1 | 0 | Installed web app (Add to Home Screen) on iPhone: what broke and why. Full blueprint: aoo-techstack/pwa-push/P |
 | [scripting.md](knowledge/learning/scripting.md) | 1 | 0 | Ad-hoc test scripts against this repo. |
+| [ui-overlays.md](knowledge/learning/ui-overlays.md) | 1 | 1 | Traps when drawing over the admin shell: fullscreen sheets, dialogs, sidebar layering. |
 | [vex-competition-data.md](knowledge/learning/vex-competition-data.md) | 2 | 2 | Where to get VEX match results / rankings / skills for analysis, and how to read them. |

@@ -17,12 +17,20 @@
 - [ ] Attendance leftovers: session picker list in `attendance-dialog.tsx` still boxed buttons; `app/(admin)/attendance/[classId]/page.tsx` (session/QR page) not restyled; dashboard `class-detail-dialog.tsx` max-w-2xl narrow for the new checker
 - [ ] รอคุณแอม: clear the auto filler note "Walk-in - ติดต่อโดยตรง" from 71 trial_bookings rows (backup first) — asked, no answer yet (display already hides it)
 - [ ] รอคุณแอม: grade abbreviation — now "Grade 10"→"G10" (`shortGrade` in components/ui/person-info.tsx); owner may have meant "เกรด 10"
-- [ ] 37+ commits unpushed (owner decides /push)
+- [x] Pushed b8285ea..e3b58aa (55 commits), Vercel production build success (2026-12-09)
+- [x] Followups summary cards + sidebar badge, sidebar section trial/enroll/makeup, dashboard "งานวันนี้", day stepper restyle (6e6cd14 997a977 58a525e 81b2ceb 76c4c7e 43e6bf8)
+- [x] Students list: info under name, class/start/status/end, subject + class-status + advanced filters, studying-first sort, allergy page (cf5e65c fa9d99d c2738f6 631bc53 2c4e796)
+- [x] Allergy alert dashboard + /teacher (af110ae), CareTabs แพ้/ถ่ายรูป/วันเกิด (d696ff0)
+- [x] Timetable: no card, Section expandable full screen, narrow rooms + SubjectBadge (a61ebc3 e3b58aa); teacher day full screen (99ccdef)
+- [ ] รอคุณแอม: diet notes like "ไม่ทานหมู (อิสลาม)" still count as an allergy (allergyText regex in lib/allergy.ts + SQL allergy_text) — ask whether to exclude religious/diet notes or keep them
+- [ ] Allergy alert misses trial kids (no students row) — would need trial_bookings/trial_sessions allergy field; not requested yet, ask before building
+- [ ] Dashboard refresh button (RefreshCw, app/(admin)/dashboard/page.tsx) looks different from the new day-stepper control — restyle to match (.day-stepper classes in globals.css)
+- [ ] Dashboard "ต้องถ่ายรูป" tab always counts today, while allergy tab follows the selected date — make PhotoTodoList take `date` (photo-todo API already takes ?date)
 
 ## Resume note
 Resume at: Round 5 — `grep -rln "ParentBadge\|StudentBadge" app components` and convert page by page to ParentInfo/StudentInfo (components/ui/person-info.tsx), browser-check each at http://localhost:3012.
 ### State
-All work committed; only `dev-plan/vex-team-management.md` is dirty (another session — don't commit). tsc clean.
+All work committed and pushed (e3b58aa); only `dev-plan/vex-team-management.md` is dirty (another session — don't commit). tsc clean.
 ### Gotchas
 - DataTable fitWidth only applies with no saved widths → bump `storageKey` when changing columns. Nowrap/truncate text sets the column floor; use `line-clamp-1 break-all` to let it shrink.
 - `profile_image` holds a storage PATH (private bucket) — raw `<img>` must use `StudentPhotoImg`.

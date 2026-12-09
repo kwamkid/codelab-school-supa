@@ -2,7 +2,7 @@
 > What the app can do, in customer wording: what it does · what it uses/connects · limits · date.
 
 <!-- toc -->
-**Contents** (9)
+**Contents** (11)
 - Ad source on customers ("มาจากโฆษณา") — 2026-11-20
 - Meta Conversions API match keys — 2026-11-20
 - Summary page `/reports/summary` — 2026-11-20
@@ -12,6 +12,8 @@
 - Customer follow-ups as tabs — 2026-12-09
 - Student photos — 2026-12-09
 - Unified look for lists, forms and detail pages — 2026-12-09
+- Allergy alert + "kids to look after" tabs — 2026-12-09
+- Students list filters + dashboard timetable — 2026-12-09
 <!-- /toc -->
 
 ---
@@ -45,3 +47,9 @@ Admins and teachers take or upload a photo per student (camera on phones), store
 
 ## Unified look for lists, forms and detail pages — 2026-12-09
 Parents and students appear the same way everywhere (photo, name, phone or age/grade/school); detail pages and forms are one sheet split into sections with a save bar at the bottom; every table's actions use the same icons (view, edit, delete in red, cancel in amber) with tooltips; tables fit one desktop screen.
+
+## Allergy alert + "kids to look after" tabs — 2026-12-09
+Students' allergy notes are read sensibly ("ไม่มี", "-", "No" are not allergies). `/students/allergies` lists every active student with an allergy (search). The dashboard (branch, chosen date) and the teacher page (that teacher's classes) show one box "เด็กที่ต้องดูแล" with tabs: allergic kids attending that day (red warning, what they are allergic to, class time), kids still needing a photo, and birthdays; empty tabs hide. Trial kids are not covered (no student record yet).
+
+## Students list filters + dashboard timetable — 2026-12-09
+Students list: school/grade/gender/age under the name, current class with start/status/end, filters by subject and class status plus advanced filters (gender, account, photo), currently studying first. Dashboard: "งานวันนี้" cards (follow-ups, new trials, makeups, unread chats), one date control with a "วันนี้" button, timetable with narrow room columns and subject chips, and a full-screen button (also on the teacher page's day schedule). The follow-ups menu shows how many people are not called yet, per branch.
