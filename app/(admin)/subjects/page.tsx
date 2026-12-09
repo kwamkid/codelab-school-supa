@@ -5,9 +5,8 @@ import { Subject } from '@/types/models';
 import { getSubjects } from '@/lib/services/subjects';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Section } from '@/components/ui/section';
-import { Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/ui/page-header';
-import { Plus, Edit, BookOpen, Code, Cpu, Sparkles } from 'lucide-react';
+import { Plus, BookOpen, Code, Cpu, Sparkles } from 'lucide-react';
 import { SectionLoading } from '@/components/ui/loading';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -16,6 +15,7 @@ import { Badge } from "@/components/ui/badge";
 import { DataTable, type DataTableColumn } from '@/components/ui/data-table';
 import { PermissionGuard } from '@/components/auth/permission-guard';
 import { ActionButton } from '@/components/ui/action-button';
+import { RowActions, RowAction } from '@/components/ui/row-actions';
 import { useAuth } from '@/hooks/useAuth';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 
@@ -144,18 +144,14 @@ export default function SubjectsPage() {
       key: 'actions', label: 'จัดการ', alwaysVisible: true, align: 'right', defaultWidth: 110,
       sortable: false, stopPropagation: true,
       render: (s) => (
-        <>
+        <RowActions>
           <PermissionGuard requiredRole={['super_admin', 'branch_admin']}>
-            <Link href={`/subjects/${s.id}/edit`}>
-              <Button variant="ghost" size="sm">
-                <Edit className="h-4 w-4" />
-              </Button>
-            </Link>
+            <RowAction kind="edit" href={`/subjects/${s.id}/edit`} />
           </PermissionGuard>
           {!canEdit && (
             <span className="text-gray-400">ดูอย่างเดียว</span>
           )}
-        </>
+        </RowActions>
       ),
     },
   ];

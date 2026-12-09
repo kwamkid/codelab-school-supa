@@ -46,9 +46,9 @@ import {
   ClipboardCheck,
   Building2
 } from 'lucide-react';
+import { RowActions, RowAction } from '@/components/ui/row-actions';
 import { SectionLoading } from '@/components/ui/loading';
 import { AttendanceDialog } from '@/components/attendance/attendance-dialog';
-import { Tooltip } from '@/components/ui/tooltip';
 import { BranchBadge } from '@/components/ui/branch-badge';
 
 interface ClassWithDetails extends Class {
@@ -457,18 +457,11 @@ export default function AttendancePage() {
       },
     },
     {
-      key: 'actions', label: 'จัดการ', align: 'center', defaultWidth: 80, sortable: false, stopPropagation: true,
+      key: 'actions', label: 'จัดการ', align: 'right', defaultWidth: 56, sortable: false, stopPropagation: true,
       render: (cls) => (
-        <Tooltip label="เช็คชื่อ"><Button
-          size="icon"
-          variant="ghost"
-          onClick={(e) => {
-            e.stopPropagation();
-            openAttendance(cls);
-          }}
-        >
-          <ClipboardCheck className="h-4 w-4" />
-        </Button></Tooltip>
+        <RowActions>
+          <RowAction icon={ClipboardCheck} label="เช็คชื่อ" tone="primary" onClick={() => openAttendance(cls)} />
+        </RowActions>
       ),
     },
   ];

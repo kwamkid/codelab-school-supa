@@ -8,22 +8,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Section } from '@/components/ui/section';
 import { Badge } from '@/components/ui/badge';
 import { DataTable, type DataTableColumn } from '@/components/ui/data-table';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+import { RowActions, RowAction } from '@/components/ui/row-actions';
 import {
   Dialog,
   DialogContent,
@@ -33,9 +18,6 @@ import {
 import {
   Plus,
   ArrowLeft,
-  MoreHorizontal,
-  Edit,
-  Trash2,
   Copy,
   Eye,
   EyeOff,
@@ -71,8 +53,6 @@ export default function SubjectMaterialsPage() {
   const [materials, setMaterials] = useState<TeachingMaterial[]>([]);
   const [loading, setLoading] = useState(true);
   const [reordering, setReordering] = useState(false);
-  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
-  const [materialToDelete, setMaterialToDelete] = useState<TeachingMaterial | null>(null);
   const [previewMaterial, setPreviewMaterial] = useState<TeachingMaterial | null>(null);
 
   useEffect(() => {
@@ -96,19 +76,14 @@ export default function SubjectMaterialsPage() {
     }
   };
 
-  const handleDelete = async () => {
-    if (!materialToDelete) return;
-    
+  const handleDelete = async (material: TeachingMaterial) => {
     try {
-      await deleteTeachingMaterial(materialToDelete.id);
+      await deleteTeachingMaterial(material.id);
       toast.success('ลบสื่อการสอนเรียบร้อยแล้ว');
       loadData();
     } catch (error) {
       console.error('Error deleting material:', error);
       toast.error('ไม่สามารถลบสื่อการสอนได้');
-    } finally {
-      setDeleteDialogOpen(false);
-      setMaterialToDelete(null);
     }
   };
 
@@ -276,49 +251,22 @@ export default function SubjectMaterialsPage() {
       },
     },
     {
-      key: 'actions', label: 'การดำเนินการ', alwaysVisible: true, align: 'center', defaultWidth: 120, sortable: false, stopPropagation: true,
+      key: 'actions', label: 'การดำเนินการ', alwaysVisible: true, align: 'right', defaultWidth: 176, sortable: false, stopPropagation: true,
       render: (m) => (
-        <div className="flex items-center justify-center gap-1">
-          <Tooltip label="ดูตัวอย่าง"><Button
-            variant="ghost"
-            size="sm"
-            onClick={() => setPreviewMaterial(m)}
-          >
-            <Play className="h-4 w-4" />
-          </Button></Tooltip>
-
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon">
-                <MoreHorizontal className="h-4 w-4" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem
-                onClick={() => router.push(`/teaching-materials/${subjectId}/${m.id}/edit`)}
-              >
-                <Edit className="h-4 w-4 mr-2" />
-                แก้ไข
-              </DropdownMenuItem>
-
-              <DropdownMenuItem onClick={() => handleDuplicate(m.id)}>
-                <Copy className="h-4 w-4 mr-2" />
-                คัดลอก
-              </DropdownMenuItem>
-
-              <DropdownMenuItem
-                onClick={() => {
-                  setMaterialToDelete(m);
-                  setDeleteDialogOpen(true);
-                }}
-                className="text-red-600"
-              >
-                <Trash2 className="h-4 w-4 mr-2" />
-                ลบ
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
+        <RowActions>
+          <RowAction icon={Play} label="ดูตัวอย่าง" onClick={() => setPreviewMaterial(m)} />
+          <RowAction kind="edit" href={`/teaching-materials/${subjectId}/${m.id}/edit`} />
+          <RowAction icon={Copy} label="คัดลอก" onClick={() => handleDuplicate(m.id)} />
+          <RowAction
+            kind="delete"
+            confirm={{
+              title: 'ยืนยันการลบสื่อการสอน',
+              description: `คุณต้องการลบ "${m.title}" ใช่หรือไม่? การดำเนินการนี้ไม่สามารถย้อนกลับได้`,
+              confirmText: 'ลบสื่อการสอน',
+            }}
+            onClick={() => handleDelete(m)}
+          />
+        </RowActions>
       ),
     },
   ];
@@ -331,16 +279,11 @@ export default function SubjectMaterialsPage() {
     },
     { key: 'title', label: 'ชื่อบทเรียน', alwaysVisible: true, defaultWidth: 400, grow: true, render: (m) => m.title },
     {
-      key: 'actions', label: 'การดำเนินการ', alwaysVisible: true, align: 'right', defaultWidth: 120, sortable: false, stopPropagation: true,
+      key: 'actions', label: 'การดำเนินการ', alwaysVisible: true, align: 'right', defaultWidth: 56, sortable: false, stopPropagation: true,
       render: (m) => (
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => router.push(`/teaching-materials/${subjectId}/${m.id}/edit`)}
-        >
-          <Edit className="h-4 w-4 mr-2" />
-          แก้ไข
-        </Button>
+        <RowActions>
+          <RowAction kind="edit" href={`/teaching-materials/${subjectId}/${m.id}/edit`} />
+        </RowActions>
       ),
     },
   ];
@@ -497,28 +440,6 @@ export default function SubjectMaterialsPage() {
           </div>
         </DialogContent>
       </Dialog>
-
-      {/* Delete Confirmation Dialog */}
-      <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>ยืนยันการลบสื่อการสอน</AlertDialogTitle>
-            <AlertDialogDescription>
-              คุณต้องการลบ "{materialToDelete?.title}" ใช่หรือไม่? 
-              การดำเนินการนี้ไม่สามารถย้อนกลับได้
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>ยกเลิก</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={handleDelete}
-              className="bg-red-600 hover:bg-red-700"
-            >
-              ลบสื่อการสอน
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
     </div>
   );
 }

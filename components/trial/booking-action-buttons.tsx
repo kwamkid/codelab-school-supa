@@ -4,13 +4,12 @@ import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Tooltip } from '@/components/ui/tooltip';
 import { PermissionGuard } from '@/components/auth/permission-guard';
+import { RowActions, RowAction } from '@/components/ui/row-actions';
 import {
   PhoneCall,
   CalendarCheck,
   ClipboardCheck,
   GraduationCap,
-  XCircle,
-  Trash2,
   UserCheck,
 } from 'lucide-react';
 import { TrialBooking } from '@/types/models';
@@ -60,7 +59,8 @@ export function BookingActionButtons({
   const canDelete = booking.status === 'new' || booking.status === 'cancelled';
 
   return (
-    <div className="flex items-center justify-end gap-1" onClick={(e) => e.stopPropagation()}>
+    <div onClick={(e) => e.stopPropagation()}>
+    <RowActions>
       {/* Primary action = the one focused icon (filled, next-status colour); the rest stay quiet */}
       {primary && (() => {
         const icon = <primary.icon className="h-5 w-5" />;
@@ -93,39 +93,18 @@ export function BookingActionButtons({
 
       {leading}
 
-      {/* Cancel button — ghost, no border */}
       <PermissionGuard requiredRole={['super_admin', 'branch_admin']}>
         {canCancel && (
-          <Tooltip label="ยกเลิกการจอง">
-            <Button
-              variant="ghost"
-              size="icon"
-              aria-label="ยกเลิกการจอง"
-              onClick={() => onCancel(booking)}
-              className="size-10 text-gray-300 hover:text-red-600"
-            >
-              <XCircle className="h-5 w-5" />
-            </Button>
-          </Tooltip>
+          <RowAction kind="cancel" label="ยกเลิกการจอง" onClick={() => onCancel(booking)} />
         )}
       </PermissionGuard>
 
-      {/* Delete button */}
       <PermissionGuard requiredRole={['super_admin', 'branch_admin']}>
         {canDelete && (
-          <Tooltip label="ลบรายการ">
-            <Button
-              variant="ghost"
-              size="icon"
-              aria-label="ลบรายการ"
-              onClick={() => onDelete(booking)}
-              className="size-10 text-gray-300 hover:text-gray-600"
-            >
-              <Trash2 className="h-5 w-5" />
-            </Button>
-          </Tooltip>
+          <RowAction kind="delete" label="ลบรายการ" onClick={() => onDelete(booking)} />
         )}
       </PermissionGuard>
+    </RowActions>
     </div>
   );
 }

@@ -20,32 +20,20 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
-import {
   Shield,
   Plus,
-  MoreHorizontal,
-  Edit,
   Key,
   Ban,
   CheckCircle,
   Users,
   Building2,
-  Trash2,
   ShieldAlert,
   UserCog,
   ChevronLeft,
   ChevronDown
 } from 'lucide-react';
 import { SectionLoading } from '@/components/ui/loading';
+import { RowActions, RowAction } from '@/components/ui/row-actions';
 import { AdminUser } from '@/types/models';
 import { getAllAdminUsers, updateAdminUser, sendPasswordReset, deleteAdminUser } from '@/lib/services/admin-users';
 import { getBranches } from '@/lib/services/branches';
@@ -77,9 +65,6 @@ export default function UsersPage() {
   const [showInviteDialog, setShowInviteDialog] = useState(false);
   const [inviteRole, setInviteRole] = useState<'super_admin' | 'branch_admin' | 'teacher'>('branch_admin');
   const [editingUser, setEditingUser] = useState<AdminUser | null>(null);
-  const [resetPasswordUser, setResetPasswordUser] = useState<AdminUser | null>(null);
-  const [deleteUserTarget, setDeleteUserTarget] = useState<AdminUser | null>(null);
-  const [toggleUserTarget, setToggleUserTarget] = useState<AdminUser | null>(null);
 
   // Check permission - redirect หลังจาก auth loading เสร็จ และ adminUser โหลดแล้ว
   useEffect(() => {
@@ -139,14 +124,6 @@ export default function UsersPage() {
       console.error('Error sending password reset:', error);
       toast.error('เกิดข้อผิดพลาดในการส่งลิงก์');
     }
-  };
-
-  const handleDelete = (user: AdminUser) => {
-    if (user.id === adminUser?.id) {
-      toast.error('ไม่สามารถลบตัวเองได้');
-      return;
-    }
-    setDeleteUserTarget(user);
   };
 
   const handleDeleteConfirm = async (user: AdminUser) => {
@@ -315,63 +292,73 @@ export default function UsersPage() {
     },
     {
       key: 'actions', label: 'จัดการ', alwaysVisible: true, sortable: false, stopPropagation: true,
-      align: 'right', defaultWidth: 70,
+      align: 'right', defaultWidth: 176,
       render: (user) => (
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon">
-              <MoreHorizontal className="h-4 w-4" />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuLabel>จัดการ</DropdownMenuLabel>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem
-              onClick={() => {
-                setEditingUser(user);
-                setShowCreateDialog(true);
+        <RowActions>
+          <RowAction
+            kind="edit"
+            label="แก้ไขข้อมูล"
+            disabled={user.id === adminUser?.id}
+            onClick={() => {
+              setEditingUser(user);
+              setShowCreateDialog(true);
+            }}
+          />
+          <RowAction
+            icon={Key}
+            label="รีเซ็ตรหัสผ่าน"
+            confirm={{
+              title: 'รีเซ็ตรหัสผ่าน',
+              description: `ส่งลิงก์รีเซ็ตรหัสผ่านไปที่ ${user.email}?`,
+              confirmText: 'ยืนยัน',
+            }}
+            onClick={() => handleResetPasswordConfirm(user)}
+          />
+          {user.isActive ? (
+            <RowAction
+              kind="cancel"
+              label="ระงับการใช้งาน"
+              disabled={user.id === adminUser?.id}
+              confirm={{
+                title: 'ระงับการใช้งาน',
+                description: `ต้องการระงับการใช้งานของ ${user.displayName} (${user.email}) ใช่หรือไม่? ผู้ใช้จะเข้าสู่ระบบไม่ได้จนกว่าจะเปิดใช้งานอีกครั้ง`,
+                confirmText: 'ระงับ',
               }}
+              onClick={() => handleToggleActive(user)}
+            />
+          ) : (
+            <RowAction
+              icon={CheckCircle}
+              label="เปิดใช้งาน"
+              tone="success"
               disabled={user.id === adminUser?.id}
-            >
-              <Edit className="h-4 w-4 mr-2" />
-              แก้ไขข้อมูล
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              onClick={() => setResetPasswordUser(user)}
-            >
-              <Key className="h-4 w-4 mr-2" />
-              รีเซ็ตรหัสผ่าน
-            </DropdownMenuItem>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem
-              onClick={() => setToggleUserTarget(user)}
-              disabled={user.id === adminUser?.id}
-              className={user.isActive ? 'text-orange-600' : ''}
-            >
-              {user.isActive ? (
+              confirm={{
+                title: 'เปิดใช้งาน',
+                description: `ต้องการเปิดใช้งานของ ${user.displayName} (${user.email}) ใช่หรือไม่?`,
+                confirmText: 'เปิดใช้งาน',
+              }}
+              onClick={() => handleToggleActive(user)}
+            />
+          )}
+          {/* ไม่สามารถลบตัวเอง / super admin */}
+          <RowAction
+            kind="delete"
+            label="ลบผู้ใช้งาน"
+            disabled={user.id === adminUser?.id || user.role === 'super_admin'}
+            confirm={{
+              title: 'ลบผู้ใช้งาน',
+              description: (
                 <>
-                  <Ban className="h-4 w-4 mr-2" />
-                  ระงับการใช้งาน
+                  ต้องการลบผู้ใช้ {user.displayName} ({user.email}) ใช่หรือไม่?
+                  <br /><br />
+                  การลบจะไม่สามารถยกเลิกได้
                 </>
-              ) : (
-                <>
-                  <CheckCircle className="h-4 w-4 mr-2" />
-                  เปิดใช้งาน
-                </>
-              )}
-            </DropdownMenuItem>
-
-            {/* Delete button - ไม่สามารถลบ super admin */}
-            <DropdownMenuItem
-              onClick={() => handleDelete(user)}
-              disabled={user.id === adminUser?.id || user.role === 'super_admin'}
-              className="text-red-600 focus:text-red-600"
-            >
-              <Trash2 className="h-4 w-4 mr-2" />
-              ลบผู้ใช้งาน
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+              ),
+              confirmText: 'ลบ',
+            }}
+            onClick={() => handleDeleteConfirm(user)}
+          />
+        </RowActions>
       ),
     },
   ];
@@ -584,87 +571,6 @@ export default function UsersPage() {
         onSuccess={loadData}
       />
 
-      {/* Reset Password Confirmation Dialog */}
-      <AlertDialog open={!!resetPasswordUser} onOpenChange={(open) => !open && setResetPasswordUser(null)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>รีเซ็ตรหัสผ่าน</AlertDialogTitle>
-            <AlertDialogDescription>
-              ส่งลิงก์รีเซ็ตรหัสผ่านไปที่ {resetPasswordUser?.email}?
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>ยกเลิก</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={() => {
-                if (resetPasswordUser) {
-                  handleResetPasswordConfirm(resetPasswordUser);
-                }
-              }}
-            >
-              ยืนยัน
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-
-      {/* Toggle (ระงับ/เปิดใช้งาน) Confirmation Dialog */}
-      <AlertDialog open={!!toggleUserTarget} onOpenChange={(open) => !open && setToggleUserTarget(null)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              {toggleUserTarget?.isActive ? 'ระงับการใช้งาน' : 'เปิดใช้งาน'}
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              {toggleUserTarget?.isActive
-                ? `ต้องการระงับการใช้งานของ ${toggleUserTarget?.displayName} (${toggleUserTarget?.email}) ใช่หรือไม่? ผู้ใช้จะเข้าสู่ระบบไม่ได้จนกว่าจะเปิดใช้งานอีกครั้ง`
-                : `ต้องการเปิดใช้งานของ ${toggleUserTarget?.displayName} (${toggleUserTarget?.email}) ใช่หรือไม่?`}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>ยกเลิก</AlertDialogCancel>
-            <AlertDialogAction
-              className={toggleUserTarget?.isActive ? 'bg-orange-600 hover:bg-orange-700' : ''}
-              onClick={() => {
-                if (toggleUserTarget) {
-                  const target = toggleUserTarget;
-                  setToggleUserTarget(null);
-                  handleToggleActive(target);
-                }
-              }}
-            >
-              {toggleUserTarget?.isActive ? 'ระงับ' : 'เปิดใช้งาน'}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-
-      {/* Delete User Confirmation Dialog */}
-      <AlertDialog open={!!deleteUserTarget} onOpenChange={(open) => !open && setDeleteUserTarget(null)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>ลบผู้ใช้งาน</AlertDialogTitle>
-            <AlertDialogDescription>
-              ต้องการลบผู้ใช้ {deleteUserTarget?.displayName} ({deleteUserTarget?.email}) ใช่หรือไม่?
-              <br /><br />
-              การลบจะไม่สามารถยกเลิกได้
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>ยกเลิก</AlertDialogCancel>
-            <AlertDialogAction
-              className="bg-red-600 hover:bg-red-700"
-              onClick={() => {
-                if (deleteUserTarget) {
-                  handleDeleteConfirm(deleteUserTarget);
-                }
-              }}
-            >
-              ลบ
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
     </div>
   );
 }

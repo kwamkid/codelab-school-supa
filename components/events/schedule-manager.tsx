@@ -22,20 +22,9 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+import { RowActions, RowAction } from '@/components/ui/row-actions';
 import { 
   Plus, 
-  Edit, 
-  Trash2, 
   Calendar,
   Clock,
   Users,
@@ -55,7 +44,6 @@ interface ScheduleManagerProps {
 export default function ScheduleManager({ eventId, schedules, branches = [], onUpdate }: ScheduleManagerProps) {
   const [showDialog, setShowDialog] = useState(false);
   const [editingSchedule, setEditingSchedule] = useState<EventSchedule | null>(null);
-  const [deleteScheduleId, setDeleteScheduleId] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   
   const [formData, setFormData] = useState({
@@ -135,13 +123,10 @@ export default function ScheduleManager({ eventId, schedules, branches = [], onU
     }
   };
 
-  const handleDelete = async () => {
-    if (!deleteScheduleId) return;
-
+  const handleDelete = async (scheduleId: string) => {
     try {
-      await deleteEventSchedule(deleteScheduleId);
+      await deleteEventSchedule(scheduleId);
       toast.success('ลบรอบเวลาเรียบร้อยแล้ว');
-      setDeleteScheduleId(null);
       onUpdate();
     } catch (error: any) {
       console.error('Error deleting schedule:', error);
@@ -323,28 +308,23 @@ export default function ScheduleManager({ eventId, schedules, branches = [], onU
       ),
     },
     {
-      key: 'actions', label: 'จัดการ', align: 'right', defaultWidth: 120, sortable: false, stopPropagation: true,
+      key: 'actions', label: 'จัดการ', align: 'right', defaultWidth: 96, sortable: false, stopPropagation: true,
       render: (schedule) => {
         const totalAttendees = getTotalAttendees(schedule);
         return (
-        <div className="flex justify-end gap-2">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => handleEdit(schedule)}
-          >
-            <Edit className="h-4 w-4" />
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => setDeleteScheduleId(schedule.id)}
-            className="text-red-600 hover:text-red-700"
+        <RowActions>
+          <RowAction kind="edit" onClick={() => handleEdit(schedule)} />
+          <RowAction
+            kind="delete"
             disabled={totalAttendees > 0}
-          >
-            <Trash2 className="h-4 w-4" />
-          </Button>
-        </div>
+            confirm={{
+              title: 'ยืนยันการลบรอบเวลา',
+              description: 'คุณแน่ใจหรือไม่ที่จะลบรอบเวลานี้? การดำเนินการนี้ไม่สามารถย้อนกลับได้',
+              confirmText: 'ลบ',
+            }}
+            onClick={() => handleDelete(schedule.id)}
+          />
+        </RowActions>
         );
       },
     },
@@ -441,26 +421,6 @@ export default function ScheduleManager({ eventId, schedules, branches = [], onU
         </DialogContent>
       </Dialog>
 
-      {/* Delete Confirmation */}
-      <AlertDialog open={!!deleteScheduleId} onOpenChange={() => setDeleteScheduleId(null)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>ยืนยันการลบรอบเวลา</AlertDialogTitle>
-            <AlertDialogDescription>
-              คุณแน่ใจหรือไม่ที่จะลบรอบเวลานี้? การดำเนินการนี้ไม่สามารถย้อนกลับได้
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>ยกเลิก</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={handleDelete}
-              className="bg-red-600 hover:bg-red-700"
-            >
-              ลบ
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
     </div>
   );
 }

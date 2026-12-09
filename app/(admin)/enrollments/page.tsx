@@ -27,10 +27,6 @@ import {
   Plus,
   Search,
   Users,
-  Edit,
-  XCircle,
-  Trash2,
-  MoreVertical,
   CreditCard,
   Loader2,
   Printer,
@@ -49,25 +45,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@/components/ui/alert-dialog";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import { RowActions, RowAction } from '@/components/ui/row-actions';
 import {
   Dialog,
   DialogContent,
@@ -453,102 +431,43 @@ export default function EnrollmentsPage() {
   const renderActions = (enrollment: Enrollment) => {
     const student = getStudentInfo(enrollment.studentId);
     return (
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="sm" onClick={(e) => e.stopPropagation()}>
-            <MoreVertical className="h-4 w-4" />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end">
-          <DropdownMenuLabel>จัดการ</DropdownMenuLabel>
-          <DropdownMenuSeparator />
+      <RowActions>
+        {enrollment.payment.status === 'paid' && (
+          <RowAction icon={Printer} label="พิมพ์ใบเสร็จ" onClick={() => handlePrintReceipt()} />
+        )}
 
-          {enrollment.payment.status === 'paid' && (
-            <DropdownMenuItem onClick={(e) => { e.stopPropagation(); handlePrintReceipt(); }}>
-              <Printer className="h-4 w-4 mr-2" />
-              พิมพ์ใบเสร็จ
-            </DropdownMenuItem>
+        <PermissionGuard requiredRole={['super_admin', 'branch_admin']}>
+          {enrollment.status !== 'dropped' && enrollment.payment.status !== 'paid' && (
+            <RowAction icon={CreditCard} label="ชำระเพิ่ม" tone="success" href={`/enrollments/${enrollment.id}`} />
           )}
 
-          <PermissionGuard requiredRole={['super_admin', 'branch_admin']}>
-            {enrollment.status !== 'dropped' && enrollment.payment.status !== 'paid' && (
-              <Link href={`/enrollments/${enrollment.id}`} onClick={(e) => e.stopPropagation()}>
-                <DropdownMenuItem className="text-green-600">
-                  <CreditCard className="h-4 w-4 mr-2" />
-                  ชำระเพิ่ม
-                </DropdownMenuItem>
-              </Link>
-            )}
+          {enrollment.status !== 'dropped' && (
+            <RowAction kind="edit" href={`/enrollments/${enrollment.id}/edit`} />
+          )}
 
-            {enrollment.status !== 'dropped' && (
-              <Link href={`/enrollments/${enrollment.id}/edit`} onClick={(e) => e.stopPropagation()}>
-                <DropdownMenuItem>
-                  <Edit className="h-4 w-4 mr-2" />
-                  แก้ไข
-                </DropdownMenuItem>
-              </Link>
-            )}
+          {enrollment.status === 'active' && (
+            <RowAction
+              kind="cancel"
+              label="ยกเลิกการลงทะเบียน"
+              onClick={() => {
+                setSelectedEnrollment(enrollment);
+                setCancelReason('');
+                setShowCancelDialog(true);
+              }}
+            />
+          )}
 
-            {enrollment.status === 'active' && (
-              <>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setSelectedEnrollment(enrollment);
-                    setCancelReason('');
-                    setShowCancelDialog(true);
-                  }}
-                  className="text-orange-600"
-                >
-                  <XCircle className="h-4 w-4 mr-2" />
-                  ยกเลิกการลงทะเบียน
-                </DropdownMenuItem>
-              </>
-            )}
-
-            <DropdownMenuSeparator />
-
-            <AlertDialog>
-              <AlertDialogTrigger asChild>
-                <DropdownMenuItem
-                  className="text-red-600"
-                  onSelect={(e) => e.preventDefault()}
-                >
-                  <Trash2 className="h-4 w-4 mr-2" />
-                  ลบ
-                </DropdownMenuItem>
-              </AlertDialogTrigger>
-              <AlertDialogContent>
-                <AlertDialogHeader>
-                  <AlertDialogTitle>ยืนยันการลบ</AlertDialogTitle>
-                  <AlertDialogDescription>
-                    คุณแน่ใจหรือไม่ที่จะลบการลงทะเบียนของ {student?.nickname}?
-                    การกระทำนี้ไม่สามารถย้อนกลับได้
-                  </AlertDialogDescription>
-                </AlertDialogHeader>
-                <AlertDialogFooter>
-                  <AlertDialogCancel>ยกเลิก</AlertDialogCancel>
-                  <AlertDialogAction
-                    onClick={() => handleDeleteEnrollment(enrollment.id)}
-                    className="bg-red-500 hover:bg-red-600"
-                    disabled={deletingId === enrollment.id}
-                  >
-                    {deletingId === enrollment.id ? (
-                      <>
-                        <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                        กำลังลบ...
-                      </>
-                    ) : (
-                      'ลบ'
-                    )}
-                  </AlertDialogAction>
-                </AlertDialogFooter>
-              </AlertDialogContent>
-            </AlertDialog>
-          </PermissionGuard>
-        </DropdownMenuContent>
-      </DropdownMenu>
+          <RowAction
+            kind="delete"
+            disabled={deletingId === enrollment.id}
+            confirm={{
+              title: 'ยืนยันการลบ',
+              description: `คุณแน่ใจหรือไม่ที่จะลบการลงทะเบียนของ ${student?.nickname ?? ''}? การกระทำนี้ไม่สามารถย้อนกลับได้`,
+            }}
+            onClick={() => handleDeleteEnrollment(enrollment.id)}
+          />
+        </PermissionGuard>
+      </RowActions>
     );
   };
 
@@ -684,9 +603,8 @@ export default function EnrollmentsPage() {
       key: 'actions',
       label: 'จัดการ',
       align: 'right',
-      defaultWidth: 60,
+      defaultWidth: 176,
       sortable: false,
-      resizable: false,
       stopPropagation: true,
       render: (enrollment) => renderActions(enrollment),
     },

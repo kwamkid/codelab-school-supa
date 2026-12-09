@@ -9,22 +9,18 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Section } from '@/components/ui/section';
 import { SearchInput } from '@/components/ui/search-input';
 import { InlineLoading } from '@/components/ui/loading';
-import { Button } from '@/components/ui/button';
 import { DataTable, type DataTableColumn } from '@/components/ui/data-table';
 import {
   User,
   Cake,
   School,
   AlertCircle,
-  Edit,
   Users,
   Globe,
   Loader2,
-  Trash2,
   GraduationCap,
   AlertTriangle
 } from 'lucide-react';
-import Link from 'next/link';
 import { cn } from '@/lib/utils';
 import { Badge } from "@/components/ui/badge";
 import { calculateAge } from '@/lib/utils';
@@ -33,17 +29,7 @@ import { Pill } from '@/components/ui/pill';
 import { toast } from 'sonner';
 import { usePermissions } from '@/components/auth/permission-guard';
 import { useAuth } from '@/hooks/useAuth';
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@/components/ui/alert-dialog";
+import { RowActions, RowAction } from '@/components/ui/row-actions';
 import {
   Select,
   SelectContent,
@@ -270,55 +256,33 @@ export default function StudentsPage() {
       key: 'actions',
       label: 'จัดการ',
       align: 'right',
-      defaultWidth: 100,
+      defaultWidth: 96,
       sortable: false,
       stopPropagation: true,
       render: (student) => (
-        <div className="flex items-center justify-end gap-1">
-          <Link href={`/parents/${student.parentId}/students/${student.id}/edit`}>
-            <Button size="sm" variant="ghost">
-              <Edit className="h-4 w-4" />
-            </Button>
-          </Link>
+        <RowActions>
+          <RowAction kind="edit" href={`/parents/${student.parentId}/students/${student.id}/edit`} />
           {isSuperAdmin && (
-            <AlertDialog>
-              <AlertDialogTrigger asChild>
-                <Button size="sm" variant="ghost" className="text-red-500 hover:text-red-700 hover:bg-red-50">
-                  <Trash2 className="h-4 w-4" />
-                </Button>
-              </AlertDialogTrigger>
-              <AlertDialogContent>
-                <AlertDialogHeader>
-                  <AlertDialogTitle>ยืนยันการลบนักเรียน</AlertDialogTitle>
-                  <AlertDialogDescription>
+            <RowAction
+              kind="delete"
+              disabled={deletingId === student.id}
+              confirm={{
+                title: 'ยืนยันการลบนักเรียน',
+                description: (
+                  <>
                     คุณต้องการลบ <strong>{student.nickname || student.name}</strong> ใช่หรือไม่?
                     <br /><br />
                     <span className="text-red-500">
                       หมายเหตุ: ไม่สามารถลบนักเรียนที่มีประวัติการลงทะเบียนเรียนได้
                     </span>
-                  </AlertDialogDescription>
-                </AlertDialogHeader>
-                <AlertDialogFooter>
-                  <AlertDialogCancel>ยกเลิก</AlertDialogCancel>
-                  <AlertDialogAction
-                    onClick={() => handleDeleteStudent(student)}
-                    className="bg-red-500 hover:bg-red-600"
-                    disabled={deletingId === student.id}
-                  >
-                    {deletingId === student.id ? (
-                      <>
-                        <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                        กำลังลบ...
-                      </>
-                    ) : (
-                      'ลบนักเรียน'
-                    )}
-                  </AlertDialogAction>
-                </AlertDialogFooter>
-              </AlertDialogContent>
-            </AlertDialog>
+                  </>
+                ),
+                confirmText: 'ลบนักเรียน',
+              }}
+              onClick={() => handleDeleteStudent(student)}
+            />
           )}
-        </div>
+        </RowActions>
       ),
     },
   ];

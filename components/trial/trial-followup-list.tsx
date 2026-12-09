@@ -6,14 +6,13 @@
 // ข้อมูลจาก /api/admin/trial/followups → RPC get_trial_followups
 
 import Link from 'next/link'
-import { Eye, Phone, PhoneCall } from 'lucide-react'
+import { Phone, PhoneCall } from 'lucide-react'
 import { DataTable, type DataTableColumn } from '@/components/ui/data-table'
 import { FormSelect } from '@/components/ui/form-select'
-import { Button } from '@/components/ui/button'
 import { Pill, type PillTone } from '@/components/ui/pill'
 import { thaiDateLabel } from '@/lib/format'
-import { Tooltip } from '@/components/ui/tooltip'
 import { SubjectBadge } from '@/components/ui/subject-badge'
+import { RowActions, RowAction } from '@/components/ui/row-actions'
 import { ContactLogButton, realContactNote, useTrialContactSummary } from '@/components/trial/contact-log'
 
 export interface TrialFollowup {
@@ -159,26 +158,17 @@ export function TrialFollowupList({ rows, loading, days, onDaysChange, searchTer
       ),
     },
     {
-      // call = the one focused button; contact log + open booking stay quiet
-      key: 'actions', label: 'จัดการ', align: 'right', alwaysVisible: true, stopPropagation: true, sortable: false, defaultWidth: 150,
+      key: 'actions', label: 'จัดการ', align: 'right', alwaysVisible: true, stopPropagation: true, sortable: false, defaultWidth: 136,
       render: (r) => (
-        <div className="flex items-center justify-end gap-1">
-          <Tooltip label={`โทร ${r.parentPhone}`}>
-            <Button asChild size="icon" aria-label="โทร" className="size-11 bg-green-500 hover:bg-green-600 text-white">
-              <a href={`tel:${r.parentPhone}`}><PhoneCall className="h-5 w-5" /></a>
-            </Button>
-          </Tooltip>
+        <RowActions>
+          <RowAction icon={Phone} label="โทร" tone="success" href={`tel:${r.parentPhone}`} />
           <ContactLogButton
             booking={{ id: r.bookingId, contactNote: r.contactNote }}
             count={contactSummary[r.bookingId]?.count || 0}
             onAdded={reloadContactSummary}
           />
-          <Tooltip label="ดูการจอง">
-            <Button asChild variant="ghost" size="icon" aria-label="ดูการจอง" className="size-10 text-gray-400 hover:text-gray-700">
-              <Link href={`/trial/${r.bookingId}`}><Eye className="h-5 w-5" /></Link>
-            </Button>
-          </Tooltip>
-        </div>
+          <RowAction kind="view" label="ดูการจอง" href={`/trial/${r.bookingId}`} />
+        </RowActions>
       ),
     },
   ]

@@ -23,10 +23,9 @@ import {
   DollarSign,
   TrendingUp,
   Phone,
-  Eye
 } from 'lucide-react'
 import { useBranch } from '@/contexts/BranchContext'
-import Link from 'next/link'
+import { RowActions, RowAction } from '@/components/ui/row-actions'
 import { BranchBadge } from '@/components/ui/branch-badge'
 
 // Default: last 7 days
@@ -249,24 +248,17 @@ export default function EnrollmentReportPage() {
     },
     {
       key: 'actions',
-      label: 'ดำเนินการ',
-      defaultWidth: 110,
+      label: 'จัดการ',
+      align: 'right',
+      defaultWidth: 96,
       stopPropagation: true,
       render: (e) => (
-        <div className="flex items-center gap-2">
+        <RowActions>
           {e.parent_phone && (
-            <a href={`tel:${e.parent_phone}`}>
-              <Button variant="ghost" size="sm">
-                <Phone className="w-4 h-4" />
-              </Button>
-            </a>
+            <RowAction icon={Phone} label="โทร" tone="success" href={`tel:${e.parent_phone}`} />
           )}
-          <Link href={`/enrollments/${e.id}`}>
-            <Button variant="ghost" size="sm">
-              <Eye className="w-4 h-4" />
-            </Button>
-          </Link>
-        </div>
+          <RowAction kind="view" label="ดูการลงทะเบียน" href={`/enrollments/${e.id}`} />
+        </RowActions>
       ),
     },
   ]

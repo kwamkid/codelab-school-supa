@@ -21,10 +21,9 @@ import {
   Calendar,
   ChevronRight,
   Phone,
-  Eye
 } from 'lucide-react'
 import { useBranch } from '@/contexts/BranchContext'
-import Link from 'next/link'
+import { RowActions, RowAction } from '@/components/ui/row-actions'
 import { BranchBadge } from '@/components/ui/branch-badge'
 
 // Default: last 7 days
@@ -241,25 +240,18 @@ export default function TrialReportPage() {
     },
     {
       key: 'actions',
-      label: 'ดำเนินการ',
-      defaultWidth: 120,
+      label: 'จัดการ',
+      align: 'right',
+      defaultWidth: 96,
       sortable: false,
       stopPropagation: true,
       render: (s) => (
-        <div className="flex items-center gap-2">
+        <RowActions>
           {s.parent_phone && (
-            <a href={`tel:${s.parent_phone}`}>
-              <Button variant="ghost" size="sm">
-                <Phone className="w-4 h-4" />
-              </Button>
-            </a>
+            <RowAction icon={Phone} label="โทร" tone="success" href={`tel:${s.parent_phone}`} />
           )}
-          <Link href={`/trial/${s.id}`}>
-            <Button variant="ghost" size="sm">
-              <Eye className="w-4 h-4" />
-            </Button>
-          </Link>
-        </div>
+          <RowAction kind="view" label="ดูการจอง" href={`/trial/${s.id}`} />
+        </RowActions>
       ),
     },
   ]

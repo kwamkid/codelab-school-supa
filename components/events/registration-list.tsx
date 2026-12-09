@@ -36,8 +36,6 @@ import {
   Mail,
   Calendar,
   MapPin,
-  X,
-  Eye,
   UserCheck,
   AlertCircle,
   Download,
@@ -46,12 +44,11 @@ import {
   Save,
   ClipboardList,
   Printer,
-  Pencil
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { formatDate, formatPhoneNumber } from '@/lib/utils';
 import { useAuth } from '@/hooks/useAuth';
-import { Tooltip } from '@/components/ui/tooltip';
+import { RowActions, RowAction } from '@/components/ui/row-actions';
 import { BranchBadge } from '@/components/ui/branch-badge';
 
 interface RegistrationListProps {
@@ -90,7 +87,6 @@ export default function RegistrationList({
   const [branchFilter, setBranchFilter] = useState<string>('all');
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [selectedRegistration, setSelectedRegistration] = useState<EventRegistration | null>(null);
-  const [cancelRegistrationId, setCancelRegistrationId] = useState<string | null>(null);
   const [editingRegistration, setEditingRegistration] = useState<EventRegistration | null>(null);
   const [editScheduleId, setEditScheduleId] = useState<string>('');
   const [editBranchId, setEditBranchId] = useState<string>('');
@@ -263,17 +259,14 @@ export default function RegistrationList({
   };
 
   // Other existing functions
-  const handleCancelRegistration = async () => {
-    if (!cancelRegistrationId) return;
-
+  const handleCancelRegistration = async (registrationId: string) => {
     try {
       await cancelEventRegistration(
-        cancelRegistrationId,
+        registrationId,
         'ยกเลิกโดย Admin',
         user!.uid
       );
       toast.success('ยกเลิกการลงทะเบียนเรียบร้อยแล้ว');
-      setCancelRegistrationId(null);
       onUpdate();
     } catch (error: any) {
       console.error('Error cancelling registration:', error);
@@ -685,37 +678,26 @@ export default function RegistrationList({
       ),
     },
     {
-      key: 'actions', label: 'จัดการ', align: 'right', defaultWidth: 150, sortable: false, stopPropagation: true,
+      key: 'actions', label: 'จัดการ', align: 'right', defaultWidth: 136, sortable: false, stopPropagation: true,
       render: (registration) => (
-          <div className="flex justify-end gap-2">
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => setSelectedRegistration(registration)}
-            >
-              <Eye className="h-4 w-4" />
-            </Button>
+          <RowActions>
+            <RowAction kind="view" onClick={() => setSelectedRegistration(registration)} />
             {registration.status === 'confirmed' && (
-              <Tooltip label="แก้ไขรอบเวลา/สาขา"><Button
-                variant="ghost"
-                size="sm"
-                onClick={() => openEditDialog(registration)}
-                className="text-blue-600 hover:text-blue-700"
-              >
-                <Pencil className="h-4 w-4" />
-              </Button></Tooltip>
+              <RowAction kind="edit" label="แก้ไขรอบเวลา/สาขา" onClick={() => openEditDialog(registration)} />
             )}
             {registration.status === 'confirmed' && (
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => setCancelRegistrationId(registration.id)}
-                className="text-red-600 hover:text-red-700"
-              >
-                <X className="h-4 w-4" />
-              </Button>
+              <RowAction
+                kind="cancel"
+                label="ยกเลิกการลงทะเบียน"
+                confirm={{
+                  title: 'ยืนยันการยกเลิกการลงทะเบียน',
+                  description: 'คุณแน่ใจหรือไม่ที่จะยกเลิกการลงทะเบียนนี้? การดำเนินการนี้ไม่สามารถย้อนกลับได้',
+                  confirmText: 'ยืนยันการยกเลิก',
+                }}
+                onClick={() => handleCancelRegistration(registration.id)}
+              />
             )}
-          </div>
+          </RowActions>
       ),
     },
   ];
@@ -1313,26 +1295,6 @@ export default function RegistrationList({
         </DialogContent>
       </Dialog>
 
-      {/* Cancel Confirmation */}
-      <AlertDialog open={!!cancelRegistrationId} onOpenChange={() => setCancelRegistrationId(null)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>ยืนยันการยกเลิกการลงทะเบียน</AlertDialogTitle>
-            <AlertDialogDescription>
-              คุณแน่ใจหรือไม่ที่จะยกเลิกการลงทะเบียนนี้? การดำเนินการนี้ไม่สามารถย้อนกลับได้
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>ยกเลิก</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={handleCancelRegistration}
-              className="bg-red-600 hover:bg-red-700"
-            >
-              ยืนยันการยกเลิก
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
 
       {/* Save Attendance Confirmation */}
       <AlertDialog open={showSaveConfirm} onOpenChange={setShowSaveConfirm}>

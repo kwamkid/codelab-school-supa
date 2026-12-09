@@ -1,7 +1,6 @@
 // app/(admin)/data-cleaning/page.tsx
 'use client';
 
-import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   getOrphanedStudents,
@@ -16,7 +15,6 @@ import { Badge } from '@/components/ui/badge';
 import { DataTable, type DataTableColumn } from '@/components/ui/data-table';
 import {
   AlertTriangle,
-  Trash2,
   User,
   Cake,
   School,
@@ -29,21 +27,10 @@ import {
 import { calculateAge } from '@/lib/utils';
 import { SectionLoading } from '@/components/ui/loading';
 import { toast } from 'sonner';
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+import { RowActions, RowAction } from '@/components/ui/row-actions';
 
 export default function DataCleaningPage() {
   const queryClient = useQueryClient();
-  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
-  const [studentToDelete, setStudentToDelete] = useState<OrphanedStudent | null>(null);
 
   // ============================================
   // 🎯 Queries
@@ -71,8 +58,6 @@ export default function DataCleaningPage() {
       queryClient.invalidateQueries({ queryKey: ['orphaned-students'] });
       queryClient.invalidateQueries({ queryKey: ['data-cleaning-stats'] });
       queryClient.invalidateQueries({ queryKey: ['students'] });
-      setDeleteDialogOpen(false);
-      setStudentToDelete(null);
     },
     onError: (error: any) => {
       toast.error('เกิดข้อผิดพลาด', {
@@ -84,18 +69,11 @@ export default function DataCleaningPage() {
   // ============================================
   // 🎨 Handlers
   // ============================================
-  const handleDeleteClick = (student: OrphanedStudent) => {
-    setStudentToDelete(student);
-    setDeleteDialogOpen(true);
-  };
-
-  const handleConfirmDelete = () => {
-    if (studentToDelete) {
-      deleteMutation.mutate({
-        parentId: studentToDelete.parentId,
-        studentId: studentToDelete.id
-      });
-    }
+  const handleDelete = (student: OrphanedStudent) => {
+    deleteMutation.mutate({
+      parentId: student.parentId,
+      studentId: student.id
+    });
   };
 
   // ============================================
@@ -184,17 +162,33 @@ export default function DataCleaningPage() {
       ),
     },
     {
-      key: 'actions', label: 'จัดการ', align: 'right', alwaysVisible: true, stopPropagation: true, sortable: false, defaultWidth: 100,
+      key: 'actions', label: 'จัดการ', align: 'right', alwaysVisible: true, stopPropagation: true, sortable: false, defaultWidth: 56,
       render: (student) => (
-        <Button
-          size="sm"
-          variant="ghost"
-          onClick={() => handleDeleteClick(student)}
-          disabled={!student.canDelete || deleteMutation.isPending}
-          className="text-red-600 hover:text-red-700 hover:bg-red-50"
-        >
-          <Trash2 className="h-4 w-4" />
-        </Button>
+        <RowActions>
+          <RowAction
+            kind="delete"
+            disabled={!student.canDelete || deleteMutation.isPending}
+            confirm={{
+              title: 'ยืนยันการลบนักเรียน',
+              description: (
+                <span className="block space-y-3">
+                  <span className="block">คุณแน่ใจหรือไม่ที่จะลบนักเรียนคนนี้?</span>
+                  <span className="block bg-gray-50 p-3 rounded-lg space-y-1">
+                    <span className="block font-medium">{student.name}</span>
+                    <span className="block text-sm text-gray-600">ชื่อเล่น: {student.nickname || '-'}</span>
+                    <span className="block text-sm text-gray-600">อายุ: {calculateAge(student.birthdate)} ปี</span>
+                    {student.schoolName && (
+                      <span className="block text-sm text-gray-600">โรงเรียน: {student.schoolName}</span>
+                    )}
+                  </span>
+                  <span className="block text-red-600 font-medium">⚠️ การกระทำนี้ไม่สามารถย้อนกลับได้</span>
+                </span>
+              ),
+              confirmText: 'ยืนยันลบ',
+            }}
+            onClick={() => handleDelete(student)}
+          />
+        </RowActions>
       ),
     },
   ];
@@ -346,59 +340,6 @@ export default function DataCleaningPage() {
           </CardContent>
         </Card>
       )}
-
-      {/* Delete Confirmation Dialog */}
-      <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle className="flex items-center gap-2">
-              <AlertTriangle className="h-5 w-5 text-orange-500" />
-              ยืนยันการลบนักเรียน
-            </AlertDialogTitle>
-            <AlertDialogDescription className="space-y-3">
-              <p>คุณแน่ใจหรือไม่ที่จะลบนักเรียนคนนี้?</p>
-              {studentToDelete && (
-                <div className="bg-gray-50 p-3 rounded-lg space-y-1">
-                  <p className="font-medium">{studentToDelete.name}</p>
-                  <p className="text-sm text-gray-600">
-                    ชื่อเล่น: {studentToDelete.nickname || '-'}
-                  </p>
-                  <p className="text-sm text-gray-600">
-                    อายุ: {calculateAge(studentToDelete.birthdate)} ปี
-                  </p>
-                  {studentToDelete.schoolName && (
-                    <p className="text-sm text-gray-600">
-                      โรงเรียน: {studentToDelete.schoolName}
-                    </p>
-                  )}
-                </div>
-              )}
-              <p className="text-red-600 font-medium">
-                ⚠️ การกระทำนี้ไม่สามารถย้อนกลับได้
-              </p>
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={deleteMutation.isPending}>
-              ยกเลิก
-            </AlertDialogCancel>
-            <AlertDialogAction
-              onClick={handleConfirmDelete}
-              disabled={deleteMutation.isPending}
-              className="bg-red-600 hover:bg-red-700"
-            >
-              {deleteMutation.isPending ? (
-                <>
-                  <Loader2 className="h-4 w-4 animate-spin mr-2" />
-                  กำลังลบ...
-                </>
-              ) : (
-                'ยืนยันลบ'
-              )}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
     </div>
   );
 }

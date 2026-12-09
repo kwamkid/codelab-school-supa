@@ -12,12 +12,9 @@ import { DataTable, type DataTableColumn } from '@/components/ui/data-table';
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from '@/components/ui/dialog';
-import {
-  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
-  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
+import { RowActions, RowAction } from '@/components/ui/row-actions';
 import { SectionLoading } from '@/components/ui/loading';
-import { School as SchoolIcon, Plus, Edit, Trash2 } from 'lucide-react';
+import { School as SchoolIcon, Plus } from 'lucide-react';
 import { getSchools, createSchool, updateSchool, deleteSchool, type School } from '@/lib/services/schools';
 import { toast } from 'sonner';
 
@@ -31,7 +28,6 @@ export default function SchoolsSettingsPage() {
   const [editing, setEditing] = useState<School | null>(null);
   const [form, setForm] = useState({ ...empty });
   const [saving, setSaving] = useState(false);
-  const [deleteTarget, setDeleteTarget] = useState<School | null>(null);
 
   const load = useCallback(async () => {
     try { setLoading(true); setSchools(await getSchools()); }
@@ -95,12 +91,16 @@ export default function SchoolsSettingsPage() {
       ),
     },
     {
-      key: 'actions', label: 'จัดการ', alwaysVisible: true, align: 'right', defaultWidth: 110, sortable: false, stopPropagation: true,
+      key: 'actions', label: 'จัดการ', alwaysVisible: true, align: 'right', defaultWidth: 96, sortable: false, stopPropagation: true,
       render: (s) => (
-        <div className="flex justify-end gap-1">
-          <Button variant="ghost" size="icon" onClick={() => openEdit(s)}><Edit className="h-4 w-4" /></Button>
-          <Button variant="ghost" size="icon" className="text-red-500" onClick={() => setDeleteTarget(s)}><Trash2 className="h-4 w-4" /></Button>
-        </div>
+        <RowActions>
+          <RowAction kind="edit" onClick={() => openEdit(s)} />
+          <RowAction
+            kind="delete"
+            confirm={{ title: 'ลบโรงเรียน', description: `ลบ "${s.name}"? (ไม่กระทบชื่อโรงเรียนที่บันทึกในข้อมูลนักเรียน)` }}
+            onClick={() => remove(s)}
+          />
+        </RowActions>
       ),
     },
   ];
@@ -154,19 +154,6 @@ export default function SchoolsSettingsPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-
-      <AlertDialog open={!!deleteTarget} onOpenChange={(o) => !o && setDeleteTarget(null)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>ลบโรงเรียน</AlertDialogTitle>
-            <AlertDialogDescription>ลบ "{deleteTarget?.name}"? (ไม่กระทบชื่อโรงเรียนที่บันทึกในข้อมูลนักเรียน)</AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>ยกเลิก</AlertDialogCancel>
-            <AlertDialogAction className="bg-red-600 hover:bg-red-700" onClick={() => { if (deleteTarget) remove(deleteTarget); }}>ลบ</AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
     </div>
   );
 }

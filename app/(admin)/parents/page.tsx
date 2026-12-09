@@ -18,15 +18,12 @@ import {
   Plus,
   Users,
   Mail,
-  Eye,
-  Edit,
   User,
   Cake,
   School,
   GraduationCap,
   Globe,
   BellOff,
-  Trash2,
   Loader2,
   RefreshCw,
   CornerDownRight
@@ -44,17 +41,7 @@ import { ParentInfo } from '@/components/ui/person-info';
 import { Pill } from '@/components/ui/pill';
 import { SectionLoading, InlineLoading } from '@/components/ui/loading';
 import { toast } from 'sonner';
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@/components/ui/alert-dialog";
+import { RowActions, RowAction } from '@/components/ui/row-actions';
 import { BranchBadge } from '@/components/ui/branch-badge';
 
 interface StudentEnrollment {
@@ -332,16 +319,14 @@ export default function ParentsPage() {
       defaultWidth: 200,
       sortable: false,
       render: (parent) => (
-        <div className="space-y-1">
-          {parent.email && (
-            <div className="flex items-center gap-1">
-              <Mail className="h-3 w-3" />
-              <Tooltip label={parent.email}><span className="truncate max-w-[150px]">
-                {parent.email}
-              </span></Tooltip>
-            </div>
-          )}
-        </div>
+        parent.email ? (
+          <div className="flex min-w-0 items-center gap-1">
+            <Mail className="h-3 w-3 shrink-0" />
+            <Tooltip label={parent.email} onlyWhenClipped><span className="min-w-0 break-all line-clamp-1">
+              {parent.email}
+            </span></Tooltip>
+          </div>
+        ) : null
       ),
     },
     {
@@ -439,68 +424,36 @@ export default function ParentsPage() {
       key: 'actions',
       label: 'จัดการ',
       align: 'right',
-      defaultWidth: 150,
+      defaultWidth: 136,
       sortable: false,
       stopPropagation: true,
       render: (parent) => (
-        <div className="flex justify-end gap-2">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => setViewParentId(parent.id)}
-          >
-            <Eye className="h-4 w-4" />
-          </Button>
+        <RowActions>
+          <RowAction kind="view" onClick={() => setViewParentId(parent.id)} />
           <PermissionGuard requiredRole={['super_admin', 'branch_admin']}>
-            <Link href={`/parents/${parent.id}`}>
-              <Button variant="ghost" size="sm">
-                <Edit className="h-4 w-4" />
-              </Button>
-            </Link>
+            <RowAction kind="edit" href={`/parents/${parent.id}`} />
           </PermissionGuard>
           {isSuperAdmin && (
-            <AlertDialog>
-              <AlertDialogTrigger asChild>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="text-red-500 hover:text-red-700 hover:bg-red-50"
-                >
-                  <Trash2 className="h-4 w-4" />
-                </Button>
-              </AlertDialogTrigger>
-              <AlertDialogContent onClick={(e) => e.stopPropagation()}>
-                <AlertDialogHeader>
-                  <AlertDialogTitle>ยืนยันการลบผู้ปกครอง</AlertDialogTitle>
-                  <AlertDialogDescription>
+            <RowAction
+              kind="delete"
+              disabled={deletingParentId === parent.id}
+              confirm={{
+                title: 'ยืนยันการลบผู้ปกครอง',
+                description: (
+                  <>
                     คุณต้องการลบ <strong>{parent.displayName}</strong> ใช่หรือไม่?
                     <br /><br />
                     <span className="text-red-500">
                       หมายเหตุ: ต้องลบข้อมูลนักเรียนทั้งหมดก่อนจึงจะลบผู้ปกครองได้
                     </span>
-                  </AlertDialogDescription>
-                </AlertDialogHeader>
-                <AlertDialogFooter>
-                  <AlertDialogCancel>ยกเลิก</AlertDialogCancel>
-                  <AlertDialogAction
-                    onClick={() => handleDeleteParent(parent)}
-                    className="bg-red-500 hover:bg-red-600"
-                    disabled={deletingParentId === parent.id}
-                  >
-                    {deletingParentId === parent.id ? (
-                      <>
-                        <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                        กำลังลบ...
-                      </>
-                    ) : (
-                      'ลบผู้ปกครอง'
-                    )}
-                  </AlertDialogAction>
-                </AlertDialogFooter>
-              </AlertDialogContent>
-            </AlertDialog>
+                  </>
+                ),
+                confirmText: 'ลบผู้ปกครอง',
+              }}
+              onClick={() => handleDeleteParent(parent)}
+            />
           )}
-        </div>
+        </RowActions>
       ),
     },
   ];
@@ -596,55 +549,29 @@ export default function ParentsPage() {
             </div>
 
             {/* ขวา: ปุ่มแก้ไข/ลบ */}
-            <div className="flex items-center shrink-0">
-              <Link href={`/parents/${parent.id}/students/${student.id}/edit`}>
-                <Button size="sm" variant="ghost">
-                  <Edit className="h-4 w-4" />
-                </Button>
-              </Link>
+            <RowActions className="shrink-0">
+              <RowAction kind="edit" href={`/parents/${parent.id}/students/${student.id}/edit`} />
               {isSuperAdmin && (
-                <AlertDialog>
-                  <AlertDialogTrigger asChild>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      className="text-red-500 hover:text-red-700 hover:bg-red-50"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
-                  </AlertDialogTrigger>
-                  <AlertDialogContent>
-                    <AlertDialogHeader>
-                      <AlertDialogTitle>ยืนยันการลบนักเรียน</AlertDialogTitle>
-                      <AlertDialogDescription>
+                <RowAction
+                  kind="delete"
+                  disabled={deletingStudentId === student.id}
+                  confirm={{
+                    title: 'ยืนยันการลบนักเรียน',
+                    description: (
+                      <>
                         คุณต้องการลบ <strong>{student.nickname || student.name}</strong> ใช่หรือไม่?
                         <br /><br />
                         <span className="text-red-500">
                           หมายเหตุ: ไม่สามารถลบนักเรียนที่มีประวัติการลงทะเบียนเรียนได้
                         </span>
-                      </AlertDialogDescription>
-                    </AlertDialogHeader>
-                    <AlertDialogFooter>
-                      <AlertDialogCancel>ยกเลิก</AlertDialogCancel>
-                      <AlertDialogAction
-                        onClick={() => handleDeleteStudent(parent.id, student)}
-                        className="bg-red-500 hover:bg-red-600"
-                        disabled={deletingStudentId === student.id}
-                      >
-                        {deletingStudentId === student.id ? (
-                          <>
-                            <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                            กำลังลบ...
-                          </>
-                        ) : (
-                          'ลบนักเรียน'
-                        )}
-                      </AlertDialogAction>
-                    </AlertDialogFooter>
-                  </AlertDialogContent>
-                </AlertDialog>
+                      </>
+                    ),
+                    confirmText: 'ลบนักเรียน',
+                  }}
+                  onClick={() => handleDeleteStudent(parent.id, student)}
+                />
               )}
-            </div>
+            </RowActions>
           </div>
         ))}
       </div>
@@ -784,7 +711,8 @@ export default function ParentsPage() {
         }
       >
         <DataTable<ParentWithInfo>
-          storageKey="parents-list"
+          storageKey="parents-list-v2"
+          fitWidth
           columns={columns}
           data={filteredParents}
           getRowId={(parent) => parent.id}

@@ -10,7 +10,6 @@ import { getActiveBranches } from '@/lib/services/branches';
 import { useAuth } from '@/hooks/useAuth';
 import { useBranch } from '@/contexts/BranchContext';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/ui/page-header';
 import { SearchInput } from '@/components/ui/search-input';
 import { DataTable, type DataTableColumn } from '@/components/ui/data-table';
@@ -23,35 +22,19 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import {
-  DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+import { RowActions, RowAction, RowActionMenu } from '@/components/ui/row-actions';
 import {
   Plus,
   Calendar,
   MapPin,
   Users,
-  Edit,
-  Trash2,
-  Eye,
   CalendarX,
   Link as LinkIcon,
   CheckCircle2,
   Copy,
-  MoreHorizontal,
   ImageIcon
 } from 'lucide-react';
 import { SectionLoading } from '@/components/ui/loading';
@@ -83,7 +66,6 @@ export default function EventsPage() {
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [typeFilter, setTypeFilter] = useState<string>('all');
-  const [deleteEventId, setDeleteEventId] = useState<string | null>(null);
   const [copiedEventId, setCopiedEventId] = useState<string | null>(null);
   const [duplicatingEventId, setDuplicatingEventId] = useState<string | null>(null);
   const [lightboxEvent, setLightboxEvent] = useState<EventWithStats | null>(null);
@@ -148,13 +130,12 @@ export default function EventsPage() {
     }
   };
 
-  const handleDelete = async () => {
-    if (!deleteEventId || !isSuperAdmin()) return;
+  const handleDelete = async (eventId: string) => {
+    if (!isSuperAdmin()) return;
 
     try {
-      await deleteEvent(deleteEventId);
+      await deleteEvent(eventId);
       toast.success('ลบ Event เรียบร้อยแล้ว');
-      setDeleteEventId(null);
       loadEvents();
     } catch (error: any) {
       console.error('Error deleting event:', error);
@@ -444,62 +425,50 @@ export default function EventsPage() {
       ),
     },
     {
-      key: 'actions', label: 'จัดการ', align: 'right', defaultWidth: 80, sortable: false, stopPropagation: true,
+      key: 'actions', label: 'จัดการ', align: 'right', defaultWidth: 216, sortable: false, stopPropagation: true,
       render: (event) => (
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="sm" className="h-8 w-8 p-0">
-                <MoreHorizontal className="h-4 w-4" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-48">
-              <DropdownMenuItem onClick={() => router.push(`/events/${event.id}`)}>
-                <Eye className="h-4 w-4 mr-2" />
-                ดูรายละเอียด
-              </DropdownMenuItem>
+          <RowActions>
+            <RowAction kind="view" href={`/events/${event.id}`} />
 
-              <PermissionGuard action="update">
-                <DropdownMenuItem onClick={() => router.push(`/events/${event.id}/edit`)}>
-                  <Edit className="h-4 w-4 mr-2" />
-                  แก้ไข
-                </DropdownMenuItem>
-              </PermissionGuard>
+            <PermissionGuard action="update">
+              <RowAction kind="edit" href={`/events/${event.id}/edit`} />
+            </PermissionGuard>
 
-              {event.status === 'published' && (
-                <DropdownMenuItem onClick={() => copyRegistrationLink(event.id)}>
-                  {copiedEventId === event.id ? (
-                    <CheckCircle2 className="h-4 w-4 mr-2 text-green-600" />
-                  ) : (
-                    <LinkIcon className="h-4 w-4 mr-2" />
-                  )}
-                  คัดลอกลิงก์ลงทะเบียน
-                </DropdownMenuItem>
-              )}
+            {event.status === 'published' && (
+              <RowAction
+                icon={copiedEventId === event.id ? CheckCircle2 : LinkIcon}
+                label="คัดลอกลิงก์ลงทะเบียน"
+                tone={copiedEventId === event.id ? 'success' : 'default'}
+                onClick={() => copyRegistrationLink(event.id)}
+              />
+            )}
 
-              <PermissionGuard action="create">
-                <DropdownMenuItem
-                  onClick={() => handleDuplicate(event.id)}
-                  disabled={duplicatingEventId === event.id}
-                >
-                  <Copy className="h-4 w-4 mr-2" />
-                  คัดลอก Event
-                </DropdownMenuItem>
-              </PermissionGuard>
+            {isSuperAdmin() && (
+              <RowAction
+                kind="delete"
+                confirm={{
+                  title: 'ยืนยันการลบ Event',
+                  description: 'คุณแน่ใจหรือไม่ที่จะลบ Event นี้? การดำเนินการนี้ไม่สามารถย้อนกลับได้',
+                  confirmText: 'ลบ',
+                }}
+                onClick={() => handleDelete(event.id)}
+              />
+            )}
 
-              {isSuperAdmin() && (
-                <>
-                  <DropdownMenuSeparator />
+            <PermissionGuard action="create">
+              <RowActionMenu>
+                <DropdownMenuContent align="end" className="w-48">
                   <DropdownMenuItem
-                    onClick={() => setDeleteEventId(event.id)}
-                    className="text-red-600 focus:text-red-600"
+                    onClick={() => handleDuplicate(event.id)}
+                    disabled={duplicatingEventId === event.id}
                   >
-                    <Trash2 className="h-4 w-4 mr-2" />
-                    ลบ
+                    <Copy className="h-4 w-4 mr-2" />
+                    คัดลอก Event
                   </DropdownMenuItem>
-                </>
-              )}
-            </DropdownMenuContent>
-          </DropdownMenu>
+                </DropdownMenuContent>
+              </RowActionMenu>
+            </PermissionGuard>
+          </RowActions>
       ),
     },
   ];
@@ -605,26 +574,6 @@ export default function EventsPage() {
         />
       )}
 
-      {/* Delete Confirmation Dialog */}
-      <AlertDialog open={!!deleteEventId} onOpenChange={() => setDeleteEventId(null)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>ยืนยันการลบ Event</AlertDialogTitle>
-            <AlertDialogDescription>
-              คุณแน่ใจหรือไม่ที่จะลบ Event นี้? การดำเนินการนี้ไม่สามารถย้อนกลับได้
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>ยกเลิก</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={handleDelete}
-              className="bg-red-600 hover:bg-red-700"
-            >
-              ลบ
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
     </div>
   );
 }

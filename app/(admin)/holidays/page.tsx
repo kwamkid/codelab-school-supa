@@ -8,7 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Section } from '@/components/ui/section';
 import { Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/ui/page-header';
-import { Plus, Calendar, Edit, Trash2, AlertTriangle, RefreshCw, Loader2, ChevronDown, ChevronUp, Check } from 'lucide-react';
+import { Plus, Calendar, Trash2, AlertTriangle, RefreshCw, Loader2, ChevronDown, ChevronUp, Check } from 'lucide-react';
 import { SectionLoading } from '@/components/ui/loading';
 import { EmptyState } from '@/components/ui/empty-state';
 import { toast } from 'sonner';
@@ -26,6 +26,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { RowActions, RowAction } from '@/components/ui/row-actions';
 import {
   Select,
   SelectContent,
@@ -48,8 +49,6 @@ export default function HolidaysPage() {
   const [selectedFilterBranch, setSelectedFilterBranch] = useState<string>('all');
   const [dialogOpen, setDialogOpen] = useState(false);
   const [selectedHoliday, setSelectedHoliday] = useState<Holiday | null>(null);
-  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
-  const [holidayToDelete, setHolidayToDelete] = useState<Holiday | null>(null);
   const [deleteAllDialogOpen, setDeleteAllDialogOpen] = useState(false);
   const [rescheduleAllDialogOpen, setRescheduleAllDialogOpen] = useState(false);
   const [rescheduleAllLoading, setRescheduleAllLoading] = useState(false);
@@ -94,20 +93,10 @@ export default function HolidaysPage() {
     setDialogOpen(true);
   };
 
-  const handleDeleteHoliday = (holiday: Holiday) => {
-    setHolidayToDelete(holiday);
-    setDeleteDialogOpen(true);
-  };
-
-  const confirmDeleteHoliday = async () => {
-    if (!holidayToDelete) return;
-    
+  const handleDeleteHoliday = async (holiday: Holiday) => {
     try {
-      await deleteHoliday(holidayToDelete.id);
+      await deleteHoliday(holiday.id);
       toast.success('ลบวันหยุดเรียบร้อยแล้ว');
-      
-      setDeleteDialogOpen(false);
-      setHolidayToDelete(null);
       loadData();
     } catch (error) {
       console.error('Error deleting holiday:', error);
@@ -266,29 +255,34 @@ export default function HolidaysPage() {
     },
     {
       key: 'actions', label: 'จัดการ', alwaysVisible: true, sortable: false, stopPropagation: true,
-      align: 'right', defaultWidth: 120,
+      align: 'right', defaultWidth: 96,
       render: (holiday) => (
-        <div className="flex justify-end gap-2">
+        <RowActions>
           <PermissionGuard action="update">
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => handleEditHoliday(holiday)}
-            >
-              <Edit className="h-4 w-4" />
-            </Button>
+            <RowAction kind="edit" onClick={() => handleEditHoliday(holiday)} />
           </PermissionGuard>
           <PermissionGuard action="delete">
-            <Button
-              variant="ghost"
-              size="sm"
+            <RowAction
+              kind="delete"
+              confirm={{
+                title: 'ยืนยันการลบวันหยุด',
+                description: (
+                  <>
+                    คุณแน่ใจหรือไม่ที่จะลบวันหยุด <strong>&quot;{holiday.name}&quot;</strong>?
+                    <br />
+                    วันที่ {formatDate(holiday.date, 'long')}
+                    <br /><br />
+                    <span className="text-amber-800">
+                      <strong>หมายเหตุ:</strong> หลังจากลบวันหยุดแล้ว คุณสามารถใช้ปุ่ม &quot;จัดตารางใหม่ทั้งหมด&quot; เพื่อปรับตารางเรียนให้ถูกต้อง
+                    </span>
+                  </>
+                ),
+                confirmText: 'ยืนยันลบ',
+              }}
               onClick={() => handleDeleteHoliday(holiday)}
-            >
-              <Trash2 className="h-4 w-4" />
-            </Button>
+            />
           </PermissionGuard>
-        </div>
-      ),
+        </RowActions>      ),
     },
   ];
 
@@ -474,46 +468,6 @@ export default function HolidaysPage() {
         branches={branches}
         onSaved={handleHolidaySaved}
       />
-
-      {/* Delete Confirmation Dialog */}
-      <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <div className="flex items-center gap-3">
-              <div className="p-3 bg-red-100 rounded-full">
-                <AlertTriangle className="h-6 w-6 text-red-600" />
-              </div>
-              <AlertDialogTitle className="text-xl">
-                ยืนยันการลบวันหยุด
-              </AlertDialogTitle>
-            </div>
-            <AlertDialogDescription asChild>
-              <div className="mt-4">
-                <p>
-                  คุณแน่ใจหรือไม่ที่จะลบวันหยุด <strong>&quot;{holidayToDelete?.name}&quot;</strong>?
-                  <br />
-                  วันที่ {holidayToDelete && formatDate(holidayToDelete.date, 'long')}
-                </p>
-                <div className="mt-3 bg-amber-50 border border-amber-200 rounded-lg p-3">
-                  <p className="text-sm text-amber-800">
-                    <strong>หมายเหตุ:</strong> หลังจากลบวันหยุดแล้ว คุณสามารถใช้ปุ่ม &quot;จัดตารางใหม่ทั้งหมด&quot; 
-                    เพื่อปรับตารางเรียนให้ถูกต้อง
-                  </p>
-                </div>
-              </div>
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>ยกเลิก</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={confirmDeleteHoliday}
-              className="bg-red-500 hover:bg-red-600"
-            >
-              ยืนยันลบ
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
 
       {/* Delete All Holidays Dialog */}
       <AlertDialog open={deleteAllDialogOpen} onOpenChange={setDeleteAllDialogOpen}>

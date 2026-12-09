@@ -2,7 +2,6 @@
 
 import { useEffect, useState, useCallback } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { QRCodeSVG } from 'qrcode.react';
 import { Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/ui/page-header';
@@ -11,16 +10,13 @@ import { Badge } from '@/components/ui/badge';
 import { SearchInput } from '@/components/ui/search-input';
 import { DataTable, type DataTableColumn } from '@/components/ui/data-table';
 import {
-  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
+  DropdownMenuContent, DropdownMenuItem,
 } from '@/components/ui/dropdown-menu';
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle,
 } from '@/components/ui/dialog';
-import {
-  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
-  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
-import { Plus, MoreHorizontal, Edit, Trash2, QrCode, Copy, BarChart3, FileText, FolderCog } from 'lucide-react';
+import { RowActions, RowAction, RowActionMenu } from '@/components/ui/row-actions';
+import { Plus, QrCode, Copy, BarChart3, FileText, FolderCog } from 'lucide-react';
 import { QuizIcon } from '@/components/quiz/quiz-icons';
 import { getQuizzes, deleteQuiz } from '@/lib/services/quiz';
 import { formatDate } from '@/lib/utils';
@@ -33,12 +29,10 @@ const DIFF_COLOR: Record<string, string> = {
 };
 
 export default function QuizzesPage() {
-  const router = useRouter();
   const [quizzes, setQuizzes] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [qrQuiz, setQrQuiz] = useState<any | null>(null);
-  const [deleteTarget, setDeleteTarget] = useState<any | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -114,31 +108,29 @@ export default function QuizzesPage() {
       render: (q) => <span className="text-gray-500">{q.created_at ? formatDate(new Date(q.created_at), 'short') : '-'}</span>,
     },
     {
-      key: 'actions', label: '', alwaysVisible: true, stopPropagation: true, sortable: false, align: 'right', defaultWidth: 70,
+      key: 'actions', label: 'จัดการ', alwaysVisible: true, stopPropagation: true, sortable: false, align: 'right', defaultWidth: 216,
       render: (q) => (
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon"><MoreHorizontal className="h-4 w-4" /></Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuItem onClick={() => router.push(`/quizzes/${q.id}/edit`)}>
-              <Edit className="h-4 w-4 mr-2" />แก้ไข
-            </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => setQrQuiz(q)}>
-              <QrCode className="h-4 w-4 mr-2" />QR Code
-            </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => copyLink(q.id)}>
-              <Copy className="h-4 w-4 mr-2" />คัดลอกลิงก์
-            </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => router.push(`/quizzes/scores?quizId=${q.id}`)}>
-              <BarChart3 className="h-4 w-4 mr-2" />ดูคะแนน
-            </DropdownMenuItem>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem className="text-red-600 focus:text-red-600" onClick={() => setDeleteTarget(q)}>
-              <Trash2 className="h-4 w-4 mr-2" />ลบ
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+        <RowActions>
+          <RowAction kind="edit" href={`/quizzes/${q.id}/edit`} />
+          <RowAction icon={QrCode} label="QR Code" onClick={() => setQrQuiz(q)} />
+          <RowAction icon={BarChart3} label="ดูคะแนน" href={`/quizzes/scores?quizId=${q.id}`} />
+          <RowAction
+            kind="delete"
+            confirm={{
+              title: 'ลบข้อสอบ',
+              description: `ลบ "${q.title_th || q.title}" และคำถามทั้งหมด? (คะแนนที่บันทึกแล้วยังอยู่)`,
+              confirmText: 'ลบ',
+            }}
+            onClick={() => handleDelete(q)}
+          />
+          <RowActionMenu>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onClick={() => copyLink(q.id)}>
+                <Copy className="h-4 w-4 mr-2" />คัดลอกลิงก์
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </RowActionMenu>
+        </RowActions>
       ),
     },
   ];
@@ -197,21 +189,6 @@ export default function QuizzesPage() {
         </DialogContent>
       </Dialog>
 
-      {/* delete confirm */}
-      <AlertDialog open={!!deleteTarget} onOpenChange={(o) => !o && setDeleteTarget(null)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>ลบข้อสอบ</AlertDialogTitle>
-            <AlertDialogDescription>
-              ลบ "{deleteTarget?.title_th || deleteTarget?.title}" และคำถามทั้งหมด? (คะแนนที่บันทึกแล้วยังอยู่)
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>ยกเลิก</AlertDialogCancel>
-            <AlertDialogAction className="bg-red-600 hover:bg-red-700" onClick={() => { if (deleteTarget) handleDelete(deleteTarget); }}>ลบ</AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
     </div>
   );
 }

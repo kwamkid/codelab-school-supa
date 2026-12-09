@@ -12,14 +12,13 @@ import { Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/ui/page-header';
 import {
   Plus,
-  Edit,
   DoorOpen,
   Search,
-  Trash2,
   AlertTriangle,
   ArrowRight,
 } from 'lucide-react';
 import { SectionLoading } from '@/components/ui/loading';
+import { RowActions, RowAction } from '@/components/ui/row-actions';
 import { toast } from 'sonner';
 import { DataTable, type DataTableColumn } from '@/components/ui/data-table';
 import { Badge } from "@/components/ui/badge";
@@ -328,30 +327,17 @@ export default function RoomsPage() {
       ),
     },
     {
-      key: 'actions', label: 'จัดการ', alwaysVisible: true, align: 'right', defaultWidth: 120,
+      key: 'actions', label: 'จัดการ', alwaysVisible: true, align: 'right', defaultWidth: 96,
       sortable: false, stopPropagation: true,
       render: (room) => (
         <PermissionGuard requiredRole={['super_admin', 'branch_admin']}>
           {canAccessBranch(room.branchId) && (
-            <div className="flex items-center justify-end gap-1">
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => handleEditRoom(room)}
-              >
-                <Edit className="h-4 w-4" />
-              </Button>
+            <RowActions>
+              <RowAction kind="edit" onClick={() => handleEditRoom(room)} />
               {room.isActive && (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => handleDeactivateRoom(room)}
-                  className="text-red-500 hover:text-red-700 hover:bg-red-50"
-                >
-                  <Trash2 className="h-4 w-4" />
-                </Button>
+                <RowAction kind="cancel" label="ปิดใช้งานห้อง" onClick={() => handleDeactivateRoom(room)} />
               )}
-            </div>
+            </RowActions>
           )}
         </PermissionGuard>
       ),

@@ -68,6 +68,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { RowActions, RowAction } from '@/components/ui/row-actions';
 import {
   Dialog,
   DialogContent,
@@ -459,38 +460,29 @@ export default function ClassDetailPage() {
       key: 'actions',
       label: 'จัดการ',
       align: 'right',
-      defaultWidth: 72,
+      defaultWidth: 56,
       sortable: false,
       stopPropagation: true,
       render: (student) => (
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon" aria-label="จัดการนักเรียน" disabled={resumingId === student.enrollmentId}>
-              {resumingId === student.enrollmentId
-                ? <Loader2 className="h-4 w-4 animate-spin" />
-                : <MoreHorizontal className="h-4 w-4" />}
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            {student.enrollmentStatus === 'paused' ? (
-              <DropdownMenuItem
-                onClick={() => handleResume(student.enrollmentId, student.nickname || student.name)}
-                className="text-green-700 focus:text-green-700"
-              >
-                <PlayCircle className="h-4 w-4 mr-2" />
-                กลับมาเรียน
-              </DropdownMenuItem>
-            ) : (
-              <DropdownMenuItem
-                onClick={() => openPauseDialog(student.enrollmentId, student.nickname || student.name)}
-                className="text-amber-700 focus:text-amber-700"
-              >
-                <PauseCircle className="h-4 w-4 mr-2" />
-                พักเรียนชั่วคราว
-              </DropdownMenuItem>
-            )}
-          </DropdownMenuContent>
-        </DropdownMenu>
+        <RowActions>
+          {student.enrollmentStatus === 'paused' ? (
+            <RowAction
+              icon={PlayCircle}
+              label="กลับมาเรียน"
+              tone="success"
+              disabled={resumingId === student.enrollmentId}
+              onClick={() => handleResume(student.enrollmentId, student.nickname || student.name)}
+            />
+          ) : (
+            <RowAction
+              icon={PauseCircle}
+              label="พักเรียนชั่วคราว"
+              tone="warning"
+              disabled={resumingId === student.enrollmentId}
+              onClick={() => openPauseDialog(student.enrollmentId, student.nickname || student.name)}
+            />
+          )}
+        </RowActions>
       ),
     },
   ];

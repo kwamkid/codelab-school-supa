@@ -12,10 +12,6 @@ import { PageHeader } from '@/components/ui/page-header';
 import {
   Plus,
   Calendar,
-  Trash2,
-  Edit,
-  Eye,
-  MoreHorizontal,
   RefreshCw,
   CheckCircle,
   XCircle
@@ -25,28 +21,12 @@ import { toast } from 'sonner';
 import { Badge } from "@/components/ui/badge";
 import { TeacherBadge } from "@/components/ui/teacher-badge";
 import { formatDate, formatCurrency, getDayName } from '@/lib/utils';
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@/components/ui/alert-dialog";
+import { RowActions, RowAction } from '@/components/ui/row-actions';
 import { SearchInput } from '@/components/ui/search-input';
 import { FormSelect } from '@/components/ui/form-select';
 import { StatusFilterTabs } from '@/components/ui/status-filter-tabs';
 import { DataTable, type DataTableColumn } from '@/components/ui/data-table';
 import { SectionLoading, InlineLoading } from '@/components/ui/loading';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { useBranch } from '@/contexts/BranchContext';
 import { ActionButton } from '@/components/ui/action-button';
 import { PermissionGuard } from '@/components/auth/permission-guard';
@@ -403,74 +383,35 @@ export default function ClassesPage() {
     },
     {
       key: 'actions',
-      label: '',
-      align: 'center',
-      defaultWidth: 56,
+      label: 'จัดการ',
+      align: 'right',
+      defaultWidth: 136,
       sortable: false,
-      resizable: false,
       alwaysVisible: true,
       stopPropagation: true,
       render: (cls) => {
         const isDeletable = cls.enrolledCount <= 0 || cls.status === 'cancelled';
         return (
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon">
-                <span className="sr-only">เปิดเมนู</span>
-                <MoreHorizontal className="h-4 w-4" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
-              <DropdownMenuItem asChild>
-                <Link href={`/classes/${cls.id}`}>
-                  <Eye className="mr-2 h-4 w-4" />
-                  ดูรายละเอียด
-                </Link>
-              </DropdownMenuItem>
+          <RowActions>
+            <RowAction kind="view" href={`/classes/${cls.id}`} />
+            <PermissionGuard requiredRole={['super_admin', 'branch_admin']}>
+              <RowAction kind="edit" href={`/classes/${cls.id}/edit`} />
+            </PermissionGuard>
+            {isDeletable && (
               <PermissionGuard requiredRole={['super_admin', 'branch_admin']}>
-                <DropdownMenuItem asChild>
-                  <Link href={`/classes/${cls.id}/edit`}>
-                    <Edit className="mr-2 h-4 w-4" />
-                    แก้ไข
-                  </Link>
-                </DropdownMenuItem>
+                <RowAction
+                  kind="delete"
+                  label="ลบคลาส"
+                  disabled={deletingId === cls.id}
+                  confirm={{
+                    title: 'ยืนยันการลบคลาส',
+                    description: `คุณแน่ใจหรือไม่ที่จะลบคลาส "${cls.name}"? การกระทำนี้ไม่สามารถยกเลิกได้`,
+                  }}
+                  onClick={() => handleDeleteClass(cls.id, cls.name)}
+                />
               </PermissionGuard>
-              {isDeletable && (
-                <PermissionGuard requiredRole={['super_admin', 'branch_admin']}>
-                  <AlertDialog>
-                    <AlertDialogTrigger asChild>
-                      <DropdownMenuItem
-                        onSelect={(e) => e.preventDefault()}
-                        className="text-red-600"
-                      >
-                        <Trash2 className="mr-2 h-4 w-4" />
-                        ลบคลาส
-                      </DropdownMenuItem>
-                    </AlertDialogTrigger>
-                    <AlertDialogContent>
-                      <AlertDialogHeader>
-                        <AlertDialogTitle>ยืนยันการลบคลาส</AlertDialogTitle>
-                        <AlertDialogDescription>
-                          คุณแน่ใจหรือไม่ที่จะลบคลาส &quot;{cls.name}&quot;?
-                          การกระทำนี้ไม่สามารถยกเลิกได้
-                        </AlertDialogDescription>
-                      </AlertDialogHeader>
-                      <AlertDialogFooter>
-                        <AlertDialogCancel>ยกเลิก</AlertDialogCancel>
-                        <AlertDialogAction
-                          onClick={() => handleDeleteClass(cls.id, cls.name)}
-                          disabled={deletingId === cls.id}
-                          className="bg-red-500 hover:bg-red-600"
-                        >
-                          {deletingId === cls.id ? 'กำลังลบ...' : 'ลบคลาส'}
-                        </AlertDialogAction>
-                      </AlertDialogFooter>
-                    </AlertDialogContent>
-                  </AlertDialog>
-                </PermissionGuard>
-              )}
-            </DropdownMenuContent>
-          </DropdownMenu>
+            )}
+          </RowActions>
         );
       },
     },

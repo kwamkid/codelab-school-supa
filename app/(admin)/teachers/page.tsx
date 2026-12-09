@@ -7,11 +7,11 @@ import { getActiveBranches } from '@/lib/services/branches';
 import { getActiveSubjects } from '@/lib/services/subjects';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Section } from '@/components/ui/section';
-import { Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/ui/page-header';
 import { SearchInput } from '@/components/ui/search-input';
 import { DataTable, type DataTableColumn } from '@/components/ui/data-table';
-import { Plus, Edit, Phone, Mail, MapPin, BookOpen, Users, Key, Trash2 } from 'lucide-react';
+import { Plus, Phone, Mail, MapPin, BookOpen, Users, Key } from 'lucide-react';
+import { RowActions, RowAction } from '@/components/ui/row-actions';
 import Link from 'next/link';
 import { toast } from 'sonner';
 import { Badge } from "@/components/ui/badge";
@@ -23,7 +23,6 @@ import { PermissionGuard } from '@/components/auth/permission-guard';
 import { ActionButton } from '@/components/ui/action-button';
 import { getClient } from '@/lib/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
-import { Tooltip } from '@/components/ui/tooltip';
 
 import { useConfirm } from '@/components/ui/confirm-dialog';
 import { authFetch } from '@/lib/auth-fetch';
@@ -241,45 +240,28 @@ export default function TeachersPage() {
       key: 'actions',
       label: 'จัดการ',
       align: 'right',
-      defaultWidth: 140,
+      defaultWidth: 136,
       sortable: false,
       stopPropagation: true,
       render: (teacher) => (
-        <div className="flex items-center justify-end gap-1">
+        <RowActions>
           <PermissionGuard action="update">
-            <Link href={`/teachers/${teacher.id}/edit`}>
-              <Tooltip label="แก้ไขข้อมูล"><Button variant="ghost" size="sm">
-                <Edit className="h-4 w-4" />
-              </Button></Tooltip>
-            </Link>
+            <RowAction kind="edit" label="แก้ไขข้อมูล" href={`/teachers/${teacher.id}/edit`} />
           </PermissionGuard>
 
           <PermissionGuard action="update">
-            <Tooltip label="Reset Password"><Button
-              variant="ghost"
-              size="sm"
-              onClick={() => handleResetPassword(teacher)}
-            >
-              <Key className="h-4 w-4" />
-            </Button></Tooltip>
+            <RowAction icon={Key} label="Reset Password" onClick={() => handleResetPassword(teacher)} />
           </PermissionGuard>
 
           {adminUser?.role === 'super_admin' && teacher.isActive && (
-            <Tooltip label="ลบครูผู้สอน (Soft Delete)"><Button
-              variant="ghost"
-              size="sm"
-              onClick={() => handleDeleteTeacher(teacher)}
+            <RowAction
+              kind="cancel"
+              label="ลบครูผู้สอน (Soft Delete)"
               disabled={deletingTeacherId === teacher.id}
-              className="text-red-600 hover:text-red-700 hover:bg-red-50"
-            >
-              {deletingTeacherId === teacher.id ? (
-                <div className="h-4 w-4 border-2 border-red-600 border-t-transparent rounded-full animate-spin" />
-              ) : (
-                <Trash2 className="h-4 w-4" />
-              )}
-            </Button></Tooltip>
+              onClick={() => handleDeleteTeacher(teacher)}
+            />
           )}
-        </div>
+        </RowActions>
       ),
     },
   ];
