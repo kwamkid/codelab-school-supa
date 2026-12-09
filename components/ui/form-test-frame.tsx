@@ -66,7 +66,7 @@ export function FormTestFrame({
         <FlaskConical className="h-5 w-5 shrink-0" />
         <div className="min-w-0">
           <p className="font-semibold">โหมดทดลอง — ฟอร์มเดียวกับที่ผู้ปกครองเห็น</p>
-          <p>กรอก ส่ง แนบสลิปได้จริง ข้อมูลติดป้าย "ทดสอบ" แยกจากของจริง ไม่นับในยอดและตัวเลข{note ? <> · {note}</> : null}</p>
+          <p>กรอกและส่งได้จริงทุกขั้น ข้อมูลติดป้าย "ทดสอบ" แยกจากของจริง ไม่นับในยอดและตัวเลข{note ? <> · {note}</> : null}</p>
         </div>
       </div>
       <div className="form-test-devices">
