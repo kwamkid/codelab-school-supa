@@ -47,7 +47,7 @@ export function LiffPageHeader({
             className="h-6 w-auto shrink-0"
             style={{ filter: 'brightness(0) invert(1)' }}
           />
-          <h1 className="text-xl font-bold truncate">{title}</h1>
+          <h1 className="text-xl font-medium truncate">{title}</h1>
         </div>
         {action}
       </div>

@@ -152,7 +152,7 @@ export async function getTripAdmin(tripId: string) {
     return {
       ...r,
       total_amount: num(r.total_amount),
-      familyName: r.is_test ? r.updated_by_name || 'ทดสอบ' : p?.display_name || p?.line_display_name || r.contact_name || 'ผู้ปกครอง',
+      familyName: r.is_test ? r.contact_name || 'สมศรี ใจดี' : p?.display_name || p?.line_display_name || r.contact_name || 'ผู้ปกครอง',
       familyPhone: r.contact_phone || p?.phone || null,
       branchName: r.branch_id ? branchName.get(r.branch_id) || null : null,
       travelers: trav,
@@ -370,8 +370,9 @@ async function payToOf(branchId: string | null): Promise<TripPayTo | null> {
 export type TripActor = { lineUserId: string } | FormTestActor
 
 export const TRIP_TEST_KIDS = [
-  { id: '00000000-0000-4000-8000-00000000a001', name: 'นักเรียนทดสอบ หนึ่ง', nickname: 'ทดสอบ 1', birthdate: '2015-05-01' },
-  { id: '00000000-0000-4000-8000-00000000a002', name: 'นักเรียนทดสอบ สอง', nickname: 'ทดสอบ 2', birthdate: '2017-08-15' },
+  // realistic sample kids (owner 2026-12-10: "ทดสอบ 1" read like nonsense) — admin lists mark the row with a "ทดสอบ" Pill
+  { id: '00000000-0000-4000-8000-00000000a001', name: 'เด็กชายภูมิพัฒน์ ใจดี', nickname: 'ภูมิ', birthdate: '2015-05-01' },
+  { id: '00000000-0000-4000-8000-00000000a002', name: 'เด็กหญิงพิมพ์ชนก ใจดี', nickname: 'พิมพ์', birthdate: '2017-08-15' },
 ]
 
 interface TripFamily {
@@ -394,8 +395,8 @@ async function familyOf(actor: TripActor, cfg: Pick<Trip, 'season' | 'levels'>):
       : { teamId: '', teamNumber: 'TEST', teamName: 'ทีมทดสอบ', level: cfg.levels[0] || '', branchId: null }
     return {
       parentId: actor.testAdminId,
-      name: `ทดสอบ — ${actor.adminName}`,
-      phone: '0800000000',
+      name: 'สมศรี ใจดี',
+      phone: '0812345678',
       actorName: `ทดสอบ ${actor.adminName}`,
       lineId: null,
       isTest: true,

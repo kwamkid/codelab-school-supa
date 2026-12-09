@@ -9,7 +9,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
-import { AlertTriangle, BedDouble, Bus, CalendarRange, Car, Check, Copy, Hotel, Info, Lock, MapPin, Plus, Trash2, Upload, Utensils, Users, Wallet } from 'lucide-react'
+import { AlertTriangle, BedDouble, Bus, CalendarRange, Car, Check, ChevronLeft, ChevronRight, ClipboardList, Copy, Hotel, Info, Lock, MapPin, Plus, Trash2, Upload, Utensils, Users, Wallet } from 'lucide-react'
 import { LiffPageHeader } from '@/components/liff/page-header'
 import { Skeleton, SkeletonRows } from '@/components/ui/skeleton'
 import { Button } from '@/components/ui/button'
@@ -27,6 +27,8 @@ import { ToggleChips } from '@/components/ui/toggle-chips'
 import { PinMap, type MapPin as Pin } from '@/components/ui/pin-map'
 import { routeText, useRoutes } from '@/lib/geo/use-routes'
 import { Pill } from '@/components/ui/pill'
+import { StepBar } from '@/components/ui/step-bar'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useConfirm } from '@/components/ui/confirm-dialog'
 import { TripInfoFrame } from '@/components/vex/trips/trip-info-frame'
 import { CountryLabel } from '@/components/ui/country-flag'
@@ -57,11 +59,11 @@ const emptyPerson = (tall = true): Person => ({ passport_name: '', passport_numb
 const SELF = 'self'
 const NONE = 'none'
 
-function Section({ icon: Icon, title, step, children, className }: { icon: any; title: string; step?: number; children: React.ReactNode; className?: string }) {
+function Section({ icon: Icon, title, children, className }: { icon: any; title: string; children: React.ReactNode; className?: string }) {
   return (
     <section className={cn('bg-white px-4 py-5 space-y-4', className)}>
       <h2 className="text-lg font-semibold flex items-center gap-2">
-        {step ? <span className="num inline-flex h-7 w-7 items-center justify-center rounded-full bg-primary text-base text-white">{step}</span> : <Icon className="h-5 w-5 text-primary" />}
+        <Icon className="h-5 w-5 text-primary" />
         {title}
       </h2>
       {children}
@@ -107,7 +109,7 @@ function PersonFields({ value, onChange, disabled, tripEnd, askTall }: { value: 
       {askTall && (
         <label className="flex items-center gap-3">
           <Checkbox checked={value.tall} onCheckedChange={(v) => set({ tall: v === true })} disabled={disabled} />
-          สูง 1.2 เมตรขึ้นไป <span className="text-gray-500">(ต่ำกว่านี้ทานอาหารเช้าโรงแรมฟรี)</span>
+          <span className="whitespace-nowrap">สูง 1.2 ม. ขึ้นไป <span className="text-sm text-gray-500">· ต่ำกว่านี้อาหารเช้าฟรี</span></span>
         </label>
       )}
       <div className="space-y-1">
@@ -138,6 +140,9 @@ export function TripForm({ call, ready = true, onBack }: {
   const [data, setData] = useState<TripData | null>(null)
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
+  /** page tabs (owner 2026-12-10: info and form were one very long page) + the form's current step */
+  const [view, setView] = useState<'info' | 'form' | 'pay'>('info')
+  const [stepKey, setStepKey] = useState('people')
 
   // form state
   const [mode, setMode] = useState<'coach' | 'family' | ''>('')
@@ -204,7 +209,9 @@ export function TripForm({ call, ready = true, onBack }: {
 
   useEffect(() => {
     if (!ready) return
-    call({ action: 'data' }).then(fill).catch((e) => setError(e?.message || 'โหลดข้อมูลไม่สำเร็จ'))
+    call({ action: 'data' })
+      .then((d) => { fill(d); if (d.registration?.status === 'submitted') setView('pay') })
+      .catch((e) => setError(e?.message || 'โหลดข้อมูลไม่สำเร็จ'))
   }, [ready, call, fill])
 
   const trip = data?.trip
@@ -277,15 +284,50 @@ export function TripForm({ call, ready = true, onBack }: {
     if (hid !== SELF && dinnerQty === 0) setDinnerQty(heads.people)
   }
 
+  // ---- steps (owner 2026-12-10) — only the ones this family needs; each checks its own fields
+  const steps = [
+    { key: 'people', label: 'ผู้เดินทาง' },
+    ...(family ? [{ key: 'stay', label: 'วันเดินทาง + ที่พัก' }] : []),
+    ...(family && (trip?.transfers.length || 0) > 0 ? [{ key: 'transfer', label: 'รถรับส่ง' }] : []),
+    ...(mode && (trip?.items.length || 0) > 0 ? [{ key: 'items', label: 'อาหาร + อื่น ๆ' }] : []),
+    { key: 'summary', label: 'สรุป + ส่ง' },
+  ]
+  const cur = steps.some((x) => x.key === stepKey) ? stepKey : 'people'
+  const stepIdx = steps.findIndex((x) => x.key === cur)
+  const stepError = (key: string): string => {
+    if (key === 'people') {
+      if (!mode) return 'กรุณาเลือกว่าลูกเดินทางแบบไหน'
+      if (kidIds.length === 0) return 'กรุณาเลือกนักเรียนที่จะเดินทาง'
+      if (family && adults.length === 0) return 'กรุณาเพิ่มผู้ปกครองที่เดินทางไปด้วยอย่างน้อย 1 คน'
+      if (travelers.some((t) => !t.passport_name || !t.passport_number || !t.passport_expiry || !t.birth_date)) return 'กรุณากรอกข้อมูลพาสปอร์ตให้ครบทุกคน'
+    }
+    if (key === 'stay' && family) {
+      if (!travel.from || !travel.to) return 'กรุณาเลือกวันเดินทางไป – กลับ'
+      if (!hotelId) return 'กรุณาเลือกที่พัก'
+      if (hotel && roomPicks.length === 0) return 'กรุณาเลือกจำนวนห้อง'
+    }
+    if (key === 'transfer' && family && (!leg.arrival.id || !leg.departure.id)) return 'กรุณาเลือกการเดินทางทั้งขาไปและขากลับ'
+    if (key === 'summary' && trip?.refund_terms?.trim() && !terms) return 'กรุณาติ๊กรับทราบเงื่อนไขการยกเลิก'
+    return ''
+  }
+  const doneSteps = new Set(steps.slice(0, stepIdx).map((x) => x.key))
+  const goStep = (key: string) => {
+    // forward jumps only past steps that are complete
+    const to = steps.findIndex((x) => x.key === key)
+    for (let i = stepIdx; i < to; i++) {
+      const err = stepError(steps[i].key)
+      if (err) { setStepKey(steps[i].key); toast.error(err); return }
+    }
+    setStepKey(key)
+    window.scrollTo({ top: 0 })
+  }
+  const next = () => goStep(steps[stepIdx + 1].key)
+
   const save = async () => {
-    if (!mode) return toast.error('กรุณาเลือกว่าลูกเดินทางแบบไหน')
-    if (kidIds.length === 0) return toast.error('กรุณาเลือกนักเรียนที่จะเดินทาง')
-    if (family && adults.length === 0) return toast.error('กรุณาเพิ่มผู้ปกครองที่เดินทางไปด้วยอย่างน้อย 1 คน')
-    if (family && (!travel.from || !travel.to)) return toast.error('กรุณาเลือกวันเดินทางไป – กลับ')
-    if (family && !hotelId) return toast.error('กรุณาเลือกที่พัก')
-    if (family && hotel && roomPicks.length === 0) return toast.error('กรุณาเลือกจำนวนห้อง')
-    if (family && (!leg.arrival.id || !leg.departure.id)) return toast.error('กรุณาเลือกการเดินทางทั้งขาไปและขากลับ')
-    if (trip!.refund_terms?.trim() && !terms) return toast.error('กรุณาติ๊กรับทราบเงื่อนไขการยกเลิก')
+    for (const st of steps) {
+      const err = stepError(st.key)
+      if (err) { setStepKey(st.key); return toast.error(err) }
+    }
     setSaving(true)
     try {
       const at = (dir: 'arrival' | 'departure') => (legId(dir) && leg[dir].date && leg[dir].time ? `${leg[dir].date}T${leg[dir].time}` : null)
@@ -304,7 +346,8 @@ export function TripForm({ call, ready = true, onBack }: {
       })
       fill(res)
       toast.success('บันทึกแล้ว')
-      document.getElementById('trip-payment')?.scrollIntoView({ behavior: 'smooth' })
+      setView('pay')
+      window.scrollTo({ top: 0 })
     } catch (e: any) {
       toast.error(e?.message || 'บันทึกไม่สำเร็จ')
     } finally {
@@ -350,14 +393,13 @@ export function TripForm({ call, ready = true, onBack }: {
     ...(trip.venue_lat != null && trip.venue_lng != null ? [{ id: 'venue', label: trip.venue_name || 'สนามแข่ง', lat: trip.venue_lat, lng: trip.venue_lng, kind: 'venue' as const }] : []),
     ...trip.hotels.filter((h) => h.lat != null && h.lng != null).map((h) => ({ id: h.id, label: h.name, lat: h.lat!, lng: h.lng!, active: h.id === hotelId })),
   ]
-  let step = 0
 
   return (
     <div className="text-base pb-6">
       <LiffPageHeader title="ทริปแข่งต่างประเทศ" onBack={onBack} />
 
       <div className="bg-white px-4 py-5 space-y-2">
-        <h1 className="text-xl font-bold">{trip.name}</h1>
+        <h1 className="text-xl font-semibold">{trip.name}</h1>
         <p className="text-gray-600 flex flex-wrap items-center gap-x-2"><CountryLabel code={trip.country_code} city={trip.city} /><span>· {thaiDateLabel(trip.date_start)}{trip.date_end && trip.date_end !== trip.date_start ? ` – ${thaiDateLabel(trip.date_end)}` : ''}</span></p>
         {trip.levels.length > 0 && <div className="flex flex-wrap gap-2">{trip.levels.map((l) => <LevelBadge key={l} level={l} />)}</div>}
         {locked ? (
@@ -369,18 +411,34 @@ export function TripForm({ call, ready = true, onBack }: {
         {registered && <Pill tone="green">ลงทะเบียนแล้ว · แก้ล่าสุด {thaiDateTimeLabel(reg!.updated_at)}</Pill>}
       </div>
 
-      {trip.info_html && <section className="mt-2 bg-white"><TripInfoFrame html={trip.info_html} /></section>}
+      <Tabs value={view} onValueChange={(v) => setView(v as any)}>
+        <TabsList variant="line" className="liff-tabs">
+          <TabsTrigger value="info"><Info />ข้อมูลทริป</TabsTrigger>
+          <TabsTrigger value="form"><ClipboardList />{registered ? 'แก้ไขฟอร์ม' : 'กรอกฟอร์ม'}</TabsTrigger>
+          {registered && <TabsTrigger value="pay"><Wallet />ชำระเงิน</TabsTrigger>}
+        </TabsList>
 
-      {notices.length > 0 && (
-        <section className="mt-2 bg-white px-4 py-5 space-y-2">
-          <h2 className="text-lg font-semibold flex items-center gap-2"><Info className="h-5 w-5 text-primary" />ควรรู้ก่อนกรอก</h2>
-          <ul className="space-y-1.5">{notices.map((n, i) => <li key={i} className="flex gap-2"><span className="text-primary">•</span><span>{n}</span></li>)}</ul>
-        </section>
-      )}
+        <TabsContent value="info" className="mt-0">
+        {trip.info_html && <section className="mt-2 bg-white"><TripInfoFrame html={trip.info_html} /></section>}
 
+        {notices.length > 0 && (
+          <section className="mt-2 bg-white px-4 py-5 space-y-2">
+            <h2 className="text-lg font-semibold flex items-center gap-2"><Info className="h-5 w-5 text-primary" />ควรรู้ก่อนกรอก</h2>
+            <ul className="space-y-1.5">{notices.map((n, i) => <li key={i} className="flex gap-2"><span className="text-primary">•</span><span>{n}</span></li>)}</ul>
+          </section>
+        )}
+          <div className="bg-white px-4 py-5">
+            <Button className="w-full" size="lg" onClick={() => { setView('form'); window.scrollTo({ top: 0 }) }}>
+              {registered ? 'ดู / แก้ไขฟอร์ม' : 'เริ่มกรอกฟอร์ม'}<ChevronRight className="h-5 w-5" />
+            </Button>
+          </div>
+        </TabsContent>
+
+        <TabsContent value="form" className="mt-0">
+      <StepBar steps={steps} current={cur} done={doneSteps} onPick={goStep} />
       <div className="mt-2 space-y-2">
-        {/* 1. how the kids travel */}
-        <Section icon={Users} step={++step} title="ลูกเดินทางแบบไหน">
+        {cur === 'people' && (<>
+        <Section icon={Users} title="ลูกเดินทางแบบไหน">
           <RadioGroup value={mode} onValueChange={(v) => { setMode(v as any); if (v === 'family' && adults.length === 0) setAdults([emptyPerson()]) }} disabled={locked} className="gap-3">
             <ChoiceCard value="coach" active={mode === 'coach'}>
               <span className="block font-semibold">ฝากลูกไปกับคุณครู</span>
@@ -394,7 +452,7 @@ export function TripForm({ call, ready = true, onBack }: {
         </Section>
 
         {mode && (
-          <Section icon={Users} step={++step} title="ผู้เดินทาง">
+          <Section icon={Users} title="ผู้เดินทาง">
             <div className="space-y-2">
               <Label className="text-base">นักเรียนที่ไปแข่ง</Label>
               <StudentMultiChips
@@ -456,9 +514,10 @@ export function TripForm({ call, ready = true, onBack }: {
             <p className="rounded-lg bg-blue-50 p-4 text-blue-800">ทีมงานจะจัดห้องพักและการเดินทางให้น้อง ๆ และแจ้งค่าห้องในยอดของครอบครัวภายหลัง (ยอดจะอัปเดตในหน้านี้)</p>
           </section>
         )}
+        </>)}
 
-        {family && (
-          <Section icon={CalendarRange} step={++step} title="วันเดินทาง">
+        {cur === 'stay' && family && (
+          <Section icon={CalendarRange} title="วันเดินทาง">
             <div className="space-y-1">
               <Label className="text-base">วันไป – วันกลับ</Label>
               <DateRangePicker value={travel} onChange={(r) => pickTravel(r || {})} disabled={locked} />
@@ -467,8 +526,8 @@ export function TripForm({ call, ready = true, onBack }: {
           </Section>
         )}
 
-        {family && (
-          <Section icon={Hotel} step={++step} title="ที่พัก">
+        {cur === 'stay' && family && (
+          <Section icon={Hotel} title="ที่พัก">
             {pins.length > 0 && (
               <div className="space-y-1">
                 <PinMap pins={pins} lines={hotelId && routes[hotelId] ? [{ id: hotelId, points: routes[hotelId]!.line, label: routeText(routes[hotelId]!) }] : []} tiles={trip.country_code === 'CN' ? 'amap' : 'osm'} onPick={(hid) => !locked && pickHotel(hid)} />
@@ -561,8 +620,8 @@ export function TripForm({ call, ready = true, onBack }: {
           </Section>
         )}
 
-        {family && trip.transfers.length > 0 && (
-          <Section icon={Bus} step={++step} title="การเดินทาง">
+        {cur === 'transfer' && family && trip.transfers.length > 0 && (
+          <Section icon={Bus} title="การเดินทาง">
             {(['arrival', 'departure'] as const).map((dir) => {
               const list = trip.transfers.filter((t) => t.direction === dir)
               const cur = leg[dir]
@@ -610,8 +669,8 @@ export function TripForm({ call, ready = true, onBack }: {
           </Section>
         )}
 
-        {mode && trip.items.length > 0 && (
-          <Section icon={Utensils} step={++step} title="อาหารและรายการอื่น">
+        {cur === 'items' && mode && trip.items.length > 0 && (
+          <Section icon={Utensils} title="อาหารและรายการอื่น">
             {trip.items.map((item) => {
               const max = itemUnitCount(item.unit, heads)
               if (max === 0) return null
@@ -649,8 +708,8 @@ export function TripForm({ call, ready = true, onBack }: {
           </Section>
         )}
 
-        {mode && (
-          <Section icon={Wallet} step={++step} title="สรุปค่าใช้จ่าย">
+        {cur === 'summary' && mode && (
+          <Section icon={Wallet} title="สรุปค่าใช้จ่าย">
             <div className="space-y-3">
               {priced.lines.length === 0 && <p className="text-gray-500">เลือกนักเรียนและตัวเลือกด้านบน</p>}
               {priced.lines.map((l) => (
@@ -687,8 +746,20 @@ export function TripForm({ call, ready = true, onBack }: {
           </Section>
         )}
 
-        {registered && data.balance && <PaymentSection reg={reg!} balance={data.balance} payTo={data.payTo} call={call} onDone={fill} />}
+        {/* step navigation — the summary step has the send button instead of ถัดไป */}
+        <div className="form-step-nav">
+          {stepIdx > 0 && <Button variant="outline" size="lg" onClick={() => goStep(steps[stepIdx - 1].key)}><ChevronLeft className="h-5 w-5" />ย้อนกลับ</Button>}
+          {cur !== 'summary' && <Button size="lg" className="flex-1" onClick={next}>ถัดไป · {steps[stepIdx + 1]?.label}<ChevronRight className="h-5 w-5" /></Button>}
+        </div>
       </div>
+        </TabsContent>
+
+        {registered && data.balance && (
+          <TabsContent value="pay" className="mt-0">
+            <PaymentSection reg={reg!} balance={data.balance} payTo={data.payTo} call={call} onDone={fill} />
+          </TabsContent>
+        )}
+      </Tabs>
     </div>
   )
 }

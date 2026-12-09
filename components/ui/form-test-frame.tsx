@@ -1,23 +1,24 @@
 'use client'
 
 // Admin "ทดลองกรอกฟอร์ม" frame — the ONE way to try a parent form from the admin app (owner 2026-12-10).
-// Renders the form's own component inside a phone-width LIFF-styled frame with a test banner and a
-// "ล้างข้อมูลทดสอบ" button. Server side + the full checklist: lib/server/form-test.ts.
+// Loads the form's test page (app/form-test/<form>/…, the SAME form component as the LIFF page) in an
+// iframe inside a phone bezel (real 390×844 viewport → phone date-picker sheet, phone breakpoints) or a
+// full-width "computer" screen, with a test banner and "ล้างข้อมูลทดสอบ". Server side + checklist:
+// lib/server/form-test.ts · browser calls: lib/form-test-client.ts.
 
 import { useState } from 'react'
 import { FlaskConical, Monitor, Smartphone, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { useConfirm } from '@/components/ui/confirm-dialog'
-import { cn } from '@/lib/utils'
 
 export function FormTestFrame({
-  children,
+  src,
   onClear,
   note,
 }: {
-  /** the parent form component, fed with a test `call` */
-  children: React.ReactNode
+  /** the form's test page, e.g. /form-test/trip/<id> */
+  src: string
   /** delete this form's test rows; resolves to how many were removed */
   onClear?: () => Promise<number>
   /** one extra line under the banner (e.g. what the sample family is) */
@@ -26,7 +27,7 @@ export function FormTestFrame({
   const confirm = useConfirm()
   const [device, setDevice] = useState<'mobile' | 'desktop'>('mobile')
   const [busy, setBusy] = useState(false)
-  /** bumped after a clear → the form remounts and reloads empty */
+  /** bumped after a clear → the iframe reloads the empty form */
   const [round, setRound] = useState(0)
 
   const clear = async () => {
@@ -61,7 +62,14 @@ export function FormTestFrame({
         )}
       </div>
       <div className="form-test-stage">
-        <div className={cn('liff-theme form-test-device', device === 'mobile' && 'is-mobile')} key={round}>{children}</div>
+        {device === 'mobile' ? (
+          <div className="device-phone">
+            <span className="device-phone-island" aria-hidden />
+            <iframe key={round} src={src} title="ฟอร์มทดลอง (มือถือ)" className="device-phone-screen" />
+          </div>
+        ) : (
+          <iframe key={round} src={src} title="ฟอร์มทดลอง (คอมพิวเตอร์)" className="device-desktop-screen" />
+        )}
       </div>
     </div>
   )

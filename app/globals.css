@@ -594,12 +594,33 @@ html.keyboard-open .pb-safe { padding-bottom: 0.5rem; }
   .html-editor-page { @apply mx-auto block w-full border-0 bg-white; height: 36rem; }
   .html-editor-page.is-mobile { max-width: 390px; @apply shadow-md; }
 
+  /* Step bar (components/ui/step-bar.tsx) — long forms split into steps; phone shows only the current label */
+  .step-bar { @apply flex items-center gap-1 overflow-x-auto px-4 py-3; scrollbar-width: none; }
+  .step-bar > li { @apply flex shrink-0 items-center; }
+  .step-bar-line { @apply h-0.5 min-w-3 flex-1 bg-gray-200; flex-shrink: 1 !important; }
+  .step-bar-line[data-state='done'] { @apply bg-green-500; }
+  .step-bar-item { @apply flex items-center gap-1.5 rounded-full py-1 text-gray-500; }
+  .step-bar-dot { @apply inline-flex h-8 w-8 items-center justify-center rounded-full bg-gray-200 text-base font-medium text-gray-600; }
+  .step-bar-item[data-state='done'] .step-bar-dot { @apply bg-green-500 text-white; }
+  .step-bar-item[data-state='current'] .step-bar-dot { @apply bg-primary text-white; }
+  .step-bar-item[data-state='current'] { @apply font-semibold text-primary; }
+  .step-bar-label { @apply hidden whitespace-nowrap sm:inline; }
+  .step-bar-item[data-state='current'] .step-bar-label { @apply inline; }
+
+  .form-step-nav { @apply flex gap-2 bg-white px-4 py-4; }
+  /* page tabs inside the parent app (white strip under the header) */
+  .liff-tabs { @apply sticky top-0 z-20 bg-white px-4; }
+
   /* Admin "ทดลองกรอกฟอร์ม" (components/ui/form-test-frame.tsx) — amber banner + the parent form on a grey stage */
   .form-test-banner { @apply flex flex-wrap items-center gap-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-amber-900; }
   .form-test-devices { @apply flex items-center gap-0.5 rounded-md bg-white p-0.5 dark:bg-background; }
-  .form-test-stage { @apply rounded-lg bg-gray-100 py-4 dark:bg-muted; }
-  .form-test-device { @apply mx-auto w-full overflow-hidden bg-gray-50 text-foreground; }
-  .form-test-device.is-mobile { max-width: 390px; @apply rounded-lg shadow-md; }
+  .form-test-stage { @apply flex justify-center rounded-lg bg-gray-100 p-4 dark:bg-muted; }
+  /* fit the phone to the window so the bottom sheet / save button are visible without page scrolling */
+  /* phone mockup (bezel + island, after aoosocial PreviewFrame): the screen is a real 390×844 viewport */
+  .device-phone { @apply relative shrink-0 bg-neutral-900 shadow-xl; width: calc(390px + 1.5rem); height: min(calc(844px + 3.25rem), max(36rem, calc(var(--app-shell-h, 100dvh) - 21rem))); padding: 2.5rem 0.75rem 0.75rem; border-radius: 3.25rem; }
+  .device-phone-island { @apply absolute left-1/2 top-3 z-10 h-6 w-28 -translate-x-1/2 rounded-full bg-neutral-900; }
+  .device-phone-screen { @apply block h-full w-full border-0 bg-white; border-radius: 2.5rem; }
+  .device-desktop-screen { @apply block w-full border-0 bg-white shadow-md rounded-lg; height: 80vh; }
 }
 
 /* ===== Map pins (components/ui/pin-map.tsx — Leaflet divIcon markers) =====
