@@ -18,12 +18,21 @@ const TILES = {
 
 const escapeHtml = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!)
 
-export function PinMap({ pins, tiles = 'osm', onPick, className }: { pins: MapPin[]; tiles?: keyof typeof TILES; onPick?: (id: string) => void; className?: string }) {
+export function PinMap({ pins, tiles = 'osm', onPick, onMapClick, refit, className }: {
+  pins: MapPin[]; tiles?: keyof typeof TILES; onPick?: (id: string) => void
+  /** click on empty map → coordinates in the tiles' own system (Amap tiles = GCJ-02) — used by LocationPicker */
+  onMapClick?: (lat: number, lng: number) => void
+  /** change this value to re-fit the view to the pins (e.g. after pasting a link) */
+  refit?: string | number
+  className?: string
+}) {
   const box = useRef<HTMLDivElement>(null)
   const map = useRef<any>(null)
   const layer = useRef<any>(null)
   const pickRef = useRef(onPick)
   pickRef.current = onPick
+  const clickRef = useRef(onMapClick)
+  clickRef.current = onMapClick
   const fitted = useRef(false)
 
   // create the map once
@@ -37,6 +46,8 @@ export function PinMap({ pins, tiles = 'osm', onPick, className }: { pins: MapPi
       map.current = m
       layer.current = L.layerGroup().addTo(m)
       m.setView([0, 0], 2)
+      m.on('click', (e: any) => clickRef.current?.(Number(e.latlng.lat.toFixed(6)), Number(e.latlng.lng.toFixed(6))))
+      if (clickRef.current) box.current.style.cursor = 'crosshair'
       draw(L)
     })
     return () => {
@@ -68,6 +79,13 @@ export function PinMap({ pins, tiles = 'osm', onPick, className }: { pins: MapPi
       else m.fitBounds(L.latLngBounds(valid.map((p) => [p.lat, p.lng] as [number, number])), { padding: [48, 48], maxZoom: 16 })
     }
   }
+
+  useEffect(() => {
+    if (refit === undefined) return
+    fitted.current = false
+    if (map.current) import('leaflet').then((L) => draw(L))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [refit])
 
   // redraw pins when they change (selection highlight)
   useEffect(() => {

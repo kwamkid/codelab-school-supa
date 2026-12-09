@@ -30,6 +30,7 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { COUNTRY_OPTIONS } from '@/components/ui/country-flag'
 import { LevelBadge } from '@/components/vex/level-badge'
 import { PinMap } from '@/components/ui/pin-map'
+import { LocationPicker } from '@/components/ui/location-picker'
 import { LEVELS } from '@/lib/vex/types'
 import { ITEM_UNIT_LABEL, toBaht } from '@/lib/vex/trip-pricing'
 import type { TripConfig, TripHotel, TripItem, TripTransfer } from '@/lib/vex/trip-types'
@@ -44,17 +45,6 @@ const realId = (id: string) => (id.startsWith('new-') ? undefined : id)
 const CURRENCIES = ['THB', 'USD', 'CNY', 'JPY', 'SGD', 'HKD', 'TWD', 'KRW', 'MYR', 'EUR', 'GBP', 'AUD'].map((c) => ({ value: c, label: c }))
 const UNIT_OPTIONS = Object.entries(ITEM_UNIT_LABEL).map(([value, label]) => ({ value, label }))
 
-/** "31.214070, 119.671500" ⇄ { lat, lng } — paste straight from Amap / Google */
-const coordText = (lat: number | null, lng: number | null) => (lat != null && lng != null ? `${lat}, ${lng}` : '')
-function parseCoord(s: string): { lat: number | null; lng: number | null } {
-  const m = s.match(/(-?\d+(?:\.\d+)?)\s*[, ]\s*(-?\d+(?:\.\d+)?)/)
-  if (!m) return { lat: null, lng: null }
-  let a = Number(m[1]); let b = Number(m[2])
-  // Amap copies "lng,lat" — longitude is the one > 90
-  if (Math.abs(a) > 90 && Math.abs(b) <= 90) [a, b] = [b, a]
-  return { lat: a, lng: b }
-}
-
 function Field({ label, children, hint }: { label: string; children: React.ReactNode; hint?: string }) {
   return (
     <div className="space-y-1.5 min-w-0">
@@ -63,11 +53,6 @@ function Field({ label, children, hint }: { label: string; children: React.React
       {hint && <p className="text-sm text-gray-500">{hint}</p>}
     </div>
   )
-}
-
-function CoordInput({ lat, lng, onChange, placeholder }: { lat: number | null; lng: number | null; onChange: (c: { lat: number | null; lng: number | null }) => void; placeholder?: string }) {
-  const [text, setText] = useState(coordText(lat, lng))
-  return <Input value={text} onChange={(e) => { setText(e.target.value); onChange(parseCoord(e.target.value)) }} placeholder={placeholder || 'lat, lng เช่น 31.2131, 119.6726'} />
 }
 
 export function TripSettingsForm({ trip, onSaved }: { trip: TripConfig; onSaved: (id: string) => void }) {
@@ -203,9 +188,11 @@ export function TripSettingsForm({ trip, onSaved }: { trip: TripConfig; onSaved:
             </div>
           </Field>
           <Field label="ชื่อสนามแข่ง"><Input value={f.venue_name} onChange={(e) => set({ venue_name: e.target.value })} placeholder="เช่น 窑湖国际会展中心" /></Field>
-          <Field label="พิกัดสนามแข่ง" hint={f.country_code === 'CN' ? 'จีน: ใช้พิกัดจาก Amap (高德) — พิกัด Google ในจีนเพี้ยน 300–500 ม.' : 'วางจาก Google Maps ได้เลย'}>
-            <CoordInput lat={f.venue_lat} lng={f.venue_lng} onChange={(c) => set({ venue_lat: c.lat, venue_lng: c.lng })} />
-          </Field>
+          <div className="md:col-span-2">
+            <Field label="ตำแหน่งสนามแข่ง" hint={f.country_code === 'CN' ? 'แผนที่ Amap (高德) — ตรงกับที่ใช้ในจีน' : undefined}>
+              <LocationPicker value={{ lat: f.venue_lat, lng: f.venue_lng }} onChange={(c) => set({ venue_lat: c.lat, venue_lng: c.lng })} name={f.venue_name || 'สนามแข่ง'} countryCode={f.country_code} />
+            </Field>
+          </div>
           <div className="flex items-center gap-3 md:col-span-2">
             <Switch checked={f.is_open} onCheckedChange={(v) => set({ is_open: v })} id="trip-open" />
             <Label htmlFor="trip-open" className="text-base">เปิดรับฟอร์ม (ปิด = ผู้ปกครองแก้ไม่ได้ทันที)</Label>
@@ -246,9 +233,19 @@ export function TripSettingsForm({ trip, onSaved }: { trip: TripConfig; onSaved:
               <Field label="ดาว"><Input value={h.stars || ''} onChange={(e) => setHotel(hi, { stars: e.target.value })} placeholder="★★★★★+" /></Field>
               <Field label="ป้าย (ไม่บังคับ)"><Input value={h.badge || ''} onChange={(e) => setHotel(hi, { badge: e.target.value })} placeholder="ใกล้สนามที่สุด" /></Field>
               <Field label="ระยะทาง / ที่ตั้ง"><Input value={h.location_note || ''} onChange={(e) => setHotel(hi, { location_note: e.target.value })} placeholder="50 ม. จากสนาม · ในสวน" /></Field>
-              <Field label="พิกัด" hint="จีน = Amap"><CoordInput lat={h.lat} lng={h.lng} onChange={(c) => setHotel(hi, c)} /></Field>
               <Field label="ลิงก์แผนที่ (ไม่บังคับ)" hint="ว่าง = สร้างจากพิกัด"><Input value={h.map_url || ''} onChange={(e) => setHotel(hi, { map_url: e.target.value || null })} placeholder="https://…" /></Field>
               <Field label="หมายเหตุ"><Input value={h.note || ''} onChange={(e) => setHotel(hi, { note: e.target.value })} placeholder="รถรับส่งฟรีไปสนาม" /></Field>
+              <div className="md:col-span-3">
+                <Field label="ตำแหน่งที่พัก (🏆 = สนาม)">
+                  <LocationPicker
+                    value={{ lat: h.lat, lng: h.lng }}
+                    onChange={(c) => setHotel(hi, c)}
+                    name={h.name || 'ที่พัก'}
+                    countryCode={f.country_code}
+                    context={f.venue_lat != null && f.venue_lng != null ? [{ id: 'venue', label: f.venue_name || 'สนามแข่ง', lat: f.venue_lat, lng: f.venue_lng, kind: 'venue' }] : []}
+                  />
+                </Field>
+              </div>
               <Field label={`อาหารเช้าเพิ่ม (${f.currency}/คน/เช้า)`} hint="คนที่เกินจากที่ห้องรวมให้ · ว่าง = ไม่มี"><NumberInput value={h.breakfast_price} onValueChange={(v) => setHotel(hi, { breakfast_price: v })} decimals={2} /></Field>
               <Field label={`อาหารเย็น (${f.currency}/คน/มื้อ)`} hint="ว่าง = ไม่มีให้สั่ง"><NumberInput value={h.dinner_price} onValueChange={(v) => setHotel(hi, { dinner_price: v })} decimals={2} /></Field>
               <Field label="เตียงเสริม (% ของค่าห้อง)"><NumberInput value={h.extra_bed_pct} onValueChange={(v) => setHotel(hi, { extra_bed_pct: v ?? 50 })} suffix="%" /></Field>
