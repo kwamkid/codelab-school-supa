@@ -8,8 +8,52 @@
 //   <DataTable … />
 // </Section>
 
-import type { LucideIcon } from 'lucide-react'
+'use client'
+
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { Maximize2, Minimize2, type LucideIcon } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Tooltip } from '@/components/ui/tooltip'
 import { cn } from '@/lib/utils'
+
+/**
+ * `expandable` (owner 9 Dec 2026, dashboard timetable): a "เต็มจอ" button in the
+ * title row opens the same block as a full-window sheet (portal to body, z-50 —
+ * dialogs opened later are appended after it, so they still open on top) and asks the browser for fullscreen
+ * where supported (desktop; iPhone just gets the full-window sheet). Esc / the
+ * button / leaving browser fullscreen closes it. Children re-mount when toggled.
+ */
+function useExpand() {
+  const [open, setOpen] = useState(false)
+  const weEntered = useRef(false)
+  const close = useCallback(() => {
+    setOpen(false)
+    if (weEntered.current && typeof document !== 'undefined' && document.fullscreenElement) {
+      document.exitFullscreen?.().catch(() => {})
+    }
+    weEntered.current = false
+  }, [])
+  const openIt = useCallback(() => {
+    setOpen(true)
+    const el = document.documentElement
+    if (el.requestFullscreen && !document.fullscreenElement) {
+      el.requestFullscreen().then(() => { weEntered.current = true }).catch(() => {})
+    }
+  }, [])
+  useEffect(() => {
+    if (!open) return
+    const onKey = (e: KeyboardEvent) => {
+      // a dialog opened on top handles its own Esc
+      if (e.key === 'Escape' && !document.querySelector('[role="dialog"]')) close()
+    }
+    const onFs = () => { if (!document.fullscreenElement && weEntered.current) { weEntered.current = false; setOpen(false) } }
+    window.addEventListener('keydown', onKey)
+    document.addEventListener('fullscreenchange', onFs)
+    return () => { window.removeEventListener('keydown', onKey); document.removeEventListener('fullscreenchange', onFs) }
+  }, [open, close])
+  return { open, openIt, close }
+}
 
 export function Section({
   title,
@@ -19,6 +63,7 @@ export function Section({
   description,
   action,
   className,
+  expandable,
   children,
 }: {
   title?: React.ReactNode
@@ -30,12 +75,19 @@ export function Section({
   /** right side of the title row (buttons, search, filters) — wraps under on phone */
   action?: React.ReactNode
   className?: string
+  /** adds a "เต็มจอ" button: the block opens as a full-window sheet */
+  expandable?: boolean
   children: React.ReactNode
 }) {
-  const hasHead = title != null || action != null
-  return (
-    <section className={cn('space-y-3 min-w-0', className)}>
-      {hasHead && (
+  const ex = useExpand()
+  const expandBtn = expandable ? (
+    <Tooltip label={ex.open ? 'ย่อกลับ (Esc)' : 'ดูเต็มจอ'}>
+      <Button variant="outline" size="icon" onClick={ex.open ? ex.close : ex.openIt} aria-label={ex.open ? 'ย่อกลับ' : 'ดูเต็มจอ'}>
+        {ex.open ? <Minimize2 className="h-5 w-5" /> : <Maximize2 className="h-5 w-5" />}
+      </Button>
+    </Tooltip>
+  ) : null
+  const head = (title != null || action != null || expandBtn) && (
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
           {title != null && (
             <div className="min-w-0 flex-[1_1_14rem]">
@@ -47,9 +99,26 @@ export function Section({
               {description && <p className="text-muted-foreground mt-0.5">{description}</p>}
             </div>
           )}
-          {action && <div className="flex flex-wrap items-center gap-2">{action}</div>}
+          {(action || expandBtn) && <div className="flex flex-wrap items-center gap-2">{action}{expandBtn}</div>}
         </div>
-      )}
+  )
+  if (ex.open && typeof document !== 'undefined') {
+    return (
+      <>
+        <section className={cn('min-w-0', className)} />
+        {createPortal(
+          <div className="section-expanded">
+            {head}
+            <div className="section-expanded-body">{children}</div>
+          </div>,
+          document.body,
+        )}
+      </>
+    )
+  }
+  return (
+    <section className={cn('space-y-3 min-w-0', className)}>
+      {head}
       {children}
     </section>
   )

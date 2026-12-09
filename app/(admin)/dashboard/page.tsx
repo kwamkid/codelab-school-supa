@@ -7,8 +7,9 @@ import CareTabs from '@/components/dashboard/care-tabs';
 import { TodayTasks } from '@/components/dashboard/today-tasks';
 import ClassDetailDialog from '@/components/dashboard/class-detail-dialog';
 import { CalendarEvent, clearDashboardCache } from '@/lib/services/dashboard';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Loader2, RefreshCw } from 'lucide-react';
+import { Section } from '@/components/ui/section';
+import { LoadingOverlay } from '@/components/ui/loading-overlay';
+import { RefreshCw } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { DateRangePicker } from '@/components/ui/date-range-picker';
@@ -196,30 +197,17 @@ export default function DashboardPage() {
       {/* เด็กที่ต้องดูแล: แพ้ · ต้องถ่ายรูป · วันเกิด — one tabbed box (hidden when all empty) */}
       <CareTabs date={selectedDate} />
 
-      {/* Timetable Grid */}
-      <Card>
-        <CardHeader className="pb-3">
-          <div className="flex items-center justify-between">
-            <CardTitle className="text-base">
-              ตาราง เวลา × ห้อง
-            </CardTitle>
-            <span className="text-sm text-gray-500">{events.length} คลาส</span>
-          </div>
-        </CardHeader>
-        <CardContent className="relative">
-          {loading && (
-            <div className="absolute inset-0 bg-white/50 flex items-center justify-center z-10 rounded-b-lg">
-              <Loader2 className="h-8 w-8 text-orange-500 animate-spin" />
-            </div>
-          )}
-
+      {/* Timetable Grid — no card (the grid draws its own lines); "เต็มจอ" button = Section expandable */}
+      <Section title="ตาราง เวลา × ห้อง" count={events.length} expandable>
+        <div className="relative">
+          <LoadingOverlay show={loading} />
           <DailyTimetable
             events={events}
             rooms={rooms}
             onEventClick={handleEventClick}
           />
-        </CardContent>
-      </Card>
+        </div>
+      </Section>
 
       {/* Class Detail Dialog */}
       <ClassDetailDialog

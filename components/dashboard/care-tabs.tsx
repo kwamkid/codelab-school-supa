@@ -35,7 +35,8 @@ export default function CareTabs({ teacherId, date, showPhoto = true }: { teache
   const active: TabKey | undefined = visible.find((t) => t.key === picked)?.key ?? visible[0]?.key
 
   return (
-    <div className={cn(visible.length ? 'rounded-xl border bg-white p-4 space-y-4' : 'hidden')}>
+    // no frame: the lists are item cards already (owner rule: no card-in-card)
+    <section className={cn(visible.length ? 'space-y-3' : 'hidden')}>
       {visible.length > 0 && (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <h2 className="text-lg font-semibold">เด็กที่ต้องดูแล</h2>
@@ -63,6 +64,6 @@ export default function CareTabs({ teacherId, date, showPhoto = true }: { teache
       <div className={active === 'birthday' ? '' : 'hidden'}>
         <BirthdayList teacherId={teacherId} onCount={setBirthday} />
       </div>
-    </div>
+    </section>
   )
 }

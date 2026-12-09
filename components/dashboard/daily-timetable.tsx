@@ -350,8 +350,8 @@ export default function DailyTimetable({ events, rooms, onEventClick }: DailyTim
   }
 
   return (
-    <div className="overflow-x-auto -mx-4 sm:-mx-6">
-      <div className="inline-block min-w-full px-4 sm:px-6">
+    <div className="overflow-x-auto">
+      <div className="inline-block min-w-full">
         <table className="w-full border-collapse">
           <thead>
             <tr>

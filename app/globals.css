@@ -484,6 +484,9 @@ html.keyboard-open .pb-safe { padding-bottom: 0.5rem; }
 
   /* dim the page while it re-fetches; parent must be `relative` */
   .loading-overlay { @apply absolute inset-0 z-20 flex items-start justify-center pt-32 bg-white/60 dark:bg-background/60; }
+  /* Section expandable — full-window sheet (components/ui/section.tsx). z-50 like the sidebar; it is appended to body after the app so it covers it, and dialogs opened later (also z-50, appended later) still land on top */
+  .section-expanded { @apply fixed inset-0 z-50 flex flex-col gap-3 bg-background p-4 sm:p-6; padding-top: max(1rem, env(safe-area-inset-top, 0px)); }
+  .section-expanded-body { @apply relative min-h-0 flex-1 overflow-auto; }
 }
 
 /* ===== DataTable (components/ui/data-table.tsx) =====
