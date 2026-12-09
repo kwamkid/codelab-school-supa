@@ -1,10 +1,11 @@
 'use client'
 
 // VEX Team → ทริปต่างประเทศ → ทริปเดียว
-// แท็บ: ผู้ลงทะเบียน (ใครเลือกอะไร + ตรวจสลิป/คืนเงิน) · สรุปตัวเลือก (ส่งผู้จัดงาน) · ตั้งค่าฟอร์ม
+// line tabs (owner 10 Dec 2026: old names were confusing): ผู้สมัคร (who picked what + slips/refunds)
+// · สรุปส่งผู้จัด (counts to send the organiser) · ตั้งค่าทริป
 
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
-import { Plane, Trash2 } from 'lucide-react'
+import { ClipboardList, Plane, Settings2, Trash2, Users } from 'lucide-react'
 import { PageHeader } from '@/components/ui/page-header'
 import { Button } from '@/components/ui/button'
 import { Pill } from '@/components/ui/pill'
@@ -57,14 +58,17 @@ function TripDetail() {
         }
       />
       <Tabs defaultValue={search.get('tab') || 'registrations'}>
-        <TabsList className="mb-4">
-          <TabsTrigger value="registrations">ผู้ลงทะเบียน ({registrations.filter((r) => r.status === 'submitted').length}){pending > 0 ? ` · สลิป ${pending}` : ''}</TabsTrigger>
-          <TabsTrigger value="summary">สรุปตัวเลือก</TabsTrigger>
-          <TabsTrigger value="settings">ตั้งค่าฟอร์ม</TabsTrigger>
+        <TabsList variant="line">
+          <TabsTrigger value="registrations">
+            <Users />ผู้สมัคร <Pill tone="gray" size="sm">{registrations.filter((r) => r.status === 'submitted').length}</Pill>
+            {pending > 0 && <Pill tone="amber" size="sm">สลิปรอตรวจ {pending}</Pill>}
+          </TabsTrigger>
+          <TabsTrigger value="summary"><ClipboardList />สรุปส่งผู้จัด</TabsTrigger>
+          <TabsTrigger value="settings"><Settings2 />ตั้งค่าทริป</TabsTrigger>
         </TabsList>
-        <TabsContent value="registrations"><TripRegistrations trip={trip} registrations={registrations} onChanged={reload} /></TabsContent>
-        <TabsContent value="summary"><TripSummary trip={trip} registrations={registrations} /></TabsContent>
-        <TabsContent value="settings"><TripSettingsForm key={trip.updated_at} trip={trip} onSaved={() => reload()} /></TabsContent>
+        <TabsContent variant="line" value="registrations"><TripRegistrations trip={trip} registrations={registrations} onChanged={reload} /></TabsContent>
+        <TabsContent variant="line" value="summary"><TripSummary trip={trip} registrations={registrations} /></TabsContent>
+        <TabsContent variant="line" value="settings"><TripSettingsForm key={trip.updated_at} trip={trip} onSaved={() => reload()} /></TabsContent>
       </Tabs>
     </div>
   )

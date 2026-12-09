@@ -242,7 +242,8 @@ export function TripRegistrations({ trip, registrations, onChanged }: { trip: Tr
 
   return (
     <div className="space-y-4 text-base">
-      <StatusFilterTabs tabs={tabs} value={filter} onChange={setFilter} />
+      {/* status cards only once someone applied — an empty "ทั้งหมด 0" card under the tabs read as noise */}
+      {registrations.length > 0 && <StatusFilterTabs tabs={tabs} value={filter} onChange={setFilter} />}
       <DataTable
         storageKey="vex-trip-registrations"
         columns={columns}

@@ -8,6 +8,7 @@ interface PageHeaderProps {
   description?: React.ReactNode
   icon?: LucideIcon
   iconColor?: string
+  /** status pill etc. — sits on the line under the title, before the description */
   badge?: React.ReactNode
   action?: React.ReactNode
   /** แสดงลูกศรย้อนกลับหน้าชื่อหน้า (บรรทัดเดียวกับ title) */
@@ -15,22 +16,18 @@ interface PageHeaderProps {
   className?: string
 }
 
-export function PageHeader({
-  title,
-  description,
-  icon: Icon,
-  iconColor = 'text-blue-500',
-  badge,
-  action,
-  backHref,
-  className,
-}: PageHeaderProps) {
+/**
+ * Page title row (owner re-design 10 Dec 2026): [← back] [icon tile] [title / badge · description] … [actions].
+ * Everything is centred on one axis — the old 30px title wrapped to two lines with the badge floating in
+ * its middle and the buttons centred on something else. Title 20/24px, badge on the meta line.
+ * Wraps instead of squeezing: the title block keeps ≥14rem, actions drop under it when there is no room.
+ * Never wrap PageHeader in your own justify-between row — buttons go in `action`.
+ * Look: `.page-header*` in globals.css.
+ */
+export function PageHeader({ title, description, icon: Icon, iconColor = 'text-blue-500', badge, action, backHref, className }: PageHeaderProps) {
   return (
-    // Wraps instead of squeezing (aoocommerce 5486347ad): the title block keeps ≥14rem, actions drop
-    // under it when there is no room. Never wrap PageHeader in your own justify-between row with
-    // buttons beside it — buttons go in `action` (owner 8 Dec 2026: titles one word per line on phones).
-    <div className={cn('flex flex-wrap items-center justify-between gap-x-4 gap-y-3 mb-8', className)}>
-      <div className="flex min-w-0 flex-[1_1_14rem] items-center gap-1 sm:gap-2">
+    <div className={cn('page-header', className)}>
+      <div className="page-header-main">
         {backHref && (
           <Button asChild variant="ghost" size="icon" className="shrink-0 -ml-2">
             <Link href={backHref} aria-label="ย้อนกลับ">
@@ -38,18 +35,22 @@ export function PageHeader({
             </Link>
           </Button>
         )}
+        {Icon && (
+          <span className="page-header-icon">
+            <Icon className={cn('h-5 w-5', iconColor)} />
+          </span>
+        )}
         <div className="min-w-0">
-          <h1 className="text-xl sm:text-3xl font-bold text-gray-900 flex items-center gap-3">
-            {Icon && <Icon className={cn('h-8 w-8', iconColor)} />}
-            {title}
-            {badge}
-          </h1>
-          {description && (
-            <div className="text-gray-600 mt-1">{description}</div>
+          <h1 className="page-header-title">{title}</h1>
+          {(badge || description) && (
+            <div className="page-header-meta">
+              {badge}
+              {description && <div className="min-w-0">{description}</div>}
+            </div>
           )}
         </div>
       </div>
-      {action && <div className="flex flex-wrap items-center gap-2">{action}</div>}
+      {action && <div className="page-header-actions">{action}</div>}
     </div>
   )
 }
