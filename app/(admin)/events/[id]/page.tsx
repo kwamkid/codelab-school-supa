@@ -43,7 +43,8 @@ import {
   AlertCircle,
   LinkIcon,
   ChevronDown,
-  Loader2
+  Loader2,
+  FlaskConical
 } from 'lucide-react';
 import {
   DropdownMenu,
@@ -69,7 +70,9 @@ export default function EventDetailPage() {
   
   const [event, setEvent] = useState<Event | null>(null);
   const [schedules, setSchedules] = useState<EventSchedule[]>([]);
-  const [registrations, setRegistrations] = useState<EventRegistration[]>([]);
+  // every row incl. admin test rows ("ทดลองกรอกฟอร์ม"); counts use `registrations` (real only)
+  const [allRegistrations, setRegistrations] = useState<EventRegistration[]>([]);
+  const registrations = allRegistrations.filter(r => !r.isTest);
   const [statistics, setStatistics] = useState<any>(null);
   const [conversion, setConversion] = useState<EventConversion | null>(null);
   const [branches, setBranches] = useState<Branch[]>([]);
@@ -381,6 +384,15 @@ export default function EventDetailPage() {
                 คัดลอกลิงก์
               </Button>
             )}
+
+            <PermissionGuard requiredRole={['super_admin', 'branch_admin']}>
+              <Link href={`/events/${event.id}/test`}>
+                <Button variant="outline">
+                  <FlaskConical className="h-4 w-4 mr-2" />
+                  ทดลองกรอกฟอร์ม
+                </Button>
+              </Link>
+            </PermissionGuard>
 
             <PermissionGuard requiredRole={['super_admin', 'branch_admin']}>
               <Link href={`/events/${event.id}/edit`}>
@@ -764,7 +776,7 @@ export default function EventDetailPage() {
           <RegistrationList
             eventId={eventId}
             eventName={event.name}
-            registrations={registrations}
+            registrations={allRegistrations}
             schedules={schedules}
             branches={branches}
             countingMethod={event.countingMethod}

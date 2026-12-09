@@ -32,11 +32,12 @@ export async function DELETE(
       return NextResponse.json({ error: 'ไม่พบข้อมูลกิจกรรม' }, { status: 404 })
     }
 
-    // Check if event has registrations
-    const { count } = await supabase
+    // Check if event has registrations (test rows from "ทดลองกรอกฟอร์ม" don't count — removed below)
+    const { count } = await (supabase as any)
       .from('event_registrations')
       .select('*', { count: 'exact', head: true })
       .eq('event_id', id)
+      .eq('is_test', false)
 
     if (count && count > 0) {
       return NextResponse.json(
@@ -44,6 +45,8 @@ export async function DELETE(
         { status: 400 }
       )
     }
+
+    await (supabase as any).from('event_registrations').delete().eq('event_id', id).eq('is_test', true)
 
     // Delete event (schedules will cascade)
     const { error: deleteError } = await supabase

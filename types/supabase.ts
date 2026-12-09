@@ -1259,6 +1259,7 @@ export type Database = {
           event_name: string
           id: string
           is_guest: boolean
+          is_test: boolean
           line_display_name: string | null
           line_picture_url: string | null
           line_user_id: string | null
@@ -1292,6 +1293,7 @@ export type Database = {
           event_name: string
           id?: string
           is_guest?: boolean
+          is_test?: boolean
           line_display_name?: string | null
           line_picture_url?: string | null
           line_user_id?: string | null
@@ -1325,6 +1327,7 @@ export type Database = {
           event_name?: string
           id?: string
           is_guest?: boolean
+          is_test?: boolean
           line_display_name?: string | null
           line_picture_url?: string | null
           line_user_id?: string | null
@@ -3308,6 +3311,7 @@ export type Database = {
           contacted_at: string | null
           created_at: string
           id: string
+          is_test: boolean
           parent_email: string | null
           parent_name: string
           parent_phone: string
@@ -3322,6 +3326,7 @@ export type Database = {
           contacted_at?: string | null
           created_at?: string
           id?: string
+          is_test?: boolean
           parent_email?: string | null
           parent_name: string
           parent_phone: string
@@ -3336,6 +3341,7 @@ export type Database = {
           contacted_at?: string | null
           created_at?: string
           id?: string
+          is_test?: boolean
           parent_email?: string | null
           parent_name?: string
           parent_phone?: string

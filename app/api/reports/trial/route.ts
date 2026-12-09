@@ -88,8 +88,9 @@ export async function GET(request: NextRequest) {
         subjects (id, name),
         branches (id, name),
         teachers (id, name, nickname),
-        trial_bookings (id, parent_name, parent_phone, source)
+        trial_bookings!inner (id, parent_name, parent_phone, source, is_test)
       `, { count: 'exact' })
+      .eq('trial_bookings.is_test', false)
       .order('scheduled_date', { ascending: false })
 
     // Apply date filters
@@ -127,8 +128,10 @@ export async function GET(request: NextRequest) {
         subject_id,
         branch_id,
         subjects (id, name),
-        branches (id, name)
+        branches (id, name),
+        trial_bookings!inner (is_test)
       `)
+      .eq('trial_bookings.is_test', false)
 
     if (startDate) {
       statsQuery = statsQuery.gte('scheduled_date', startDate)

@@ -466,6 +466,9 @@ export interface TrialBooking {
   branchId?: string; // สาขาที่ติดต่อ/จอง
   
   status: 'new' | 'contacted' | 'scheduled' | 'completed' | 'converted' | 'cancelled';
+
+  /** admin "ทดลองกรอกฟอร์ม" booking — hidden from lists/counts except the "ข้อมูลทดสอบ" filter */
+  isTest?: boolean;
   
   // Admin จัดการ
   assignedTo?: string; // admin ID ที่รับผิดชอบ
@@ -860,6 +863,7 @@ export interface EventRegistration {
   // Additional
   specialRequest?: string;               // ความต้องการพิเศษ
   referralSource?: string;               // รู้จักงานนี้จากที่ไหน
+  isTest?: boolean;                      // admin "ทดลองกรอกฟอร์ม" row — never counted (lib/server/event-registration.ts)
 }
 
 // === Chat Types ===

@@ -354,6 +354,7 @@ export async function resolveMatchKeys(
         .from('trial_bookings')
         .select('fbc, fbp, client_user_agent')
         .eq('parent_phone', digits)
+        .eq('is_test', false)
         .or('fbc.not.is.null,fbp.not.is.null')
         .order('created_at', { ascending: false })
         .limit(1)

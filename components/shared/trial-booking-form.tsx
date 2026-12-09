@@ -35,6 +35,7 @@ import { createTrialBooking, createTrialSession } from '@/lib/services/trial-boo
 import { AvailabilityIssue } from '@/lib/utils/availability';
 import { getMetaClickIds } from '@/lib/fb/click-ids';
 import { SubjectBadge } from '@/components/ui/subject-badge';
+import { FORM_TEST_FAMILY } from '@/lib/form-test-sample';
 
 interface StudentForm {
   id: string; // stable key
@@ -58,6 +59,9 @@ export interface TrialBookingFormProps {
   };
   onSuccess?: (bookingId: string) => void;
   onCancel?: () => void;
+  /** LIFF context only — admin test mode ("ทดลองกรอกฟอร์ม", app/form-test/trial): send here instead of
+   *  /api/liff/trial-booking; the form starts filled with the sample family (lib/form-test-sample.ts) */
+  submit?: (body: any) => Promise<{ bookingId: string }>;
 }
 
 let nextStudentId = Date.now();
@@ -87,7 +91,10 @@ function Section({ children, title, icon, description, action, isChat }: {
   return <FormSection title={title} icon={icon} description={description} action={action}>{children}</FormSection>;
 }
 
-export function TrialBookingForm({ context, prefill, onSuccess, onCancel }: TrialBookingFormProps) {
+export function TrialBookingForm({ context, prefill: prefillProp, onSuccess, onCancel, submit }: TrialBookingFormProps) {
+  const prefill = submit && !prefillProp
+    ? { parentName: FORM_TEST_FAMILY.parentName, parentPhone: FORM_TEST_FAMILY.phone }
+    : prefillProp;
   const isAdmin = context === 'admin';
   const isLiff = context === 'liff';
   const isChat = context === 'chat';
@@ -118,7 +125,11 @@ export function TrialBookingForm({ context, prefill, onSuccess, onCancel }: Tria
   const [existingStudents, setExistingStudents] = useState<Student[]>([]);
 
   // Step 2: Students (with sub-steps)
-  const [students, setStudents] = useState<StudentForm[]>([makeStudent()]);
+  const [students, setStudents] = useState<StudentForm[]>(() => {
+    if (!submit) return [makeStudent()];
+    const k = FORM_TEST_FAMILY.kids[0];
+    return [{ ...makeStudent(), name: k.name, birthdate: k.birthdate, schoolName: k.schoolName, gradeLevel: k.gradeLevel }];
+  });
   const [activeStudentIdx, setActiveStudentIdx] = useState(0);
   const [contactNote, setContactNote] = useState('');
 
@@ -395,23 +406,28 @@ export function TrialBookingForm({ context, prefill, onSuccess, onCancel }: Tria
         // LIFF parents aren't staff, so createTrialBooking (adminMutation) 401s.
         // The public booking route inserts with the service role and fires the FB
         // conversion itself — so no client-side FB call on this path.
-        const res = await fetch('/api/liff/trial-booking', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            ...bookingData,
-            ...getMetaClickIds(),
-            students: bookingData.students.map((s: any) => ({
-              ...s,
-              birthdate: s.birthdate ? s.birthdate.toISOString() : undefined,
-            })),
-          }),
-        });
-        const result = await res.json().catch(() => ({}));
-        if (!res.ok || !result.bookingId) {
-          throw new Error(result?.error || 'เกิดข้อผิดพลาดในการบันทึกข้อมูล');
+        const payload = {
+          ...bookingData,
+          ...(submit ? {} : getMetaClickIds()),
+          students: bookingData.students.map((s: any) => ({
+            ...s,
+            birthdate: s.birthdate ? s.birthdate.toISOString() : undefined,
+          })),
+        };
+        if (submit) {
+          bookingId = (await submit(payload)).bookingId;
+        } else {
+          const res = await fetch('/api/liff/trial-booking', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload),
+          });
+          const result = await res.json().catch(() => ({}));
+          if (!res.ok || !result.bookingId) {
+            throw new Error(result?.error || 'เกิดข้อผิดพลาดในการบันทึกข้อมูล');
+          }
+          bookingId = result.bookingId;
         }
-        bookingId = result.bookingId;
       } else {
         bookingId = await createTrialBooking(bookingData);
 

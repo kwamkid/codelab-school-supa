@@ -55,6 +55,7 @@ interface EventRegistrationRow {
   schedule_time: string;
   branch_id: string;
   is_guest: boolean;
+  is_test?: boolean;
   line_user_id: string | null;
   line_display_name: string | null;
   line_picture_url: string | null;
@@ -166,6 +167,7 @@ function mapToEventRegistration(row: EventRegistrationRow): EventRegistration {
     attendanceNote: row.attendance_note || undefined,
     specialRequest: row.special_request || undefined,
     referralSource: row.referral_source || undefined,
+    isTest: !!row.is_test,
   };
 }
 
@@ -772,6 +774,22 @@ export async function updateRegistrationSchedule(
     const newSchedule = mapToEventSchedule(newSchedData);
     const attendeeCount = registration.attendeeCount;
 
+    // Test rows never took a seat → move the row only
+    if (registration.isTest) {
+      await adminMutation({
+        table: 'event_registrations',
+        operation: 'update',
+        data: {
+          schedule_id: newScheduleId,
+          schedule_date: newSchedule.date.toISOString().split('T')[0],
+          schedule_time: `${newSchedule.startTime}-${newSchedule.endTime}`,
+          branch_id: newBranchId,
+        },
+        match: { id: registrationId },
+      });
+      return;
+    }
+
     // Compute current attendees in target schedule (excluding this registration if same schedule)
     const newBranchCurrent = newSchedule.attendeesByBranch[newBranchId] || 0;
     const totalCurrent = Object.values(newSchedule.attendeesByBranch).reduce(
@@ -902,6 +920,17 @@ export async function cancelEventRegistration(
       throw new Error('การลงทะเบียนนี้ถูกยกเลิกแล้ว');
     }
 
+    // Test rows never took a seat → just mark cancelled
+    if (registration.isTest) {
+      await adminMutation({
+        table: 'event_registrations',
+        operation: 'update',
+        data: { status: 'cancelled', cancelled_at: new Date().toISOString(), cancelled_by: cancelledBy, cancellation_reason: reason },
+        match: { id: registrationId },
+      });
+      return;
+    }
+
     console.log('[cancelEventRegistration] Cancelling registration:', {
       registrationId,
       scheduleId: registration.scheduleId,
@@ -1029,11 +1058,12 @@ export async function getAvailableSchedules(eventId: string): Promise<EventSched
 // Get event statistics
 export async function getEventStatistics(eventId: string) {
   try {
-    const [event, schedules, registrations] = await Promise.all([
+    const [event, schedules, allRegistrations] = await Promise.all([
       getEvent(eventId),
       getEventSchedules(eventId),
       getEventRegistrations(eventId)
     ]);
+    const registrations = allRegistrations.filter(r => !r.isTest);
 
     if (!event) {
       throw new Error('Event not found');
@@ -1158,7 +1188,7 @@ export async function getEventsForReminder(): Promise<Array<{
 
         // Filter only confirmed registrations with LINE ID
         const confirmedWithLine = registrations.filter(
-          r => r.status === 'confirmed' && r.lineUserId
+          r => r.status === 'confirmed' && r.lineUserId && !r.isTest
         );
 
         if (confirmedWithLine.length > 0) {

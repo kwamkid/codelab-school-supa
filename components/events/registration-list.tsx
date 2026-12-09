@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from "@/components/ui/badge";
 import { ParentInfo } from "@/components/ui/person-info";
+import { Pill } from '@/components/ui/pill';
 import { Textarea } from '@/components/ui/textarea';
 import { Checkbox } from "@/components/ui/checkbox";
 import { DataTable, type DataTableColumn } from '@/components/ui/data-table';
@@ -104,7 +105,7 @@ export default function RegistrationList({
   const initializeAttendanceRecords = () => {
     const initialRecords: Record<string, AttendanceRecord> = {};
     registrations
-      .filter(r => r.status !== 'cancelled')
+      .filter(r => r.status !== 'cancelled' && !r.isTest)
       .forEach(reg => {
         initialRecords[reg.id] = {
           registrationId: reg.id,
@@ -125,13 +126,18 @@ export default function RegistrationList({
 
     const matchSchedule = scheduleFilter === 'all' || reg.scheduleId === scheduleFilter;
     const matchBranch = branchFilter === 'all' || reg.branchId === branchFilter;
+    // admin test rows ("ทดลองกรอกฟอร์ม") show only under "ข้อมูลทดสอบ"
+    if (statusFilter === 'test') return !!reg.isTest && matchSearch && matchSchedule && matchBranch;
+    if (reg.isTest) return false;
     const matchStatus = statusFilter === 'all' || reg.status === statusFilter;
     return matchSearch && matchSchedule && matchBranch && matchStatus;
   });
 
   // Filter registrations for attendance dialog
+  const testCount = registrations.filter(r => r.isTest).length;
+
   const attendanceFiltered = registrations.filter(reg => {
-    if (reg.status === 'cancelled') return false;
+    if (reg.status === 'cancelled' || reg.isTest) return false;
     const matchSearch =
       reg.parentName.toLowerCase().includes(attendanceSearchTerm.toLowerCase()) ||
       reg.parentPhone.includes(attendanceSearchTerm) ||
@@ -587,7 +593,9 @@ export default function RegistrationList({
             <p className="pl-10 text-sm text-gray-500">
               ลงทะเบียน: {formatDate(registration.registeredAt, 'short')}
             </p>
-            {registration.isGuest && (
+            {registration.isTest ? (
+              <Pill tone="amber" className="mt-1 ml-10">ทดสอบ</Pill>
+            ) : registration.isGuest && (
               <Badge variant="outline" className="text-sm mt-1 ml-10">
                 Guest
               </Badge>
@@ -780,6 +788,7 @@ export default function RegistrationList({
               { value: 'cancelled', label: 'ยกเลิก' },
               { value: 'attended', label: 'มางาน' },
               { value: 'no-show', label: 'ไม่มา' },
+              ...(testCount ? [{ value: 'test', label: `ข้อมูลทดสอบ (${testCount})` }] : []),
             ]}
           />
         </div>

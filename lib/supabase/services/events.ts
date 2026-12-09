@@ -567,6 +567,7 @@ export async function getEventStatistics(eventId: string) {
     .from('event_registrations')
     .select('*')
     .eq('event_id', eventId)
+    .eq('is_test', false)
 
   const allRegs = registrations || []
 
@@ -651,6 +652,7 @@ export async function getEventsForReminder(): Promise<Array<{
       .select('*')
       .in('schedule_id', scheduleIds)
       .eq('status', 'confirmed')
+      .eq('is_test', false)
       .not('line_user_id', 'is', null)
 
     if (registrations && registrations.length > 0) {

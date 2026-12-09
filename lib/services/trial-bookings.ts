@@ -56,6 +56,7 @@ export async function getTrialBookings(branchId?: string | null): Promise<TrialB
       contactNote: booking.contact_note,
       createdAt: new Date(booking.created_at),
       updatedAt: booking.updated_at ? new Date(booking.updated_at) : undefined,
+      isTest: !!booking.is_test,
     }));
   } catch (error) {
     console.error('Error getting trial bookings:', error);
@@ -70,7 +71,8 @@ export async function getNewTrialCount(branchId?: string | null): Promise<number
     let query = supabase
       .from('trial_bookings')
       .select('id', { count: 'exact', head: true })
-      .eq('status', 'new');
+      .eq('status', 'new')
+      .eq('is_test', false);
 
     if (branchId) {
       query = query.eq('branch_id', branchId);
@@ -1350,7 +1352,7 @@ export async function getTrialBookingStats(branchId?: string | null): Promise<{
   bySource: Record<string, number>;
 }> {
   try {
-    const bookings = await getTrialBookings(branchId);
+    const bookings = (await getTrialBookings(branchId)).filter(b => !b.isTest);
 
     const stats = {
       total: bookings.length,

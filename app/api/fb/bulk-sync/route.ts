@@ -204,6 +204,7 @@ async function getContactsForAudienceType(
         .from('trial_bookings')
         .select('parent_phone, parent_email')
         .in('status', ['new', 'contacted', 'scheduled', 'completed'])
+        .eq('is_test', false)
 
       const trialRows = (trials || []) as Array<{ parent_phone: string; parent_email: string | null }>
       for (const t of trialRows) {
@@ -218,6 +219,7 @@ async function getContactsForAudienceType(
         .from('event_registrations')
         .select('parent_id, parent_phone, parent_email')
         .in('status', ['confirmed', 'attended'])
+        .eq('is_test', false)
 
       const eventRows = (eventRegs || []) as Array<{ parent_id: string | null; parent_phone: string; parent_email: string | null }>
       for (const r of eventRows) {
@@ -253,6 +255,7 @@ async function getContactsForAudienceType(
         .from('event_registrations')
         .select('parent_phone, parent_email')
         .in('status', ['confirmed', 'attended'])
+        .eq('is_test', false)
 
       const regRows = (registrations || []) as Array<{ parent_phone: string; parent_email: string | null }>
       if (regRows.length === 0) return []

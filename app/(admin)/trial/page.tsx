@@ -32,6 +32,7 @@ import {
   UserPlus,
   PhoneCall,
   CalendarCheck,
+  FlaskConical,
 } from 'lucide-react';
 import { CancelBookingDialog } from '@/components/trial/cancel-booking-dialog';
 import { ContactNoteDialog } from '@/components/trial/contact-note-dialog';
@@ -142,11 +143,14 @@ export default function TrialBookingsPage() {
   const [bookingToMarkAttended, setBookingToMarkAttended] = useState<TrialBooking | null>(null);
   
   // Optimized queries with React Query
-  const { data: bookings = [], isLoading: loadingBookings } = useQuery({
+  // every booking incl. admin test rows ("ทดลองกรอกฟอร์ม"); `bookings` = real only (lists + counts)
+  const { data: allBookings = [], isLoading: loadingBookings } = useQuery({
     queryKey: QUERY_KEYS.trialBookings(selectedBranchId),
     queryFn: () => getTrialBookings(selectedBranchId),
     staleTime: Infinity,
   });
+  const bookings = useMemo(() => allBookings.filter(b => !b.isTest), [allBookings]);
+  const testBookings = useMemo(() => allBookings.filter(b => b.isTest), [allBookings]);
 
   const { data: stats, isLoading: loadingStats } = useQuery({
     queryKey: QUERY_KEYS.trialStats(selectedBranchId),
@@ -204,10 +208,11 @@ export default function TrialBookingsPage() {
 
   // Filter bookings with memoization
   const filteredBookings = useMemo(() => {
-    let filtered = [...bookings];
+    // "ข้อมูลทดสอบ" = only the admin test bookings
+    let filtered = selectedStatus === 'test' ? [...testBookings] : [...bookings];
 
     // Filter by status
-    if (selectedStatus !== 'all') {
+    if (selectedStatus !== 'all' && selectedStatus !== 'test') {
       filtered = filtered.filter(b => b.status === selectedStatus);
     }
 
@@ -222,7 +227,7 @@ export default function TrialBookingsPage() {
     }
 
     return filtered;
-  }, [bookings, searchTerm, selectedStatus]);
+  }, [bookings, testBookings, searchTerm, selectedStatus]);
 
   // Status counts with memoization
   const statusCounts = useMemo(() => {
@@ -415,7 +420,12 @@ export default function TrialBookingsPage() {
     {
       key: 'parent', label: 'ผู้ปกครอง', alwaysVisible: true, defaultWidth: 185,
       sortValue: (b) => b.parentName,
-      render: (b) => <ParentInfo name={b.parentName} phone={b.parentPhone} size="sm" />,
+      render: (b) => (
+        <div className="min-w-0">
+          <ParentInfo name={b.parentName} phone={b.parentPhone} size="sm" />
+          {b.isTest && <Pill tone="amber" size="sm" className="mt-1">ทดสอบ</Pill>}
+        </div>
+      ),
     },
     {
       key: 'students', label: 'นักเรียน', defaultWidth: 200,
@@ -527,6 +537,10 @@ export default function TrialBookingsPage() {
         description="จัดการการจองทดลองเรียนทั้งหมด"
         action={
           <PermissionGuard requiredRole={['super_admin', 'branch_admin']}>
+            <Button variant="outline" onClick={() => router.push('/trial/test')}>
+              <FlaskConical className="h-4 w-4 mr-2" />
+              ทดลองกรอกฟอร์ม
+            </Button>
             <Button 
               onClick={() => router.push('/trial/new')}
               className="bg-red-500 hover:bg-red-600"
@@ -551,6 +565,7 @@ export default function TrialBookingsPage() {
           { value: 'converted', label: 'ลงทะเบียนแล้ว', count: statusCounts.converted, activeBg: 'bg-emerald-500', inactiveBg: 'bg-emerald-50', inactiveLabel: 'text-emerald-600', inactiveCount: 'text-emerald-700', always: true },
           { value: 'cancelled', label: 'ยกเลิก', count: statusCounts.cancelled, activeBg: 'bg-gray-500', inactiveBg: 'bg-gray-50', inactiveLabel: 'text-gray-500', inactiveCount: 'text-gray-600', always: true, separatorBefore: true },
           { value: 'all', label: 'ทั้งหมด', count: statusCounts.all, activeBg: 'bg-indigo-500', inactiveBg: 'bg-indigo-50', inactiveLabel: 'text-indigo-600', inactiveCount: 'text-indigo-700', always: true, separatorBefore: true },
+          { value: 'test', label: 'ข้อมูลทดสอบ', count: testBookings.length, activeBg: 'bg-amber-500', inactiveBg: 'bg-amber-50', inactiveLabel: 'text-amber-600', inactiveCount: 'text-amber-700', separatorBefore: true },
         ]}
       />
 
