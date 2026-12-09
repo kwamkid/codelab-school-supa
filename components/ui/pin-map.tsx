@@ -71,7 +71,7 @@ export function PinMap({ pins, lines = [], tiles = 'osm', onPick, onMapClick, on
   const box = useRef<HTMLDivElement>(null)
   const map = useRef<any>(null)
   const layer = useRef<any>(null)
-  const labels = useRef<{ marker: any; prio: number; id: string; keep?: boolean }[]>([])
+  const labels = useRef<{ marker: any; prio: number; id: string; keep?: boolean; tip?: string }[]>([])
   const kept = useRef(new Map<string, (typeof PLACES)[number]>()) // side of the pin being edited
   const pickRef = useRef(onPick)
   pickRef.current = onPick
@@ -91,21 +91,42 @@ export function PinMap({ pins, lines = [], tiles = 'osm', onPick, onMapClick, on
       .filter((l) => l.el)
       .sort((a, b) => b.prio - a.prio)
     const size = m.getSize()
-    const spots: Rect[] = items.map((l) => ({ x: l.pt.x - 6, y: l.pt.y - 6, w: 12, h: 12 }))
+    const isRoute = (l: { id: string }) => l.id.startsWith('route:')
+    // what is always visible of every pin = its icon just above the point (route labels have no icon)
+    const icon = (pt: { x: number; y: number }): Rect => ({ x: pt.x - 15, y: pt.y - 38, w: 30, h: 38 })
+    const icons: (Rect | null)[] = items.map((l) => (isRoute(l) ? null : icon(l.pt)))
     const placed: Rect[] = []
     items.forEach((l, i) => {
+      delete l.el!.dataset.collapsed // measure with the label shown
       const w = l.el!.offsetWidth, h = l.el!.offsetHeight
       // another pin just above this one → this (lower) one goes underneath first
       const below = items.some((o, j) => j !== i && o.pt.y < l.pt.y && l.pt.y - o.pt.y < h + 2 * GAP + 12 && Math.abs(o.pt.x - l.pt.x) < w)
       const order = l.keep && kept.current.has(l.id) ? [kept.current.get(l.id)!] : below ? (['bottom', 'top', 'right', 'left'] as const) : PLACES
-      let best: (typeof PLACES)[number] = order[0], bestCost = Infinity, bestRect: Rect | null = null
+      let best: (typeof PLACES)[number] = order[0], bestCost = Infinity, bestRect: Rect | null = null, bestHit = 0
       for (const place of order) {
         const r = rectAt(place, l.pt.x, l.pt.y, w, h)
-        let cost = 0
-        for (const p of placed) cost += overlap(r, p)
-        spots.forEach((s, j) => { if (j !== i) cost += overlap(r, s) * 4 })
-        cost += w * h - overlap(r, { x: 0, y: 0, w: size.x, h: size.y }) // part outside the map
-        if (cost < bestCost - 0.5) { best = place; bestCost = cost; bestRect = r }
+        // hit = covers a label already placed or any other pin's icon (both stay visible)
+        let hit = 0
+        for (const p of placed) hit += overlap(r, p)
+        icons.forEach((s, j) => { if (s && j !== i) hit += overlap(r, s) })
+        const cost = hit * 4 + (w * h - overlap(r, { x: 0, y: 0, w: size.x, h: size.y })) // + part outside the map
+        if (cost < bestCost - 0.5) { best = place; bestCost = cost; bestRect = r; bestHit = hit }
+      }
+      // owner 2026-12-10: labels must NEVER overlap. No clean side → an ordinary pin (hotel, venue) shows its
+      // icon only (name on hover/tap, full screen has room), a route label is dropped (the km is in the hotel
+      // card). Only the pin being edited / the selected hotel always keep their label — they are placed first.
+      const collapse = bestHit > 4 && l.prio <= 2
+      if (l.tip) {
+        // icon-only pins get their name as a hover tooltip; labelled ones must not (it would repeat the label)
+        if (collapse && !l.marker.getTooltip()) l.marker.bindTooltip(escapeHtml(l.tip), { direction: 'top', offset: [0, -30], className: 'pin-map-tip' })
+        if (!collapse && l.marker.getTooltip()) l.marker.unbindTooltip()
+      }
+      // an icon-only pin sits above labels: the selected hotel's label (never collapsed) can't hide it
+      if (!isRoute(l)) l.marker.setZIndexOffset(collapse ? 5000 : l.prio * 500)
+      if (collapse) {
+        l.el!.dataset.collapsed = isRoute(l) ? 'hide' : '1'
+        l.el!.dataset.place = 'top'
+        return
       }
       l.el!.dataset.place = best
       if (l.keep) kept.current.set(l.id, best)
@@ -168,7 +189,7 @@ export function PinMap({ pins, lines = [], tiles = 'osm', onPick, onMapClick, on
       })
       const prio = p.draggable ? 4 : p.active ? 3 : p.kind === 'venue' ? 2 : 1
       const mk = L.marker([p.lat, p.lng], { icon, keyboard: false, draggable: !!p.draggable, zIndexOffset: prio * 500 }).addTo(layer.current)
-      labels.current.push({ marker: mk, prio, id: p.id, keep: !!p.draggable })
+      labels.current.push({ marker: mk, prio, id: p.id, keep: !!p.draggable, tip: p.compact ? undefined : p.label })
       if (p.compact) mk.bindTooltip(escapeHtml(p.label), { direction: 'top', offset: [0, -30], className: 'pin-map-tip' })
       if (p.kind !== 'venue') mk.on('click', () => pickRef.current?.(p.id))
       if (p.draggable) {

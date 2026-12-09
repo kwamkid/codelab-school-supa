@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from 'next'
-import { Toaster } from 'sonner'
+import { Toaster } from '@/components/ui/sonner'
 import { LiffErrorBoundary } from '@/components/liff/error-boundary'
 
 export const metadata: Metadata = {

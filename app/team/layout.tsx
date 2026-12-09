@@ -1,5 +1,5 @@
 import type { Viewport } from 'next'
-import { Toaster } from 'sonner'
+import { Toaster } from '@/components/ui/sonner'
 import { TeamBottomNav } from './team-bottom-nav'
 
 // The VEX /team pages are part of the parent-facing system, so they share the

@@ -607,6 +607,8 @@ html.keyboard-open .pb-safe { padding-bottom: 0.5rem; }
   .step-bar-label { @apply hidden whitespace-nowrap sm:inline; }
   .step-bar-item[data-state='current'] .step-bar-label { @apply inline; }
 
+  /* CopyButton fallback textarea (components/ui/copy-button.tsx) — off screen, never visible */
+  .copy-fallback { position: fixed; top: 0; left: -9999px; opacity: 0; }
   .form-step-nav { @apply flex gap-2 bg-white px-4 py-4; }
   /* page tabs inside the parent app (white strip under the header) */
   .liff-tabs { @apply sticky top-0 z-20 bg-white px-4; }
@@ -663,6 +665,12 @@ html.keyboard-open .pb-safe { padding-bottom: 0.5rem; }
   .pin-map:not(.pin-map-full) .pin-map-pin.is-compact { @apply px-1.5; }
   .pin-map:not(.pin-map-full) .pin-map-pin.is-compact .pin-map-label { display: none; }
   .pin-map-label { @apply flex flex-col; }
+  /* long hotel names: one line each, cut with … (full name in the tooltip / list below); wider in full screen */
+  .pin-map-label > span, .pin-map-label:not(:has(span)) { @apply overflow-hidden text-ellipsis whitespace-nowrap; max-width: 9.5rem; }
+  .pin-map-full .pin-map-label > span, .pin-map-full .pin-map-label:not(:has(span)) { max-width: 16rem; }
+  .pin-map-pin[data-collapsed='1'] { @apply px-1.5; }
+  .pin-map-pin[data-collapsed='1'] .pin-map-label { display: none; }
+  .pin-map-pin[data-collapsed='hide'] { display: none; }
   .pin-map-sub { @apply font-normal opacity-85; }
   .pin-map .leaflet-div-icon { background: transparent; border: 0; }
 }
@@ -686,4 +694,30 @@ html.keyboard-open .pb-safe { padding-bottom: 0.5rem; }
   .form-card-num { @apply inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary text-base font-semibold text-white; }
   .form-card-body { @apply space-y-4 p-4; }
   .form-card-row { @apply rounded-lg border border-blue-200 bg-blue-50/60 p-3; }
+}
+
+/* Toast — one look for every page (components/ui/sonner.tsx, owner 10 Dec 2026) */
+@layer components {
+  .app-toaster { font-family: inherit; }
+  .app-toast {
+    @apply flex w-[var(--width)] max-w-full items-start gap-3 rounded-2xl border border-gray-100 bg-white py-3.5 pl-3.5 pr-4 text-base text-gray-900 shadow-xl;
+    font-family: inherit;
+  }
+  .dark .app-toast { border-color: theme('colors.gray.700'); background: theme('colors.gray.900'); color: theme('colors.gray.50'); }
+  .app-toast [data-icon] { @apply flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gray-100 text-gray-600; }
+  .app-toast [data-icon] svg { @apply h-5 w-5; }
+  .app-toast[data-type='error'] [data-icon] { @apply bg-red-50 text-red-600; }
+  .app-toast[data-type='warning'] [data-icon] { @apply bg-amber-50 text-amber-600; }
+  .app-toast[data-type='success'] [data-icon] { @apply bg-emerald-50 text-emerald-600; }
+  .app-toast[data-type='info'] [data-icon] { @apply bg-blue-50 text-blue-600; }
+  .app-toast[data-type='error'] { @apply border-l-4 border-l-red-500; }
+  .app-toast[data-type='warning'] { @apply border-l-4 border-l-amber-500; }
+  .app-toast[data-type='success'] { @apply border-l-4 border-l-emerald-500; }
+  .app-toast[data-type='info'] { @apply border-l-4 border-l-blue-500; }
+  .app-toast [data-content] { @apply min-w-0 flex-1 self-center; }
+  .app-toast-title { @apply font-medium leading-snug; }
+  .app-toast-desc { @apply mt-0.5 text-sm text-gray-500; }
+  .dark .app-toast-desc { color: theme('colors.gray.400'); }
+  .app-toast-action { @apply shrink-0 self-center rounded-lg bg-primary px-3 py-1.5 text-sm font-medium text-white; }
+  .app-toast-cancel { @apply shrink-0 self-center rounded-lg px-3 py-1.5 text-sm text-gray-500 hover:bg-gray-100; }
 }

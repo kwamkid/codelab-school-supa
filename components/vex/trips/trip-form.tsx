@@ -27,6 +27,7 @@ import { ToggleChips } from '@/components/ui/toggle-chips'
 import { PinMap, type MapPin as Pin } from '@/components/ui/pin-map'
 import { routeText, useRoutes } from '@/lib/geo/use-routes'
 import { Pill } from '@/components/ui/pill'
+import { CopyButton } from '@/components/ui/copy-button'
 import { StepBar } from '@/components/ui/step-bar'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useConfirm } from '@/components/ui/confirm-dialog'
@@ -49,6 +50,8 @@ export interface TripData {
   editable: boolean
   family: { name: string; phone: string; students: FamilyStudent[] }
   registration: TripRegistration | null
+  /** admin test mode only: sample answer to start from (not saved) */
+  draft?: unknown
   balance: ReturnType<typeof tripBalance> | null
   /** bank account(s) of the family's branch (Settings → การชำระเงิน) */
   payTo: { branchId: string; branchName: string; accounts: { bankName: string; accountName: string; accountNumber: string }[] } | null
@@ -81,17 +84,27 @@ function ChoiceCard({ value, disabled, children, active }: { value: string; disa
   )
 }
 
+/** labels of the passport fields still empty (all are needed: airline + travel insurance) */
+function missingFields(p: Person): string[] {
+  const miss: string[] = []
+  if (!p.passport_name) miss.push('ชื่อตามพาสปอร์ต')
+  if (!p.passport_number) miss.push('เลขพาสปอร์ต')
+  if (!p.passport_expiry) miss.push('วันหมดอายุพาสปอร์ต')
+  if (!p.birth_date) miss.push('วันเกิด')
+  return miss
+}
+
 function PersonFields({ value, onChange, disabled, tripEnd, askTall }: { value: Person; onChange: (p: Person) => void; disabled: boolean; tripEnd: string | null; askTall: boolean }) {
   const set = (patch: Partial<Person>) => onChange({ ...value, ...patch })
   return (
     <div className="grid gap-3">
       <div className="space-y-1">
         <Label className="text-base">ชื่อ-นามสกุลตามพาสปอร์ต (ภาษาอังกฤษ)</Label>
-        <Input value={value.passport_name} onChange={(e) => set({ passport_name: e.target.value.toUpperCase() })} placeholder="SOMCHAI JAIDEE" disabled={disabled} autoCapitalize="characters" />
+        <Input value={value.passport_name} onChange={(e) => set({ passport_name: e.target.value.toUpperCase() })} placeholder="SOMCHAI JAIDEE" disabled={disabled} autoCapitalize="characters" enterKeyHint="next" />
       </div>
       <div className="space-y-1">
         <Label className="text-base">เลขพาสปอร์ต</Label>
-        <Input value={value.passport_number} onChange={(e) => set({ passport_number: e.target.value.toUpperCase() })} placeholder="AA1234567" disabled={disabled} />
+        <Input value={value.passport_number} onChange={(e) => set({ passport_number: e.target.value.toUpperCase() })} placeholder="AA1234567" disabled={disabled} enterKeyHint="next" />
       </div>
       <div className="grid grid-cols-2 gap-3">
         <div className="space-y-1">
@@ -99,7 +112,7 @@ function PersonFields({ value, onChange, disabled, tripEnd, askTall }: { value: 
           <DateRangePicker mode="single" value={value.passport_expiry || undefined} onChange={(d) => set({ passport_expiry: d || '' })} disabled={disabled} />
         </div>
         <div className="space-y-1">
-          <Label className="text-base">วันเกิด</Label>
+          <Label className="text-base">วันเกิด <span className="text-sm font-normal text-gray-500">(ใช้ทำประกัน)</span></Label>
           <DateRangePicker mode="single" value={value.birth_date || undefined} onChange={(d) => set({ birth_date: d || '' })} disabled={disabled} />
         </div>
       </div>
@@ -114,7 +127,7 @@ function PersonFields({ value, onChange, disabled, tripEnd, askTall }: { value: 
       )}
       <div className="space-y-1">
         <Label className="text-base">อาหารพิเศษ / แพ้อาหาร</Label>
-        <Input value={value.diet} onChange={(e) => set({ diet: e.target.value })} placeholder="เช่น ฮาลาล, แพ้กุ้ง (ไม่มีเว้นว่าง)" disabled={disabled} />
+        <Input value={value.diet} onChange={(e) => set({ diet: e.target.value })} placeholder="เช่น ฮาลาล, แพ้กุ้ง (ไม่มีเว้นว่าง)" disabled={disabled} enterKeyHint="next" />
       </div>
     </div>
   )
@@ -147,6 +160,26 @@ export function TripForm({ call, ready = true, onBack }: {
       (window.scrollTo did nothing when the page scrolls inside a container) */
   const topRef = useRef<HTMLDivElement>(null)
   const toTop = () => requestAnimationFrame(() => topRef.current?.scrollIntoView({ block: 'start' }))
+  // guided filling (owner 2026-12-10): pick how they travel → scroll to the kids; pick a kid → their first field
+  const kidsRef = useRef<HTMLDivElement>(null)
+  const toKids = () => setTimeout(() => kidsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50)
+  const focusPerson = (sid: string) => setTimeout(() => {
+    const box = document.querySelector<HTMLElement>(`[data-person="${sid}"]`)
+    box?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    box?.querySelector<HTMLInputElement>('input')?.focus({ preventScroll: true })
+  }, 80)
+  /** Enter in a text field → next text field of the step (phone keyboards show "ถัดไป") */
+  const enterNext = (e: React.KeyboardEvent) => {
+    const t = e.target as HTMLElement
+    if (e.key !== 'Enter' || t.tagName !== 'INPUT') return
+    const fields = Array.from((e.currentTarget as HTMLElement).querySelectorAll<HTMLInputElement>('input:not([type=hidden]):not([disabled]):not([type=checkbox]):not([type=radio])'))
+      .filter((f) => f.offsetParent !== null)
+    const next = fields[fields.indexOf(t as HTMLInputElement) + 1]
+    if (!next) return
+    e.preventDefault()
+    next.focus()
+    next.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  }
 
   // form state
   const [mode, setMode] = useState<'coach' | 'family' | ''>('')
@@ -173,7 +206,8 @@ export function TripForm({ call, ready = true, onBack }: {
   const fill = useCallback((d: TripData) => {
     setData(d)
     const r = d.registration
-    const live = r?.status === 'submitted' ? r : null
+    // test mode: nothing saved yet → start from the server's sample answer (every step filled)
+    const live = r?.status === 'submitted' ? r : (d.draft as TripRegistration | null | undefined) || null
     const trav = live?.travelers || []
     const kids = trav.filter((t) => t.kind === 'kid')
     const toPerson = (t: any): Person => ({ passport_name: t.passport_name, passport_number: t.passport_number, passport_expiry: t.passport_expiry, birth_date: t.birth_date, tall: t.tall !== false, diet: t.diet || '' })
@@ -303,7 +337,15 @@ export function TripForm({ call, ready = true, onBack }: {
       if (!mode) return 'กรุณาเลือกว่าลูกเดินทางแบบไหน'
       if (kidIds.length === 0) return 'กรุณาเลือกนักเรียนที่จะเดินทาง'
       if (family && adults.length === 0) return 'กรุณาเพิ่มผู้ปกครองที่เดินทางไปด้วยอย่างน้อย 1 คน'
-      if (travelers.some((t) => !t.passport_name || !t.passport_number || !t.passport_expiry || !t.birth_date)) return 'กรุณากรอกข้อมูลพาสปอร์ตให้ครบทุกคน'
+      const who = [
+        ...kidIds.map((sid) => { const s = data?.family.students.find((x) => x.id === sid); return { name: s?.nickname || s?.name || 'นักเรียน', p: kidInfo[sid] || emptyPerson() } }),
+        ...(family ? adults.map((p, i) => ({ name: `ผู้ปกครองคนที่ ${i + 1}`, p })) : []),
+        ...(family ? children.map((p, i) => ({ name: `ผู้ติดตาม (เด็ก) คนที่ ${i + 1}`, p })) : []),
+      ]
+      for (const { name, p } of who) {
+        const miss = missingFields(p)
+        if (miss.length) return `${name}: ยังไม่ได้กรอก${miss.join(' · ')}`
+      }
     }
     if (key === 'stay' && family) {
       if (!travel.from || !travel.to) return 'กรุณาเลือกวันเดินทางไป – กลับ'
@@ -439,12 +481,12 @@ export function TripForm({ call, ready = true, onBack }: {
           </div>
         </TabsContent>
 
-        <TabsContent value="form" className="mt-0">
+        <TabsContent value="form" className="mt-0" onKeyDown={enterNext}>
       <StepBar steps={steps} current={cur} done={doneSteps} onPick={goStep} />
       <div className="mt-2 space-y-2">
         {cur === 'people' && (<>
         <Section icon={Users} title="ลูกเดินทางแบบไหน">
-          <RadioGroup value={mode} onValueChange={(v) => { setMode(v as any); if (v === 'family' && adults.length === 0) setAdults([emptyPerson()]) }} disabled={locked} className="gap-3">
+          <RadioGroup value={mode} onValueChange={(v) => { setMode(v as any); if (v === 'family' && adults.length === 0) setAdults([emptyPerson()]); toKids() }} disabled={locked} className="gap-3">
             <ChoiceCard value="coach" active={mode === 'coach'}>
               <span className="block font-semibold">ฝากลูกไปกับคุณครู</span>
               <span className="block text-gray-600">ผู้ปกครองไม่ได้ไป ทีมงานจัดที่พัก การเดินทาง และดูแลน้อง ๆ ให้</span>
@@ -458,12 +500,18 @@ export function TripForm({ call, ready = true, onBack }: {
 
         {mode && (
           <Section icon={Users} title="ผู้เดินทาง">
-            <div className="space-y-2">
+            <div ref={kidsRef} className="space-y-2 scroll-mt-28">
               <Label className="text-base">นักเรียนที่ไปแข่ง</Label>
               <StudentMultiChips
                 options={data.family.students.map((s) => ({ id: s.id, name: `${s.nickname || s.name} · ทีม ${s.teamNumber}` }))}
                 values={kidIds}
-                onChange={(ids) => !locked && setKidIds(ids)}
+                onChange={(ids) => {
+                  if (locked) return
+                  // focus the first newly picked child's passport name ("ทุกคน" → the first child)
+                  const added = ids.find((id) => !kidIds.includes(id))
+                  setKidIds(ids)
+                  if (added) focusPerson(added)
+                }}
                 allLabel="ทุกคน"
                 size="md"
               />
@@ -471,7 +519,7 @@ export function TripForm({ call, ready = true, onBack }: {
             {kidIds.map((sid) => {
               const s = data.family.students.find((x) => x.id === sid)
               return (
-                <div key={sid} className="rounded-lg bg-gray-50 p-3 space-y-2">
+                <div key={sid} data-person={sid} className="rounded-lg bg-gray-50 p-3 space-y-2 scroll-mt-28">
                   <p className="font-semibold">{s?.nickname || s?.name} <span className="font-normal text-gray-500">· ทีม {s?.teamNumber} {s?.teamName}</span></p>
                   <PersonFields value={kidInfo[sid] || emptyPerson()} onChange={(p) => setKidInfo((m) => ({ ...m, [sid]: p }))} disabled={locked} tripEnd={tripEnd} askTall={family} />
                 </div>
@@ -554,7 +602,21 @@ export function TripForm({ call, ready = true, onBack }: {
                     {h.location_note && <span className="block text-gray-700 flex items-center gap-1"><MapPin className="h-4 w-4 shrink-0 text-primary" />{h.location_note}</span>}
                     {h.note && <span className="block text-gray-500">{h.note}</span>}
                     {h.roomTypes.length > 0 && <span className="block">เริ่ม <b className="num">{priceText(from)}</b> / ห้อง / คืน</span>}
-                    {link && <a href={link} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()} className="mt-1 inline-flex items-center gap-1 text-primary underline">เปิดแผนที่</a>}
+                    {(() => {
+                      // "Yaohu Grand Hotel (宜兴窑湖大酒店)" → copy each name separately: Chinese for Amap/Baidu, English for Agoda
+                      const m = h.name.match(/^(.+?)\s*[(（]([^()（）]+)[)）]\s*$/)
+                      return (
+                        <span className="mt-2 flex flex-wrap items-center gap-2">
+                          {m ? (
+                            <>
+                              <CopyButton text={m[2]} label="คัดลอกชื่อจีน" />
+                              <CopyButton text={m[1]} label="คัดลอกชื่ออังกฤษ" />
+                            </>
+                          ) : <CopyButton text={h.name} label="คัดลอกชื่อโรงแรม" />}
+                          {link && <a href={link} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()} className="inline-flex items-center gap-1 text-primary underline">เปิดแผนที่</a>}
+                        </span>
+                      )
+                    })()}
                   </ChoiceCard>
                 )
               })}

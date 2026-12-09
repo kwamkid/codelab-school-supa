@@ -10,7 +10,7 @@ import type { FormTestActor } from '@/lib/server/form-test'
 import { vexDb } from '@/lib/vex/supabase'
 import { getViewerContext } from '@/lib/supabase/services/liff-data'
 import { nightDates, priceTrip, tripBalance } from '@/lib/vex/trip-pricing'
-import { formatMoney } from '@/lib/format'
+import { addDaysYmd, bangkokToday, formatMoney } from '@/lib/format'
 import { LEVELS } from '@/lib/vex/types'
 export { listSeasons } from '@/lib/vex/seasons'
 
@@ -456,6 +456,8 @@ export async function getTripForParent(actor: TripActor, tripId: string) {
     trip: cfg,
     editable: tripIsEditable(cfg),
     test: fam.isTest,
+    // test mode with nothing saved yet: a whole sample answer so the admin only presses ถัดไป (owner 2026-12-10)
+    draft: fam.isTest && registration?.status !== 'submitted' ? testDraft(cfg, fam) : null,
     family: {
       name: fam.name,
       phone: fam.phone,
@@ -463,6 +465,36 @@ export async function getTripForParent(actor: TripActor, tripId: string) {
     },
     registration,
     balance: registration ? tripBalance(registration.total_amount, registration.payments) : null,
+  }
+}
+
+/** Sample answer for admin test mode — every step filled with the trip's first options. Never saved by itself. */
+function testDraft(cfg: TripConfig, fam: TripFamily) {
+  const start = cfg.date_start || bangkokToday()
+  const end = cfg.date_end || start
+  const from = addDaysYmd(start, -1)
+  const to = addDaysYmd(end, 1)
+  const hotel = cfg.hotels.find((h) => h.roomTypes.length > 0) || null
+  const arr = cfg.transfers.find((t) => t.direction === 'arrival' && (!t.hotel_guests_only || hotel)) || null
+  const dep = cfg.transfers.find((t) => t.direction === 'departure' && (!t.hotel_guests_only || hotel)) || null
+  const passport = (name: string, no: string, birth: string, kind: 'kid' | 'adult', student_id: string | null = null) => ({
+    kind, student_id, passport_name: name, passport_number: no, passport_expiry: '2031-06-30', birth_date: birth, tall: true, diet: null,
+  })
+  const kids = fam.kids.map((k, i) => passport(['PHUMIPAT JAIDEE', 'PIMCHANOK JAIDEE', 'KID SAMPLE'][i] || `KID SAMPLE ${i + 1}`, `AB${1234567 + i}`, k.birthdate || '2015-01-01', 'kid', k.id))
+  const travelers = [...kids, passport('SOMSRI JAIDEE', 'AC7654321', '1985-03-12', 'adult')]
+  return {
+    id: 'draft', status: 'submitted' as const, parent_accompanies: true,
+    contact_name: fam.name, contact_phone: fam.phone,
+    travel_from: from, travel_to: to,
+    hotel_id: hotel?.id || null,
+    room_picks: hotel ? [{ room_type_id: hotel.roomTypes[0].id, qty: 1, extra_beds: 0 }] : [],
+    check_in: hotel ? from : null, check_out: hotel ? to : null,
+    breakfast_extra: true, dinner_dates: [], dinner_qty: 0,
+    arrival_transfer_id: arr?.id || null, arrival_flight: arr ? (arr.ticket_kind === 'train' ? 'G7001' : 'FD574') : null, arrival_at: arr ? `${from}T10:30` : null,
+    departure_transfer_id: dep?.id || null, departure_flight: dep ? (dep.ticket_kind === 'train' ? 'G7002' : 'FD575') : null, departure_at: dep ? `${to}T15:45` : null,
+    item_picks: cfg.items.filter((i) => !i.required).map((i) => ({ item_id: i.id, dates: [...i.dates], qty: travelers.length })),
+    terms_accepted_at: new Date().toISOString(), note: 'ทดสอบ — กรอกอัตโนมัติ',
+    travelers,
   }
 }
 
