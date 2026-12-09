@@ -14,8 +14,9 @@ import type { TripConfig } from '@/lib/vex/trip-types'
 const emptyTrip = (): TripConfig => ({
   id: '', name: '', season: '', country_code: null, city: null, levels: [], date_start: null, date_end: null,
   deadline: bangkokIso(addDaysYmd(bangkokToday(), 14)), is_open: true, info_html: null,
-  coach_fee_per_kid: 0, meal_count: 0, meal_price: 0,
-  created_at: '', updated_at: '', hotels: [], transfers: [],
+  coach_fee_per_kid: 0, currency: 'THB', fx_rate: 1, markup_percent: 0, markup_per_family: 0,
+  venue_name: null, venue_lat: null, venue_lng: null, notices: null, refund_terms: null,
+  created_at: '', updated_at: '', hotels: [], transfers: [], items: [],
 })
 
 function NewTrip() {

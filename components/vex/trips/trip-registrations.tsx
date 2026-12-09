@@ -16,6 +16,7 @@ import { useConfirm } from '@/components/ui/confirm-dialog'
 import { authFetch } from '@/lib/auth-fetch'
 import { formatBaht, thaiDateLabel, thaiDateTimeLabel, thaiNaiveDateTimeLabel } from '@/lib/format'
 import { passportTooSoon, tripNights, TRIP_PAY_STATE_LABEL, type tripBalance } from '@/lib/vex/trip-pricing'
+import { TripAdminEdit } from './trip-admin-edit'
 import type { TripConfig, TripRegistration } from '@/lib/vex/trip-types'
 
 export interface AdminRegistration extends TripRegistration {
@@ -32,14 +33,16 @@ export function useTripLookups(trip: TripConfig) {
   return useMemo(() => {
     const room = new Map<string, { hotel: string; name: string }>()
     for (const h of trip.hotels) for (const r of h.roomTypes) room.set(r.id, { hotel: h.name, name: r.name })
+    const hotel = new Map(trip.hotels.map((h) => [h.id, h]))
     const transfer = new Map(trip.transfers.map((t) => [t.id, t]))
-    return { room, transfer }
+    const item = new Map(trip.items.map((i) => [i.id, i]))
+    return { room, hotel, transfer, item }
   }, [trip])
 }
 
 export function TripRegistrations({ trip, registrations, onChanged }: { trip: TripConfig; registrations: AdminRegistration[]; onChanged: () => void }) {
   const confirm = useConfirm()
-  const { room, transfer } = useTripLookups(trip)
+  const { room, hotel, transfer } = useTripLookups(trip)
   const [filter, setFilter] = useState('all')
   const [open, setOpen] = useState<string | null>(null)
   const [refund, setRefund] = useState<Record<string, number | null>>({})
@@ -82,7 +85,7 @@ export function TripRegistrations({ trip, registrations, onChanged }: { trip: Tr
 
   type Traveler = AdminRegistration['travelers'][number]
   const passportColumns: DataTableColumn<Traveler>[] = [
-    { key: 'name', label: 'ชื่อตามพาสปอร์ต', alwaysVisible: true, sortValue: (t) => t.passport_name, render: (t) => <>{t.passport_name}<div className="text-gray-500">{t.kind === 'kid' ? `เด็ก · ${t.studentName || ''}${t.teamNumber ? ` · ทีม ${t.teamNumber}` : ''}` : 'ผู้ปกครอง'}</div></> },
+    { key: 'name', label: 'ชื่อตามพาสปอร์ต', alwaysVisible: true, sortValue: (t) => t.passport_name, render: (t) => <>{t.passport_name}<div className="text-gray-500">{t.kind === 'kid' ? `นักเรียน · ${t.studentName || ''}${t.teamNumber ? ` · ทีม ${t.teamNumber}` : ''}` : t.kind === 'child' ? 'ผู้ติดตามเด็ก' : 'ผู้ใหญ่'}{t.kind !== 'adult' && t.tall === false ? ' · ต่ำกว่า 1.2 ม.' : ''}</div>{t.diet && <div className="text-amber-700">🍽 {t.diet}</div>}{t.room_note && <div className="text-blue-700">🛏 {t.room_note}</div>}</> },
     { key: 'passport_number', label: 'เลขที่', render: (t) => <span className="num">{t.passport_number}</span> },
     {
       key: 'passport_expiry', label: 'หมดอายุ',
@@ -100,28 +103,39 @@ export function TripRegistrations({ trip, registrations, onChanged }: { trip: Tr
 
   // detail panel under a family (desktop: row under it · phone: under its card)
   const renderDetail = (r: AdminRegistration) => {
-    const rm = r.room_type_id ? room.get(r.room_type_id) : null
     const arr = r.arrival_transfer_id ? transfer.get(r.arrival_transfer_id) : null
     const dep = r.departure_transfer_id ? transfer.get(r.departure_transfer_id) : null
+    const ticket = (t: typeof arr) => (t?.ticket_kind === 'train' ? '🚄' : '✈️')
     return (
       <div className="grid gap-6 lg:grid-cols-2">
         <div className="space-y-3">
-          <h4 className="font-semibold">ข้อมูลพาสปอร์ต</h4>
+          <h4 className="font-semibold">ผู้เดินทาง</h4>
           <DataTable
             storageKey="vex-trip-passports"
             columns={passportColumns}
             data={r.travelers}
-            getRowId={(t) => t.id}
+            getRowId={(t) => t.id!}
             hideFooter
             emptyMessage="ยังไม่มีผู้เดินทาง"
           />
           <div className="space-y-1">
-            {arr && <p>✈️ ขาไป {r.arrival_flight} · ถึง {thaiNaiveDateTimeLabel(r.arrival_at ?? null)} · รถ {arr.city}</p>}
-            {dep && <p>✈️ ขากลับ {r.departure_flight} · ออก {thaiNaiveDateTimeLabel(r.departure_at ?? null)} · รถ {dep.city}</p>}
-            {rm && <p>🏨 เข้าพัก {thaiDateLabel(r.check_in ?? null)} – {thaiDateLabel(r.check_out ?? null)}</p>}
+            {r.travel_from && <p>📅 เดินทาง {thaiDateLabel(r.travel_from)} – {thaiDateLabel(r.travel_to ?? null)}</p>}
+            {arr && <p>{ticket(arr)} ขาไป {r.arrival_flight} · ถึง {thaiNaiveDateTimeLabel(r.arrival_at ?? null)} · {arr.city}</p>}
+            {dep && <p>{ticket(dep)} ขากลับ {r.departure_flight} · ออก {thaiNaiveDateTimeLabel(r.departure_at ?? null)} · {dep.city}</p>}
+            {r.hotel_id && <p>🏨 {hotel.get(r.hotel_id)?.name} · {thaiDateLabel(r.check_in ?? null)} – {thaiDateLabel(r.check_out ?? null)} ({tripNights(r.check_in, r.check_out)} คืน)</p>}
             {r.note && <p>📝 {r.note}</p>}
-            <p className="text-gray-500">แก้ล่าสุด {thaiDateTimeLabel(r.updated_at)} โดย {r.updated_by_name || '—'}</p>
+            {r.admin_note && <p className="text-blue-700">🔒 {r.admin_note}</p>}
+            <p className="text-gray-500">แก้ล่าสุด {thaiDateTimeLabel(r.updated_at)} โดย {r.updated_by_name || '—'}{r.terms_accepted_at ? ` · รับทราบเงื่อนไข ${thaiDateTimeLabel(r.terms_accepted_at)}` : ''}</p>
           </div>
+          {(r.price_lines?.length || 0) > 0 && (
+            <div className="space-y-1 rounded-lg bg-white p-3">
+              {r.price_lines!.map((l) => (
+                <div key={l.key} className="flex justify-between gap-3"><span className="min-w-0">{l.label}<span className="block text-gray-500">{l.detail}</span></span><span className="num shrink-0">{formatBaht(l.amount)}</span></div>
+              ))}
+              <div className="flex justify-between border-t pt-1 font-semibold"><span>รวม</span><span className="num">{formatBaht(r.total_amount)}</span></div>
+            </div>
+          )}
+          {r.status === 'submitted' && <TripAdminEdit key={r.updated_at} tripId={trip.id} reg={r} onSaved={onChanged} />}
         </div>
 
         <div className="space-y-3">
@@ -195,21 +209,23 @@ export function TripRegistrations({ trip, registrations, onChanged }: { trip: Tr
       render: (r) => {
         const kids = r.travelers.filter((t) => t.kind === 'kid')
         const adults = r.travelers.filter((t) => t.kind === 'adult')
-        return (<><div>{kids.map((k) => `${k.studentName || k.passport_name}${k.teamNumber ? ` (${k.teamNumber})` : ''}`).join(', ')}</div><div className="text-gray-500">{r.parent_accompanies ? `ผู้ปกครองไปด้วย ${adults.length} คน` : 'ฝากไปกับครู'}</div></>)
+        return (<><div>{kids.map((k) => `${k.studentName || k.passport_name}${k.teamNumber ? ` (${k.teamNumber})` : ''}`).join(', ')}</div><div className="text-gray-500">{r.parent_accompanies ? `ไปด้วยกัน · ผู้ใหญ่ ${adults.length}${r.travelers.some((t) => t.kind === 'child') ? ` · ผู้ติดตามเด็ก ${r.travelers.filter((t) => t.kind === 'child').length}` : ''}` : 'ฝากไปกับครู'}</div></>)
       },
     },
     {
-      key: 'hotel', label: 'โรงแรม', defaultWidth: 200, sortValue: (r) => (r.room_type_id ? room.get(r.room_type_id)?.hotel : null),
+      key: 'hotel', label: 'ที่พัก', defaultWidth: 200, sortValue: (r) => (r.hotel_id ? hotel.get(r.hotel_id)?.name : null),
       render: (r) => {
-        const rm = r.room_type_id ? room.get(r.room_type_id) : null
-        return rm ? (<><div>{rm.hotel}</div><div className="text-gray-500">{rm.name} × {r.rooms} ห้อง · {tripNights(r.check_in ?? null, r.check_out ?? null)} คืน</div></>) : <span className="text-gray-500">จองเอง</span>
+        if (!r.parent_accompanies) return <span className="text-gray-500">ทีมงานจัดให้</span>
+        const h = r.hotel_id ? hotel.get(r.hotel_id) : null
+        if (!h) return <span className="text-gray-500">จองเอง</span>
+        const picks = (r.room_picks || []).map((p) => `${room.get(p.room_type_id)?.name || 'ห้อง'} × ${p.qty}${p.extra_beds ? ` +เตียง ${p.extra_beds}` : ''}`).join(', ')
+        return (<><div>{h.name}</div><div className="text-gray-500">{picks} · {tripNights(r.check_in, r.check_out)} คืน</div></>)
       },
     },
     {
       key: 'transfer', label: 'รถ ไป / กลับ', defaultWidth: 140, sortable: false,
       render: (r) => (<><div>{(r.arrival_transfer_id && transfer.get(r.arrival_transfer_id)?.city) || '—'}</div><div className="text-gray-500">{(r.departure_transfer_id && transfer.get(r.departure_transfer_id)?.city) || '—'}</div></>),
     },
-    { key: 'meals', label: 'อาหาร', defaultWidth: 90, sortValue: (r) => r.want_meals, render: (r) => (r.want_meals ? <Pill tone="green">เอา</Pill> : <Pill tone="gray">ไม่เอา</Pill>) },
     { key: 'total', label: 'ยอดรวม', align: 'right', defaultWidth: 110, sortValue: (r) => r.total_amount, render: (r) => <span className="num">{formatBaht(r.total_amount)}</span> },
     { key: 'paid', label: 'โอนแล้ว', align: 'right', defaultWidth: 110, sortValue: (r) => r.balance.paid, render: (r) => <span className="num">{formatBaht(r.balance.paid)}</span> },
     {

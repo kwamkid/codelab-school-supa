@@ -7,13 +7,14 @@
 import { createServiceClient } from '@/lib/supabase/server'
 import { vexDb } from '@/lib/vex/supabase'
 import { getViewerContext } from '@/lib/supabase/services/liff-data'
-import { priceTrip, tripBalance, type TripPriceConfig } from '@/lib/vex/trip-pricing'
+import { nightDates, priceTrip, tripBalance } from '@/lib/vex/trip-pricing'
+import { formatMoney } from '@/lib/format'
 import { LEVELS } from '@/lib/vex/types'
 export { listSeasons } from '@/lib/vex/seasons'
 
 export const TRIP_SLIP_BUCKET = 'vex-trip-slips'
 
-import type { Trip, TripConfig, TripHotel, TripRoomType, TripTransfer, TripRegistrationInput } from '@/lib/vex/trip-types'
+import type { Trip, TripConfig, TripHotel, TripItem, TripRoomType, TripTransfer, TripRegistrationInput, TripAdjustment } from '@/lib/vex/trip-types'
 export type * from '@/lib/vex/trip-types'
 
 const num = (v: unknown) => Number(v) || 0
@@ -27,13 +28,16 @@ function check<T>(res: { data: T; error: any }): T {
 
 // ---- config ---------------------------------------------------------------
 
+const numOrNull = (v: unknown) => (v == null || v === '' ? null : Number(v))
+
 export async function loadTripConfig(tripId: string): Promise<TripConfig | null> {
   const db = vexDb()
   const trip = check(await db.from('trips').select('*').eq('id', tripId).maybeSingle()) as Trip | null
   if (!trip) return null
-  const [hotels, transfers] = await Promise.all([
+  const [hotels, transfers, items] = await Promise.all([
     db.from('trip_hotels').select('*').eq('trip_id', tripId).order('sort_order'),
     db.from('trip_transfers').select('*').eq('trip_id', tripId).order('sort_order'),
+    db.from('trip_items').select('*').eq('trip_id', tripId).order('sort_order'),
   ])
   const hotelRows = (check(hotels) || []) as TripHotel[]
   const hotelIds = hotelRows.map((h) => h.id)
@@ -43,20 +47,24 @@ export async function loadTripConfig(tripId: string): Promise<TripConfig | null>
   return {
     ...trip,
     coach_fee_per_kid: num(trip.coach_fee_per_kid),
-    meal_count: num(trip.meal_count),
-    meal_price: num(trip.meal_price),
-    hotels: hotelRows.map((h) => ({ ...h, roomTypes: rooms.filter((r) => r.hotel_id === h.id).map((r) => ({ ...r, price_per_night: num(r.price_per_night) })) })),
+    fx_rate: num(trip.fx_rate) || 1,
+    markup_percent: num(trip.markup_percent),
+    markup_per_family: num(trip.markup_per_family),
+    venue_lat: numOrNull(trip.venue_lat),
+    venue_lng: numOrNull(trip.venue_lng),
+    hotels: hotelRows.map((h) => ({
+      ...h,
+      lat: numOrNull(h.lat), lng: numOrNull(h.lng),
+      breakfast_price: numOrNull(h.breakfast_price), dinner_price: numOrNull(h.dinner_price), extra_bed_pct: num(h.extra_bed_pct),
+      roomTypes: rooms.filter((r) => r.hotel_id === h.id).map((r) => ({
+        ...r,
+        price_per_night: num(r.price_per_night),
+        price_by_dow: Object.fromEntries(Object.entries(r.price_by_dow || {}).map(([k, v]) => [k, num(v)])),
+        breakfast_included: num(r.breakfast_included),
+      })),
+    })),
     transfers: ((check(transfers) || []) as TripTransfer[]).map((t) => ({ ...t, price: num(t.price) })),
-  }
-}
-
-export function priceConfigOf(cfg: TripConfig): TripPriceConfig {
-  return {
-    coach_fee_per_kid: cfg.coach_fee_per_kid,
-    meal_count: cfg.meal_count,
-    meal_price: cfg.meal_price,
-    roomTypes: cfg.hotels.flatMap((h) => h.roomTypes),
-    transfers: cfg.transfers,
+    items: ((check(items) || []) as TripItem[]).map((it) => ({ ...it, price: num(it.price), dates: it.dates || [] })),
   }
 }
 
@@ -153,6 +161,10 @@ export async function getTripAdmin(tripId: string) {
   return { trip: cfg, registrations }
 }
 
+const coord = (v: unknown) => (v == null || v === '' || !Number.isFinite(Number(v)) ? null : Number(v))
+const priceOrNull = (v: unknown) => (v == null || v === '' ? null : num(v))
+const dateList = (v: unknown) => (Array.isArray(v) ? Array.from(new Set(v.map(ymd).filter(Boolean) as string[])).sort() : [])
+
 function tripRow(body: any) {
   return {
     name: txt(body.name, 200) || 'ทริปใหม่',
@@ -166,20 +178,30 @@ function tripRow(body: any) {
     is_open: body.is_open !== false,
     info_html: typeof body.info_html === 'string' ? body.info_html : null,
     coach_fee_per_kid: num(body.coach_fee_per_kid),
-    meal_count: Math.max(0, Math.round(num(body.meal_count))),
-    meal_price: num(body.meal_price),
+    currency: typeof body.currency === 'string' && /^[A-Z]{3}$/.test(body.currency) ? body.currency : 'THB',
+    fx_rate: num(body.fx_rate) > 0 ? num(body.fx_rate) : 1,
+    markup_percent: Math.max(0, num(body.markup_percent)),
+    markup_per_family: Math.max(0, num(body.markup_per_family)),
+    venue_name: txt(body.venue_name, 200),
+    venue_lat: coord(body.venue_lat),
+    venue_lng: coord(body.venue_lng),
+    notices: txt(body.notices, 4000),
+    refund_terms: txt(body.refund_terms, 4000),
   }
 }
 
 export async function createTrip(body: any): Promise<string> {
   const row = check(await vexDb().from('trips').insert(tripRow(body)).select('id').single()) as { id: string }
   await saveTripChildren(row.id, body)
+  await saveTripItems(row.id, body)
   return row.id
 }
 
 export async function updateTrip(tripId: string, body: any) {
   check(await vexDb().from('trips').update({ ...tripRow(body), updated_at: new Date().toISOString() }).eq('id', tripId))
   await saveTripChildren(tripId, body)
+  await saveTripItems(tripId, body)
+  await repriceTrip(tripId)
 }
 
 export async function deleteTrip(tripId: string) {
@@ -196,7 +218,12 @@ async function saveTripChildren(tripId: string, body: any) {
     const existing = ((check(await db.from('trip_hotels').select('id').eq('trip_id', tripId)) || []) as any[]).map((h) => h.id)
     const keep: string[] = []
     for (const [i, h] of (body.hotels as any[]).entries()) {
-      const row = { trip_id: tripId, name: txt(h.name, 200) || 'โรงแรม', note: txt(h.note, 1000), sort_order: i }
+      const row = {
+        trip_id: tripId, name: txt(h.name, 200) || 'โรงแรม', note: txt(h.note, 1000), sort_order: i,
+        stars: txt(h.stars, 20), location_note: txt(h.location_note, 300), lat: coord(h.lat), lng: coord(h.lng), map_url: txt(h.map_url, 1000),
+        breakfast_price: priceOrNull(h.breakfast_price), dinner_price: priceOrNull(h.dinner_price),
+        extra_bed_pct: h.extra_bed_pct == null || h.extra_bed_pct === '' ? 50 : num(h.extra_bed_pct), badge: txt(h.badge, 60),
+      }
       let hotelId: string = h.id && existing.includes(h.id) ? h.id : ''
       if (hotelId) check(await db.from('trip_hotels').update(row).eq('id', hotelId))
       else hotelId = (check(await db.from('trip_hotels').insert(row).select('id').single()) as any).id
@@ -205,7 +232,12 @@ async function saveTripChildren(tripId: string, body: any) {
       const existingRooms = ((check(await db.from('trip_room_types').select('id').eq('hotel_id', hotelId)) || []) as any[]).map((r) => r.id)
       const keepRooms: string[] = []
       for (const [j, r] of ((h.roomTypes || []) as any[]).entries()) {
-        const rrow = { hotel_id: hotelId, name: txt(r.name, 120) || 'ห้อง', capacity: r.capacity ? Math.round(num(r.capacity)) : null, price_per_night: num(r.price_per_night), sort_order: j }
+        const dow: Record<string, number> = {}
+        for (const [k, v] of Object.entries(r.price_by_dow || {})) if (/^[0-6]$/.test(k) && v != null && v !== '') dow[k] = num(v)
+        const rrow = {
+          hotel_id: hotelId, name: txt(r.name, 120) || 'ห้อง', capacity: r.capacity ? Math.round(num(r.capacity)) : null, price_per_night: num(r.price_per_night), sort_order: j,
+          price_by_dow: dow, breakfast_included: Math.max(0, Math.round(num(r.breakfast_included))), extra_bed_allowed: r.extra_bed_allowed !== false,
+        }
         if (r.id && existingRooms.includes(r.id)) { check(await db.from('trip_room_types').update(rrow).eq('id', r.id)); keepRooms.push(r.id) }
         else keepRooms.push((check(await db.from('trip_room_types').insert(rrow).select('id').single()) as any).id)
       }
@@ -229,6 +261,9 @@ async function saveTripChildren(tripId: string, body: any) {
         price: num(t.price),
         min_families: t.min_families ? Math.round(num(t.min_families)) : null,
         sort_order: i,
+        price_unit: t.price_unit === 'person' ? 'person' : 'family',
+        ticket_kind: t.ticket_kind === 'train' ? 'train' : 'flight',
+        hotel_guests_only: !!t.hotel_guests_only,
       }
       if (t.id && existing.includes(t.id)) { check(await db.from('trip_transfers').update(row).eq('id', t.id)); keep.push(t.id) }
       else keep.push((check(await db.from('trip_transfers').insert(row).select('id').single()) as any).id)
@@ -236,6 +271,25 @@ async function saveTripChildren(tripId: string, body: any) {
     const drop = existing.filter((id) => !keep.includes(id))
     if (drop.length) check(await db.from('trip_transfers').delete().in('id', drop))
   }
+}
+
+/** trip_items synced by id like hotels (parents' picks reference item ids inside jsonb). */
+async function saveTripItems(tripId: string, body: any) {
+  if (!Array.isArray(body.items)) return
+  const db = vexDb()
+  const existing = ((check(await db.from('trip_items').select('id').eq('trip_id', tripId)) || []) as any[]).map((t) => t.id)
+  const keep: string[] = []
+  for (const [i, it] of (body.items as any[]).entries()) {
+    const row = {
+      trip_id: tripId, name: txt(it.name, 200) || 'รายการ', note: txt(it.note, 500),
+      unit: ['person', 'kid', 'adult', 'family'].includes(it.unit) ? it.unit : 'person',
+      dates: dateList(it.dates), required: !!it.required, price: num(it.price), sort_order: i,
+    }
+    if (it.id && existing.includes(it.id)) { check(await db.from('trip_items').update(row).eq('id', it.id)); keep.push(it.id) }
+    else keep.push((check(await db.from('trip_items').insert(row).select('id').single()) as any).id)
+  }
+  const drop = existing.filter((id) => !keep.includes(id))
+  if (drop.length) check(await db.from('trip_items').delete().in('id', drop))
 }
 
 export async function reviewPayment(paymentId: string, status: 'confirmed' | 'rejected' | 'pending', adminName: string, note?: string | null) {
@@ -377,12 +431,82 @@ function validateTravelers(input: TripRegistrationInput, studentIds: Set<string>
   if (input.parent_accompanies && !travelers.some((t) => t.kind === 'adult')) {
     throw new Error('กรุณากรอกข้อมูลผู้ปกครองที่เดินทางไปด้วย')
   }
-  for (const t of travelers) {
+  const list = input.parent_accompanies ? travelers : kids
+  if (list.length > 15) throw new Error('ผู้เดินทางมากเกินไป')
+  for (const t of list) {
     if (!txt(t.passport_name) || !txt(t.passport_number) || !ymd(t.passport_expiry) || !ymd(t.birth_date)) {
       throw new Error('กรุณากรอกข้อมูลพาสปอร์ตให้ครบทุกคน')
     }
   }
-  return input.parent_accompanies ? travelers : kids
+  return list
+}
+
+/** Clean the parent's picks against this trip's options (never trust ids from the client). */
+function cleanPicks(cfg: TripConfig, input: TripRegistrationInput, people: number) {
+  const family = !!input.parent_accompanies
+  const travel_from = ymd(input.travel_from)
+  const travel_to = ymd(input.travel_to)
+  if (family && (!travel_from || !travel_to || travel_to < travel_from)) throw new Error('กรุณาเลือกวันเดินทางไป – กลับ')
+
+  const hotel = family && input.hotel_id ? cfg.hotels.find((h) => h.id === input.hotel_id) || null : null
+  const room_picks = hotel
+    ? (input.room_picks || [])
+      .map((p) => {
+        const room = hotel.roomTypes.find((r) => r.id === p?.room_type_id)
+        const qty = Math.max(0, Math.min(10, Math.round(num(p?.qty))))
+        if (!room || qty === 0) return null
+        return { room_type_id: room.id, qty, extra_beds: room.extra_bed_allowed ? Math.max(0, Math.min(qty, Math.round(num(p?.extra_beds)))) : 0 }
+      })
+      .filter((p): p is { room_type_id: string; qty: number; extra_beds: number } => !!p)
+    : []
+  if (hotel && room_picks.length === 0) throw new Error('กรุณาเลือกห้องพักอย่างน้อย 1 ห้อง')
+  const check_in = hotel ? ymd(input.check_in) : null
+  const check_out = hotel ? ymd(input.check_out) : null
+  if (hotel && (!check_in || !check_out || check_out <= check_in)) throw new Error('กรุณาเลือกวันเข้าพัก – วันออกจากโรงแรม')
+  const nights = nightDates(check_in, check_out)
+  const dinner_dates = hotel && hotel.dinner_price != null ? dateList(input.dinner_dates).filter((d) => nights.includes(d)) : []
+  const dinner_qty = dinner_dates.length ? Math.max(0, Math.min(people, Math.round(num(input.dinner_qty)))) : 0
+
+  const transfer = (id: string | null | undefined, dir: 'arrival' | 'departure') => {
+    if (!family || !id) return null
+    const t = cfg.transfers.find((x) => x.id === id && x.direction === dir)
+    if (!t) return null
+    if (t.hotel_guests_only && !hotel) throw new Error(`${t.city} ใช้ได้เฉพาะผู้ที่พักโรงแรมของผู้จัด`)
+    return t
+  }
+  const arr = transfer(input.arrival_transfer_id, 'arrival')
+  const dep = transfer(input.departure_transfer_id, 'departure')
+  const ticketWord = (t: TripTransfer) => (t.ticket_kind === 'train' ? 'ขบวนรถไฟ' : 'เที่ยวบิน')
+  if (arr && (!txt(input.arrival_flight) || !txt(input.arrival_at))) throw new Error(`กรุณากรอก${ticketWord(arr)}และเวลาถึง (ขาไป)`)
+  if (dep && (!txt(input.departure_flight) || !txt(input.departure_at))) throw new Error(`กรุณากรอก${ticketWord(dep)}และเวลาออก (ขากลับ)`)
+
+  const item_picks = (input.item_picks || [])
+    .map((p) => {
+      const item = cfg.items.find((i) => i.id === p?.item_id && !i.required)
+      if (!item) return null
+      const dates = item.dates.length ? dateList(p.dates).filter((d) => item.dates.includes(d)) : []
+      const qty = Math.max(0, Math.min(30, Math.round(num(p.qty))))
+      if (qty === 0 || (item.dates.length && dates.length === 0)) return null
+      return { item_id: item.id, dates, qty }
+    })
+    .filter((p): p is { item_id: string; dates: string[]; qty: number } => !!p)
+
+  if (cfg.refund_terms?.trim() && !input.terms_accepted) throw new Error('กรุณาติ๊กรับทราบเงื่อนไขการยกเลิกและคืนเงิน')
+
+  return {
+    travel_from: family ? travel_from : null, travel_to: family ? travel_to : null,
+    hotel_id: hotel?.id || null, room_picks, check_in, check_out,
+    breakfast_extra: input.breakfast_extra !== false,
+    dinner_dates, dinner_qty,
+    arrival_transfer_id: arr?.id || null, arrival_flight: arr ? txt(input.arrival_flight, 40)!.toUpperCase() : null, arrival_at: arr ? txt(input.arrival_at, 20) : null,
+    departure_transfer_id: dep?.id || null, departure_flight: dep ? txt(input.departure_flight, 40)!.toUpperCase() : null, departure_at: dep ? txt(input.departure_at, 20) : null,
+    item_picks,
+  }
+}
+
+/** Price a stored/clean registration with the trip's current config. */
+function priceRegistration(cfg: TripConfig, reg: any, travelers: { kind: any; tall?: boolean | null }[]) {
+  return priceTrip(cfg, { ...reg, travelers }, (v) => formatMoney(v, cfg.currency))
 }
 
 export async function saveTripRegistration(lineUserId: string, tripId: string, input: TripRegistrationInput) {
@@ -391,29 +515,16 @@ export async function saveTripRegistration(lineUserId: string, tripId: string, i
   if (!tripIsEditable(cfg)) throw new Error('เลยกำหนดแก้ไขแล้ว ติดต่อแอดมินหากต้องการเปลี่ยนแปลง')
   const { viewer, students } = await resolveFamily(lineUserId)
   const teams = await tripKidTeams(cfg, students.map((s) => s.id))
-  const travelers = validateTravelers(input, new Set(teams.keys()))
-
-  // options must belong to this trip
-  const roomIds = new Set(cfg.hotels.flatMap((h) => h.roomTypes.map((r) => r.id)))
-  const arrIds = new Set(cfg.transfers.filter((t) => t.direction === 'arrival').map((t) => t.id))
-  const depIds = new Set(cfg.transfers.filter((t) => t.direction === 'departure').map((t) => t.id))
-  const room_type_id = input.room_type_id && roomIds.has(input.room_type_id) ? input.room_type_id : null
-  const arrival_transfer_id = input.arrival_transfer_id && arrIds.has(input.arrival_transfer_id) ? input.arrival_transfer_id : null
-  const departure_transfer_id = input.departure_transfer_id && depIds.has(input.departure_transfer_id) ? input.departure_transfer_id : null
-  const rooms = room_type_id ? Math.max(1, Math.min(10, Math.round(num(input.rooms) || 1))) : 0
-  const check_in = room_type_id ? ymd(input.check_in) : null
-  const check_out = room_type_id ? ymd(input.check_out) : null
-  if (room_type_id && (!check_in || !check_out || check_out <= check_in)) throw new Error('กรุณาเลือกวันเข้าพัก-ออกจากโรงแรมให้ถูกต้อง')
-  if (arrival_transfer_id && (!txt(input.arrival_flight) || !txt(input.arrival_at))) throw new Error('กรุณากรอกเที่ยวบินและเวลาถึงสำหรับรถรับจากสนามบิน')
-  if (departure_transfer_id && (!txt(input.departure_flight) || !txt(input.departure_at))) throw new Error('กรุณากรอกเที่ยวบินและเวลาออกสำหรับรถส่งสนามบิน')
-
-  const { total } = priceTrip(priceConfigOf(cfg), {
-    kidCount: travelers.filter((t) => t.kind === 'kid').length,
-    want_meals: !!input.want_meals,
-    room_type_id, rooms, check_in, check_out, arrival_transfer_id, departure_transfer_id,
-  })
+  const travelers = validateTravelers(input, new Set(teams.keys())).map((t) => ({
+    ...t, tall: t.kind === 'adult' ? true : t.tall !== false, diet: txt(t.diet, 200),
+  }))
+  const picks = cleanPicks(cfg, input, travelers.length)
 
   const db = vexDb()
+  const existing = check(await db.from('trip_registrations').select('adjustments, terms_accepted_at').eq('trip_id', tripId).eq('parent_id', viewer.parent.id).maybeSingle()) as any
+  const adjustments = (existing?.adjustments || []) as TripAdjustment[]
+  const priced = priceRegistration(cfg, { parent_accompanies: !!input.parent_accompanies, ...picks, adjustments }, travelers)
+
   const row = {
     trip_id: tripId,
     parent_id: viewer.parent.id,
@@ -421,12 +532,11 @@ export async function saveTripRegistration(lineUserId: string, tripId: string, i
     parent_accompanies: !!input.parent_accompanies,
     contact_name: txt(input.contact_name, 200),
     contact_phone: txt(input.contact_phone, 40),
-    room_type_id, rooms, check_in, check_out,
-    arrival_transfer_id, arrival_flight: arrival_transfer_id ? txt(input.arrival_flight, 40) : null, arrival_at: arrival_transfer_id ? txt(input.arrival_at, 20) : null,
-    departure_transfer_id, departure_flight: departure_transfer_id ? txt(input.departure_flight, 40) : null, departure_at: departure_transfer_id ? txt(input.departure_at, 20) : null,
-    want_meals: !!input.want_meals,
+    ...picks,
     note: txt(input.note, 1000),
-    total_amount: total,
+    total_amount: priced.total,
+    price_lines: priced.lines,
+    terms_accepted_at: cfg.refund_terms?.trim() ? existing?.terms_accepted_at || new Date().toISOString() : null,
     status: 'submitted',
     updated_by_name: viewer.actorName,
     updated_by_line_id: lineUserId,
@@ -434,19 +544,77 @@ export async function saveTripRegistration(lineUserId: string, tripId: string, i
   }
   const saved = check(await db.from('trip_registrations').upsert(row, { onConflict: 'trip_id,parent_id' }).select('id').single()) as { id: string }
 
+  // keep the admin's room notes for travellers who are still on the list (match by passport number)
+  const oldTrav = (check(await db.from('trip_travelers').select('passport_number, room_note').eq('registration_id', saved.id)) || []) as any[]
+  const roomNote = new Map(oldTrav.filter((t) => t.room_note).map((t) => [t.passport_number, t.room_note]))
   check(await db.from('trip_travelers').delete().eq('registration_id', saved.id))
-  check(await db.from('trip_travelers').insert(travelers.map((t, i) => ({
-    registration_id: saved.id,
-    kind: t.kind,
-    student_id: t.kind === 'kid' ? t.student_id : null,
-    team_id: t.kind === 'kid' ? teams.get(t.student_id!)!.teamId : null,
-    passport_name: txt(t.passport_name, 200)!.toUpperCase(),
-    passport_number: txt(t.passport_number, 40)!.toUpperCase(),
-    passport_expiry: t.passport_expiry,
-    birth_date: t.birth_date,
-    sort_order: i,
-  }))))
+  check(await db.from('trip_travelers').insert(travelers.map((t, i) => {
+    const passport_number = txt(t.passport_number, 40)!.toUpperCase()
+    return {
+      registration_id: saved.id,
+      kind: t.kind,
+      student_id: t.kind === 'kid' ? t.student_id : null,
+      team_id: t.kind === 'kid' ? teams.get(t.student_id!)!.teamId : null,
+      passport_name: txt(t.passport_name, 200)!.toUpperCase(),
+      passport_number,
+      passport_expiry: t.passport_expiry,
+      birth_date: t.birth_date,
+      tall: t.tall,
+      diet: t.diet,
+      room_note: roomNote.get(passport_number) || null,
+      sort_order: i,
+    }
+  })))
   return getTripForParent(lineUserId, tripId)
+}
+
+/** Re-price every live registration with the trip's current prices (after the admin edits the config). */
+export async function repriceTrip(tripId: string) {
+  const cfg = await loadTripConfig(tripId)
+  if (!cfg) return
+  const db = vexDb()
+  const regs = (check(await db.from('trip_registrations').select('*').eq('trip_id', tripId).eq('status', 'submitted')) || []) as any[]
+  if (!regs.length) return
+  const trav = (check(await db.from('trip_travelers').select('registration_id, kind, tall').in('registration_id', regs.map((r) => r.id))) || []) as any[]
+  for (const r of regs) {
+    const priced = priceRegistration(cfg, r, trav.filter((t) => t.registration_id === r.id))
+    if (priced.total !== num(r.total_amount) || JSON.stringify(priced.lines) !== JSON.stringify(r.price_lines)) {
+      check(await db.from('trip_registrations').update({ total_amount: priced.total, price_lines: priced.lines }).eq('id', r.id))
+    }
+  }
+}
+
+/**
+ * Admin edits on one registration: money adjustments (who pays for a shared room, discounts …),
+ * an internal note, and per-traveller room notes ("นอนห้องครู 302"). Total is re-priced.
+ */
+export async function updateRegistrationAdmin(registrationId: string, body: { adjustments?: TripAdjustment[]; admin_note?: string | null; roomNotes?: Record<string, string | null> }, adminName: string) {
+  const db = vexDb()
+  const reg = check(await db.from('trip_registrations').select('*').eq('id', registrationId).maybeSingle()) as any
+  if (!reg) throw new Error('ไม่พบรายการ')
+  const patch: any = { updated_at: new Date().toISOString(), updated_by_name: `แอดมิน ${adminName}` }
+  if (Array.isArray(body.adjustments)) {
+    patch.adjustments = body.adjustments
+      .map((a) => ({ label: txt(a?.label, 200) || 'ปรับยอดโดยทีมงาน', amount: Math.round(num(a?.amount)) }))
+      .filter((a) => a.amount !== 0)
+      .slice(0, 20)
+  }
+  if (body.admin_note !== undefined) patch.admin_note = txt(body.admin_note, 2000)
+  if (body.roomNotes) {
+    for (const [travelerId, note] of Object.entries(body.roomNotes)) {
+      check(await db.from('trip_travelers').update({ room_note: txt(note, 200) }).eq('id', travelerId).eq('registration_id', registrationId))
+    }
+  }
+  if (patch.adjustments) {
+    const cfg = await loadTripConfig(reg.trip_id)
+    const trav = (check(await db.from('trip_travelers').select('kind, tall').eq('registration_id', registrationId)) || []) as any[]
+    if (cfg && reg.status === 'submitted') {
+      const priced = priceRegistration(cfg, { ...reg, adjustments: patch.adjustments }, trav)
+      patch.total_amount = priced.total
+      patch.price_lines = priced.lines
+    }
+  }
+  check(await db.from('trip_registrations').update(patch).eq('id', registrationId))
 }
 
 export async function cancelTripRegistration(lineUserId: string, tripId: string) {

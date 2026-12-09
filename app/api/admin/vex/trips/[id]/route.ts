@@ -1,11 +1,12 @@
 // app/api/admin/vex/trips/[id]/route.ts
 // GET    → trip config + every registration (travellers, passports, payments with signed slip URLs)
 // PUT    → update trip config (hotels/room types/transfers synced by id)
+// PATCH  → admin edits one registration { registrationId, adjustments?, admin_note?, roomNotes? } (re-priced)
 // DELETE → delete the trip and everything under it (super_admin only)
 
 import { NextResponse } from 'next/server'
 import { requireAdmin } from '@/lib/vex/api'
-import { deleteTrip, getTripAdmin, updateTrip } from '@/lib/vex/trips'
+import { deleteTrip, getTripAdmin, updateRegistrationAdmin, updateTrip } from '@/lib/vex/trips'
 
 export const dynamic = 'force-dynamic'
 
@@ -30,6 +31,20 @@ export async function PUT(request: Request, ctx: Ctx) {
   const { id } = await ctx.params
   try {
     await updateTrip(id, await request.json())
+    return NextResponse.json({ ok: true })
+  } catch (e: any) {
+    return NextResponse.json({ error: e?.message || 'Server error' }, { status: 500 })
+  }
+}
+
+export async function PATCH(request: Request, ctx: Ctx) {
+  const admin = await requireAdmin(request)
+  if (!admin.ok) return NextResponse.json({ error: admin.error }, { status: admin.status })
+  await ctx.params
+  try {
+    const body = await request.json()
+    if (!body.registrationId) return NextResponse.json({ error: 'missing registrationId' }, { status: 400 })
+    await updateRegistrationAdmin(String(body.registrationId), body, admin.name || 'แอดมิน')
     return NextResponse.json({ ok: true })
   } catch (e: any) {
     return NextResponse.json({ error: e?.message || 'Server error' }, { status: 500 })

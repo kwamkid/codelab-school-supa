@@ -19,6 +19,14 @@ export function thaiDateLabel(ymd: string | null | undefined, opts: { year?: boo
   return opts.year === false ? base : `${base} ${(y + 543) % 100}`
 }
 
+export const THAI_WEEKDAYS_SHORT = ['อา.', 'จ.', 'อ.', 'พ.', 'พฤ.', 'ศ.', 'ส.']
+
+/** 'YYYY-MM-DD' → 'ศ. 18 ธ.ค.' (weekday from pure calendar math, no timezone) */
+export function thaiWeekdayDateLabel(ymd: string): string {
+  const [y, m, d] = ymd.slice(0, 10).split('-').map(Number)
+  return `${THAI_WEEKDAYS_SHORT[new Date(Date.UTC(y, m - 1, d)).getUTCDay()]} ${d} ${THAI_MONTHS_SHORT[m - 1]}`
+}
+
 /** Today's date in Bangkok as 'YYYY-MM-DD', whatever the device/server timezone. */
 export function bangkokToday(): string {
   return new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Bangkok' })
@@ -76,6 +84,15 @@ export const formatNumber = (v: number | string | null | undefined) => thaiNumbe
 
 /** 1234567 → '฿1,234,567' */
 export const formatBaht = (v: number | string | null | undefined) => `฿${formatNumber(v)}`
+
+const CURRENCY_SIGN: Record<string, string> = { THB: '฿', USD: '$', CNY: '¥', JPY: '¥', EUR: '€', SGD: 'S$', HKD: 'HK$', TWD: 'NT$', KRW: '₩', MYR: 'RM', GBP: '£', AUD: 'A$' }
+/** Money in any currency: (130,'USD') → '$130' · (12.5,'USD') → '$12.50' · unknown code → 'XYZ 130' */
+export function formatMoney(v: number | string | null | undefined, currency = 'THB'): string {
+  const n = Number(v) || 0
+  const body = Number.isInteger(n) ? thaiNumber.format(n) : n.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+  const sign = CURRENCY_SIGN[currency]
+  return sign ? `${sign}${body}` : `${currency} ${body}`
+}
 
 /** Axis-friendly: 1500000 → '1.5M', 25000 → '25K' */
 export function formatCompact(v: number): string {

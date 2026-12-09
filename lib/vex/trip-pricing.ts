@@ -1,73 +1,210 @@
 // lib/vex/trip-pricing.ts
-// ONE place that turns a trip registration into money — used by the LIFF form (live total)
-// and by the server (authoritative snapshot in vex.trip_registrations.total_amount).
-// Rules (owner 2026-12-07):
-//   coach fee   = fixed per kid
-//   meals       = all-or-nothing, kids only: meal_count × meal_price × kids
-//   hotel       = price per room per night × rooms × nights
-//   transfers   = price per FAMILY (arrival + departure)
+// ONE place that turns a trip registration into money — used by the LIFF form (live total),
+// the server (authoritative snapshot in vex.trip_registrations.total_amount + price_lines) and admin.
+// Rules (owner 2026-12-07 / 12-09):
+//   prices of hotels / transfers / items are in trip.currency → each line × fx_rate, rounded UP to whole baht
+//   coach fee   = fixed per team kid (baht)
+//   rooms       = Σ picks: qty × Σ nights (night price by weekday: price_by_dow overrides price_per_night)
+//   extra bed   = extra_bed_pct % of that room's night price, per bed per night
+//   breakfast   = people who need one (adults + kids ≥1.2 m) beyond the rooms' included breakfasts × nights × hotel.breakfast_price
+//   dinner      = hotel.dinner_price × people × picked nights
+//   transfers   = per person (everyone travelling) or per family
+//   items       = required → every unit (× all dates) · optional → picked qty × picked dates
+//   markup      = % of everything above + baht per family (both 0 today — owner: built in, not charged yet)
+//   adjustments = admin lines in baht (shared room, discount …)
+// Kids travelling with the coach (parent_accompanies=false): no hotel/transfer/dinner/breakfast here —
+// the admin assigns their room and records the cost as an adjustment.
 
-export interface TripPriceConfig {
-  coach_fee_per_kid: number
-  meal_count: number
-  meal_price: number
-  roomTypes: { id: string; price_per_night: number }[]
-  transfers: { id: string; price: number }[]
-}
+import type { TripAdjustment, TripConfig, TripItemPick, TripRoomPick, TripTravelerKind } from '@/lib/vex/trip-types'
+
+export type TripPriceConfig = Pick<TripConfig,
+  'coach_fee_per_kid' | 'currency' | 'fx_rate' | 'markup_percent' | 'markup_per_family' | 'hotels' | 'transfers' | 'items'>
 
 export interface TripPriceInput {
-  kidCount: number
-  want_meals: boolean
-  room_type_id: string | null
-  rooms: number
-  check_in: string | null
-  check_out: string | null
-  arrival_transfer_id: string | null
-  departure_transfer_id: string | null
+  travelers: { kind: TripTravelerKind; tall?: boolean | null }[]
+  parent_accompanies: boolean
+  hotel_id?: string | null
+  room_picks?: TripRoomPick[] | null
+  check_in?: string | null
+  check_out?: string | null
+  breakfast_extra?: boolean | null
+  dinner_dates?: string[] | null
+  dinner_qty?: number | null
+  arrival_transfer_id?: string | null
+  departure_transfer_id?: string | null
+  item_picks?: TripItemPick[] | null
+  adjustments?: TripAdjustment[] | null
 }
 
 export interface TripPriceLine {
-  key: 'coach' | 'meals' | 'hotel' | 'arrival' | 'departure'
+  key: string
   label: string
   detail: string
+  /** baht */
   amount: number
-}
-
-/** Nights between two 'YYYY-MM-DD' dates (pure date math, no timezone). */
-export function tripNights(checkIn: string | null, checkOut: string | null): number {
-  if (!checkIn || !checkOut) return 0
-  const a = Date.UTC(+checkIn.slice(0, 4), +checkIn.slice(5, 7) - 1, +checkIn.slice(8, 10))
-  const b = Date.UTC(+checkOut.slice(0, 4), +checkOut.slice(5, 7) - 1, +checkOut.slice(8, 10))
-  return Math.max(0, Math.round((b - a) / 86_400_000))
 }
 
 const n = (v: unknown) => Number(v) || 0
 
-export function priceTrip(cfg: TripPriceConfig, input: TripPriceInput): { lines: TripPriceLine[]; total: number } {
+/** Nights between two 'YYYY-MM-DD' dates (pure date math, no timezone). */
+export function tripNights(checkIn: string | null | undefined, checkOut: string | null | undefined): number {
+  return nightDates(checkIn, checkOut).length
+}
+
+/** The date of every night slept: check_in … check_out − 1 day. */
+export function nightDates(checkIn: string | null | undefined, checkOut: string | null | undefined): string[] {
+  if (!checkIn || !checkOut || checkOut <= checkIn) return []
+  const out: string[] = []
+  const d = new Date(Date.UTC(+checkIn.slice(0, 4), +checkIn.slice(5, 7) - 1, +checkIn.slice(8, 10)))
+  for (let i = 0; i < 60; i++) {
+    const ymd = d.toISOString().slice(0, 10)
+    if (ymd >= checkOut) break
+    out.push(ymd)
+    d.setUTCDate(d.getUTCDate() + 1)
+  }
+  return out
+}
+
+/** JS weekday (0 Sun … 6 Sat) of a 'YYYY-MM-DD'. */
+export const weekdayOf = (ymd: string) => new Date(Date.UTC(+ymd.slice(0, 4), +ymd.slice(5, 7) - 1, +ymd.slice(8, 10))).getUTCDay()
+
+/** Price of one room for the night of `ymd`, in trip currency. */
+export function roomNightPrice(room: { price_per_night: number; price_by_dow?: Record<string, number> | null }, ymd: string): number {
+  const o = room.price_by_dow?.[String(weekdayOf(ymd))]
+  return o != null && o !== ('' as any) ? n(o) : n(room.price_per_night)
+}
+
+/** Trip-currency amount → whole baht (rounded up so we never under-collect). */
+export function toBaht(cfg: Pick<TripConfig, 'currency' | 'fx_rate'>, amount: number): number {
+  const rate = cfg.currency === 'THB' ? 1 : n(cfg.fx_rate) || 1
+  return Math.ceil(amount * rate - 1e-6)
+}
+
+/** Head-counts used by every rule. */
+export function tripHeads(travelers: TripPriceInput['travelers']) {
+  const kids = travelers.filter((t) => t.kind === 'kid').length
+  const children = travelers.filter((t) => t.kind === 'child').length
+  const adults = travelers.filter((t) => t.kind === 'adult').length
+  const tall = travelers.filter((t) => t.kind === 'adult' || t.tall !== false).length
+  return { kids, children, adults, people: kids + children + adults, tall }
+}
+
+export function itemUnitCount(unit: string, heads: ReturnType<typeof tripHeads>): number {
+  if (unit === 'family') return 1
+  if (unit === 'kid') return heads.kids + heads.children
+  if (unit === 'adult') return heads.adults
+  return heads.people
+}
+
+export const ITEM_UNIT_LABEL: Record<string, string> = { person: 'ต่อคน', kid: 'ต่อเด็ก', adult: 'ต่อผู้ใหญ่', family: 'ต่อครอบครัว' }
+
+/** "4 คืน × $130 + ศ. $160 + ส. $180" — groups nights by price */
+function nightBreakdown(prices: number[], fmt: (v: number) => string): string {
+  const groups = new Map<number, number>()
+  for (const p of prices) groups.set(p, (groups.get(p) || 0) + 1)
+  return Array.from(groups.entries()).map(([p, c]) => `${c} คืน × ${fmt(p)}`).join(' + ')
+}
+
+export function priceTrip(cfg: TripPriceConfig, input: TripPriceInput, fmt: (v: number) => string = (v) => String(v)): { lines: TripPriceLine[]; total: number } {
   const lines: TripPriceLine[] = []
-  const kids = Math.max(0, input.kidCount)
+  const heads = tripHeads(input.travelers)
+  const baht = (v: number) => toBaht(cfg, v)
 
-  if (kids > 0 && n(cfg.coach_fee_per_kid) > 0) {
-    lines.push({ key: 'coach', label: 'ค่าครูผู้ดูแล', detail: `${kids} คน × ${n(cfg.coach_fee_per_kid).toLocaleString('th-TH')}`, amount: kids * n(cfg.coach_fee_per_kid) })
+  if (heads.kids > 0 && n(cfg.coach_fee_per_kid) > 0) {
+    lines.push({ key: 'coach', label: 'ค่าครูผู้ดูแล', detail: `${heads.kids} คน × ฿${n(cfg.coach_fee_per_kid).toLocaleString('th-TH')}`, amount: heads.kids * n(cfg.coach_fee_per_kid) })
   }
 
-  if (input.want_meals && kids > 0 && n(cfg.meal_count) > 0) {
-    const amount = n(cfg.meal_count) * n(cfg.meal_price) * kids
-    lines.push({ key: 'meals', label: 'อาหารในงาน (เด็ก)', detail: `รวม ${cfg.meal_count} มื้อ × ${n(cfg.meal_price).toLocaleString('th-TH')} × ${kids} คน`, amount })
+  const family = input.parent_accompanies
+  const hotel = family && input.hotel_id ? cfg.hotels.find((h) => h.id === input.hotel_id) : null
+  const nights = hotel ? nightDates(input.check_in, input.check_out) : []
+
+  if (hotel && nights.length) {
+    let included = 0
+    for (const pick of input.room_picks || []) {
+      const room = hotel.roomTypes.find((r) => r.id === pick.room_type_id)
+      const qty = Math.max(0, Math.round(n(pick.qty)))
+      if (!room || qty === 0) continue
+      included += qty * n(room.breakfast_included)
+      const prices = nights.map((d) => roomNightPrice(room, d))
+      const sum = prices.reduce((s, p) => s + p, 0)
+      lines.push({ key: `room:${room.id}`, label: `${hotel.name} · ${room.name} × ${qty} ห้อง`, detail: `${qty} ห้อง × (${nightBreakdown(prices, fmt)})`, amount: baht(qty * sum) })
+      const beds = room.extra_bed_allowed ? Math.max(0, Math.round(n(pick.extra_beds))) : 0
+      if (beds > 0) {
+        const pct = n(hotel.extra_bed_pct) / 100
+        lines.push({ key: `bed:${room.id}`, label: `เตียงเสริม (${room.name})`, detail: `${beds} เตียง × ${nights.length} คืน × ${n(hotel.extra_bed_pct)}% ของค่าห้อง`, amount: baht(beds * sum * pct) })
+      }
+    }
+    const extraEaters = Math.max(0, heads.tall - included)
+    if (input.breakfast_extra !== false && extraEaters > 0 && n(hotel.breakfast_price) > 0) {
+      lines.push({ key: 'breakfast', label: 'อาหารเช้าเพิ่ม', detail: `${extraEaters} คน × ${nights.length} เช้า × ${fmt(n(hotel.breakfast_price))} (ห้องรวมให้ ${included} คน)`, amount: baht(extraEaters * nights.length * n(hotel.breakfast_price)) })
+    }
+    const dinnerNights = (input.dinner_dates || []).filter((d) => nights.includes(d))
+    const dinnerQty = Math.min(heads.people, Math.max(0, Math.round(n(input.dinner_qty))))
+    if (hotel.dinner_price != null && n(hotel.dinner_price) > 0 && dinnerNights.length && dinnerQty > 0) {
+      lines.push({ key: 'dinner', label: 'อาหารเย็น', detail: `${dinnerQty} คน × ${dinnerNights.length} มื้อ × ${fmt(n(hotel.dinner_price))}`, amount: baht(dinnerQty * dinnerNights.length * n(hotel.dinner_price)) })
+    }
   }
 
-  const room = input.room_type_id ? cfg.roomTypes.find((r) => r.id === input.room_type_id) : null
-  const nights = tripNights(input.check_in, input.check_out)
-  if (room && input.rooms > 0 && nights > 0) {
-    lines.push({ key: 'hotel', label: 'โรงแรม', detail: `${input.rooms} ห้อง × ${nights} คืน × ${n(room.price_per_night).toLocaleString('th-TH')}`, amount: input.rooms * nights * n(room.price_per_night) })
+  if (family) {
+    for (const [key, id, label] of [['arrival', input.arrival_transfer_id, 'รถขาไป'], ['departure', input.departure_transfer_id, 'รถขากลับ']] as const) {
+      const t = id ? cfg.transfers.find((x) => x.id === id) : null
+      if (!t || n(t.price) <= 0) continue
+      const units = t.price_unit === 'person' ? heads.people : 1
+      lines.push({ key, label: `${label} · ${t.city}`, detail: t.price_unit === 'person' ? `${units} คน × ${fmt(n(t.price))}` : `ต่อครอบครัว ${fmt(n(t.price))}`, amount: baht(units * n(t.price)) })
+    }
   }
 
-  const arr = input.arrival_transfer_id ? cfg.transfers.find((t) => t.id === input.arrival_transfer_id) : null
-  if (arr) lines.push({ key: 'arrival', label: 'รถรับจากสนามบิน', detail: 'ต่อครอบครัว', amount: n(arr.price) })
-  const dep = input.departure_transfer_id ? cfg.transfers.find((t) => t.id === input.departure_transfer_id) : null
-  if (dep) lines.push({ key: 'departure', label: 'รถส่งสนามบิน', detail: 'ต่อครอบครัว', amount: n(dep.price) })
+  for (const item of cfg.items) {
+    const max = itemUnitCount(item.unit, heads)
+    if (max === 0 || n(item.price) <= 0) continue
+    let qty: number
+    let dates: number
+    if (item.required) {
+      qty = max
+      dates = item.dates.length || 1
+    } else {
+      const pick = (input.item_picks || []).find((p) => p.item_id === item.id)
+      if (!pick) continue
+      qty = Math.min(max, Math.max(0, Math.round(n(pick.qty))))
+      dates = item.dates.length ? (pick.dates || []).filter((d) => item.dates.includes(d)).length : 1
+    }
+    if (qty === 0 || dates === 0) continue
+    const unitWord = item.unit === 'family' ? 'ครอบครัว' : 'คน'
+    lines.push({
+      key: `item:${item.id}`, label: item.name,
+      detail: `${qty} ${unitWord}${item.dates.length ? ` × ${dates} วัน` : ''} × ${fmt(n(item.price))}`,
+      amount: baht(qty * dates * n(item.price)),
+    })
+  }
+
+  const subtotal = lines.reduce((s, l) => s + l.amount, 0)
+  if (n(cfg.markup_percent) > 0 && subtotal > 0) {
+    lines.push({ key: 'markup', label: 'ค่าดำเนินการ', detail: `${n(cfg.markup_percent)}%`, amount: Math.ceil((subtotal * n(cfg.markup_percent)) / 100) })
+  }
+  if (n(cfg.markup_per_family) > 0 && heads.people > 0) {
+    lines.push({ key: 'markup_family', label: 'ค่าดำเนินการต่อครอบครัว', detail: 'ต่อครอบครัว', amount: n(cfg.markup_per_family) })
+  }
+
+  for (const [i, a] of (input.adjustments || []).entries()) {
+    if (!n(a.amount)) continue
+    lines.push({ key: `adj:${i}`, label: a.label || 'ปรับยอดโดยทีมงาน', detail: 'ทีมงานบันทึก', amount: Math.round(n(a.amount)) })
+  }
 
   return { lines, total: lines.reduce((s, l) => s + l.amount, 0) }
+}
+
+/** People vs beds of the picked rooms (warning only — small kids may share a bed). */
+export function roomFit(cfg: Pick<TripConfig, 'hotels'>, hotelId: string | null | undefined, picks: TripRoomPick[] | null | undefined, people: number) {
+  const hotel = hotelId ? cfg.hotels.find((h) => h.id === hotelId) : null
+  let beds = 0
+  let unknown = false
+  for (const p of picks || []) {
+    const room = hotel?.roomTypes.find((r) => r.id === p.room_type_id)
+    if (!room) continue
+    if (room.capacity == null) unknown = true
+    beds += n(p.qty) * n(room.capacity) + (room.extra_bed_allowed ? n(p.extra_beds) : 0)
+  }
+  return { beds, short: !unknown && beds > 0 && people > beds ? people - beds : 0 }
 }
 
 export interface TripPaymentLike {
@@ -116,4 +253,14 @@ export function passportTooSoon(expiry: string | null, tripEnd: string | null): 
   const end = new Date(tripEnd + 'T00:00:00Z')
   end.setUTCMonth(end.getUTCMonth() + 6)
   return new Date(expiry + 'T00:00:00Z') < end
+}
+
+/** Map link for a hotel/venue pin: China → Amap (GCJ-02 coords as stored), else Google Maps. */
+export function mapLink(countryCode: string | null | undefined, p: { lat: number | null; lng: number | null; name: string; map_url?: string | null }): string | null {
+  if (p.map_url) return p.map_url
+  if (p.lat == null || p.lng == null) return null
+  if (countryCode === 'CN') {
+    return `https://uri.amap.com/marker?position=${p.lng},${p.lat}&name=${encodeURIComponent(p.name)}&coordinate=gaode&callnative=1`
+  }
+  return `https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lng}`
 }
