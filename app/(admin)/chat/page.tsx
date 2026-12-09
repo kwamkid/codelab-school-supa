@@ -89,7 +89,17 @@ export default function ChatPage() {
   const selectedConversation = conversations.find(c => c.id === selectedConversationId) || null;
 
   // Mobile: select conversation → switch to messages view
+  // Room ↔ URL: an open room is its own history entry (/chat?c=<id>) on top of /chat, so the
+  // phone's back (iOS swipe / Android back) closes the room to the list instead of leaving chat.
+  const syncRoomUrl = (id: string | null) => {
+    const url = id ? `/chat?c=${id}` : '/chat';
+    const onRoom = new URLSearchParams(window.location.search).has('c');
+    if (id && !onRoom) window.history.pushState({ ...window.history.state, chatRoom: id }, '', url);
+    else window.history.replaceState({ ...window.history.state, chatRoom: id }, '', url);
+  };
+
   const handleSelectConversation = useCallback((id: string) => {
+    syncRoomUrl(id);
     setSelectedConversationId(id);
     setMobileView('messages');
     // A DB-search result may not be in the loaded list yet — fetch & add it so
@@ -106,10 +116,26 @@ export default function ChatPage() {
   }, []);
 
   // Mobile: back to conversation list
-  const handleBack = useCallback(() => {
+  const closeRoom = useCallback(() => {
     setMobileView('list');
     setSelectedConversationId(null);
   }, []);
+  const handleBack = useCallback(() => {
+    // our own room entry → go back through history (popstate closes the room); else just drop ?c=
+    if (window.history.state?.chatRoom) window.history.back();
+    else { syncRoomUrl(null); closeRoom(); }
+  }, [closeRoom]);
+
+  // Phone back / swipe: URL without ?c= → list, with ?c= → that room
+  useEffect(() => {
+    const onPop = () => {
+      const id = new URLSearchParams(window.location.search).get('c');
+      if (id) { setSelectedConversationId(id); setMobileView('messages'); }
+      else closeRoom();
+    };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, [closeRoom]);
 
   // Mobile: toggle action panel
   const handleTogglePanel = useCallback(() => {
@@ -119,7 +145,11 @@ export default function ChatPage() {
   // Deep link /chat?c=<conversationId> opens that room (used by the stale-page reload)
   useEffect(() => {
     const id = new URLSearchParams(window.location.search).get('c');
-    if (id) handleSelectConversation(id);
+    if (id) {
+      // opened straight into a room (push tap / reload) → put the list under it so back lands on /chat
+      window.history.replaceState({ ...window.history.state, chatRoom: null }, '', '/chat');
+      handleSelectConversation(id);
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

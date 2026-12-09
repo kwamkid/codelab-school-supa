@@ -6,7 +6,7 @@ export default function manifest(): MetadataRoute.Manifest {
     name: 'CodeLab School — ระบบจัดการโรงเรียน',
     short_name: 'CodeLab',
     description: 'ระบบจัดการโรงเรียน CodeLab: แชท ทดลองเรียน คลาสเรียน',
-    start_url: '/dashboard',
+    start_url: '/chat',
     scope: '/',
     display: 'standalone',
     orientation: 'portrait',

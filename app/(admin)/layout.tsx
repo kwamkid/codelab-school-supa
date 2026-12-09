@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState, useMemo, Suspense, ReactNode } from 'react';
+import { isStandalone } from '@/lib/push/client';
 import { authFetch } from '@/lib/auth-fetch';
 import { canAccessRoute, routeRuleFor } from '@/lib/auth/route-access';
 import { AccessDenied } from '@/components/auth/role-gate';
@@ -360,6 +361,19 @@ function AdminLayoutContent({ children }: { children: ReactNode }) {
     if (adminUser?.role === 'teacher' && pathname === '/dashboard') {
       router.replace('/teacher');
     }
+  }, [adminUser, pathname, router]);
+
+  // Installed app (home-screen icon) opens on the chat — the team lives there (owner 9 Dec 2026).
+  // Only the launch: once per app session, so tapping "Dashboard" later still works.
+  // (manifest start_url is /chat too, but iOS keeps the start_url it saw at install time)
+  const launchHandled = useRef(false);
+  useEffect(() => {
+    if (launchHandled.current || !adminUser) return;
+    launchHandled.current = true;
+    if (sessionStorage.getItem('app-launched')) return;
+    sessionStorage.setItem('app-launched', '1');
+    if (adminUser.role !== 'super_admin' && adminUser.role !== 'branch_admin') return;
+    if (pathname === '/dashboard' && isStandalone()) router.replace('/chat');
   }, [adminUser, pathname, router]);
 
 
