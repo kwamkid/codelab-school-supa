@@ -30,7 +30,9 @@ Round 1 shipped in code 2026-12-07 (files/PDF, drag-drop/paste, `/` quick replie
 
 ## 🧪 Admin test mode for every parent form — 2026-12-10
 Pattern built on the trip form (lib/server/form-test.ts · components/ui/form-test-frame.tsx · rule in .claude/rules/design-system.md). Owner: every form must be filled + exported for real by staff before it goes out.
-- [ ] Event registration `app/liff/events` (+ `/api/events/register`) → test page from the admin event page, is_test on event_registrations
-- [ ] Trial booking `app/liff/trial` (+ `/api/liff/trial-booking`) → test rows must not notify staff push/bell or count in trial reports
+- [x] Event registration `app/liff/events` (+ `/api/events/register`) → test page from the admin event page, is_test on event_registrations
+  → `/events/[id]/test` (button "ทดลองกรอกฟอร์ม"), no seat/FB/LINE, "ข้อมูลทดสอบ" in status filter — e4486ba
+- [x] Trial booking `app/liff/trial` (+ `/api/liff/trial-booking`) → test rows must not notify staff push/bell or count in trial reports
+  → `/trial/test`, "ข้อมูลทดสอบ" tab on /trial, RPCs + badge + reports + FB bulk sync skip is_test — e4486ba
 - [ ] Parent signup `app/liff/register` → test family flagged, never linked to a LINE id
 - [ ] Leave request `app/liff/(portal)/makeup` and VEX practice request (`components/vex/practice-calendar.tsx`) → test makeup/practice rows, no LINE noti
