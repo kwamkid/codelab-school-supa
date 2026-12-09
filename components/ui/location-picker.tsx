@@ -43,7 +43,7 @@ export function LocationPicker({ value, onChange, name, countryCode, kind = 'pla
   const has = value.lat != null && value.lng != null
   const moved = value.lat !== saved.lat || value.lng !== saved.lng
   const pins: MapPin[] = [
-    ...context,
+    ...context.map((c) => ({ ...c, compact: true })),
     ...(has ? [{ id: 'me', label: name || 'ตำแหน่ง', lat: value.lat!, lng: value.lng!, kind, active: kind !== 'venue', draggable: true }] : []),
   ]
   const link = has ? mapLink(countryCode, { lat: value.lat, lng: value.lng, name: name || 'ตำแหน่ง' }) : null
@@ -66,7 +66,7 @@ export function LocationPicker({ value, onChange, name, countryCode, kind = 'pla
         onMapClick={has ? undefined : (lat, lng) => onChange({ lat, lng })}
         onPinMove={(id, lat, lng) => id === 'me' && onChange({ lat, lng })}
         refit={refit}
-        className="h-64"
+        className="h-80"
       />
       <Input value={text} onChange={(e) => paste(e.target.value)} placeholder={`หรือวางลิงก์ ${mapName} ตรงนี้`} />
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
