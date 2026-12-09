@@ -6,7 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Section } from '@/components/ui/section';
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
-import { ParentBadge } from '@/components/ui/parent-badge'
+import { ParentInfo, StudentInfo } from '@/components/ui/person-info'
 import { usePagination } from '@/components/ui/pagination'
 import { DateRangePicker } from '@/components/ui/date-range-picker'
 import { DataTable, type DataTableColumn } from '@/components/ui/data-table'
@@ -195,14 +195,10 @@ export default function EnrollmentReportPage() {
       defaultWidth: 200,
       alwaysVisible: true,
       render: (e) => (
-        <>
-          <div className="font-medium">{e.student_nickname || e.student_name}</div>
-          {e.parent_name && (
-            <div className="flex items-center gap-1 text-sm text-muted-foreground">
-              ผู้ปกครอง: <ParentBadge name={e.parent_name} size="sm" />
-            </div>
-          )}
-        </>
+        <div className="min-w-0 space-y-1">
+          <StudentInfo student={{ name: e.student_name, nickname: e.student_nickname }} show={['nickname']} />
+          {e.parent_name && <ParentInfo name={e.parent_name} show={[]} size="sm" className="pl-10" />}
+        </div>
       ),
     },
     {
@@ -552,7 +548,7 @@ export default function EnrollmentReportPage() {
       {/* Enrollments Table */}
       <Section title="รายการสมัครเรียน" description={`แสดง ${enrollments.length} รายการจากทั้งหมด ${total} รายการ`}>
         <DataTable
-          storageKey="rpt-enrollment-list"
+          storageKey="rpt-enrollment-list-v2"
           columns={enrollmentColumns}
           data={enrollments}
           getRowId={(e) => e.id}

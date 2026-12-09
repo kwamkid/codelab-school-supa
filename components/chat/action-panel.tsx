@@ -6,7 +6,7 @@ import { Phone, Mail, Tag, Link as LinkIcon, BookOpen, GraduationCap, ArrowLeft,
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
-import { ParentBadge } from '@/components/ui/parent-badge';
+import { ParentInfo, StudentInfo } from '@/components/ui/person-info';
 import { Pill } from '@/components/ui/pill';
 import { Tooltip } from '@/components/ui/tooltip';
 import { PanelSection, PanelEmpty } from '@/components/ui/panel-section';
@@ -17,7 +17,7 @@ import { PendingItemsCard, type AddPendingFn, type SetPendingStatusFn } from './
 import { FunnelCard } from './funnel-panel';
 import type { ChatFunnelInfo, FunnelManual } from '@/lib/chat/funnel';
 import { formatDate } from '@/lib/utils';
-import { School, CalendarDays } from 'lucide-react';
+import { CalendarDays } from 'lucide-react';
 import { ChannelIcon } from './channel-icon';
 import { Lightbox } from '@/components/ui/lightbox';
 
@@ -32,6 +32,8 @@ export interface LinkedParentInfo {
     nickname?: string;
     schoolName?: string;
     gradeLevel?: string;
+    birthdate?: Date;
+    profileImage?: string;
     enrollments?: { className: string; enrolledAt: Date }[];
   }[];
 }
@@ -251,28 +253,15 @@ export default function ActionPanel({
         {linkedParent ? (
           <div className="space-y-2">
             <div className="p-3 rounded-lg bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 text-base">
-              <ParentBadge name={linkedParent.displayName} size="md" />
-              {linkedParent.phone && (
-                <p className="flex items-center gap-2 text-green-700 dark:text-green-400 mt-1">
-                  <Phone className="w-4 h-4 shrink-0" />
-                  {linkedParent.phone}
-                </p>
-              )}
+              <ParentInfo name={linkedParent.displayName} phone={linkedParent.phone} href={`/parents/${linkedParent.id}`} />
 
               {linkedParent.students && linkedParent.students.length > 0 && (
                 <div className="mt-3 space-y-3">
                   {linkedParent.students.map((s) => (
                     <div key={s.id} className="pt-3 border-t border-green-200/70 dark:border-green-800/70">
-                      <p className="font-semibold text-gray-900 dark:text-gray-100">
-                        {s.name}
-                        {s.nickname && <span className="font-normal text-gray-600 dark:text-gray-300"> ({s.nickname})</span>}
-                      </p>
-                      {(s.schoolName || s.gradeLevel) && (
-                        <p className="flex items-start gap-2 text-gray-700 dark:text-gray-300 mt-1">
-                          <School className="w-4 h-4 shrink-0 mt-1 text-gray-500" />
-                          <span>{[s.schoolName, s.gradeLevel].filter(Boolean).join(' · ')}</span>
-                        </p>
-                      )}
+                      <StudentInfo
+                        student={{ name: s.name, nickname: s.nickname, birthdate: s.birthdate, imageUrl: s.profileImage, schoolName: s.schoolName, gradeLevel: s.gradeLevel }}
+                      />
                       {s.enrollments && s.enrollments.length > 0 && (
                         <div className="mt-1 space-y-1">
                           {s.enrollments.map((en, i) => (

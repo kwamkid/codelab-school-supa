@@ -15,8 +15,7 @@ import { Input } from '@/components/ui/input';
 import { Loading } from '@/components/ui/loading';
 import { Printer, Award, ChevronLeft, Users } from 'lucide-react';
 import { toast } from 'sonner';
-import { StudentBadge } from '@/components/ui/student-badge';
-import { ParentBadge } from '@/components/ui/parent-badge';
+import { ParentInfo, StudentInfo } from '@/components/ui/person-info';
 import { CertificateEditor } from '@/components/reports/certificate-editor';
 import { loadCertFields, printCertificatesFields } from '@/lib/reports/print-student-report';
 import type { CertificateFields } from '@/components/reports/certificate-template';
@@ -192,10 +191,8 @@ export function CertificatePrintDialog({ open, onOpenChange, classId, teacherId,
                   disabled={busy}
                   className="w-full text-left px-3 py-2.5 rounded-md flex items-center justify-between gap-2 transition-colors hover:bg-accent hover:text-accent-foreground disabled:opacity-50"
                 >
-                  <StudentBadge name={s.nickname ? `${s.name} (${s.nickname})` : s.name} />
-                  {s.parentName && (
-                    <ParentBadge name={s.parentName} size="sm" />
-                  )}
+                  <StudentInfo student={{ name: s.name, nickname: s.nickname }} show={['nickname']} />
+                  {s.parentName && <ParentInfo name={s.parentName} show={[]} size="sm" className="max-w-[45%] shrink-0" />}
                 </button>
               ))}
             </div>

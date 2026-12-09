@@ -12,15 +12,13 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { ParentBadge } from "@/components/ui/parent-badge";
+import { ParentInfo, StudentInfo } from "@/components/ui/person-info";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { 
   Calendar,
   Clock,
-  User,
   MapPin,
-  Phone,
   CheckCircle,
   XCircle,
   AlertCircle,
@@ -217,22 +215,11 @@ export default function MakeupDetailDialog({
           {/* Student Information */}
           <div className="space-y-3">
             <h3 className="font-medium text-sm text-gray-700">ข้อมูลนักเรียน</h3>
-            <div className="bg-gray-50 rounded-lg p-4 space-y-2">
-              <div className="flex items-center gap-2 text-sm">
-                <User className="h-4 w-4 text-gray-500" />
-                <span className="font-medium">ชื่อ:</span>
-                <span>{student.name} ({student.nickname})</span>
-              </div>
-              <div className="flex items-center gap-2 text-sm">
-                <User className="h-4 w-4 text-gray-500" />
-                <span className="font-medium">ผู้ปกครอง:</span>
-                <ParentBadge name={student.parentName} size="sm" />
-              </div>
-              <div className="flex items-center gap-2 text-sm">
-                <Phone className="h-4 w-4 text-gray-500" />
-                <span className="font-medium">เบอร์โทร:</span>
-                <span>{student.parentPhone}</span>
-              </div>
+            <div className="bg-gray-50 rounded-lg p-4 grid gap-3 sm:grid-cols-2">
+              <StudentInfo
+                student={{ name: student.name, nickname: student.nickname, birthdate: student.birthdate, imageUrl: student.profileImage, schoolName: student.schoolName, gradeLevel: student.gradeLevel }}
+              />
+              <ParentInfo name={student.parentName} phone={student.parentPhone} href={student.parentId ? `/parents/${student.parentId}` : undefined} />
             </div>
           </div>
 

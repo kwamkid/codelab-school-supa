@@ -6,7 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Section } from '@/components/ui/section';
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
-import { ParentBadge } from '@/components/ui/parent-badge'
+import { ParentInfo, StudentInfo } from '@/components/ui/person-info'
 import { usePagination } from '@/components/ui/pagination'
 import { DateRangePicker } from '@/components/ui/date-range-picker'
 import { DataTable, type DataTableColumn } from '@/components/ui/data-table'
@@ -205,14 +205,10 @@ export default function TrialReportPage() {
       defaultWidth: 220,
       alwaysVisible: true,
       render: (s) => (
-        <>
-          <div className="font-medium">{s.student_name}</div>
-          {s.parent_name && (
-            <div className="flex items-center gap-1 text-sm text-muted-foreground">
-              ผู้ปกครอง: <ParentBadge name={s.parent_name} size="sm" />
-            </div>
-          )}
-        </>
+        <div className="min-w-0 space-y-1">
+          <StudentInfo student={{ name: s.student_name }} show={['nickname']} />
+          {s.parent_name && <ParentInfo name={s.parent_name} show={[]} size="sm" className="pl-10" />}
+        </div>
       ),
     },
     { key: 'subject_name', label: 'วิชา', defaultWidth: 160, render: (s) => s.subject_name || '-' },
@@ -497,7 +493,7 @@ export default function TrialReportPage() {
       {/* Trial Sessions Table */}
       <Section title="รายการทดลองเรียน" description={`แสดง ${sessions.length} รายการจากทั้งหมด ${total} รายการ`}>
         <DataTable
-          storageKey="rpt-trial-sessions"
+          storageKey="rpt-trial-sessions-v2"
           columns={sessionColumns}
           data={sessions}
           getRowId={(s) => s.id}

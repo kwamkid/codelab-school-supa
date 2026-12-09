@@ -555,6 +555,8 @@ export default function ChatPage() {
         nickname: s.nickname || undefined,
         schoolName: s.schoolName || undefined,
         gradeLevel: s.gradeLevel || undefined,
+        birthdate: s.birthdate,
+        profileImage: s.profileImage || undefined,
         enrollments: enrollments
           .filter(e => e.studentId === s.id)
           .map(e => ({ className: classNames.get(e.classId) || 'คอร์ส', enrolledAt: e.enrolledAt })),

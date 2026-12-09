@@ -21,7 +21,7 @@ import { createMakeupRequest, getMakeupCount, checkMakeupExists } from '@/lib/se
 import { useAuth } from '@/hooks/useAuth';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
-import { ParentBadge } from '@/components/ui/parent-badge';
+import { ParentInfo, StudentInfo } from '@/components/ui/person-info';
 
 interface MakeupClassDialogProps {
   open: boolean;
@@ -232,11 +232,15 @@ export default function MakeupClassDialog({
           {/* Student Info */}
           <div className="bg-gray-50 rounded-lg p-4 space-y-2">
             <p className="text-sm font-medium">ข้อมูลการขาดเรียน</p>
-            <div className="text-sm text-gray-600 space-y-1">
-              <p>นักเรียน: {student.name} ({student.nickname})</p>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <StudentInfo
+                student={{ name: student.name, nickname: student.nickname, birthdate: student.birthdate, imageUrl: student.profileImage, schoolName: student.schoolName, gradeLevel: student.gradeLevel }}
+              />
+              <ParentInfo name={student.parentName} phone={student.parentPhone} href={student.parentId ? `/parents/${student.parentId}` : undefined} />
+            </div>
+            <div className="text-gray-600 space-y-1">
               <p>คลาส: {classInfo.name}</p>
               <p>ครั้งที่: {sessionNumber} - {formatDate(sessionDate, 'long')}</p>
-              <span className="flex items-center gap-1">ผู้ปกครอง: <ParentBadge name={student.parentName} size="sm" /> ({student.parentPhone})</span>
             </div>
           </div>
 

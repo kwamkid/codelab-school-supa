@@ -21,7 +21,7 @@ import { Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/ui/page-header';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
-import { ParentBadge } from '@/components/ui/parent-badge';
+import { ParentInfo, StudentInfo } from '@/components/ui/person-info';
 import SubjectSearchSelect from '@/components/ui/subject-search-select';
 import {
   Plus,
@@ -476,7 +476,7 @@ export default function EnrollmentsPage() {
       key: 'student',
       label: 'นักเรียน',
       alwaysVisible: true,
-      defaultWidth: 230,
+      defaultWidth: 260,
       sortValue: (e) => {
         const s = getStudentInfo(e.studentId);
         return s?.nickname || s?.name;
@@ -486,17 +486,17 @@ export default function EnrollmentsPage() {
         if (loadingStudents) return <InlineLoading />;
         if (!student) return <p className="font-medium text-gray-400">Unknown</p>;
         return (
-          <div className="min-w-0">
-            <p className="font-medium text-base truncate">{student.nickname || student.name}</p>
-            <div className="flex items-center gap-1 text-sm text-gray-500 min-w-0">
-              <span className="shrink-0">ผปค.</span>
-              <ParentBadge name={student.parentName} imageUrl={student.parentPictureUrl} size="sm" />
-            </div>
-            {(student.schoolName || student.gradeLevel) && (
-              <p className="text-sm text-gray-400 line-clamp-2">
-                {[student.schoolName, student.gradeLevel].filter(Boolean).join(' / ')}
-              </p>
-            )}
+          <div className="min-w-0 space-y-1">
+            <StudentInfo
+              student={{
+                name: student.name, nickname: student.nickname, imageUrl: student.profileImage,
+                birthdate: student.birthdate, schoolName: student.schoolName, gradeLevel: student.gradeLevel,
+              }}
+            />
+            <ParentInfo
+              name={student.parentName} imageUrl={student.parentPictureUrl} show={[]} size="sm"
+              href={student.parentId ? `/parents/${student.parentId}` : undefined} className="pl-10"
+            />
           </div>
         );
       },
@@ -770,7 +770,7 @@ export default function EnrollmentsPage() {
 
       {/* Enrollments Table */}
       <DataTable
-        storageKey={isAllBranches ? 'enrollments-list-all' : 'enrollments-list'}
+        storageKey={isAllBranches ? 'enrollments-list-all-v2' : 'enrollments-list-v2'}
         columns={columns}
         data={enrollmentsToDisplay}
         getRowId={(e) => e.id}

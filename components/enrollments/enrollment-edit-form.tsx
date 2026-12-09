@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
-import { ParentBadge } from '@/components/ui/parent-badge';
+import { ParentInfo, StudentInfo } from '@/components/ui/person-info';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
@@ -296,14 +296,14 @@ export default function EnrollmentEditForm({ enrollment }: EnrollmentEditFormPro
         </CardHeader>
         <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
-            <p className="text-sm text-gray-500">นักเรียน</p>
-            <p className="font-medium">{student.nickname} ({student.name})</p>
-            <p className="text-sm text-gray-600">อายุ {calculateAge(student.birthdate)} ปี</p>
+            <p className="mb-1 text-sm text-gray-500">นักเรียน</p>
+            <StudentInfo
+              student={{ name: student.name, nickname: student.nickname, birthdate: student.birthdate, imageUrl: student.profileImage, schoolName: student.schoolName, gradeLevel: student.gradeLevel }}
+            />
           </div>
           <div>
-            <p className="text-sm text-gray-500">ผู้ปกครอง</p>
-            <ParentBadge name={parent.displayName} imageUrl={parent.pictureUrl} size="sm" />
-            <p className="text-sm text-gray-600">{parent.phone}</p>
+            <p className="mb-1 text-sm text-gray-500">ผู้ปกครอง</p>
+            <ParentInfo name={parent.displayName} imageUrl={parent.pictureUrl} phone={parent.phone} href={`/parents/${parent.id}`} />
           </div>
           <div>
             <p className="text-sm text-gray-500">คลาส</p>

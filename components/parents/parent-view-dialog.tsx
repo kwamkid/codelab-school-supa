@@ -8,9 +8,9 @@ import { getBranch } from '@/lib/services/branches';
 import { ResponsiveFormDialog } from '@/components/shared/responsive-form-dialog';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { ParentBadge } from '@/components/ui/parent-badge';
+import { ParentInfo } from '@/components/ui/person-info';
 import { StudentMiniCard } from '@/components/students/student-mini-card';
-import { Phone, Mail, Users, Home, Edit, Loader2, Plus } from 'lucide-react';
+import { Phone, Mail, Home, Edit, Loader2, Plus } from 'lucide-react';
 import { formatDate } from '@/lib/utils';
 import Link from 'next/link';
 import { BranchBadge } from '@/components/ui/branch-badge';
@@ -65,27 +65,12 @@ export function ParentViewDialog({ parentId, open, onOpenChange }: ParentViewDia
         <div className="space-y-5">
           {/* Header */}
           <div className="flex items-center gap-3">
-            {parent.pictureUrl ? (
-              <img src={parent.pictureUrl} alt={parent.displayName}
-                className="w-14 h-14 rounded-full object-cover shrink-0" />
-            ) : (
-              <div className="w-14 h-14 rounded-full bg-gray-100 flex items-center justify-center shrink-0">
-                <Users className="h-7 w-7 text-gray-400" />
-              </div>
+            <ParentInfo name={parent.displayName} imageUrl={parent.pictureUrl} show={[]} size="lg" href={`/parents/${parent.id}`} className="text-xl font-bold" />
+            {parent.lineUserId && (
+              <Badge className="bg-green-100 text-green-700 hover:bg-green-100 text-sm shrink-0">LINE</Badge>
             )}
-            <div className="min-w-0">
-              <div className="flex items-center gap-2 flex-wrap">
-                <ParentBadge name={parent.displayName} showAvatar={false} size="lg"
-                  className="text-xl font-bold text-gray-900" />
-                {parent.lineUserId && (
-                  <Badge className="bg-green-100 text-green-700 hover:bg-green-100 text-sm">LINE</Badge>
-                )}
-              </div>
-              <p className="text-sm text-gray-400 mt-0.5">
-                ลงทะเบียน {formatDate(parent.createdAt, 'long')}
-              </p>
-            </div>
           </div>
+          <p className="-mt-3 text-sm text-gray-400">ลงทะเบียน {formatDate(parent.createdAt, 'long')}</p>
 
           {/* Contact + address */}
           <div className="rounded-lg border border-gray-100 bg-gray-50/50 p-4 space-y-2 text-base">

@@ -7,7 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from "@/components/ui/badge";
-import { ParentBadge } from "@/components/ui/parent-badge";
+import { ParentInfo } from "@/components/ui/person-info";
 import { Textarea } from '@/components/ui/textarea';
 import { Checkbox } from "@/components/ui/checkbox";
 import { DataTable, type DataTableColumn } from '@/components/ui/data-table';
@@ -582,13 +582,13 @@ export default function RegistrationList({
       key: 'parent', label: 'ผู้ลงทะเบียน', alwaysVisible: true, defaultWidth: 200,
       sortValue: (registration) => registration.parentName,
       render: (registration) => (
-          <div>
-            <ParentBadge name={registration.parentName} size="sm" />
-            <p className="text-sm text-gray-500">
+          <div className="min-w-0">
+            <ParentInfo name={registration.parentName} show={[]} href={registration.parentId ? `/parents/${registration.parentId}` : undefined} />
+            <p className="pl-10 text-sm text-gray-500">
               ลงทะเบียน: {formatDate(registration.registeredAt, 'short')}
             </p>
             {registration.isGuest && (
-              <Badge variant="outline" className="text-sm mt-1">
+              <Badge variant="outline" className="text-sm mt-1 ml-10">
                 Guest
               </Badge>
             )}
@@ -833,7 +833,7 @@ export default function RegistrationList({
 
       {/* List Table */}
       <DataTable
-        storageKey="event-registrations"
+        storageKey="event-registrations-v2"
         columns={registrationColumns}
         data={filteredRegistrations}
         getRowId={(registration) => registration.id}
@@ -941,12 +941,8 @@ export default function RegistrationList({
                       <div className="flex-1 space-y-2">
                         <div className="flex justify-between items-start gap-2">
                           <div>
-                            <ParentBadge name={registration.parentName} size="sm" />
-                            <div className="flex items-center gap-3 text-sm text-gray-500 mt-1 flex-wrap">
-                              <span className="flex items-center gap-1">
-                                <Phone className="h-3 w-3" />
-                                {formatPhoneNumber(registration.parentPhone)}
-                              </span>
+                            <ParentInfo name={registration.parentName} phone={formatPhoneNumber(registration.parentPhone)} href={registration.parentId ? `/parents/${registration.parentId}` : undefined} />
+                            <div className="flex items-center gap-3 text-sm text-gray-500 mt-1 pl-10 flex-wrap">
                               <BranchBadge branchId={registration.branchId} name={getBranchName(registration.branchId)} size="sm" />
                             </div>
                           </div>
@@ -1044,8 +1040,7 @@ export default function RegistrationList({
               <div className="space-y-2">
                 <h3 className="font-medium">ข้อมูลผู้ปกครอง</h3>
                 <div className="space-y-2 text-sm">
-                  <span className="flex items-center gap-1"><span className="text-gray-500">ชื่อ:</span> <ParentBadge name={selectedRegistration.parentName} size="sm" /></span>
-                  <p><span className="text-gray-500">เบอร์โทร:</span> {formatPhoneNumber(selectedRegistration.parentPhone)}</p>
+                  <ParentInfo name={selectedRegistration.parentName} phone={formatPhoneNumber(selectedRegistration.parentPhone)} href={selectedRegistration.parentId ? `/parents/${selectedRegistration.parentId}` : undefined} />
                   {selectedRegistration.parentEmail && (
                     <p><span className="text-gray-500">อีเมล:</span> {selectedRegistration.parentEmail}</p>
                   )}

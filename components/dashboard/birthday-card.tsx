@@ -11,7 +11,7 @@
 import { useEffect, useState } from 'react'
 import { getClient } from '@/lib/supabase/client'
 import { useBranch } from '@/contexts/BranchContext'
-import { StudentBadge } from '@/components/ui/student-badge'
+import { StudentInfo } from '@/components/ui/person-info'
 
 interface BirthdayEntry {
   studentName: string
@@ -71,7 +71,7 @@ export function BirthdayList({ teacherId, onCount }: { teacherId?: string; onCou
           {entries.map((e, i) => (
             <div key={`${e.fullName}-${i}`} className="min-w-0">
               <div className="flex items-center justify-between gap-2">
-                <StudentBadge name={e.studentName} size="md" />
+                <StudentInfo student={{ name: e.fullName || e.studentName, nickname: e.studentName }} show={['nickname']} />
                 <span className="text-sm text-gray-600 shrink-0">
                   🎂 {thaiShort(e.birthday)} · ครบ <span className="font-bold text-pink-600">{e.turning}</span> ปี
                 </span>
