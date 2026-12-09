@@ -566,8 +566,10 @@ html.keyboard-open .pb-safe { padding-bottom: 0.5rem; }
     content: ''; position: absolute; left: 50%; bottom: -6px; transform: translateX(-50%);
     border: 6px solid transparent; border-bottom: 0; border-top-color: white;
   }
-  .pin-map-pin.is-active { @apply bg-primary text-white; }
-  .pin-map-pin.is-active::after { border-top-color: hsl(var(--primary)); }
+  /* venue = red 🏆 · hotel picked / being placed = blue 🏨 (owner 9 Dec 2026: must not look alike) */
+  .pin-map-pin.is-active { @apply bg-blue-600 text-white; }
+  .pin-map-pin.is-active::after { border-top-color: rgb(37 99 235); }
+  .pin-map-pin.is-draggable { @apply cursor-grab ring-2 ring-white ring-offset-2 ring-offset-blue-600; }
   .pin-map-pin.is-venue { @apply bg-red-600 text-white; }
   .pin-map-pin.is-venue::after { border-top-color: rgb(220 38 38); }
   .pin-map .leaflet-div-icon { background: transparent; border: 0; }

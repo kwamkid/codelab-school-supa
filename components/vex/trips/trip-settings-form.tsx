@@ -1,6 +1,6 @@
 'use client'
 
-// Admin editor for one overseas trip: basics + venue pin, money (currency / fx / coach fee / markup),
+// Admin editor for one overseas trip: basics + venue pin, money (all baht: coach fee / markup),
 // hotels (stars, distance, map pin, breakfast/dinner, extra bed) + room types (weekday prices),
 // transfers (per person/family, flight/train, hotel guests only), add-on items (lunch per day, insurance),
 // notices + refund terms, info page. Saves the whole config in one PUT — rows keep their ids so
@@ -23,7 +23,7 @@ import { DateRangePicker } from '@/components/ui/date-range-picker'
 import { TimePicker } from '@/components/ui/time-range-picker'
 import { authFetch } from '@/lib/auth-fetch'
 import { useAdminJson } from '@/hooks/useAdminJson'
-import { bangkokIso, bangkokParts, formatBaht, formatMoney } from '@/lib/format'
+import { bangkokIso, bangkokParts, formatBaht } from '@/lib/format'
 import { TripInfoFrame } from '@/components/vex/trips/trip-info-frame'
 import { FormSelect } from '@/components/ui/form-select'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -31,7 +31,7 @@ import { COUNTRY_OPTIONS } from '@/components/ui/country-flag'
 import { LevelBadge } from '@/components/vex/level-badge'
 import { LocationPicker } from '@/components/ui/location-picker'
 import { LEVELS } from '@/lib/vex/types'
-import { ITEM_UNIT_LABEL, toBaht } from '@/lib/vex/trip-pricing'
+import { ITEM_UNIT_LABEL } from '@/lib/vex/trip-pricing'
 import type { TripConfig, TripHotel, TripItem, TripTransfer } from '@/lib/vex/trip-types'
 
 type HotelDraft = Omit<TripHotel, 'trip_id' | 'roomTypes'> & { roomTypes: any[] }
@@ -41,7 +41,6 @@ type ItemDraft = Omit<TripItem, 'trip_id'>
 const tmpId = () => `new-${Math.random().toString(36).slice(2, 9)}`
 const realId = (id: string) => (id.startsWith('new-') ? undefined : id)
 
-const CURRENCIES = ['THB', 'USD', 'CNY', 'JPY', 'SGD', 'HKD', 'TWD', 'KRW', 'MYR', 'EUR', 'GBP', 'AUD'].map((c) => ({ value: c, label: c }))
 const UNIT_OPTIONS = Object.entries(ITEM_UNIT_LABEL).map(([value, label]) => ({ value, label }))
 
 function Field({ label, children, hint }: { label: string; children: React.ReactNode; hint?: string }) {
@@ -71,8 +70,9 @@ export function TripSettingsForm({ trip, onSaved }: { trip: TripConfig; onSaved:
     deadline_time: dl.time || '23:59',
     is_open: trip.is_open,
     coach_fee_per_kid: trip.coach_fee_per_kid,
-    currency: trip.currency || 'THB',
-    fx_rate: trip.fx_rate || 1,
+    // owner 9 Dec 2026: every price is entered and shown in baht (no foreign currency)
+    currency: 'THB',
+    fx_rate: 1,
     markup_percent: trip.markup_percent || 0,
     markup_per_family: trip.markup_per_family || 0,
     venue_name: trip.venue_name || '',
@@ -88,8 +88,6 @@ export function TripSettingsForm({ trip, onSaved }: { trip: TripConfig; onSaved:
   const [saving, setSaving] = useState(false)
   const [preview, setPreview] = useState(false)
   const set = (patch: Partial<typeof f>) => setF((p) => ({ ...p, ...patch }))
-  const cur = f.currency
-  const money = (v: number) => (cur === 'THB' ? formatBaht(v) : `${formatMoney(v, cur)} ≈ ${formatBaht(toBaht({ currency: cur, fx_rate: f.fx_rate }, v))}`)
 
   const setHotel = (i: number, patch: Partial<HotelDraft>) => setHotels((hs) => hs.map((h, k) => (k === i ? { ...h, ...patch } : h)))
   const setRoom = (hi: number, ri: number, patch: any) =>
@@ -192,6 +190,7 @@ export function TripSettingsForm({ trip, onSaved }: { trip: TripConfig; onSaved:
                 onChange={(c) => set({ venue_lat: c.lat, venue_lng: c.lng })}
                 name={f.venue_name || 'สนามแข่ง'}
                 countryCode={f.country_code}
+                kind="venue"
                 context={hotelPins}
               />
             </Field>
@@ -203,14 +202,8 @@ export function TripSettingsForm({ trip, onSaved }: { trip: TripConfig; onSaved:
         </div>
       </Section>
 
-      <Section title="เงิน" icon={Receipt} iconClassName="text-emerald-600" description="ราคาโรงแรม/รถ/รายการเสริม กรอกเป็นสกุลเงินของผู้จัด ระบบแปลงเป็นบาทให้ (ปัดขึ้น) · ค่าครูและค่าดำเนินการเป็นบาท">
+      <Section title="เงิน" icon={Receipt} iconClassName="text-emerald-600" description="ทุกราคาในฟอร์มนี้เป็นบาท — ราคาจากผู้จัดที่เป็นเงินต่างประเทศ ให้แปลงเป็นบาทก่อนกรอก">
         <div className="grid gap-4 md:grid-cols-3">
-          <Field label="สกุลเงินของผู้จัด"><FormSelect value={f.currency} onValueChange={(v) => set({ currency: v })} options={CURRENCIES} /></Field>
-          {f.currency !== 'THB' && (
-            <Field label={`อัตราแลกเปลี่ยน (บาท ต่อ 1 ${f.currency})`} hint="แนะนำบวกเผื่อค่าโอนต่างประเทศ">
-              <NumberInput value={f.fx_rate} onValueChange={(v) => set({ fx_rate: v || 1 })} decimals={4} suffix="฿" />
-            </Field>
-          )}
           <Field label="ค่าครูผู้ดูแล (ต่อเด็ก 1 คน)"><NumberInput value={f.coach_fee_per_kid} onValueChange={(v) => set({ coach_fee_per_kid: v || 0 })} suffix="฿" /></Field>
           <Field label="ค่าดำเนินการ %" hint="0 = ไม่คิด"><NumberInput value={f.markup_percent} onValueChange={(v) => set({ markup_percent: v || 0 })} decimals={2} suffix="%" /></Field>
           <Field label="ค่าดำเนินการต่อครอบครัว" hint="0 = ไม่คิด"><NumberInput value={f.markup_per_family} onValueChange={(v) => set({ markup_per_family: v || 0 })} suffix="฿" /></Field>
@@ -221,7 +214,7 @@ export function TripSettingsForm({ trip, onSaved }: { trip: TripConfig; onSaved:
         title="ที่พัก"
         icon={Hotel}
         iconClassName="text-violet-500"
-        description={`ราคาต่อห้องต่อคืน (${f.currency}) · ราคาวันศุกร์/เสาร์ใส่เฉพาะที่ต่างจากปกติ`}
+        description={'ราคาต่อห้องต่อคืน (บาท) · ราคาคืนวันศุกร์/เสาร์ใส่เฉพาะที่ต่างจากปกติ'}
         action={<Button variant="outline" onClick={() => setHotels((hs) => [...hs, newHotel(hs.length)])}><Plus className="h-5 w-5 mr-1" /> เพิ่มที่พัก</Button>}
       >
         {hotels.length === 0 && <p className="text-gray-500">ยังไม่มีที่พัก — ผู้ปกครองจะเลือก “จองที่พักเอง” ได้อย่างเดียว</p>}
@@ -240,18 +233,18 @@ export function TripSettingsForm({ trip, onSaved }: { trip: TripConfig; onSaved:
               <Field label="ลิงก์แผนที่ (ไม่บังคับ)" hint="ว่าง = สร้างจากพิกัด"><Input value={h.map_url || ''} onChange={(e) => setHotel(hi, { map_url: e.target.value || null })} placeholder="https://…" /></Field>
               <Field label="หมายเหตุ"><Input value={h.note || ''} onChange={(e) => setHotel(hi, { note: e.target.value })} placeholder="รถรับส่งฟรีไปสนาม" /></Field>
               <div className="md:col-span-3">
-                <Field label="ตำแหน่งที่พัก (🏆 = สนาม)">
+                <Field label="ตำแหน่งที่พัก · 🏨 ฟ้า = ที่พักนี้ · 🏆 แดง = สนามแข่ง">
                   <LocationPicker
                     value={{ lat: h.lat, lng: h.lng }}
                     onChange={(c) => setHotel(hi, c)}
                     name={h.name || 'ที่พัก'}
                     countryCode={f.country_code}
-                    context={f.venue_lat != null && f.venue_lng != null ? [{ id: 'venue', label: f.venue_name || 'สนามแข่ง', lat: f.venue_lat, lng: f.venue_lng, kind: 'venue' }] : []}
+                    context={f.venue_lat != null && f.venue_lng != null ? [{ id: 'venue', label: `สนามแข่ง · ${f.venue_name || ''}`, lat: f.venue_lat, lng: f.venue_lng, kind: 'venue' }] : []}
                   />
                 </Field>
               </div>
-              <Field label={`อาหารเช้าเพิ่ม (${f.currency}/คน/เช้า)`} hint="คนที่เกินจากที่ห้องรวมให้ · ว่าง = ไม่มี"><NumberInput value={h.breakfast_price} onValueChange={(v) => setHotel(hi, { breakfast_price: v })} decimals={2} /></Field>
-              <Field label={`อาหารเย็น (${f.currency}/คน/มื้อ)`} hint="ว่าง = ไม่มีให้สั่ง"><NumberInput value={h.dinner_price} onValueChange={(v) => setHotel(hi, { dinner_price: v })} decimals={2} /></Field>
+              <Field label="อาหารเช้าเพิ่ม (บาท/คน/เช้า)" hint="คนที่เกินจากที่ห้องรวมให้ · ว่าง = ไม่มี"><NumberInput value={h.breakfast_price} onValueChange={(v) => setHotel(hi, { breakfast_price: v })} suffix="฿" /></Field>
+              <Field label="อาหารเย็น (บาท/คน/มื้อ)" hint="ว่าง = ไม่มีให้สั่ง"><NumberInput value={h.dinner_price} onValueChange={(v) => setHotel(hi, { dinner_price: v })} suffix="฿" /></Field>
               <Field label="เตียงเสริม (% ของค่าห้อง)"><NumberInput value={h.extra_bed_pct} onValueChange={(v) => setHotel(hi, { extra_bed_pct: v ?? 50 })} suffix="%" /></Field>
             </div>
             <div className="space-y-2 border-t pt-4">
@@ -260,9 +253,9 @@ export function TripSettingsForm({ trip, onSaved }: { trip: TripConfig; onSaved:
                 <div key={r.id} className="form-card-row grid gap-2 md:grid-cols-[1.5fr_6rem_8rem_8rem_8rem_7rem_auto] items-end">
                   <Field label="ชื่อห้อง"><Input value={r.name} onChange={(e) => setRoom(hi, ri, { name: e.target.value })} placeholder="Double / Twin" /></Field>
                   <Field label="นอนได้"><NumberInput value={r.capacity} onValueChange={(v) => setRoom(hi, ri, { capacity: v })} suffix="คน" /></Field>
-                  <Field label="ปกติ / คืน"><NumberInput value={r.price_per_night} onValueChange={(v) => setRoom(hi, ri, { price_per_night: v || 0 })} decimals={2} /></Field>
-                  <Field label="คืนวันศุกร์"><NumberInput value={r.price_by_dow?.['5'] ?? null} onValueChange={(v) => setDow(hi, ri, '5', v)} decimals={2} placeholder="= ปกติ" /></Field>
-                  <Field label="คืนวันเสาร์"><NumberInput value={r.price_by_dow?.['6'] ?? null} onValueChange={(v) => setDow(hi, ri, '6', v)} decimals={2} placeholder="= ปกติ" /></Field>
+                  <Field label="ปกติ / คืน"><NumberInput value={r.price_per_night} onValueChange={(v) => setRoom(hi, ri, { price_per_night: v || 0 })} suffix="฿" /></Field>
+                  <Field label="คืนวันศุกร์"><NumberInput value={r.price_by_dow?.['5'] ?? null} onValueChange={(v) => setDow(hi, ri, '5', v)} suffix="฿" placeholder="= ปกติ" /></Field>
+                  <Field label="คืนวันเสาร์"><NumberInput value={r.price_by_dow?.['6'] ?? null} onValueChange={(v) => setDow(hi, ri, '6', v)} suffix="฿" placeholder="= ปกติ" /></Field>
                   <Field label="อาหารเช้ารวม"><NumberInput value={r.breakfast_included} onValueChange={(v) => setRoom(hi, ri, { breakfast_included: v || 0 })} suffix="คน" /></Field>
                   <div className="flex items-center gap-2 pb-2">
                     <label className="flex items-center gap-2 whitespace-nowrap"><Checkbox checked={r.extra_bed_allowed !== false} onCheckedChange={(v) => setRoom(hi, ri, { extra_bed_allowed: v === true })} />เตียงเสริม</label>
@@ -292,13 +285,13 @@ export function TripSettingsForm({ trip, onSaved }: { trip: TripConfig; onSaved:
                 <Field label="ชื่อตัวเลือก"><Input value={t.city} onChange={(e) => setTransfer(i, { city: e.target.value })} placeholder="รถจากสนามบินเซี่ยงไฮ้ (PVG)" /></Field>
                 <Field label="เส้นทาง"><Input value={t.route || ''} onChange={(e) => setTransfer(i, { route: e.target.value })} placeholder="PVG → โรงแรม 242 กม." /></Field>
                 <Field label="เวลา / หมายเหตุ"><Input value={t.schedule_note || ''} onChange={(e) => setTransfer(i, { schedule_note: e.target.value })} placeholder="ต้องแจ้งล่วงหน้า 3 วัน" /></Field>
-                <Field label={`ราคา (${f.currency})`}><NumberInput value={t.price} onValueChange={(v) => setTransfer(i, { price: v || 0 })} decimals={2} /></Field>
+                <Field label="ราคา (บาท)"><NumberInput value={t.price} onValueChange={(v) => setTransfer(i, { price: v || 0 })} suffix="฿" /></Field>
                 <Field label="คิดราคา"><FormSelect value={t.price_unit} onValueChange={(v) => setTransfer(i, { price_unit: v as any })} options={[{ value: 'person', label: 'ต่อคน' }, { value: 'family', label: 'ต่อครอบครัว' }]} /></Field>
                 <Field label="ให้กรอก"><FormSelect value={t.ticket_kind} onValueChange={(v) => setTransfer(i, { ticket_kind: v as any })} options={[{ value: 'flight', label: 'เที่ยวบิน' }, { value: 'train', label: 'ขบวนรถไฟ' }]} /></Field>
                 <Field label="ขั้นต่ำ (ทั้งทีม)" hint="ว่าง = ไม่มี"><NumberInput value={t.min_families} onValueChange={(v) => setTransfer(i, { min_families: v })} suffix={t.price_unit === 'person' ? 'คน' : 'ครอบครัว'} /></Field>
                 <div className="flex items-end justify-between gap-2 md:col-span-2">
                   <label className="flex items-center gap-2 pb-2"><Checkbox checked={t.hotel_guests_only} onCheckedChange={(v) => setTransfer(i, { hotel_guests_only: v === true })} />เฉพาะผู้พักโรงแรมของผู้จัด</label>
-                  <span className="pb-2 text-gray-500">{t.price > 0 ? money(t.price) : 'ฟรี'}</span>
+                  <span className="pb-2 text-gray-500">{t.price > 0 ? formatBaht(t.price) : 'ฟรี'}</span>
                   <Button variant="ghost" size="icon" onClick={() => setTransfers((ts) => ts.filter((_, k) => k !== i))} aria-label="ลบ"><Trash2 className="h-5 w-5 text-red-500" /></Button>
                 </div>
               </div>
@@ -318,7 +311,7 @@ export function TripSettingsForm({ trip, onSaved }: { trip: TripConfig; onSaved:
         {items.map((it, i) => (
           <div key={it.id} className="form-card p-4 grid gap-3 md:grid-cols-3">
             <Field label="ชื่อรายการ"><Input value={it.name} onChange={(e) => setItem(i, { name: e.target.value })} placeholder="อาหารกลางวันที่สนาม" /></Field>
-            <Field label={`ราคา (${f.currency})`} hint={it.price > 0 ? money(it.price) : undefined}><NumberInput value={it.price} onValueChange={(v) => setItem(i, { price: v || 0 })} decimals={2} /></Field>
+            <Field label="ราคา (บาท)" ><NumberInput value={it.price} onValueChange={(v) => setItem(i, { price: v || 0 })} suffix="฿" /></Field>
             <Field label="คิดราคา"><FormSelect value={it.unit} onValueChange={(v) => setItem(i, { unit: v as any })} options={UNIT_OPTIONS} /></Field>
             <Field label="วันที่ (ไม่บังคับ)" hint="เลือกวัน = คิดต่อวัน ผู้ปกครองติ๊กวันเองได้ · ว่าง = ครั้งเดียว">
               <DateRangePicker mode="multiple" values={it.dates} onChange={(dates) => setItem(i, { dates })} />

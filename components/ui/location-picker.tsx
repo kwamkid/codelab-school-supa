@@ -1,12 +1,14 @@
 'use client'
 
-// Pick a place without typing coordinates: click the map to drop the pin, or paste an
-// Amap / Google Maps link (or "lat, lng") into the box. China → Amap tiles, so the pin is in
-// GCJ-02 like Amap itself (Google coords inside China are 300–500 m off).
-// `context` = other pins shown for reference (e.g. the venue while placing a hotel).
+// Place a pin without typing coordinates:
+//   no pin yet → click the map to drop it · pin exists → DRAG it (clicks on the map do nothing,
+//   so tapping a POI icon can't move it by accident — owner 9 Dec 2026) · or paste an Amap /
+//   Google Maps link. "คืนตำแหน่งเดิม" goes back to the saved spot; nothing is stored until the
+//   page's own save button. China → Amap tiles, so the pin is GCJ-02 like Amap itself.
+// `context` = other pins for reference (venue while placing a hotel, hotels while placing the venue).
 
 import { useState } from 'react'
-import { ExternalLink, MapPin as MapPinIcon, X } from 'lucide-react'
+import { ExternalLink, Hand, MapPin as MapPinIcon, Undo2 } from 'lucide-react'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { PinMap, type MapPin } from '@/components/ui/pin-map'
@@ -14,7 +16,7 @@ import { mapLink } from '@/lib/vex/trip-pricing'
 
 export interface LatLng { lat: number | null; lng: number | null }
 
-/** Reads coordinates from an Amap link (position=lng,lat · p=…,lat,lng), a Google link (@lat,lng · q=lat,lng) or plain "lat, lng". */
+/** Reads coordinates from an Amap link (position=lng,lat), a Google link (@lat,lng · q=lat,lng) or plain "lat, lng". */
 export function parseLocation(text: string): LatLng | null {
   const s = decodeURIComponent(text.trim())
   const amap = s.match(/[?&](?:position|location|center)=(-?\d+\.\d+),(-?\d+\.\d+)/)
@@ -28,15 +30,24 @@ export function parseLocation(text: string): LatLng | null {
   return { lat: a, lng: b }
 }
 
-export function LocationPicker({ value, onChange, name, countryCode, context = [] }: {
-  value: LatLng; onChange: (v: LatLng) => void; name: string; countryCode: string | null | undefined; context?: MapPin[]
+export function LocationPicker({ value, onChange, name, countryCode, kind = 'place', context = [] }: {
+  value: LatLng; onChange: (v: LatLng) => void; name: string; countryCode: string | null | undefined
+  /** what is being placed: venue = red 🏆 pin, place = blue 🏨 pin */
+  kind?: 'venue' | 'place'
+  context?: MapPin[]
 }) {
+  const [saved] = useState(value) // value when the page loaded = last saved
   const [text, setText] = useState('')
   const [bad, setBad] = useState(false)
   const [refit, setRefit] = useState(0)
   const has = value.lat != null && value.lng != null
-  const pins: MapPin[] = [...context, ...(has ? [{ id: 'me', label: name || 'ตำแหน่ง', lat: value.lat!, lng: value.lng!, active: true }] : [])]
+  const moved = value.lat !== saved.lat || value.lng !== saved.lng
+  const pins: MapPin[] = [
+    ...context,
+    ...(has ? [{ id: 'me', label: name || 'ตำแหน่ง', lat: value.lat!, lng: value.lng!, kind, active: kind !== 'venue', draggable: true }] : []),
+  ]
   const link = has ? mapLink(countryCode, { lat: value.lat, lng: value.lng, name: name || 'ตำแหน่ง' }) : null
+  const mapName = countryCode === 'CN' ? 'Amap' : 'Google Maps'
 
   const paste = (t: string) => {
     setText(t)
@@ -45,20 +56,27 @@ export function LocationPicker({ value, onChange, name, countryCode, context = [
     setBad(!p)
     if (p) { onChange(p); setRefit((n) => n + 1) }
   }
+  const revert = () => { onChange(saved); setText(''); setBad(false); setRefit((n) => n + 1) }
 
   return (
     <div className="space-y-2">
-      <PinMap pins={pins} tiles={countryCode === 'CN' ? 'amap' : 'osm'} onMapClick={(lat, lng) => onChange({ lat, lng })} refit={refit} className="h-64" />
-      <div className="flex items-center gap-2">
-        <Input value={text} onChange={(e) => paste(e.target.value)} placeholder={countryCode === 'CN' ? 'วางลิงก์ Amap หรือคลิกบนแผนที่' : 'วางลิงก์ Google Maps หรือคลิกบนแผนที่'} className="flex-1 min-w-0" />
-        {has && <Button type="button" variant="ghost" size="icon" onClick={() => onChange({ lat: null, lng: null })} aria-label="ล้างหมุด"><X className="h-5 w-5 text-gray-500" /></Button>}
+      <PinMap
+        pins={pins}
+        tiles={countryCode === 'CN' ? 'amap' : 'osm'}
+        onMapClick={has ? undefined : (lat, lng) => onChange({ lat, lng })}
+        onPinMove={(id, lat, lng) => id === 'me' && onChange({ lat, lng })}
+        refit={refit}
+        className="h-64"
+      />
+      <Input value={text} onChange={(e) => paste(e.target.value)} placeholder={`หรือวางลิงก์ ${mapName} ตรงนี้`} />
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+        {bad ? <span className="text-red-600">อ่านตำแหน่งจากลิงก์นี้ไม่ได้ — เปิดลิงก์แล้วก๊อปลิงก์เต็มมาวาง</span>
+          : has ? <span className="flex items-center gap-1 text-gray-600"><Hand className="h-4 w-4 text-blue-600" />ลากหมุดเพื่อย้าย</span>
+            : <span className="flex items-center gap-1 text-gray-600"><MapPinIcon className="h-4 w-4 text-primary" />ซูมไปที่ตำแหน่ง แล้วคลิก 1 ครั้งเพื่อปักหมุด</span>}
+        {moved && <span className="text-amber-700">ย้ายแล้ว · ยังไม่บันทึกจนกว่าจะกด “บันทึกการตั้งค่า”</span>}
+        {moved && saved.lat != null && <Button type="button" variant="outline" size="sm" onClick={revert}><Undo2 className="h-4 w-4 mr-1" />คืนตำแหน่งเดิม</Button>}
+        {link && <a href={link} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-primary underline">เช็คใน {mapName}<ExternalLink className="h-4 w-4" /></a>}
       </div>
-      <p className="flex flex-wrap items-center gap-x-3 text-sm text-gray-500">
-        {bad ? <span className="text-red-600">อ่านตำแหน่งจากข้อความนี้ไม่ได้</span>
-          : has ? <span className="flex items-center gap-1"><MapPinIcon className="h-4 w-4 text-primary" />ปักแล้ว · คลิกที่อื่นเพื่อย้าย</span>
-            : <span>ยังไม่ได้ปัก · ซูมแล้วคลิกตรงตำแหน่ง</span>}
-        {link && <a href={link} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-primary underline">เช็คใน {countryCode === 'CN' ? 'Amap' : 'Google Maps'}<ExternalLink className="h-3.5 w-3.5" /></a>}
-      </p>
     </div>
   )
 }

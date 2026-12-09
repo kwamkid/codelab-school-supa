@@ -9,7 +9,7 @@ import { useEffect, useRef } from 'react'
 import 'leaflet/dist/leaflet.css'
 import { cn } from '@/lib/utils'
 
-export interface MapPin { id: string; label: string; lat: number; lng: number; kind?: 'venue' | 'place'; active?: boolean }
+export interface MapPin { id: string; label: string; lat: number; lng: number; kind?: 'venue' | 'place'; active?: boolean; draggable?: boolean }
 
 const TILES = {
   amap: { url: 'https://webrd0{s}.is.autonavi.com/appmaptile?lang=zh_cn&size=1&scale=1&style=8&x={x}&y={y}&z={z}', subdomains: '1234', attribution: '© 高德地图 AutoNavi' },
@@ -18,8 +18,10 @@ const TILES = {
 
 const escapeHtml = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!)
 
-export function PinMap({ pins, tiles = 'osm', onPick, onMapClick, refit, className }: {
+export function PinMap({ pins, tiles = 'osm', onPick, onMapClick, onPinMove, refit, className }: {
   pins: MapPin[]; tiles?: keyof typeof TILES; onPick?: (id: string) => void
+  /** a `draggable` pin was dropped somewhere else */
+  onPinMove?: (id: string, lat: number, lng: number) => void
   /** click on empty map → coordinates in the tiles' own system (Amap tiles = GCJ-02) — used by LocationPicker */
   onMapClick?: (lat: number, lng: number) => void
   /** change this value to re-fit the view to the pins (e.g. after pasting a link) */
@@ -33,6 +35,8 @@ export function PinMap({ pins, tiles = 'osm', onPick, onMapClick, refit, classNa
   pickRef.current = onPick
   const clickRef = useRef(onMapClick)
   clickRef.current = onMapClick
+  const moveRef = useRef(onPinMove)
+  moveRef.current = onPinMove
   const fitted = useRef(false)
 
   // create the map once
@@ -47,7 +51,6 @@ export function PinMap({ pins, tiles = 'osm', onPick, onMapClick, refit, classNa
       layer.current = L.layerGroup().addTo(m)
       m.setView([0, 0], 2)
       m.on('click', (e: any) => clickRef.current?.(Number(e.latlng.lat.toFixed(6)), Number(e.latlng.lng.toFixed(6))))
-      if (clickRef.current) box.current.style.cursor = 'crosshair'
       draw(L)
     })
     return () => {
@@ -68,10 +71,16 @@ export function PinMap({ pins, tiles = 'osm', onPick, onMapClick, refit, classNa
         className: '',
         iconSize: [0, 0],
         iconAnchor: [0, 0],
-        html: `<div class="pin-map-pin${p.kind === 'venue' ? ' is-venue' : ''}${p.active ? ' is-active' : ''}">${p.kind === 'venue' ? '🏆 ' : ''}${escapeHtml(p.label)}</div>`,
+        html: `<div class="pin-map-pin${p.kind === 'venue' ? ' is-venue' : ''}${p.active ? ' is-active' : ''}${p.draggable ? ' is-draggable' : ''}">${p.kind === 'venue' ? '🏆 ' : '🏨 '}${escapeHtml(p.label)}</div>`,
       })
-      const mk = L.marker([p.lat, p.lng], { icon, zIndexOffset: p.active || p.kind === 'venue' ? 1000 : 0 }).addTo(layer.current)
+      const mk = L.marker([p.lat, p.lng], { icon, draggable: !!p.draggable, zIndexOffset: p.active || p.draggable ? 1000 : p.kind === 'venue' ? 500 : 0 }).addTo(layer.current)
       if (p.kind !== 'venue') mk.on('click', () => pickRef.current?.(p.id))
+      if (p.draggable) {
+        mk.on('dragend', () => {
+          const ll = mk.getLatLng()
+          moveRef.current?.(p.id, Number(ll.lat.toFixed(6)), Number(ll.lng.toFixed(6)))
+        })
+      }
     }
     if (!fitted.current && valid.length) {
       fitted.current = true
