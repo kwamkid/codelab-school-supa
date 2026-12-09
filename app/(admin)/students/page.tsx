@@ -259,9 +259,8 @@ export default function StudentsPage() {
               birthdate: student.birthdate, schoolName: student.schoolName, gradeLevel: student.gradeLevel,
             }}
             show={['nickname', 'gender', 'age', 'school', 'grade']}
-            size="lg"
           />
-          {!student.isActive && <div className="pl-12"><Pill tone="red" size="xs">ไม่ใช้งาน</Pill></div>}
+          {!student.isActive && <div className="pl-10"><Pill tone="red" size="xs">ไม่ใช้งาน</Pill></div>}
         </div>
       ),
     },
@@ -277,7 +276,7 @@ export default function StudentsPage() {
         return (
           <div className="min-w-0 space-y-1">
             <Link href={`/classes/${c.main.classId}`} className="block max-w-full hover:opacity-80">
-              <SubjectBadge name={c.main.subjectName} color={c.main.subjectColor} size="sm" />
+              <SubjectBadge name={c.main.subjectName} color={c.main.subjectColor} size="xs" />
             </Link>
             {c.others.length > 0 && (
               <Tooltip label={c.others.map((o) => `${o.subjectName} — ${CLASS_STATUS[o.statusKey].label}`).join('\n')}>
@@ -289,13 +288,19 @@ export default function StudentsPage() {
       },
     },
     {
-      key: 'start',
-      label: 'เริ่มเรียน',
-      defaultWidth: 120,
+      key: 'dates',
+      label: 'เรียน',
+      defaultWidth: 140,
       sortValue: (student) => classesByStudent.get(student.id)?.main.startDate ?? null,
       render: (student) => {
-        const d = classesByStudent.get(student.id)?.main.startDate;
-        return d ? <span className="num">{thaiDateLabel(d, { year: true })}</span> : <span className="text-gray-400">-</span>;
+        const m = classesByStudent.get(student.id)?.main;
+        if (!m?.startDate && !m?.endDate) return <span className="text-gray-400">-</span>;
+        return (
+          <div className="num leading-snug whitespace-nowrap">
+            <div><span className="text-gray-500">เริ่ม</span> {m?.startDate ? thaiDateLabel(m.startDate, { year: true }) : '-'}</div>
+            <div><span className="text-gray-500">จบ</span> {m?.endDate ? thaiDateLabel(m.endDate, { year: true }) : '-'}</div>
+          </div>
+        );
       },
     },
     {
@@ -310,17 +315,7 @@ export default function StudentsPage() {
         const c = classesByStudent.get(student.id);
         if (!c) return <span className="text-gray-400">-</span>;
         const st = CLASS_STATUS[c.main.statusKey];
-        return <Pill tone={st.tone}>{st.label}</Pill>;
-      },
-    },
-    {
-      key: 'end',
-      label: 'เรียนจบ',
-      defaultWidth: 120,
-      sortValue: (student) => classesByStudent.get(student.id)?.main.endDate ?? null,
-      render: (student) => {
-        const d = classesByStudent.get(student.id)?.main.endDate;
-        return d ? <span className="num">{thaiDateLabel(d, { year: true })}</span> : <span className="text-gray-400">-</span>;
+        return <Pill tone={st.tone} size="sm">{st.label}</Pill>;
       },
     },
     {
@@ -330,7 +325,7 @@ export default function StudentsPage() {
       stopPropagation: true,
       sortValue: (student) => student.parentName,
       render: (student) => (
-        <ParentInfo name={student.parentName} phone={student.parentPhone} href={`/parents/${student.parentId}`} size="sm" />
+        <ParentInfo name={student.parentName} phone={student.parentPhone} href={`/parents/${student.parentId}`} />
       ),
     },
     {
@@ -506,7 +501,7 @@ export default function StudentsPage() {
         }
       >
         <DataTable<StudentWithInfo>
-          storageKey="students-list-v2"
+          storageKey="students-list-v3"
           fitWidth
           columns={columns}
           data={filteredStudents}

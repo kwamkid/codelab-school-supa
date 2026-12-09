@@ -70,6 +70,15 @@ export function ParentInfo({
 
 // ---------------------------------------------------------------- student
 
+/** "Grade 10" → "G10", "Year 7" → "Y7"; Thai levels (ป.5, ม.3) unchanged — keeps the meta line short */
+export function shortGrade(level?: string | null): string | null {
+  const v = level?.trim()
+  if (!v) return null
+  const m = v.match(/^(grade|year|yr|g|y)\.?\s*(\d{1,2})$/i)
+  if (!m) return v
+  return `${m[1][0].toUpperCase()}${m[2]}`
+}
+
 export type StudentField = 'nickname' | 'gender' | 'age' | 'school' | 'grade'
 
 export interface StudentInfoData {
@@ -106,9 +115,10 @@ export function StudentInfo({
   const nick = show.includes('nickname') && student.nickname?.trim() && student.nickname.trim() !== name ? student.nickname.trim() : null
   const age = show.includes('age') ? ageOf(student.birthdate) : null
   const school = show.includes('school') ? student.schoolName?.trim() : null
-  const grade = show.includes('grade') ? student.gradeLevel?.trim() : null
+  const grade = show.includes('grade') ? shortGrade(student.gradeLevel) : null
   const gender = show.includes('gender') ? (student.gender === 'M' ? 'ชาย' : student.gender === 'F' ? 'หญิง' : null) : null
-  const meta = [gender, age != null ? `${age} ปี` : null, [school, grade].filter(Boolean).join(' · ') || null].filter(Boolean).join(' · ')
+  // grade before school: school names are long and the line truncates at the end
+  const meta = [gender, age != null ? `${age} ปี` : null, grade, school].filter(Boolean).join(' · ')
   const s = PERSON_SIZES[size]
   const photo = useStudentPhotoUrl(student.imageUrl)
   const title = (
