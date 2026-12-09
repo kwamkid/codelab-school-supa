@@ -67,10 +67,11 @@ export function BirthdayList({ teacherId, onCount }: { teacherId?: string; onCou
   return (
     <div>
       <p className="mb-3 text-gray-600">{teacherId ? 'เด็กในคาบของฉัน ' : ''}ที่มีเรียนช่วงวันเกิด ±2 วัน (14 วันข้างหน้า)</p>
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-x-6 gap-y-4">
+      {/* one card per child (owner 2026-12-10: without frames the rows ran together) — same look as AllergyTodayList */}
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-x-6 gap-y-3">
           {entries.map((e, i) => (
-            <div key={`${e.fullName}-${i}`} className="min-w-0">
-              <div className="flex items-center justify-between gap-2">
+            <div key={`${e.fullName}-${i}`} className="min-w-0 rounded-lg border border-pink-200 bg-pink-50 px-3 py-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
                 <StudentInfo student={{ name: e.fullName || e.studentName, nickname: e.studentName }} show={['nickname']} />
                 <span className="text-sm text-gray-600 shrink-0">
                   🎂 {thaiShort(e.birthday)} · ครบ <span className="font-bold text-pink-600">{e.turning}</span> ปี
