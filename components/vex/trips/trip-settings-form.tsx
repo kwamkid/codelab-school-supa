@@ -240,6 +240,7 @@ export function TripSettingsForm({ trip, onSaved }: { trip: TripConfig; onSaved:
                     name={h.name || 'ที่พัก'}
                     countryCode={f.country_code}
                     context={f.venue_lat != null && f.venue_lng != null ? [{ id: 'venue', label: `สนามแข่ง · ${f.venue_name || ''}`, lat: f.venue_lat, lng: f.venue_lng, kind: 'venue' }] : []}
+                    routeTo={f.venue_lat != null && f.venue_lng != null ? { lat: f.venue_lat, lng: f.venue_lng, label: 'สนามแข่ง' } : null}
                   />
                 </Field>
               </div>

@@ -554,39 +554,39 @@ html.keyboard-open .pb-safe { padding-bottom: 0.5rem; }
   .data-th:hover .dt-reorder-grip, .dt-reorder-grip:focus-visible { @apply opacity-100; }
 }
 
-/* ===== Map pins (components/ui/pin-map.tsx — Leaflet divIcon markers) ===== */
+/* ===== Map pins (components/ui/pin-map.tsx — Leaflet divIcon markers) =====
+   A pin = label bubble + arrow to its spot. PinMap measures every label and sets data-place
+   (top · bottom · right · left) so labels never cover each other or another pin (owner 9 Dec 2026). */
 @layer components {
   .pin-map { @apply relative z-0 w-full overflow-hidden rounded-lg bg-gray-100; height: 20rem; }
   .pin-map-canvas { @apply absolute inset-0; }
   .pin-map-full { @apply fixed inset-0 z-50 h-auto rounded-none; }
   .pin-map-full-btn { @apply absolute right-2 top-2 z-[1000] bg-white shadow-md; }
-  /* reference pins: icon only (name in the hover tooltip) — full screen has room for every label */
-  .pin-map:not(.pin-map-full) .pin-map-pin.is-compact { @apply px-1.5; }
-  .pin-map-pin.is-compact { @apply bg-blue-600 text-white; }
-  .pin-map-pin.is-compact::after { border-top-color: rgb(37 99 235); }
-  .pin-map:not(.pin-map-full) .pin-map-pin.is-compact .pin-map-label { display: none; }
   .pin-map-tip { @apply text-sm font-medium; }
   .pin-map-pin {
-    @apply relative inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-white px-2 py-0.5 text-sm font-semibold text-gray-800 shadow-md;
-    transform: translate(-50%, -100%);
+    --pin-bg: white;
+    @apply relative inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-sm font-semibold text-gray-800 shadow-md;
+    background: var(--pin-bg);
     width: max-content;
+    transform: translate(-50%, calc(-100% - 7px));
   }
-  .pin-map-pin::after {
-    content: ''; position: absolute; left: 50%; bottom: -6px; transform: translateX(-50%);
-    border: 6px solid transparent; border-bottom: 0; border-top-color: white;
-  }
+  .pin-map-pin::after { content: ''; position: absolute; border: 6px solid transparent; }
+  .pin-map-pin:not([data-place])::after,
+  .pin-map-pin[data-place='top']::after { left: 50%; top: 100%; transform: translateX(-50%); border-bottom: 0; border-top-color: var(--pin-bg); }
+  .pin-map-pin[data-place='bottom'] { transform: translate(-50%, 7px); }
+  .pin-map-pin[data-place='bottom']::after { left: 50%; bottom: 100%; transform: translateX(-50%); border-top: 0; border-bottom-color: var(--pin-bg); }
+  .pin-map-pin[data-place='right'] { transform: translate(7px, -50%); }
+  .pin-map-pin[data-place='right']::after { top: 50%; right: 100%; transform: translateY(-50%); border-left: 0; border-right-color: var(--pin-bg); }
+  .pin-map-pin[data-place='left'] { transform: translate(calc(-100% - 7px), -50%); }
+  .pin-map-pin[data-place='left']::after { top: 50%; left: 100%; transform: translateY(-50%); border-right: 0; border-left-color: var(--pin-bg); }
   /* venue = red 🏆 · hotel picked / being placed = blue 🏨 (owner 9 Dec 2026: must not look alike) */
-  .pin-map-pin.is-active { @apply bg-blue-600 text-white; }
-  .pin-map-pin.is-active::after { border-top-color: rgb(37 99 235); }
-  .pin-map-pin.is-draggable { @apply cursor-grab ring-2 ring-white ring-offset-2 ring-offset-blue-600; }
-  /* the pin being edited stands on a stem: its label floats above the spot, nearby reference pins stay readable */
-  .pin-map-pin.is-draggable { transform: translate(-50%, calc(-100% - 1.5rem)); }
-  .pin-map-pin.is-draggable::before {
-    content: ''; position: absolute; left: 50%; top: 100%; width: 3px; height: 1.5rem; transform: translateX(-50%);
-    background: inherit; border-radius: 0 0 3px 3px;
-  }
-  .pin-map-pin.is-venue { @apply bg-red-600 text-white; }
-  .pin-map-pin.is-venue::after { border-top-color: rgb(220 38 38); }
+  .pin-map-pin.is-active, .pin-map-pin.is-compact { --pin-bg: rgb(37 99 235); @apply text-white; }
+  .pin-map-pin.is-venue { --pin-bg: rgb(220 38 38); @apply text-white; }
+  .pin-map-pin.is-route { --pin-bg: rgb(30 41 59); @apply text-white; }
+  .pin-map-pin.is-draggable { @apply cursor-grab ring-2 ring-white; }
+  /* reference pins: icon only (name in the hover tooltip) — full screen has room for every label */
+  .pin-map:not(.pin-map-full) .pin-map-pin.is-compact { @apply px-1.5; }
+  .pin-map:not(.pin-map-full) .pin-map-pin.is-compact .pin-map-label { display: none; }
   .pin-map .leaflet-div-icon { background: transparent; border: 0; }
 }
 

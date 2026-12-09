@@ -8,7 +8,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import { toast } from 'sonner'
-import { AlertTriangle, BedDouble, Bus, CalendarRange, Check, Copy, Hotel, Info, Lock, MapPin, Plus, Trash2, Upload, Utensils, Users, Wallet } from 'lucide-react'
+import { AlertTriangle, BedDouble, Bus, CalendarRange, Car, Check, Copy, Hotel, Info, Lock, MapPin, Plus, Trash2, Upload, Utensils, Users, Wallet } from 'lucide-react'
 import { useLiff } from '@/components/liff/liff-provider'
 import { LiffPageHeader } from '@/components/liff/page-header'
 import { Skeleton, SkeletonRows } from '@/components/ui/skeleton'
@@ -25,6 +25,7 @@ import { StudentMultiChips } from '@/components/ui/student-badge'
 import { QtyStepper } from '@/components/ui/qty-stepper'
 import { ToggleChips } from '@/components/ui/toggle-chips'
 import { PinMap, type MapPin as Pin } from '@/components/ui/pin-map'
+import { routeText, useRoutes } from '@/lib/geo/use-routes'
 import { Pill } from '@/components/ui/pill'
 import { useConfirm } from '@/components/ui/confirm-dialog'
 import { TripInfoFrame } from '@/components/vex/trips/trip-info-frame'
@@ -211,6 +212,12 @@ export default function TripFormPage() {
   const tripEnd = trip?.date_end || trip?.date_start || null
   const family = mode === 'family'
   const hotel: TripHotel | null = (family && trip?.hotels.find((h) => h.id === hotelId)) || null
+
+  // driving distance hotel → venue (each card) · the chosen hotel's route is drawn on the map
+  const routePairs = trip && trip.venue_lat != null && trip.venue_lng != null
+    ? trip.hotels.filter((h) => h.lat != null && h.lng != null).map((h) => ({ key: h.id, from: { lat: h.lat!, lng: h.lng! }, to: { lat: trip.venue_lat!, lng: trip.venue_lng! } }))
+    : []
+  const routes = useRoutes(routePairs, trip?.country_code === 'CN')
 
   const money = useCallback((v: number) => (trip ? formatMoney(v, trip.currency) : String(v)), [trip])
   /** "$130 ≈ ฿4,550" for foreign prices, "฿4,550" for baht */
@@ -464,7 +471,7 @@ export default function TripFormPage() {
           <Section icon={Hotel} step={++step} title="ที่พัก">
             {pins.length > 0 && (
               <div className="space-y-1">
-                <PinMap pins={pins} tiles={trip.country_code === 'CN' ? 'amap' : 'osm'} onPick={(hid) => !locked && pickHotel(hid)} />
+                <PinMap pins={pins} lines={hotelId && routes[hotelId] ? [{ id: hotelId, points: routes[hotelId]!.line, label: routeText(routes[hotelId]!) }] : []} tiles={trip.country_code === 'CN' ? 'amap' : 'osm'} onPick={(hid) => !locked && pickHotel(hid)} />
                 <p className="text-gray-500">แตะหมุดเพื่อเลือกโรงแรม · 🏆 = สนามแข่ง</p>
               </div>
             )}
@@ -479,6 +486,7 @@ export default function TripFormPage() {
                       {h.stars && <span className="text-amber-500">{h.stars}</span>}
                       {h.badge && <Pill tone="green" size="sm">{h.badge}</Pill>}
                     </span>
+                    {routes[h.id] && <span className="block text-gray-700 flex items-center gap-1"><Car className="h-4 w-4 shrink-0 text-blue-600" />ไปสนามแข่ง {routeText(routes[h.id]!)}</span>}
                     {h.location_note && <span className="block text-gray-700 flex items-center gap-1"><MapPin className="h-4 w-4 shrink-0 text-primary" />{h.location_note}</span>}
                     {h.note && <span className="block text-gray-500">{h.note}</span>}
                     {h.roomTypes.length > 0 && <span className="block">เริ่ม <b className="num">{priceText(from)}</b> / ห้อง / คืน</span>}

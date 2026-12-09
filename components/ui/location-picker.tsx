@@ -6,13 +6,15 @@
 //   Google Maps link. "คืนตำแหน่งเดิม" goes back to the saved spot; nothing is stored until the
 //   page's own save button. China → Amap tiles, so the pin is GCJ-02 like Amap itself.
 // `context` = other pins for reference (venue while placing a hotel, hotels while placing the venue).
+// `routeTo` = draw the driving route from this pin to that spot (hotel → venue) + its km / minutes.
 
 import { useState } from 'react'
-import { ExternalLink, Hand, MapPin as MapPinIcon, Undo2 } from 'lucide-react'
+import { Car, ExternalLink, Hand, MapPin as MapPinIcon, Undo2 } from 'lucide-react'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { PinMap, type MapPin } from '@/components/ui/pin-map'
 import { mapLink } from '@/lib/vex/trip-pricing'
+import { routeText, useRoutes } from '@/lib/geo/use-routes'
 
 export interface LatLng { lat: number | null; lng: number | null }
 
@@ -30,11 +32,13 @@ export function parseLocation(text: string): LatLng | null {
   return { lat: a, lng: b }
 }
 
-export function LocationPicker({ value, onChange, name, countryCode, kind = 'place', context = [] }: {
+export function LocationPicker({ value, onChange, name, countryCode, kind = 'place', context = [], routeTo }: {
   value: LatLng; onChange: (v: LatLng) => void; name: string; countryCode: string | null | undefined
   /** what is being placed: venue = red 🏆 pin, place = blue 🏨 pin */
   kind?: 'venue' | 'place'
   context?: MapPin[]
+  /** e.g. the venue: route from this pin to it */
+  routeTo?: { lat: number; lng: number; label: string } | null
 }) {
   const [saved] = useState(value) // value when the page loaded = last saved
   const [text, setText] = useState('')
@@ -46,6 +50,10 @@ export function LocationPicker({ value, onChange, name, countryCode, kind = 'pla
     ...context.map((c) => ({ ...c, compact: true })),
     ...(has ? [{ id: 'me', label: name || 'ตำแหน่ง', lat: value.lat!, lng: value.lng!, kind, active: kind !== 'venue', draggable: true }] : []),
   ]
+  const china = countryCode === 'CN'
+  const pair = has && routeTo ? [{ key: 'r', from: { lat: value.lat!, lng: value.lng! }, to: routeTo }] : []
+  const route = useRoutes(pair, china).r
+  const lines = route ? [{ id: 'r', points: route.line, label: routeText(route) }] : []
   const link = has ? mapLink(countryCode, { lat: value.lat, lng: value.lng, name: name || 'ตำแหน่ง' }) : null
   const mapName = countryCode === 'CN' ? 'Amap' : 'Google Maps'
 
@@ -62,7 +70,8 @@ export function LocationPicker({ value, onChange, name, countryCode, kind = 'pla
     <div className="space-y-2">
       <PinMap
         pins={pins}
-        tiles={countryCode === 'CN' ? 'amap' : 'osm'}
+        lines={lines}
+        tiles={china ? 'amap' : 'osm'}
         onMapClick={has ? undefined : (lat, lng) => onChange({ lat, lng })}
         onPinMove={(id, lat, lng) => id === 'me' && onChange({ lat, lng })}
         refit={refit}
@@ -73,6 +82,7 @@ export function LocationPicker({ value, onChange, name, countryCode, kind = 'pla
         {bad ? <span className="text-red-600">อ่านตำแหน่งจากลิงก์นี้ไม่ได้ — เปิดลิงก์แล้วก๊อปลิงก์เต็มมาวาง</span>
           : has ? <span className="flex items-center gap-1 text-gray-600"><Hand className="h-4 w-4 text-blue-600" />ลากหมุดเพื่อย้าย</span>
             : <span className="flex items-center gap-1 text-gray-600"><MapPinIcon className="h-4 w-4 text-primary" />ซูมไปที่ตำแหน่ง แล้วคลิก 1 ครั้งเพื่อปักหมุด</span>}
+        {route && <span className="flex items-center gap-1 font-medium text-gray-800"><Car className="h-4 w-4 text-blue-600" />ไป{routeTo!.label} {routeText(route)}</span>}
         {moved && <span className="text-amber-700">ย้ายแล้ว · ยังไม่บันทึกจนกว่าจะกด “บันทึกการตั้งค่า”</span>}
         {moved && saved.lat != null && <Button type="button" variant="outline" size="sm" onClick={revert}><Undo2 className="h-4 w-4 mr-1" />คืนตำแหน่งเดิม</Button>}
         {link && <a href={link} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-primary underline">เช็คใน {mapName}<ExternalLink className="h-4 w-4" /></a>}
