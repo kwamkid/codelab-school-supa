@@ -7,7 +7,7 @@
 ---
 
 - [ ] VEX IQ National pages · on phone + Mac, press "คัดลอกเป็นรูป" on /vex-iq-deadlines.html → paste into the LINE group; check the image (Thai font, white logo, colours) looks right
-- VEX overseas trip (2026-12-08): press `/vexteam/trips` on desktop (create trip, edit settings, copy link) and open the LIFF link on a phone after deploy (fill form, send slip) — then confirm/reject the slip in admin
+- VEX overseas trip (2026-12-08; 2026-12-10 also check hotel route lines on the phone form): press `/vexteam/trips` on desktop (create trip, edit settings, copy link) and open the LIFF link on a phone after deploy (fill form, send slip) — then confirm/reject the slip in admin
 - Central DataTable + date picker (2026-12-08, pushed 185f488): on desktop and a phone, open a few list pages (/parents, /classes, /followups, /reports/business) — sort, hide a column, phone shows cards — and the new date picker (/reports/chat-funnel after the chat session ships it, /holidays add dialog)
 - PWA/phone UI (2026-12-08, installed iPhone app): top bar not blurred · push tap opens the room directly · composer text centred · quick-reply dialog not covered by keyboard · chat header colour per platform · dark mode pastels · login red · page titles wrap on parents/enrollments/trial · app badge = waiting-for-reply count
 - Re-UI + student photos (2026-12-09): take one real student photo from the dashboard card "วันนี้ต้องถ่ายรูป" → photo appears in /students and the row leaves the card · open the attendance dialog on a 375px phone (status buttons fit, "ยังไม่มีรูป" badge) · student edit page photo section

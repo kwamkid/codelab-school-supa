@@ -1,6 +1,7 @@
 <!-- toc -->
-**Contents** (2)
+**Contents** (3)
 - ✈️ VEX overseas trip form — 2026-12-08, pushed 96714a7
+- 🗺️ Trip settings + maps polish — 2026-12-10, pushed 978c694..ba5f4af
 - Resume note
 <!-- /toc -->
 
@@ -22,11 +23,22 @@ Plan + owner decisions: [plans/vex-overseas-trip-form.md](../plans/vex-overseas-
 - [ ] รอคุณแอม: export format for the organizer (names + passports + options) — then build the export button on the trip detail page
 - [x] already on DataTable (verified 2026-12-08) — Switch the 3 trip tables (list page, `components/vex/trips/trip-registrations.tsx`, `trip-summary.tsx`) to the central DataTable once it exists (topic: central DataTable in jobs/todo.md)
 
+## 🗺️ Trip settings + maps polish — 2026-12-10, pushed 978c694..ba5f4af
+- [x] China trip 8ba1b87f… prices converted to baht (฿35/USD), currency THB, fx 1; hotels have coordinates (DB edit)
+- [x] PinMap: pin moves only on drag (clickTolerance 10px), revert button, red venue / blue hotel pins, measured label layout (never overlap, lower pin's label below), 2-line labels, full-screen, wheel zoom, stop auto-fit after user touch — 0a64e2f 14cb054 (+ earlier cb555ed dd5171d c445c94)
+- [x] Drive routes hotel→venue with km + minutes (`/api/maps/route` OSRM, GCJ-02↔WGS-84) on admin + LIFF hotel cards
+- [x] PageHeader redesign + line tabs; trip tabs ผู้สมัคร / สรุปส่งผู้จัด / ตั้งค่าทริป — 7558353
+- [x] Settings form: FormCard fold/summary, focus new row, cancel edits (dirty check), aligned check fields, transfer tabs with per-direction add button — 6ac9ee5 94b9eac 3cfe4a7
+- [x] Info page: HtmlEditor (WYSIWYG designMode iframe + phone/computer switch · code tab code only) + HtmlFrame — ba5f4af
+- [ ] รอคุณแอม: drag the China venue pin onto the real building and save (current pin 31.21407,119.6715 is approximate) — /vexteam/trips/8ba1b87f-f6eb-4242-b655-07aca77a0d50?tab=settings
+- [ ] รอคุณแอม: China trip coach fee is 0 · dorm hotel has no coordinates · refund terms copied from organiser — fill/confirm before sending the parent link (deadline 11 Dec)
+- [ ] รอคุณแอม: keep or delete sample trip 2c7ad5d5… now that the real China trip exists
+
 ## Resume note
-Resume at: wait for owner materials (real hotels/rooms/prices, transfers, event PDF → info HTML, organizer export format); then replace sample trip 2c7ad5d5… and build the export button on the trip detail page.
+Resume at: owner data for the China trip (venue pin, coach fee, dorm coordinates) then organizer export format → export button on the trip detail page.
 ### State
-All trip + season code pushed 2026-12-08 (a473c18..96714a7). Migrations already applied to prod. tsc clean. Not pressed in a browser yet.
+All code pushed 2026-12-10 (978c694..ba5f4af). tsc clean. Pressed in Chrome on desktop; LIFF form not pressed on a phone.
 ### Gotchas
-Trip form = only kids on a VEX team of the trip's season+levels (403 otherwise); pay-to account = branch_payment_settings of the kid's team branch. Season = vex.current_season() from vex.seasons.worlds_end (2026-2027 until Worlds 2027 dates are filled). LIFF route falls back to unverified body.lineUserId. Trip info HTML renders in a sandboxed iframe. Naive local time strings — never Date-ify server-side. Shared files (CLAUDE.md, layout, route-access) hold other sessions' chat hunks: stage only own hunks.
+Trip form = only kids on a VEX team of the trip's season+levels; pay-to = kid's team branch account. Maps: China = Amap GCJ-02, routes convert to WGS-84 for OSRM. HtmlEditor emits onChange only when body.innerHTML changes. Naive local time strings server-side. Stage only own hunks in shared files.
 ### Read first
-[plans/vex-overseas-trip-form.md](../plans/vex-overseas-trip-form.md) · `lib/vex/trips.ts` · `lib/vex/trip-pricing.ts` · `lib/vex/seasons.ts`
+[plans/vex-overseas-trip-form.md](../plans/vex-overseas-trip-form.md) · `lib/vex/trips.ts` · `components/vex/trips/trip-settings-form.tsx` · `components/ui/pin-map.tsx`

@@ -2,7 +2,7 @@
 > What the app can do, in customer wording: what it does · what it uses/connects · limits · date.
 
 <!-- toc -->
-**Contents** (11)
+**Contents** (12)
 - Ad source on customers ("มาจากโฆษณา") — 2026-11-20
 - Meta Conversions API match keys — 2026-11-20
 - Summary page `/reports/summary` — 2026-11-20
@@ -14,6 +14,7 @@
 - Unified look for lists, forms and detail pages — 2026-12-09
 - Allergy alert + "kids to look after" tabs — 2026-12-09
 - Students list filters + dashboard timetable — 2026-12-09
+- Trip settings: maps, routes and page editor — 2026-12-10
 <!-- /toc -->
 
 ---
@@ -53,3 +54,6 @@ Students' allergy notes are read sensibly ("ไม่มี", "-", "No" are not 
 
 ## Students list filters + dashboard timetable — 2026-12-09
 Students list: school/grade/gender/age under the name, current class with start/status/end, filters by subject and class status plus advanced filters (gender, account, photo), currently studying first. Dashboard: "งานวันนี้" cards (follow-ups, new trials, makeups, unread chats), one date control with a "วันนี้" button, timetable with narrow room columns and subject chips, and a full-screen button (also on the teacher page's day schedule). The follow-ups menu shows how many people are not called yet, per branch.
+
+## Trip settings: maps, routes and page editor — 2026-12-10
+Hotel and venue pins on a map (China uses Amap, elsewhere OpenStreetMap): drag to move, revert, full screen, labels never overlap. Each hotel shows the drive distance and time to the venue, also on the parent form. The trip info page is edited like the real page (phone or computer width) or as HTML code. Settings lists fold, new rows get focus, unsaved edits can be cancelled.
