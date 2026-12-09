@@ -1,5 +1,6 @@
 'use client';
 
+import { allergyText } from '@/lib/allergy';
 import { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { Enrollment, Class, Student, Parent, Branch, Subject, Teacher } from '@/types/models';
@@ -844,12 +845,12 @@ export default function EnrollmentDetailPage() {
               />
               <span className="text-gray-600">เพศ{student.gender === 'M' ? 'ชาย' : 'หญิง'}</span>
             </div>
-            {(student.allergies || student.specialNeeds) && (
+            {(allergyText(student.allergies) || student.specialNeeds) && (
               <div className="space-y-2">
-                {student.allergies && (
+                {allergyText(student.allergies) && (
                   <div className="flex items-start gap-2">
                     <AlertCircle className="h-4 w-4 text-red-500 mt-1 shrink-0" />
-                    <p><span className="font-medium text-red-600">ประวัติการแพ้: </span>{student.allergies}</p>
+                    <p><span className="font-medium text-red-600">ประวัติการแพ้: </span>{allergyText(student.allergies)}</p>
                   </div>
                 )}
                 {student.specialNeeds && (

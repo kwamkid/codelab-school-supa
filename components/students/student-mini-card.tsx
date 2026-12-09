@@ -1,5 +1,6 @@
 'use client';
 
+import { allergyText } from '@/lib/allergy';
 import Link from 'next/link';
 import { Student } from '@/types/models';
 import { Badge } from '@/components/ui/badge';
@@ -84,9 +85,9 @@ export function StudentMiniCard({ student, variant = 'full', editHref }: Student
               {!student.isActive && !compact && <Badge variant="destructive">ไม่ใช้งาน</Badge>}
             </div>
 
-            {!compact && student.allergies && (
+            {!compact && allergyText(student.allergies) && (
               <div className="mt-2">
-                <span className="text-sm text-red-600">⚠️ แพ้: {student.allergies}</span>
+                <span className="text-sm text-red-600">⚠️ แพ้: {allergyText(student.allergies)}</span>
               </div>
             )}
             {!compact && student.specialNeeds && (

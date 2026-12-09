@@ -1,5 +1,6 @@
 'use client';
 
+import { allergyText } from '@/lib/allergy';
 import { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { Enrollment, Class, Student, Parent } from '@/types/models';
@@ -224,9 +225,9 @@ export default function EnrollmentsByClassPage() {
       key: 'note',
       label: 'หมายเหตุ',
       defaultWidth: 180,
-      sortValue: (s) => s.allergies,
-      render: (s) => s.allergies && (
-        <span className="text-sm text-red-600">แพ้: {s.allergies}</span>
+      sortValue: (s) => allergyText(s.allergies),
+      render: (s) => allergyText(s.allergies) && (
+        <span className="text-sm text-red-600">แพ้: {allergyText(s.allergies)}</span>
       ),
     },
   ];

@@ -1,5 +1,6 @@
 'use client';
 
+import { allergyText } from '@/lib/allergy';
 import { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { Parent, Student, Branch } from '@/types/models';
@@ -500,7 +501,7 @@ export default function ParentDetailPage() {
                         {student.gender === 'M' ? 'ชาย' : 'หญิง'}
                       </Pill>
                       {!student.isActive && <Pill tone="gray" size="sm">ไม่ใช้งาน</Pill>}
-                      {student.allergies && <Pill tone="red" size="sm">แพ้: {student.allergies}</Pill>}
+                      {allergyText(student.allergies) && <Pill tone="red" size="sm">แพ้: {allergyText(student.allergies)}</Pill>}
                       {student.specialNeeds && <Pill tone="amber" size="sm">ความต้องการพิเศษ: {student.specialNeeds}</Pill>}
                     </div>
                     {(student.emergencyContact || student.emergencyPhone) && (

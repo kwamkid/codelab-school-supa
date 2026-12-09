@@ -1,6 +1,7 @@
 // app/(admin)/data-cleaning/page.tsx
 'use client';
 
+import { allergyText } from '@/lib/allergy';
 import { StudentPhotoImg } from '@/components/students/student-photo-picker';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
@@ -148,8 +149,8 @@ export default function DataCleaningPage() {
       ),
     },
     {
-      key: 'allergies', label: 'ประวัติแพ้', align: 'center', defaultWidth: 120, sortValue: (s) => !!s.allergies,
-      render: (student) => student.allergies ? (
+      key: 'allergies', label: 'ประวัติแพ้', align: 'center', defaultWidth: 120, sortValue: (s) => !!allergyText(s.allergies),
+      render: (student) => allergyText(student.allergies) ? (
         <Badge variant="destructive">
           <AlertCircle className="h-3 w-3 mr-1" />
           มี

@@ -5,7 +5,6 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Student, Branch } from '@/types/models';
 import { getAllStudentsWithParents, deleteStudent } from '@/lib/services/parents';
 import { getActiveBranches } from '@/lib/services/branches';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Section } from '@/components/ui/section';
 import { SearchInput } from '@/components/ui/search-input';
 import { InlineLoading } from '@/components/ui/loading';
@@ -20,7 +19,6 @@ import {
   AlertTriangle
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { Badge } from "@/components/ui/badge";
 import { ParentInfo, StudentInfo } from '@/components/ui/person-info';
 import { Pill } from '@/components/ui/pill';
 import { toast } from 'sonner';
@@ -45,6 +43,8 @@ import { getStudentClassRows, type StudentClassRow } from '@/lib/services/enroll
 import { SubjectBadge } from '@/components/ui/subject-badge';
 import type { PillTone } from '@/components/ui/pill';
 import Link from 'next/link';
+import { allergyText } from '@/lib/allergy';
+import { AllergyDialog } from '@/components/students/allergy-dialog';
 
 type StudentWithInfo = Student & { 
   parentName: string; 
@@ -111,6 +111,8 @@ export default function StudentsPage() {
   const [filterPhoto, setFilterPhoto] = useState<string>('all');
   const [missingIds, setMissingIds] = useState<Set<string> | null>(null);
   const [photoStudent, setPhotoStudent] = useState<StudentWithInfo | null>(null);
+  // ประวัติแพ้ modal — null = closed, string = open with this search
+  const [allergySearch, setAllergySearch] = useState<string | null>(null);
 
   useEffect(() => {
     if (new URLSearchParams(window.location.search).get('photo') === 'missing') setFilterPhoto('missing');
@@ -199,7 +201,7 @@ export default function StudentsPage() {
     
     if (filterAllergy !== 'all') {
       filtered = filtered.filter(student => 
-        filterAllergy === 'yes' ? !!student.allergies : !student.allergies
+        filterAllergy === 'yes' ? !!allergyText(student.allergies) : !allergyText(student.allergies)
       );
     }
     
@@ -218,7 +220,7 @@ export default function StudentsPage() {
       inactive: students.filter(s => !s.isActive).length,
       male: students.filter(s => s.gender === 'M').length,
       female: students.filter(s => s.gender === 'F').length,
-      withAllergies: students.filter(s => s.allergies).length,
+      withAllergies: students.filter(s => allergyText(s.allergies)).length,
     };
   }, [students]);
 
@@ -249,7 +251,7 @@ export default function StudentsPage() {
       key: 'student',
       label: 'นักเรียน',
       alwaysVisible: true,
-      defaultWidth: 300,
+      defaultWidth: 380,
       sortValue: (student) => student.name,
       render: (student) => (
         <div className="min-w-0 space-y-1">
@@ -267,7 +269,7 @@ export default function StudentsPage() {
     {
       key: 'class',
       label: 'คลาส',
-      defaultWidth: 220,
+      defaultWidth: 170,
       stopPropagation: true,
       sortValue: (student) => classesByStudent.get(student.id)?.main.subjectName ?? null,
       render: (student) => {
@@ -278,11 +280,16 @@ export default function StudentsPage() {
             <Link href={`/classes/${c.main.classId}`} className="block max-w-full hover:opacity-80">
               <SubjectBadge name={c.main.subjectName} color={c.main.subjectColor} size="xs" />
             </Link>
-            {c.others.length > 0 && (
-              <Tooltip label={c.others.map((o) => `${o.subjectName} — ${CLASS_STATUS[o.statusKey].label}`).join('\n')}>
-                <span className="text-sm text-gray-500 cursor-default">+ อีก {c.others.length} คลาส</span>
-              </Tooltip>
-            )}
+            {c.others.length > 0 && (() => {
+              const done = c.others.filter((o) => o.statusKey === 'finished').length;
+              const current = c.others.length - done;
+              const text = [current && `เรียนอยู่อีก ${current}`, done && `จบแล้ว ${done}`].filter(Boolean).join(' · ');
+              return (
+                <Tooltip label={c.others.map((o) => `${o.subjectName} — ${CLASS_STATUS[o.statusKey].label}`).join('\n')}>
+                  <span className="text-sm text-gray-500 cursor-default">+ คลาสอื่น: {text}</span>
+                </Tooltip>
+              );
+            })()}
           </div>
         );
       },
@@ -333,20 +340,23 @@ export default function StudentsPage() {
       label: 'ประวัติแพ้',
       align: 'center',
       defaultWidth: 100,
-      sortValue: (student) => !!student.allergies,
-      render: (student) => student.allergies ? (
-        <Tooltip label={`แพ้: ${student.allergies}`}>
-          <Badge variant="destructive">
-            <AlertCircle className="h-3 w-3 mr-1" />
-            มี
-          </Badge>
-        </Tooltip>
-      ) : (
-        <span className="text-gray-400">-</span>
-      ),
-      mobileRender: (student) => student.allergies
-        ? <span className="text-red-600">{student.allergies}</span>
-        : <span className="text-gray-400">-</span>,
+      stopPropagation: true,
+      sortValue: (student) => !!allergyText(student.allergies),
+      render: (student) => {
+        const text = allergyText(student.allergies);
+        if (!text) return <span className="text-gray-400">-</span>;
+        return (
+          <Tooltip label={`แพ้: ${text}`}>
+            <button type="button" onClick={() => setAllergySearch(student.nickname || student.name)} className="press-flat">
+              <Pill tone="red"><AlertCircle className="h-3.5 w-3.5" /> แพ้</Pill>
+            </button>
+          </Tooltip>
+        );
+      },
+      mobileRender: (student) => {
+        const text = allergyText(student.allergies);
+        return text ? <span className="text-red-600">{text}</span> : <span className="text-gray-400">-</span>;
+      },
     },
     {
       key: 'actions',
@@ -412,9 +422,15 @@ export default function StudentsPage() {
           { label: 'นักเรียนทั้งหมด', value: stats.total, sub: `ใช้งาน ${stats.active} • ไม่ใช้งาน ${stats.inactive}`, Icon: GraduationCap, bg: 'bg-gradient-to-br from-gray-700 to-gray-900' },
           { label: 'นักเรียนชาย', value: stats.male, sub: `${stats.total > 0 ? ((stats.male / stats.total) * 100).toFixed(0) : 0}%`, Icon: User, bg: 'bg-gradient-to-br from-blue-500 to-blue-600' },
           { label: 'นักเรียนหญิง', value: stats.female, sub: `${stats.total > 0 ? ((stats.female / stats.total) * 100).toFixed(0) : 0}%`, Icon: User, bg: 'bg-gradient-to-br from-pink-500 to-pink-600' },
-          { label: 'มีประวัติแพ้', value: stats.withAllergies, sub: 'ต้องระวัง', Icon: AlertTriangle, bg: 'bg-gradient-to-br from-red-500 to-red-600' },
-        ].map((stat) => (
-          <div key={stat.label} className={cn('rounded-xl p-4 text-white shadow-sm', stat.bg)}>
+          { label: 'มีประวัติแพ้', value: stats.withAllergies, sub: 'กดเพื่อดูว่าใครแพ้อะไร', Icon: AlertTriangle, bg: 'bg-gradient-to-br from-red-500 to-red-600' },
+        ].map((stat) => {
+          const isAllergy = stat.label === 'มีประวัติแพ้';
+          return (
+          <div
+            key={stat.label}
+            className={cn('rounded-xl p-4 text-white shadow-sm', stat.bg, isAllergy && 'cursor-pointer hover:opacity-90 transition-opacity')}
+            {...(isAllergy ? { role: 'button', tabIndex: 0, onClick: () => setAllergySearch(''), onKeyDown: (e: React.KeyboardEvent) => { if (e.key === 'Enter') setAllergySearch(''); } } : {})}
+          >
             <div className="flex items-center justify-between">
               <span className="text-sm font-medium text-white/90">{stat.label}</span>
               <stat.Icon className="h-5 w-5 text-white/80" />
@@ -428,7 +444,8 @@ export default function StudentsPage() {
               </>
             )}
           </div>
-        ))}
+          );
+        })}
       </div>
 
       {/* Filters - แสดงทันที */}
@@ -501,7 +518,7 @@ export default function StudentsPage() {
         }
       >
         <DataTable<StudentWithInfo>
-          storageKey="students-list-v3"
+          storageKey="students-list-v4"
           fitWidth
           columns={columns}
           data={filteredStudents}
@@ -526,36 +543,12 @@ export default function StudentsPage() {
         student={photoStudent ? { id: photoStudent.id, name: photoStudent.name, nickname: photoStudent.nickname, profileImage: photoStudent.profileImage } : null}
       />
 
-      {/* Allergies Details - แสดงเฉพาะเมื่อมีข้อมูลแล้ว */}
-      {!loadingStudents && filteredStudents.some(s => s.allergies) && (
-        <Card className="mt-6">
-          <CardHeader>
-            <CardTitle className="text-red-600 flex items-center gap-2">
-              <AlertCircle className="h-5 w-5" />
-              รายละเอียดการแพ้อาหาร/ยา (ตามตัวกรอง)
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-2">
-              {filteredStudents
-                .filter(s => s.allergies)
-                .map(student => (
-                  <div key={student.id} className="flex items-start gap-4 p-3 bg-red-50 rounded-lg">
-                    <div className="flex-1 min-w-0">
-                      <p className="font-medium truncate">{student.nickname || student.name}</p>
-                      <p className="text-sm text-red-600">แพ้: {student.allergies}</p>
-                    </div>
-                    {student.specialNeeds && (
-                      <Badge variant="outline" className="flex-shrink-0">
-                        มีความต้องการพิเศษ
-                      </Badge>
-                    )}
-                  </div>
-                ))}
-            </div>
-          </CardContent>
-        </Card>
-      )}
+      <AllergyDialog
+        open={allergySearch !== null}
+        onOpenChange={(o) => !o && setAllergySearch(null)}
+        students={students}
+        initialSearch={allergySearch ?? ''}
+      />
     </div>
   );
 }
