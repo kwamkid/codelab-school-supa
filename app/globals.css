@@ -572,3 +572,14 @@ html.keyboard-open .pb-safe { padding-bottom: 0.5rem; }
   .pin-map-pin.is-venue::after { border-top-color: rgb(220 38 38); }
   .pin-map .leaflet-div-icon { background: transparent; border: 0; }
 }
+
+/* ===== Repeating editor cards (trip hotels / rooms / transfers / items …) =====
+   Owner 9 Dec 2026: grey-on-grey blocks blended together — each item is a white card with a
+   tinted head; nested rows (room types) are tinted rows inside it. */
+@layer components {
+  .form-card { @apply overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm; }
+  .form-card-head { @apply flex items-center gap-3 border-b border-gray-200 bg-primary/5 px-4 py-3; }
+  .form-card-num { @apply inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary text-base font-semibold text-white; }
+  .form-card-body { @apply space-y-4 p-4; }
+  .form-card-row { @apply rounded-lg border border-blue-200 bg-blue-50/60 p-3; }
+}

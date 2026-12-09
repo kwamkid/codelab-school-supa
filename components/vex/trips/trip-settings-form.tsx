@@ -29,7 +29,6 @@ import { FormSelect } from '@/components/ui/form-select'
 import { Checkbox } from '@/components/ui/checkbox'
 import { COUNTRY_OPTIONS } from '@/components/ui/country-flag'
 import { LevelBadge } from '@/components/vex/level-badge'
-import { PinMap } from '@/components/ui/pin-map'
 import { LocationPicker } from '@/components/ui/location-picker'
 import { LEVELS } from '@/lib/vex/types'
 import { ITEM_UNIT_LABEL, toBaht } from '@/lib/vex/trip-pricing'
@@ -144,10 +143,8 @@ export function TripSettingsForm({ trip, onSaved }: { trip: TripConfig; onSaved:
   }
 
   const transferRows = (dir: 'arrival' | 'departure') => transfers.map((t, i) => ({ t, i })).filter(({ t }) => t.direction === dir)
-  const pins = [
-    ...(f.venue_lat != null && f.venue_lng != null ? [{ id: 'venue', label: f.venue_name || 'สนามแข่ง', lat: f.venue_lat, lng: f.venue_lng, kind: 'venue' as const }] : []),
-    ...hotels.filter((h) => h.lat != null && h.lng != null).map((h) => ({ id: h.id, label: h.name || 'โรงแรม', lat: h.lat!, lng: h.lng! })),
-  ]
+  /** every hotel, shown on the venue map for reference */
+  const hotelPins = hotels.filter((h) => h.lat != null && h.lng != null).map((h) => ({ id: h.id, label: h.name || 'ที่พัก', lat: h.lat!, lng: h.lng! }))
 
   return (
     <div className="space-y-8 text-base">
@@ -190,7 +187,13 @@ export function TripSettingsForm({ trip, onSaved }: { trip: TripConfig; onSaved:
           <Field label="ชื่อสนามแข่ง"><Input value={f.venue_name} onChange={(e) => set({ venue_name: e.target.value })} placeholder="เช่น 窑湖国际会展中心" /></Field>
           <div className="md:col-span-2">
             <Field label="ตำแหน่งสนามแข่ง" hint={f.country_code === 'CN' ? 'แผนที่ Amap (高德) — ตรงกับที่ใช้ในจีน' : undefined}>
-              <LocationPicker value={{ lat: f.venue_lat, lng: f.venue_lng }} onChange={(c) => set({ venue_lat: c.lat, venue_lng: c.lng })} name={f.venue_name || 'สนามแข่ง'} countryCode={f.country_code} />
+              <LocationPicker
+                value={{ lat: f.venue_lat, lng: f.venue_lng }}
+                onChange={(c) => set({ venue_lat: c.lat, venue_lng: c.lng })}
+                name={f.venue_name || 'สนามแข่ง'}
+                countryCode={f.country_code}
+                context={hotelPins}
+              />
             </Field>
           </div>
           <div className="flex items-center gap-3 md:col-span-2">
@@ -221,14 +224,15 @@ export function TripSettingsForm({ trip, onSaved }: { trip: TripConfig; onSaved:
         description={`ราคาต่อห้องต่อคืน (${f.currency}) · ราคาวันศุกร์/เสาร์ใส่เฉพาะที่ต่างจากปกติ`}
         action={<Button variant="outline" onClick={() => setHotels((hs) => [...hs, newHotel(hs.length)])}><Plus className="h-5 w-5 mr-1" /> เพิ่มที่พัก</Button>}
       >
-        {pins.length > 0 && <PinMap pins={pins} tiles={f.country_code === 'CN' ? 'amap' : 'osm'} />}
         {hotels.length === 0 && <p className="text-gray-500">ยังไม่มีที่พัก — ผู้ปกครองจะเลือก “จองที่พักเอง” ได้อย่างเดียว</p>}
         {hotels.map((h, hi) => (
-          <div key={h.id} className="rounded-lg border bg-gray-50 p-4 space-y-3">
-            <div className="flex gap-2">
-              <Input value={h.name} onChange={(e) => setHotel(hi, { name: e.target.value })} placeholder="ชื่อที่พัก เช่น Yaohu Grand Hotel" className="flex-1" />
+          <div key={h.id} className="form-card">
+            <div className="form-card-head">
+              <span className="form-card-num num">{hi + 1}</span>
+              <Input value={h.name} onChange={(e) => setHotel(hi, { name: e.target.value })} placeholder="ชื่อที่พัก เช่น Yaohu Grand Hotel" className="flex-1 bg-white font-semibold" />
               <Button variant="ghost" size="icon" onClick={() => setHotels((hs) => hs.filter((_, k) => k !== hi))} aria-label="ลบที่พัก"><Trash2 className="h-5 w-5 text-red-500" /></Button>
             </div>
+            <div className="form-card-body">
             <div className="grid gap-3 md:grid-cols-3">
               <Field label="ดาว"><Input value={h.stars || ''} onChange={(e) => setHotel(hi, { stars: e.target.value })} placeholder="★★★★★+" /></Field>
               <Field label="ป้าย (ไม่บังคับ)"><Input value={h.badge || ''} onChange={(e) => setHotel(hi, { badge: e.target.value })} placeholder="ใกล้สนามที่สุด" /></Field>
@@ -250,10 +254,10 @@ export function TripSettingsForm({ trip, onSaved }: { trip: TripConfig; onSaved:
               <Field label={`อาหารเย็น (${f.currency}/คน/มื้อ)`} hint="ว่าง = ไม่มีให้สั่ง"><NumberInput value={h.dinner_price} onValueChange={(v) => setHotel(hi, { dinner_price: v })} decimals={2} /></Field>
               <Field label="เตียงเสริม (% ของค่าห้อง)"><NumberInput value={h.extra_bed_pct} onValueChange={(v) => setHotel(hi, { extra_bed_pct: v ?? 50 })} suffix="%" /></Field>
             </div>
-            <div className="space-y-2">
-              <p className="font-semibold">ประเภทห้อง</p>
+            <div className="space-y-2 border-t pt-4">
+              <p className="font-semibold">ประเภทห้อง ({h.roomTypes.length})</p>
               {h.roomTypes.map((r, ri) => (
-                <div key={r.id} className="rounded-lg bg-white p-3 grid gap-2 md:grid-cols-[1.5fr_6rem_8rem_8rem_8rem_7rem_auto] items-end">
+                <div key={r.id} className="form-card-row grid gap-2 md:grid-cols-[1.5fr_6rem_8rem_8rem_8rem_7rem_auto] items-end">
                   <Field label="ชื่อห้อง"><Input value={r.name} onChange={(e) => setRoom(hi, ri, { name: e.target.value })} placeholder="Double / Twin" /></Field>
                   <Field label="นอนได้"><NumberInput value={r.capacity} onValueChange={(v) => setRoom(hi, ri, { capacity: v })} suffix="คน" /></Field>
                   <Field label="ปกติ / คืน"><NumberInput value={r.price_per_night} onValueChange={(v) => setRoom(hi, ri, { price_per_night: v || 0 })} decimals={2} /></Field>
@@ -266,7 +270,8 @@ export function TripSettingsForm({ trip, onSaved }: { trip: TripConfig; onSaved:
                   </div>
                 </div>
               ))}
-              <Button variant="ghost" onClick={() => setHotel(hi, { roomTypes: [...h.roomTypes, newRoom()] })}><Plus className="h-5 w-5 mr-1" /> เพิ่มประเภทห้อง</Button>
+              <Button variant="outline" onClick={() => setHotel(hi, { roomTypes: [...h.roomTypes, newRoom()] })}><Plus className="h-5 w-5 mr-1" /> เพิ่มประเภทห้อง</Button>
+            </div>
             </div>
           </div>
         ))}
@@ -283,7 +288,7 @@ export function TripSettingsForm({ trip, onSaved }: { trip: TripConfig; onSaved:
             </div>
             {transferRows(dir).length === 0 && <p className="text-gray-500">ไม่มีตัวเลือก (ผู้ปกครองเลือก “เดินทางเอง” ได้เสมอ)</p>}
             {transferRows(dir).map(({ t, i }) => (
-              <div key={t.id} className="rounded-lg border bg-gray-50 p-4 grid gap-3 md:grid-cols-3">
+              <div key={t.id} className="form-card p-4 grid gap-3 md:grid-cols-3">
                 <Field label="ชื่อตัวเลือก"><Input value={t.city} onChange={(e) => setTransfer(i, { city: e.target.value })} placeholder="รถจากสนามบินเซี่ยงไฮ้ (PVG)" /></Field>
                 <Field label="เส้นทาง"><Input value={t.route || ''} onChange={(e) => setTransfer(i, { route: e.target.value })} placeholder="PVG → โรงแรม 242 กม." /></Field>
                 <Field label="เวลา / หมายเหตุ"><Input value={t.schedule_note || ''} onChange={(e) => setTransfer(i, { schedule_note: e.target.value })} placeholder="ต้องแจ้งล่วงหน้า 3 วัน" /></Field>
@@ -311,7 +316,7 @@ export function TripSettingsForm({ trip, onSaved }: { trip: TripConfig; onSaved:
       >
         {items.length === 0 && <p className="text-gray-500">ยังไม่มีรายการ</p>}
         {items.map((it, i) => (
-          <div key={it.id} className="rounded-lg border bg-gray-50 p-4 grid gap-3 md:grid-cols-3">
+          <div key={it.id} className="form-card p-4 grid gap-3 md:grid-cols-3">
             <Field label="ชื่อรายการ"><Input value={it.name} onChange={(e) => setItem(i, { name: e.target.value })} placeholder="อาหารกลางวันที่สนาม" /></Field>
             <Field label={`ราคา (${f.currency})`} hint={it.price > 0 ? money(it.price) : undefined}><NumberInput value={it.price} onValueChange={(v) => setItem(i, { price: v || 0 })} decimals={2} /></Field>
             <Field label="คิดราคา"><FormSelect value={it.unit} onValueChange={(v) => setItem(i, { unit: v as any })} options={UNIT_OPTIONS} /></Field>
