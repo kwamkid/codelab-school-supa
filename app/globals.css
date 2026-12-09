@@ -588,7 +588,7 @@ html.keyboard-open .pb-safe { padding-bottom: 0.5rem; }
   .pin-map-tip { @apply text-sm font-medium; }
   .pin-map-pin {
     --pin-bg: white;
-    @apply relative inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-sm font-semibold text-gray-800 shadow-md;
+    @apply relative inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl px-2.5 py-1 text-sm font-semibold leading-tight text-gray-800 shadow-md;
     background: var(--pin-bg);
     width: max-content;
     transform: translate(-50%, calc(-100% - 7px));
@@ -610,6 +610,8 @@ html.keyboard-open .pb-safe { padding-bottom: 0.5rem; }
   /* reference pins: icon only (name in the hover tooltip) — full screen has room for every label */
   .pin-map:not(.pin-map-full) .pin-map-pin.is-compact { @apply px-1.5; }
   .pin-map:not(.pin-map-full) .pin-map-pin.is-compact .pin-map-label { display: none; }
+  .pin-map-label { @apply flex flex-col; }
+  .pin-map-sub { @apply font-normal opacity-85; }
   .pin-map .leaflet-div-icon { background: transparent; border: 0; }
 }
 

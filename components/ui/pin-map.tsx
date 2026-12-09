@@ -7,12 +7,16 @@
 //
 // Owner 9 Dec 2026:
 // • labels must never cover each other → after every draw/zoom each label is measured and put on the
-//   side of its spot (top · bottom · right · left) that overlaps least with labels and spots already placed
-//   (priority: pin being edited → selected → venue → others → route distance)
+//   side of its spot (top · bottom · right · left) that overlaps least with labels, spots and the map edge
+//   (priority: pin being edited → selected → venue → others → route distance). Of two close pins the
+//   LOWER one gets its label underneath, arrow pointing up. The pin being edited keeps its side once
+//   placed, so the label stays under the mouse while/after dragging.
+// • "Name (中文名)" labels show as two lines
 // • `compact` pins (reference pins around the one being edited) show only their icon, name on hover;
 //   full screen (button top right) shows every label
 // • `lines` = driving routes (hotel → venue) drawn with a distance bubble
-// • a click on a draggable pin that wobbles < DRAG_MIN_PX snaps back; nothing takes keyboard focus;
+// • a drag only starts after DRAG_MIN_PX of movement (a wobbly click never moves the pin — the old
+//   snap-back made the label jump away from the mouse); nothing takes keyboard focus;
 //   the view auto-fits only until the user touches the map (placing a pin used to re-centre + zoom)
 
 import { useEffect, useRef, useState } from 'react'
@@ -35,6 +39,13 @@ const TILES = {
 } as const
 
 const escapeHtml = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!)
+
+/** "Yaohu Grand Hotel (宜兴窑湖大酒店)" → name + smaller second line */
+function labelHtml(text: string) {
+  const m = text.match(/^(.+?)\s*[(（]([^()（）]+)[)）]\s*$/)
+  if (!m) return `<span class="pin-map-label">${escapeHtml(text)}</span>`
+  return `<span class="pin-map-label"><span>${escapeHtml(m[1])}</span><span class="pin-map-sub">${escapeHtml(m[2])}</span></span>`
+}
 
 type Rect = { x: number; y: number; w: number; h: number }
 const overlap = (a: Rect, b: Rect) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y))
@@ -59,7 +70,8 @@ export function PinMap({ pins, lines = [], tiles = 'osm', onPick, onMapClick, on
   const box = useRef<HTMLDivElement>(null)
   const map = useRef<any>(null)
   const layer = useRef<any>(null)
-  const labels = useRef<{ marker: any; prio: number }[]>([])
+  const labels = useRef<{ marker: any; prio: number; id: string; keep?: boolean }[]>([])
+  const kept = useRef(new Map<string, (typeof PLACES)[number]>()) // side of the pin being edited
   const pickRef = useRef(onPick)
   pickRef.current = onPick
   const clickRef = useRef(onMapClick)
@@ -77,19 +89,25 @@ export function PinMap({ pins, lines = [], tiles = 'osm', onPick, onMapClick, on
       .map((l) => ({ ...l, el: l.marker.getElement()?.firstElementChild as HTMLElement | null, pt: m.latLngToContainerPoint(l.marker.getLatLng()) }))
       .filter((l) => l.el)
       .sort((a, b) => b.prio - a.prio)
+    const size = m.getSize()
     const spots: Rect[] = items.map((l) => ({ x: l.pt.x - 6, y: l.pt.y - 6, w: 12, h: 12 }))
     const placed: Rect[] = []
     items.forEach((l, i) => {
       const w = l.el!.offsetWidth, h = l.el!.offsetHeight
-      let best: (typeof PLACES)[number] = 'top', bestCost = Infinity, bestRect: Rect | null = null
-      for (const place of PLACES) {
+      // another pin just above this one → this (lower) one goes underneath first
+      const below = items.some((o, j) => j !== i && o.pt.y < l.pt.y && l.pt.y - o.pt.y < h + 2 * GAP + 12 && Math.abs(o.pt.x - l.pt.x) < w)
+      const order = l.keep && kept.current.has(l.id) ? [kept.current.get(l.id)!] : below ? (['bottom', 'top', 'right', 'left'] as const) : PLACES
+      let best: (typeof PLACES)[number] = order[0], bestCost = Infinity, bestRect: Rect | null = null
+      for (const place of order) {
         const r = rectAt(place, l.pt.x, l.pt.y, w, h)
         let cost = 0
         for (const p of placed) cost += overlap(r, p)
         spots.forEach((s, j) => { if (j !== i) cost += overlap(r, s) * 4 })
+        cost += w * h - overlap(r, { x: 0, y: 0, w: size.x, h: size.y }) // part outside the map
         if (cost < bestCost - 0.5) { best = place; bestCost = cost; bestRect = r }
       }
       l.el!.dataset.place = best
+      if (l.keep) kept.current.set(l.id, best)
       placed.push(bestRect!)
     })
   }
@@ -132,7 +150,7 @@ export function PinMap({ pins, lines = [], tiles = 'osm', onPick, onMapClick, on
       if (r.label) {
         const mid = r.points[Math.floor(r.points.length / 2)]
         const icon = L.divIcon({ className: '', iconSize: [0, 0], iconAnchor: [0, 0], html: `<div class="pin-map-pin is-route">🚗<span>${escapeHtml(r.label)}</span></div>` })
-        labels.current.push({ marker: L.marker(mid, { icon, interactive: false, keyboard: false, zIndexOffset: 100 }).addTo(layer.current), prio: 0 })
+        labels.current.push({ marker: L.marker(mid, { icon, interactive: false, keyboard: false, zIndexOffset: 100 }).addTo(layer.current), prio: 0, id: `route:${r.id}` })
       }
     }
 
@@ -141,20 +159,19 @@ export function PinMap({ pins, lines = [], tiles = 'osm', onPick, onMapClick, on
         className: '',
         iconSize: [0, 0],
         iconAnchor: [0, 0],
-        html: `<div class="pin-map-pin${p.kind === 'venue' ? ' is-venue' : ''}${p.active ? ' is-active' : ''}${p.draggable ? ' is-draggable' : ''}${p.compact ? ' is-compact' : ''}">${p.kind === 'venue' ? '🏆' : '🏨'}<span class="pin-map-label">${escapeHtml(p.label)}</span></div>`,
+        html: `<div class="pin-map-pin${p.kind === 'venue' ? ' is-venue' : ''}${p.active ? ' is-active' : ''}${p.draggable ? ' is-draggable' : ''}${p.compact ? ' is-compact' : ''}">${p.kind === 'venue' ? '🏆' : '🏨'}${labelHtml(p.label)}</div>`,
       })
       const prio = p.draggable ? 4 : p.active ? 3 : p.kind === 'venue' ? 2 : 1
       const mk = L.marker([p.lat, p.lng], { icon, keyboard: false, draggable: !!p.draggable, zIndexOffset: prio * 500 }).addTo(layer.current)
-      labels.current.push({ marker: mk, prio })
+      labels.current.push({ marker: mk, prio, id: p.id, keep: !!p.draggable })
       if (p.compact) mk.bindTooltip(escapeHtml(p.label), { direction: 'top', offset: [0, -30], className: 'pin-map-tip' })
       if (p.kind !== 'venue') mk.on('click', () => pickRef.current?.(p.id))
       if (p.draggable) {
-        let start: { ll: any; pt: any } | null = null
-        mk.on('dragstart', () => { start = { ll: mk.getLatLng(), pt: m.latLngToContainerPoint(mk.getLatLng()) } })
+        // Leaflet starts a marker drag after 3 px — raise it so a wobbly click never moves the pin
+        const d = (mk as any).dragging?._draggable
+        if (d) d.options.clickTolerance = DRAG_MIN_PX
         mk.on('dragend', () => {
           const ll = mk.getLatLng()
-          // a click that wobbled a few px is not a move
-          if (start && m.latLngToContainerPoint(ll).distanceTo(start.pt) < DRAG_MIN_PX) { mk.setLatLng(start.ll); layout(); return }
           moveRef.current?.(p.id, Number(ll.lat.toFixed(6)), Number(ll.lng.toFixed(6)))
         })
       }
