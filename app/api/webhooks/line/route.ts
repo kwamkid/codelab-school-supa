@@ -140,6 +140,12 @@ export async function POST(request: NextRequest) {
         case 'text':
           messageType = 'text';
           content = msg.text;
+          // @mentions (LINE: mention.mentionees[] {type 'user'|'all', userId?, isSelf?}) — decides group pushes
+          if (Array.isArray(msg.mention?.mentionees) && msg.mention.mentionees.length) {
+            metadata.mentions = msg.mention.mentionees.map((m: any) => ({
+              type: m.type, userId: m.userId, isSelf: m.isSelf === true,
+            }));
+          }
           break;
         case 'image':
           messageType = 'image';

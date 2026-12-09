@@ -3,6 +3,32 @@
 import { notifyStaff } from '@/lib/server/staff-notify';
 import { createServiceClient } from '@/lib/supabase/server';
 
+// ---- Group pushes (owner 9 Dec 2026): a LINE group pings the team only when it calls us —
+// @ our OA, @All, @ a teacher whose LINE is linked, or the words แอดมิน/admin. Everything else
+// in a group stays silent (parents chatting among themselves).
+type Mention = { type?: string; userId?: string; isSelf?: boolean };
+const CALLS_ADMIN = /แอดมิน|แอดมิ้น|\badmin\b/i;
+
+let staffLineCache: { at: number; ids: Set<string> } | null = null;
+async function staffLineIds(): Promise<Set<string>> {
+  if (staffLineCache && Date.now() - staffLineCache.at < 10 * 60_000) return staffLineCache.ids;
+  const { data } = await (createServiceClient() as any)
+    .from('teachers').select('line_user_id').eq('is_active', true).not('line_user_id', 'is', null);
+  const ids = new Set<string>(
+    (data || []).map((r: any) => r.line_user_id).filter((v: string) => /^U[0-9a-f]{32}$/.test(v)),
+  );
+  staffLineCache = { at: Date.now(), ids };
+  return ids;
+}
+
+async function groupCallsUs(content: string | undefined, mentions: Mention[] | undefined): Promise<boolean> {
+  if (content && CALLS_ADMIN.test(content)) return true;
+  if (!mentions?.length) return false;
+  if (mentions.some((m) => m.isSelf || m.type === 'all')) return true;
+  const staff = await staffLineIds();
+  return mentions.some((m) => m.userId && staff.has(m.userId));
+}
+
 /**
  * Find or create a chat contact by platform user ID.
  * For group chats, platformUserId = groupId, isGroup = true.
@@ -211,13 +237,24 @@ export async function processInboundMessage(params: {
     .select('display_name, branch_ids')
     .single();
 
-  // 6. Push to the office team's phones (not LINE groups — parents talk among themselves there).
+  // 6. Push to the office team's phones — 1:1 always, LINE groups only when they call us (groupCallsUs).
   // Webhook retries never get here (unique platform_message_id → returned above), so no old-message storms.
   if (!params.isGroup) {
     const who = contactRow?.display_name || params.senderName || 'ลูกค้า';
     await notifyStaff({
       branchIds: contactRow?.branch_ids || [],
       push: { title: `💬 ${who}`, body: preview, url: `/chat?c=${conversationId}`, tag: `chat-${conversationId}` },
+    });
+  } else if (await groupCallsUs(params.content, params.metadata?.mentions)) {
+    const group = contactRow?.display_name || params.groupName || 'กลุ่ม LINE';
+    await notifyStaff({
+      branchIds: contactRow?.branch_ids || [],
+      push: {
+        title: `👥 ${group}`,
+        body: params.senderName ? `${params.senderName}: ${preview}` : preview,
+        url: `/chat?c=${conversationId}`,
+        tag: `chat-${conversationId}`,
+      },
     });
   }
 }
