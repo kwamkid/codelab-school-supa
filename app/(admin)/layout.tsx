@@ -78,6 +78,7 @@ import { formatDate } from '@/lib/utils';
 import { useChatUnreadTotal } from '@/hooks/useChatRealtime';
 import { getClient } from '@/lib/supabase/client';
 import { Badge } from '@/components/ui/badge';
+import { NavCountsProvider } from '@/contexts/NavCountsContext';
 import { ThemeToggle } from '@/components/ui/theme-toggle';
 import { StalePageOverlay } from '@/components/ui/stale-page-overlay';
 import { PrioritySection } from '@/components/layout/priority-section';
@@ -315,6 +316,11 @@ function AdminLayoutContent({ children }: { children: ReactNode }) {
     };
   }, [user, adminUser?.role]);
 
+
+  const navCounts = useMemo(
+    () => ({ trial: newTrialCount, makeup: pendingMakeupCount, chat: chatUnreadCount, followups: followupCount }),
+    [newTrialCount, pendingMakeupCount, chatUnreadCount, followupCount],
+  );
 
   // Follow-up badge — counts "ยังไม่ติดต่อ" for the selected branch; the page fires
   // 'followups-changed' after each save so the number drops right away.
@@ -1319,7 +1325,7 @@ function AdminLayoutContent({ children }: { children: ReactNode }) {
               {/* route guard — lib/auth/route-access.ts (หน้าที่ role นี้เข้าไม่ได้ แม้พิมพ์ URL ตรง) */}
               {adminUser && !canAccessRoute(pathname, adminUser.role)
                 ? <AccessDenied roles={routeRuleFor(pathname)?.roles} />
-                : children}
+                : <NavCountsProvider value={navCounts}>{children}</NavCountsProvider>}
             </div>
           </main>
           {/* เปิดค้างไว้นาน (≥10 นาที) → ชวนโหลดใหม่ — realtime ตายเงียบตอนแท็บซ่อน/คอมหลับ */}
