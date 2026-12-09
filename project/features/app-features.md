@@ -2,12 +2,16 @@
 > What the app can do, in customer wording: what it does · what it uses/connects · limits · date.
 
 <!-- toc -->
-**Contents** (5)
+**Contents** (9)
 - Ad source on customers ("มาจากโฆษณา") — 2026-11-20
 - Meta Conversions API match keys — 2026-11-20
 - Summary page `/reports/summary` — 2026-11-20
 - VEX overseas trip registration — 2026-12-08
 - Central tables + date picker — 2026-12-08
+- Trial follow-up tools — 2026-12-09
+- Customer follow-ups as tabs — 2026-12-09
+- Student photos — 2026-12-09
+- Unified look for lists, forms and detail pages — 2026-12-09
 <!-- /toc -->
 
 ---
@@ -29,3 +33,15 @@ Admin creates a trip (country with flag, city, VEX levels, dates, edit deadline)
 
 ## Central tables + date picker — 2026-12-08
 Every admin list (students, parents, classes, enrollments, attendance, makeup, events, reports …) now uses one table: sort, resize, drag to reorder and hide columns, remembered per list on that browser; on a phone each row becomes a card. Every date field uses one Thai date picker: two months side by side with shortcuts (today, last 7 days, this month …), Buddhist-era years, bottom sheet on phones, and a multi-date mode (holidays, VEX practices).
+
+## Trial follow-up tools — 2026-12-09
+Each trial booking keeps a contact log (who called, what was said, when to call back) opened from an icon in the list. "Already enrolled" hint: bookings marked attended whose family enrolled in a course after the trial show "ลงคอร์สแล้ว" with the course names, and the admin confirms with one click (not automatic, siblings share a phone). The "ควรโทรตาม" tab has a call button and booking link per row.
+
+## Customer follow-ups as tabs — 2026-12-09
+`/followups` shows three tabs (trial then gone · at risk of quitting · course ending) with the number not called yet on each tab; rows show child and parent with photo, phone and a link to the parent, subject in its colour, and call / log contact / view actions.
+
+## Student photos — 2026-12-09
+Admins and teachers take or upload a photo per student (camera on phones), stored privately (links expire after 1 hour, staff only). Photos show next to the child's name everywhere. Reminders: dashboard card "วันนี้ต้องถ่ายรูป N คน" lists kids attending today without a photo, the students list filters "ยังไม่มีรูป (กำลังเรียน)", and the attendance check shows "ยังไม่มีรูป" with a camera button. Kids whose classes have all ended are not chased.
+
+## Unified look for lists, forms and detail pages — 2026-12-09
+Parents and students appear the same way everywhere (photo, name, phone or age/grade/school); detail pages and forms are one sheet split into sections with a save bar at the bottom; every table's actions use the same icons (view, edit, delete in red, cancel in amber) with tooltips; tables fit one desktop screen.
