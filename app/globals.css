@@ -577,6 +577,18 @@ html.keyboard-open .pb-safe { padding-bottom: 0.5rem; }
   .tabs-line-content { @apply mt-6 focus-visible:outline-none; }
 }
 
+/* ===== HTML editor (components/ui/html-editor.tsx) — WYSIWYG page + toolbar · code + preview ===== */
+@layer components {
+  .html-editor { @apply overflow-hidden rounded-lg border border-border bg-white; }
+  .html-editor-toolbar { @apply sticky top-0 z-10 flex flex-wrap items-center gap-0.5 border-b border-border bg-gray-50 p-1 dark:bg-muted; }
+  .html-editor-tool { @apply h-9 w-9 text-gray-700 dark:text-foreground; }
+  .html-editor-tool svg { @apply h-5 w-5; }
+  .html-editor-sep { @apply mx-1 h-6 w-px bg-border; }
+  .html-editor-page { @apply block w-full border-0 bg-white; height: 32rem; }
+  .html-editor-preview { @apply overflow-hidden rounded-lg border border-border bg-white; }
+  .html-editor-preview-label { @apply border-b border-border bg-gray-50 px-4 py-2 text-sm font-medium text-gray-600 dark:bg-muted; }
+}
+
 /* ===== Map pins (components/ui/pin-map.tsx — Leaflet divIcon markers) =====
    A pin = label bubble + arrow to its spot. PinMap measures every label and sets data-place
    (top · bottom · right · left) so labels never cover each other or another pin (owner 9 Dec 2026). */

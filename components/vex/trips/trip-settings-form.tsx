@@ -24,7 +24,9 @@ import { TimePicker } from '@/components/ui/time-range-picker'
 import { authFetch } from '@/lib/auth-fetch'
 import { useAdminJson } from '@/hooks/useAdminJson'
 import { bangkokIso, bangkokParts, formatBaht } from '@/lib/format'
-import { TripInfoFrame } from '@/components/vex/trips/trip-info-frame'
+import { HtmlEditor } from '@/components/ui/html-editor'
+import { Pill } from '@/components/ui/pill'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { FormSelect } from '@/components/ui/form-select'
 import { Checkbox } from '@/components/ui/checkbox'
 import { COUNTRY_OPTIONS } from '@/components/ui/country-flag'
@@ -86,7 +88,6 @@ export function TripSettingsForm({ trip, onSaved }: { trip: TripConfig; onSaved:
   const [transfers, setTransfers] = useState<TransferDraft[]>(trip.transfers.map((t) => ({ ...t })))
   const [items, setItems] = useState<ItemDraft[]>(trip.items.map((i) => ({ ...i })))
   const [saving, setSaving] = useState(false)
-  const [preview, setPreview] = useState(false)
   const set = (patch: Partial<typeof f>) => setF((p) => ({ ...p, ...patch }))
 
   const setHotel = (i: number, patch: Partial<HotelDraft>) => setHotels((hs) => hs.map((h, k) => (k === i ? { ...h, ...patch } : h)))
@@ -272,10 +273,14 @@ export function TripSettingsForm({ trip, onSaved }: { trip: TripConfig; onSaved:
       </Section>
 
       <Section title="การเดินทาง" icon={Bus} iconClassName="text-amber-500" description="รถจากสนามบิน / รับส่งสถานีรถไฟ — ราคา 0 = ฟรี">
+        <Tabs defaultValue="arrival">
+          <TabsList variant="line">
+            <TabsTrigger value="arrival">ขาไป <Pill tone="gray" size="sm">{transferRows('arrival').length}</Pill></TabsTrigger>
+            <TabsTrigger value="departure">ขากลับ <Pill tone="gray" size="sm">{transferRows('departure').length}</Pill></TabsTrigger>
+          </TabsList>
         {(['arrival', 'departure'] as const).map((dir) => (
-          <div key={dir} className="space-y-3">
-            <div className="flex items-center justify-between">
-              <h4 className="font-semibold">{dir === 'arrival' ? 'ขาไป' : 'ขากลับ'}</h4>
+          <TabsContent variant="line" key={dir} value={dir} className="space-y-3">
+            <div className="flex justify-end">
               <Button variant="outline" onClick={() => setTransfers((ts) => [...ts, { id: tmpId(), direction: dir, city: '', route: '', schedule_note: '', price: 0, min_families: null, sort_order: ts.length, price_unit: 'person', ticket_kind: 'flight', hotel_guests_only: false }])}>
                 <Plus className="h-5 w-5 mr-1" /> เพิ่มตัวเลือก
               </Button>
@@ -297,8 +302,9 @@ export function TripSettingsForm({ trip, onSaved }: { trip: TripConfig; onSaved:
                 </div>
               </div>
             ))}
-          </div>
+          </TabsContent>
         ))}
+        </Tabs>
       </Section>
 
       <Section
@@ -342,12 +348,8 @@ export function TripSettingsForm({ trip, onSaved }: { trip: TripConfig; onSaved:
         <Link href="/settings/payment" className="text-primary underline">แก้เลขบัญชีของแต่ละสาขา (ตั้งค่า → การชำระเงิน)</Link>
       </Section>
 
-      <Section title="หน้าข้อมูลงาน (HTML)" icon={MapPin} iconClassName="text-red-500" action={<Button variant="outline" onClick={() => setPreview((p) => !p)}>{preview ? 'แก้ไข' : 'ดูตัวอย่าง'}</Button>}>
-        {preview ? (
-          <TripInfoFrame html={f.info_html} />
-        ) : (
-          <Textarea value={f.info_html} onChange={(e) => set({ info_html: e.target.value })} rows={12} className="font-mono" placeholder="<h2>ข้อมูลงาน</h2> … (ทำจาก PDF/สไลด์ของผู้จัดงาน)" />
-        )}
+      <Section title="หน้าข้อมูลงาน" icon={MapPin} iconClassName="text-red-500" description="ผู้ปกครองเห็นหน้านี้บนสุดของฟอร์ม — ทำจาก PDF/สไลด์ของผู้จัดงาน">
+        <HtmlEditor value={f.info_html} onChange={(info_html) => set({ info_html })} placeholder="ข้อมูลงาน กำหนดการ สถานที่ … (วางข้อความจาก PDF ได้)" />
       </Section>
 
       <div className="sticky bottom-0 bg-white/90 backdrop-blur py-3 flex justify-end">
