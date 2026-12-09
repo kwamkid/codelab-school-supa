@@ -5,6 +5,7 @@ import { useBranch } from '@/contexts/BranchContext';
 import DailyTimetable, { TimetableEvent, TimetableRoom } from '@/components/dashboard/daily-timetable';
 import BirthdayCard from '@/components/dashboard/birthday-card';
 import PhotoTodoCard from '@/components/dashboard/photo-todo-card';
+import AllergyTodayCard from '@/components/dashboard/allergy-today-card';
 import { TodayTasks } from '@/components/dashboard/today-tasks';
 import ClassDetailDialog from '@/components/dashboard/class-detail-dialog';
 import { CalendarEvent, clearDashboardCache } from '@/lib/services/dashboard';
@@ -190,6 +191,9 @@ export default function DashboardPage() {
           </Button>
         </div>
       </div>
+
+      {/* ⚠ เด็กที่แพ้มาเรียนวันที่เลือก — เตือนก่อนอย่างอื่น */}
+      <AllergyTodayCard date={selectedDate} />
 
       {/* งานวันนี้: งานที่รอทีมอยู่ (ตัวเลขเดียวกับเมนู) */}
       <TodayTasks />

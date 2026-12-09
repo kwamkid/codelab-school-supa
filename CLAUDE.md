@@ -249,6 +249,10 @@ types/
 - Bucket `student-photos` is PRIVATE (owner: children's photos never public). `students.profile_image` stores the storage PATH, not a URL. Upload/delete `POST|DELETE /api/admin/students/[id]/photo`; read via `POST /api/admin/students/photo-urls` (signed 1h, one storage call). Client `lib/student-photos.ts` batches + caches in memory (never Web Storage); `StudentInfo` resolves paths itself, raw `<img>` must use `StudentPhotoImg`.
 - "Needs a photo" = active student, no photo, enrolled in a class not completed/cancelled with end_date ≥ today → RPC `get_students_needing_photo(p_date, p_branch_ids, p_teacher_id)` (migration `20261209_student_photos`) → dashboard `PhotoTodoCard` (kids attending today), `/students?photo=missing`, `StudentPhotoNudge` in the attendance checker.
 
+## Student allergies (9 Dec 2026)
+- `students.allergies` is free text; "ไม่มี", "-", "No", "ไม่แพ้…" are NOT allergies → always go through `allergyText()` (`lib/allergy.ts`) in TS and `public.allergy_text()` in SQL (same regex — change both). List page `/students/allergies` (active students, `?q=`).
+- Daily alert `AllergyTodayCard` (`components/dashboard/allergy-today-card.tsx`) on the dashboard (branch, selected date) and `/teacher` (that teacher's sessions) ← `/api/admin/students/allergy-today` → RPC `get_allergy_students_on(p_date, p_branch_ids, p_teacher_id)` (regular sessions minus leave + scheduled makeups; migration `20261209_allergy_today`). Trial kids are not covered (no students row).
+
 ## Teacher Home Page (`/teacher`)
 - One-stop page for `role=teacher`: today's classes + makeup + trial, with per-card **check-in button** (opens shared `AttendanceDialog`) and **open-slide button**.
 - Data via RPC `get_teacher_daily_schedule(p_teacher_id, p_date, p_branch_id)` (migration `20260608_teacher_daily_schedule_rpc`). Honors `COALESCE(class_schedules.actual_teacher_id, classes.teacher_id)` so **both teacher-change cases** (per-session substitute + permanent `changeClassResources`) show up on the right teacher's page after refresh.
