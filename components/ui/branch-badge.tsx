@@ -9,6 +9,7 @@
 //
 // <BranchBadge branchId={row.branchId} name={row.branchName} />
 
+import { Tooltip } from '@/components/ui/tooltip';
 import { useEffect, useState } from 'react';
 import { Building2 } from 'lucide-react';
 import { Pill, type PillTone, type PillSize } from '@/components/ui/pill';
@@ -65,9 +66,11 @@ export function BranchBadge({
 
   const tone = idx >= 0 ? BRANCH_TONES[idx % BRANCH_TONES.length] : 'gray';
   return (
-    <Pill tone={tone} size={size} className={cn('whitespace-nowrap', className)}>
-      {showIcon && <Building2 className="h-3.5 w-3.5 shrink-0" aria-hidden />}
-      {label}
-    </Pill>
+    <Tooltip label={label}>
+      <Pill tone={tone} size={size} className={cn('whitespace-nowrap', className)}>
+        {showIcon && <Building2 className="h-3.5 w-3.5 shrink-0" aria-hidden />}
+        {label}
+      </Pill>
+    </Tooltip>
   );
 }
