@@ -18,6 +18,7 @@
 // • a drag only starts after DRAG_MIN_PX of movement (a wobbly click never moves the pin — the old
 //   snap-back made the label jump away from the mouse); nothing takes keyboard focus;
 //   the view auto-fits only until the user touches the map (placing a pin used to re-centre + zoom)
+// • mouse wheel zooms the map (owner 10 Dec 2026 — the page scroll over a map is the price)
 
 import { useEffect, useRef, useState } from 'react'
 import { Maximize2, Minimize2 } from 'lucide-react'
@@ -117,7 +118,7 @@ export function PinMap({ pins, lines = [], tiles = 'osm', onPick, onMapClick, on
     let dead = false
     import('leaflet').then((L) => {
       if (dead || !box.current || map.current) return
-      const m = L.map(box.current, { zoomControl: true, attributionControl: true, scrollWheelZoom: false, keyboard: false })
+      const m = L.map(box.current, { zoomControl: true, attributionControl: true, scrollWheelZoom: true, keyboard: false })
       const t = TILES[tiles]
       L.tileLayer(t.url, { subdomains: t.subdomains, attribution: t.attribution, maxZoom: 18 }).addTo(m)
       map.current = m
@@ -199,14 +200,13 @@ export function PinMap({ pins, lines = [], tiles = 'osm', onPick, onMapClick, on
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [JSON.stringify(pins), JSON.stringify(lines)])
 
-  // full screen: resize Leaflet to the new box, show everything again, wheel zoom on, Esc closes
+  // full screen: resize Leaflet to the new box, show everything again, Esc closes
   useEffect(() => {
     const m = map.current
     if (!m) return
     m.invalidateSize()
     touched.current = false
     import('leaflet').then((L) => draw(L))
-    if (full) m.scrollWheelZoom.enable(); else m.scrollWheelZoom.disable()
     if (!full) return
     const esc = (e: KeyboardEvent) => e.key === 'Escape' && setFull(false)
     window.addEventListener('keydown', esc)
