@@ -108,6 +108,7 @@ function TripSettingsFields({ trip, onSaved, onReset }: { trip: TripConfig; onSa
 
   // a just-added row: open it, scroll to it, cursor in its first field (owner 10 Dec 2026)
   const [focusId, setFocusId] = useState<string | null>(null)
+  const [trDir, setTrDir] = useState<'arrival' | 'departure'>('arrival')
   useEffect(() => {
     if (!focusId) return
     focusFirstField(document.querySelector<HTMLElement>(`[data-row-id="${focusId}"]`))
@@ -299,18 +300,19 @@ function TripSettingsFields({ trip, onSaved, onReset }: { trip: TripConfig; onSa
       </Section>
 
       <Section title="การเดินทาง" icon={Bus} iconClassName="text-amber-500" description="รถจากสนามบิน / รับส่งสถานีรถไฟ — ราคา 0 = ฟรี">
-        <Tabs defaultValue="arrival">
-          <TabsList variant="line">
-            <TabsTrigger value="arrival">ขาไป <Pill tone="gray" size="sm">{transferRows('arrival').length}</Pill></TabsTrigger>
-            <TabsTrigger value="departure">ขากลับ <Pill tone="gray" size="sm">{transferRows('departure').length}</Pill></TabsTrigger>
-          </TabsList>
+        <Tabs value={trDir} onValueChange={(v) => setTrDir(v as 'arrival' | 'departure')}>
+          {/* tabs + the add button for the open tab on one row (owner 10 Dec 2026) */}
+          <div className="tabs-line-bar">
+            <TabsList variant="line">
+              <TabsTrigger value="arrival">ขาไป <Pill tone="gray" size="sm">{transferRows('arrival').length}</Pill></TabsTrigger>
+              <TabsTrigger value="departure">ขากลับ <Pill tone="gray" size="sm">{transferRows('departure').length}</Pill></TabsTrigger>
+            </TabsList>
+            <Button variant="outline" onClick={() => { const id = tmpId(); setFocusId(id); setTransfers((ts) => [...ts, { id, direction: trDir, city: '', route: '', schedule_note: '', price: 0, min_families: null, sort_order: ts.length, price_unit: 'person', ticket_kind: 'flight', hotel_guests_only: false }]) }}>
+              <Plus className="h-5 w-5 mr-1" /> {trDir === 'arrival' ? 'เพิ่มขาไป' : 'เพิ่มขากลับ'}
+            </Button>
+          </div>
         {(['arrival', 'departure'] as const).map((dir) => (
           <TabsContent variant="line" key={dir} value={dir} className="space-y-3">
-            <div className="flex justify-end">
-              <Button variant="outline" onClick={() => { const id = tmpId(); setFocusId(id); setTransfers((ts) => [...ts, { id, direction: dir, city: '', route: '', schedule_note: '', price: 0, min_families: null, sort_order: ts.length, price_unit: 'person', ticket_kind: 'flight', hotel_guests_only: false }]) }}>
-                <Plus className="h-5 w-5 mr-1" /> เพิ่มตัวเลือก
-              </Button>
-            </div>
             {transferRows(dir).length === 0 && <p className="text-gray-500">ไม่มีตัวเลือก (ผู้ปกครองเลือก “เดินทางเอง” ได้เสมอ)</p>}
             {transferRows(dir).map(({ t, i }, n) => (
               <FormCard

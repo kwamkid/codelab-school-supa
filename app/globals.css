@@ -575,6 +575,9 @@ html.keyboard-open .pb-safe { padding-bottom: 0.5rem; }
   .tabs-line-trigger[data-state='active'] { @apply border-primary text-gray-900 dark:text-foreground; }
   .tabs-line-trigger svg { @apply h-5 w-5; }
   .tabs-line-content { @apply mt-6 focus-visible:outline-none; }
+  /* line tabs + a button for the open tab on the same row: the bar owns the underline */
+  .tabs-line-bar { @apply flex items-end justify-between gap-3 border-b border-border pb-2; }
+  .tabs-line-bar .tabs-line { @apply -mb-[calc(0.5rem+1px)] w-auto min-w-0 flex-1 border-b-0; }
 }
 
 /* ===== HTML editor (components/ui/html-editor.tsx) — WYSIWYG page + toolbar · code + preview ===== */
