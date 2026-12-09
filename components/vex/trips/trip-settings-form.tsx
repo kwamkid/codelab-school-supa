@@ -27,7 +27,7 @@ import { bangkokIso, bangkokParts, formatBaht, formatMoney } from '@/lib/format'
 import { TripInfoFrame } from '@/components/vex/trips/trip-info-frame'
 import { FormSelect } from '@/components/ui/form-select'
 import { Checkbox } from '@/components/ui/checkbox'
-import { CountryFlag, COUNTRY_OPTIONS } from '@/components/ui/country-flag'
+import { COUNTRY_OPTIONS } from '@/components/ui/country-flag'
 import { LevelBadge } from '@/components/vex/level-badge'
 import { PinMap } from '@/components/ui/pin-map'
 import { LEVELS } from '@/lib/vex/types'
@@ -171,7 +171,6 @@ export function TripSettingsForm({ trip, onSaved }: { trip: TripConfig; onSaved:
           <Field label="ชื่อทริป"><Input value={f.name} onChange={(e) => set({ name: e.target.value })} /></Field>
           <Field label="ประเทศ / เมืองที่แข่ง">
             <div className="flex items-center gap-3">
-              <CountryFlag code={f.country_code} className="h-6" />
               <FormSelect value={f.country_code} onValueChange={(v) => set({ country_code: v })} options={COUNTRY_OPTIONS} placeholder="เลือกประเทศ" searchPlaceholder="ค้นหาประเทศ..." className="flex-1 min-w-0" />
               <Input value={f.city} onChange={(e) => set({ city: e.target.value })} placeholder="เมือง เช่น อี้ซิง" className="flex-1 min-w-0" />
             </div>

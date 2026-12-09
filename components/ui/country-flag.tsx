@@ -39,8 +39,13 @@ const BY_CODE = new Map(COUNTRIES.map((c) => [c.code, c]))
 
 export const countryName = (code: string | null | undefined) => (code ? BY_CODE.get(code)?.name || code : '')
 
-/** Options for FormSelect (searchable — the list is longer than 7). */
-export const COUNTRY_OPTIONS: FormSelectOption[] = COUNTRIES.map((c) => ({ value: c.code, label: c.name }))
+/** Options for FormSelect (searchable — the list is longer than 7) — flag shows in the list AND in the closed box. */
+export const COUNTRY_OPTIONS: FormSelectOption[] = COUNTRIES.map((c) => ({
+  value: c.code,
+  label: c.name,
+  icon: <c.Flag aria-hidden className="h-4 w-auto shrink-0 rounded-sm shadow-sm" />,
+  keywords: c.code,
+}))
 
 /** Flag icon, 3:2, rounded. Unknown code → nothing. Size via className (default h-4). */
 export function CountryFlag({ code, className }: { code: string | null | undefined; className?: string }) {
