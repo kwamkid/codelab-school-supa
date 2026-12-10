@@ -759,3 +759,11 @@ html.keyboard-open .pb-safe { padding-bottom: 0.5rem; }
   .trip-approve-bar { @apply flex flex-wrap items-center gap-3 rounded-lg border border-blue-200 bg-blue-50 p-3; }
   .trip-approve-bar-done { @apply border-green-200 bg-green-50; }
 }
+@layer components {
+  /* read-only answer of a parent form (components/vex/trips/trip-answer.tsx) */
+  .answer-section { @apply space-y-3 bg-white px-4 py-5; }
+  .answer-title { @apply flex items-center gap-2 text-lg font-semibold; }
+  .answer-card { @apply space-y-1 rounded-lg bg-gray-50 p-3; }
+  .answer-row { @apply flex items-start justify-between gap-3; }
+  .answer-total { @apply border-t pt-2 text-lg font-semibold; }
+}

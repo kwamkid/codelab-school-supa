@@ -33,6 +33,7 @@ import { StepBar } from '@/components/ui/step-bar'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useConfirm } from '@/components/ui/confirm-dialog'
 import { TripInfoFrame } from '@/components/vex/trips/trip-info-frame'
+import { TripAnswer } from '@/components/vex/trips/trip-answer'
 import { CountryLabel } from '@/components/ui/country-flag'
 import { LevelBadge } from '@/components/vex/level-badge'
 import { resizeImageToJpeg } from '@/lib/utils/image'
@@ -499,7 +500,9 @@ export function TripForm({ call, ready = true, onBack }: {
         <TabsContent value="form" className="mt-0" onKeyDown={enterNext}>
       {showDone ? (
         <SubmittedCard
+          trip={trip}
           reg={reg!}
+          kidNames={Object.fromEntries(data.family.students.map((x) => [x.id, x.nickname || x.name]))}
           approved={!!data.approved}
           deadline={trip.deadline}
           canEdit={!locked}
@@ -862,31 +865,32 @@ export function TripForm({ call, ready = true, onBack }: {
 
 // ---- ส่งฟอร์มแล้ว ------------------------------------------------------------
 
-/** form tab after sending: what happens next, until the parent presses แก้ไข */
-function SubmittedCard({ reg, approved, deadline, canEdit, onEdit, onPay }: {
-  reg: TripRegistration; approved: boolean; deadline: string | null; canEdit: boolean; onEdit: () => void; onPay: () => void
+/** form tab after sending: status + everything they sent (read-only, owner 2026-12-10) + แก้ไข while allowed */
+function SubmittedCard({ trip, reg, kidNames, approved, deadline, canEdit, onEdit, onPay }: {
+  trip: TripConfig; reg: TripRegistration; kidNames: Record<string, string>
+  approved: boolean; deadline: string | null; canEdit: boolean; onEdit: () => void; onPay: () => void
 }) {
-  const people = reg.travelers.length
   return (
-    <section className="bg-white px-4 py-8">
-      <div className="done-card">
-        <span className="done-card-icon"><CircleCheck /></span>
-        <h2 className="text-xl font-semibold">กรอกฟอร์มเรียบร้อยแล้ว</h2>
-        <p className="text-gray-600">ผู้เดินทาง {people} คน · ส่งล่าสุด {thaiDateTimeLabel(reg.updated_at)}</p>
-        {approved ? (
-          <p className="rounded-lg bg-green-50 p-3 text-green-800">ทีมงานยืนยันรายการแล้ว ยอดที่ต้องชำระอยู่ในแท็บ "ชำระเงิน" · ต้องการเปลี่ยนแปลงกรุณาติดต่อแอดมิน</p>
-        ) : (
-          <p className="rounded-lg bg-blue-50 p-3 text-blue-800">รอทีมงานตรวจกับผู้จัดงานแล้วสรุปยอดให้อีกครั้ง เมื่อเรียบร้อยจะแจ้งทาง LINE และเปิดให้ชำระเงินในลิงก์นี้</p>
-        )}
-        {!approved && canEdit && deadline && <p className="text-gray-600">แก้ไขได้ถึง <b>{thaiDateTimeLabel(deadline)}</b></p>}
-      </div>
-      <div className="mt-6 space-y-2">
-        {approved && <Button className="w-full" size="lg" onClick={onPay}><Wallet className="h-5 w-5 mr-1" />ไปชำระเงิน</Button>}
-        <Button className="w-full" size="lg" variant={approved ? 'outline' : 'default'} onClick={onEdit}>
-          <Pencil className="h-5 w-5 mr-1" />{canEdit ? 'แก้ไขข้อมูล' : 'ดูข้อมูลที่กรอก'}
-        </Button>
-      </div>
-    </section>
+    <div className="space-y-2">
+      <section className="bg-white px-4 py-6">
+        <div className="done-card">
+          <span className="done-card-icon"><CircleCheck /></span>
+          <h2 className="text-xl font-semibold">กรอกฟอร์มเรียบร้อยแล้ว</h2>
+          <p className="text-gray-600">ส่งล่าสุด {thaiDateTimeLabel(reg.updated_at)}</p>
+          {approved ? (
+            <p className="rounded-lg bg-green-50 p-3 text-green-800">ทีมงานยืนยันรายการแล้ว ยอดที่ต้องชำระอยู่ในแท็บ "ชำระเงิน" · ต้องการเปลี่ยนแปลงกรุณาติดต่อแอดมิน</p>
+          ) : (
+            <p className="rounded-lg bg-blue-50 p-3 text-blue-800">รอทีมงานตรวจกับผู้จัดงานแล้วสรุปยอดให้อีกครั้ง เมื่อเรียบร้อยจะแจ้งทาง LINE และเปิดให้ชำระเงินในลิงก์นี้</p>
+          )}
+          {!approved && canEdit && deadline && <p className="text-gray-600">แก้ไขได้ถึง <b>{thaiDateTimeLabel(deadline)}</b></p>}
+        </div>
+        <div className="mt-4 space-y-2">
+          {approved && <Button className="w-full" size="lg" onClick={onPay}><Wallet className="h-5 w-5 mr-1" />ไปชำระเงิน</Button>}
+          {canEdit && <Button className="w-full" size="lg" variant="outline" onClick={onEdit}><Pencil className="h-5 w-5 mr-1" />แก้ไขข้อมูล</Button>}
+        </div>
+      </section>
+      <TripAnswer trip={trip} reg={reg} kidNames={kidNames} />
+    </div>
   )
 }
 
