@@ -19,7 +19,7 @@
 ### features/
 | File | KB | Sections | About |
 |---|---|---|---|
-| [app-features.md](features/app-features.md) | 7 | 12 | What the app can do, in customer wording: what it does · what it uses/connects · limits · date. |
+| [app-features.md](features/app-features.md) | 7 | 13 | What the app can do, in customer wording: what it does · what it uses/connects · limits · date. |
 | [platforms.md](features/platforms.md) | 1 | 0 | Outside systems the app connects to, with status live / partial / planned / none. |
 
 ### jobs/
@@ -28,14 +28,14 @@
 | [followups.md](jobs/followups.md) | 1 | 0 | Dated checks: `- [ ] YYYY-MM-DD · <topic> · <check> → <action>` |
 | [ideas.md](jobs/ideas.md) | 1 | 4 | Loose ideas not committed to: `## YYYY-MM-DD — <title>`. |
 | [owner-checks.md](jobs/owner-checks.md) | 2 | 0 | Checks only the owner can do (real device, real shop, money). Never blocks closing a topic. |
-| [todo.md](jobs/todo.md) | 4 | 3 | Work not yet picked up by any chat, grouped by topic. |
+| [todo.md](jobs/todo.md) | 5 | 3 | Work not yet picked up by any chat, grouped by topic. |
 
 ### jobs/doing/
 | File | KB | Sections | About |
 |---|---|---|---|
 | [re-ui.md](jobs/doing/re-ui.md) | 4 | 2 | - [x] Round 1 ParentInfo/StudentInfo + DetailPanel, trial pages (384642d) |
 | [vex-iq-national-pages.md](jobs/doing/vex-iq-national-pages.md) | 2 | 2 | Static pages in `public/` (no login needed) for the 2999Z / VEX IQ class before Thailand VEX IQ National (23–2 |
-| [vex-overseas-trip-form.md](jobs/doing/vex-overseas-trip-form.md) | 8 | 3 | Plan + owner decisions: [plans/vex-overseas-trip-form.md](../plans/vex-overseas-trip-form.md). Overview in CLA |
+| [vex-overseas-trip-form.md](jobs/doing/vex-overseas-trip-form.md) | 9 | 4 | Plan + owner decisions: [plans/vex-overseas-trip-form.md](../plans/vex-overseas-trip-form.md). Overview in CLA |
 
 ### jobs/done/
 | File | KB | Sections | About |
