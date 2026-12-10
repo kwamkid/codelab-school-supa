@@ -1,7 +1,8 @@
 <!-- toc -->
-**Contents** (3)
+**Contents** (4)
 - ✈️ VEX overseas trip form — 2026-12-08, pushed 96714a7
 - 🗺️ Trip settings + maps polish — 2026-12-10, pushed 978c694..ba5f4af
+- ✅ Trip approval + payment + "my form" — 2026-12-10, pushed ba5f4af..ed5cc14
 - Resume note
 <!-- /toc -->
 
@@ -36,11 +37,19 @@ Plan + owner decisions: [plans/vex-overseas-trip-form.md](../plans/vex-overseas-
 - [ ] When the organizer export is built: it must skip is_test rows unless the "ข้อมูลทดสอบ" filter is on (so staff can try the export with test data)
 - [ ] รอคุณแอม: keep or delete sample trip 2c7ad5d5… now that the real China trip exists
 
+## ✅ Trip approval + payment + "my form" — 2026-12-10, pushed ba5f4af..ed5cc14
+- [x] Test mode prefill (testDraft), map labels never overlap, central toast look (`components/ui/sonner.tsx`, `.app-toast*`), CopyButton — 50f1816
+- [x] Passport warning names the missing fields per person (birth date = for insurance) — 50f1816
+- [x] Room card: name + qty stepper on one row, details full width — eb3f513
+- [x] Staff approve before payment (`approved_at/approved_by_name`, migration `20261210_vex_trip_approval` applied): pay tab appears first after approval, LINE to parents on approve; parent edits locked after approval; admin edits on behalf at `/vexteam/trips/[id]/edit/[regId]` (deadline + lock bypass); BankLogo + copy number/amount; slip first then amount — 61d488c
+- [x] After send: "กรอกฟอร์มเรียบร้อย" card (edit until deadline, wait for staff) + "ฟอร์มของฉัน" = read-only answer by sections with icons, picked items only (`trip-answer.tsx`) — ed5cc14
+- [x] Admin edits the amount = per-registration `adjustments` (`updateRegistrationAdmin`, already in the registrations list) — verified 2026-12-10
+
 ## Resume note
-Resume at: owner data for the China trip (venue pin, coach fee, dorm coordinates) then organizer export format → export button on the trip detail page.
+Resume at: owner data for the China trip (venue pin, coach fee, dorm coordinates), then organizer export format → export button on the trip detail page.
 ### State
-All code pushed 2026-12-10 (978c694..ba5f4af). tsc clean. Pressed in Chrome on desktop; LIFF form not pressed on a phone.
+All code pushed 2026-12-10 (..ed5cc14). tsc clean. Test registration 77e65c93… (is_test) is currently approved. Nothing uncommitted of this topic.
 ### Gotchas
-Trip form = only kids on a VEX team of the trip's season+levels; pay-to = kid's team branch account. Maps: China = Amap GCJ-02, routes convert to WGS-84 for OSRM. HtmlEditor emits onChange only when body.innerHTML changes. Naive local time strings server-side. Stage only own hunks in shared files.
+Approved = payTo shown + parent locked; cancel clears approval; slip needs approved_at. Admin actor = TripAdminActor (familyOf isAdmin). Pay-to = kid's team branch account. Maps: China Amap GCJ-02. Stage only own hunks in shared files.
 ### Read first
-[plans/vex-overseas-trip-form.md](../plans/vex-overseas-trip-form.md) · `lib/vex/trips.ts` · `components/vex/trips/trip-settings-form.tsx` · `components/ui/pin-map.tsx`
+[plans/vex-overseas-trip-form.md](../plans/vex-overseas-trip-form.md) · `lib/vex/trips.ts` · `components/vex/trips/trip-form.tsx` · `trip-registrations.tsx`

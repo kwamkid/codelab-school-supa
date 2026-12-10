@@ -2,7 +2,7 @@
 > What the app can do, in customer wording: what it does · what it uses/connects · limits · date.
 
 <!-- toc -->
-**Contents** (12)
+**Contents** (13)
 - Ad source on customers ("มาจากโฆษณา") — 2026-11-20
 - Meta Conversions API match keys — 2026-11-20
 - Summary page `/reports/summary` — 2026-11-20
@@ -15,6 +15,7 @@
 - Allergy alert + "kids to look after" tabs — 2026-12-09
 - Students list filters + dashboard timetable — 2026-12-09
 - Trip settings: maps, routes and page editor — 2026-12-10
+- Trip approval, payment and "my form" — 2026-12-10
 <!-- /toc -->
 
 ---
@@ -57,3 +58,6 @@ Students list: school/grade/gender/age under the name, current class with start/
 
 ## Trip settings: maps, routes and page editor — 2026-12-10
 Hotel and venue pins on a map (China uses Amap, elsewhere OpenStreetMap): drag to move, revert, full screen, labels never overlap. Each hotel shows the drive distance and time to the venue, also on the parent form. The trip info page is edited like the real page (phone or computer width) or as HTML code. Settings lists fold, new rows get focus, unsaved edits can be cancelled.
+
+## Trip approval, payment and "my form" — 2026-12-10
+After a parent sends the trip form they see "form sent" with what they chose, by section, and can edit until the deadline. Staff check and approve each family; only then does the payment tab open (first tab) on the same LINE link, with the branch bank logo, copy buttons for account number and amount, and slip upload first. Parents get a LINE message on approval; after approval only staff can change the family's answers (staff can fill in on the parent's behalf). Admin can adjust the amount per family. Staff can try the whole flow with test data first.
