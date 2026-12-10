@@ -104,6 +104,8 @@ export interface TripRegistration extends Omit<TripRegistrationInput, 'travelers
   /** made from the admin test page (lib/server/form-test.ts) — never counted */
   is_test?: boolean
   adjustments: TripAdjustment[]; admin_note: string | null; terms_accepted_at: string | null
+  /** staff approved → payment opens for the parent, parent edits locked (null = waiting for review) */
+  approved_at?: string | null; approved_by_name?: string | null
   /** server snapshot of the priced lines at the last save / re-price */
   price_lines?: { key: string; label: string; detail: string; amount: number }[]
   updated_by_name: string | null; created_at: string; updated_at: string

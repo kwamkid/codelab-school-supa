@@ -721,3 +721,41 @@ html.keyboard-open .pb-safe { padding-bottom: 0.5rem; }
   .app-toast-action { @apply shrink-0 self-center rounded-lg bg-primary px-3 py-1.5 text-sm font-medium text-white; }
   .app-toast-cancel { @apply shrink-0 self-center rounded-lg px-3 py-1.5 text-sm text-gray-500 hover:bg-gray-100; }
 }
+
+/* Bank logo circle (components/ui/bank-logo.tsx · brand colours from omise/banks-logo, owner 10 Dec 2026) */
+@layer components {
+  .bank-logo { @apply inline-flex shrink-0 items-center justify-center rounded-full bg-gray-400 font-semibold text-white; }
+  .bank-logo img { width: 62%; height: 62%; }
+  .bank-logo-sm { @apply h-7 w-7 text-sm; }
+  .bank-logo-md { @apply h-10 w-10 text-lg; }
+  .bank-logo-lg { @apply h-12 w-12 text-xl; }
+  .bank-logo[data-bank='kbank'] { background-color: #138f2d; }
+  .bank-logo[data-bank='scb'] { background-color: #4e2e7f; }
+  .bank-logo[data-bank='bbl'] { background-color: #1e4598; }
+  .bank-logo[data-bank='ktb'] { background-color: #1ba5e1; }
+  .bank-logo[data-bank='bay'] { background-color: #fec43b; }
+  .bank-logo[data-bank='ttb'] { background-color: #ecf0f1; }
+  .bank-logo[data-bank='gsb'] { background-color: #eb198d; }
+  .bank-logo[data-bank='baac'] { background-color: #4b9b1d; }
+  .bank-logo[data-bank='ghb'] { background-color: #f57d23; }
+  .bank-logo[data-bank='uob'] { background-color: #0b3979; }
+  .bank-logo[data-bank='cimb'] { background-color: #7e2f36; }
+  .bank-logo[data-bank='lhb'] { background-color: #6d6e71; }
+  .bank-logo[data-bank='kk'] { background-color: #199cc5; }
+  .bank-logo[data-bank='tisco'] { background-color: #12549f; }
+  .bank-logo[data-bank='ibank'] { background-color: #184615; }
+}
+
+/* Parent payment + submitted screens (trip form, owner 10 Dec 2026) */
+@layer components {
+  .pay-account { @apply space-y-3 rounded-xl border border-gray-200 bg-gray-50 p-4; }
+  .pay-copy-row { @apply flex items-center justify-between gap-3 rounded-lg bg-white p-3; }
+  .slip-drop { @apply flex w-full flex-col items-center gap-1 rounded-xl border-2 border-dashed border-primary/40 bg-primary/5 px-4 py-6 text-primary; }
+  .done-card { @apply flex flex-col items-center gap-3 text-center; }
+  .done-card-icon { @apply flex h-16 w-16 items-center justify-center rounded-full bg-green-100 text-green-600; }
+  .done-card-icon svg { @apply h-9 w-9; }
+}
+@layer components {
+  .trip-approve-bar { @apply flex flex-wrap items-center gap-3 rounded-lg border border-blue-200 bg-blue-50 p-3; }
+  .trip-approve-bar-done { @apply border-green-200 bg-green-50; }
+}

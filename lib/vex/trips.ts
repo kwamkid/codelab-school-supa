@@ -10,7 +10,10 @@ import type { FormTestActor } from '@/lib/server/form-test'
 import { vexDb } from '@/lib/vex/supabase'
 import { getViewerContext } from '@/lib/supabase/services/liff-data'
 import { nightDates, priceTrip, tripBalance } from '@/lib/vex/trip-pricing'
-import { addDaysYmd, bangkokToday, formatMoney } from '@/lib/format'
+import { addDaysYmd, bangkokToday, formatBaht, formatMoney } from '@/lib/format'
+import { parentLiffUrl } from '@/lib/line/liff-id'
+import { getParentLineIds } from '@/lib/supabase/services/line-notifications'
+import { enqueueLineText } from '@/lib/supabase/services/line-queue'
 import { LEVELS } from '@/lib/vex/types'
 export { listSeasons } from '@/lib/vex/seasons'
 
@@ -367,7 +370,9 @@ async function payToOf(branchId: string | null): Promise<TripPayTo | null> {
  * Test mode = two sample kids on the first team of the trip's season + level (real team number and branch,
  * so the pay-to account shows), registration keyed by the admin's id and flagged is_test.
  */
-export type TripActor = { lineUserId: string } | FormTestActor
+export type TripActor = { lineUserId: string } | FormTestActor | TripAdminActor
+/** staff editing one family's answer on their behalf (owner 2026-12-10) — no deadline / approval lock */
+export interface TripAdminActor { adminForRegistration: string; adminName: string }
 
 export const TRIP_TEST_KIDS = [
   // realistic sample kids (owner 2026-12-10: "ทดสอบ 1" read like nonsense) — admin lists mark the row with a "ทดสอบ" Pill
@@ -382,11 +387,22 @@ interface TripFamily {
   actorName: string
   lineId: string | null
   isTest: boolean
+  /** staff editing for the family: past the deadline and after approval too */
+  isAdmin: boolean
   /** eligible kids only, each with their team */
   kids: { id: string; name: string; nickname: string | null; birthdate: string | null; team: TripKidTeam }[]
 }
 
 async function familyOf(actor: TripActor, cfg: Pick<Trip, 'season' | 'levels'>): Promise<TripFamily> {
+  if ('adminForRegistration' in actor) {
+    const reg = check(await vexDb().from('trip_registrations').select('parent_id, is_test').eq('id', actor.adminForRegistration).maybeSingle()) as any
+    if (!reg) throw Object.assign(new Error('ไม่พบรายการลงทะเบียนนี้'), { status: 404 })
+    const as = `แอดมิน ${actor.adminName}`
+    if (reg.is_test) return { ...(await familyOf({ testAdminId: reg.parent_id, adminName: actor.adminName }, cfg)), actorName: as, isAdmin: true }
+    const { data: parent } = await (createServiceClient() as any).from('parents').select('id, display_name, line_display_name, phone').eq('id', reg.parent_id).maybeSingle()
+    if (!parent) throw Object.assign(new Error('ไม่พบข้อมูลผู้ปกครองของรายการนี้'), { status: 404 })
+    return realFamily(parent, cfg, as, null, true)
+  }
   if ('testAdminId' in actor) {
     const teams = (check(await vexDb().from('teams').select('id, team_number, name, level, branch_id').eq('season', cfg.season).order('team_number')) || []) as any[]
     const t = teams.find((x) => !cfg.levels.length || cfg.levels.includes(x.level))
@@ -400,26 +416,32 @@ async function familyOf(actor: TripActor, cfg: Pick<Trip, 'season' | 'levels'>):
       actorName: `ทดสอบ ${actor.adminName}`,
       lineId: null,
       isTest: true,
+      isAdmin: false,
       kids: TRIP_TEST_KIDS.map((k) => ({ ...k, team })),
     }
   }
   const supabase = createServiceClient() as any
   const viewer = await getViewerContext(supabase, actor.lineUserId)
   if (!viewer) throw Object.assign(new Error('บัญชี LINE นี้ยังไม่ได้ลงทะเบียนกับ CodeLab'), { status: 403 })
-  const { data: students } = await supabase
+  return realFamily(viewer.parent, cfg, viewer.actorName, actor.lineUserId, false)
+}
+
+async function realFamily(parent: { id: string; display_name?: string | null; line_display_name?: string | null; phone?: string | null }, cfg: Pick<Trip, 'season' | 'levels'>, actorName: string, lineId: string | null, isAdmin: boolean): Promise<TripFamily> {
+  const { data: students } = await (createServiceClient() as any)
     .from('students')
     .select('id, name, nickname, birthdate')
-    .eq('parent_id', viewer.parent.id)
+    .eq('parent_id', parent.id)
     .eq('is_active', true)
   const all = (students || []) as any[]
   const teams = await tripKidTeams(cfg, all.map((s) => s.id))
   return {
-    parentId: viewer.parent.id,
-    name: viewer.parent.display_name || viewer.parent.line_display_name || '',
-    phone: viewer.parent.phone || '',
-    actorName: viewer.actorName,
-    lineId: actor.lineUserId,
+    parentId: parent.id,
+    name: parent.display_name || parent.line_display_name || '',
+    phone: parent.phone || '',
+    actorName,
+    lineId,
     isTest: false,
+    isAdmin,
     kids: all.filter((s) => teams.has(s.id)).map((s) => ({ id: s.id, name: s.name, nickname: s.nickname, birthdate: s.birthdate || null, team: teams.get(s.id)! })),
   }
 }
@@ -450,14 +472,19 @@ export async function getTripForParent(actor: TripActor, tripId: string) {
     throw Object.assign(new Error(`ลูกของคุณยังไม่มีชื่อในทีม VEX ที่ไปแข่งรายการนี้ (ซีซั่น ${cfg.season}) — ติดต่อแอดมินเพื่อเพิ่มชื่อเข้าทีมก่อนนะคะ`), { status: 403 })
   }
   const registration = await loadMyRegistration(tripId, fam.parentId, fam.isTest)
-  const payTo = await payToOf(registration?.branch_id || fam.kids[0].team.branchId)
+  // payment opens only after staff approved the answer (owner 2026-12-10)
+  const approved = registration?.status === 'submitted' && !!registration.approved_at
+  const payTo = approved ? await payToOf(registration?.branch_id || fam.kids[0].team.branchId) : null
   return {
     payTo,
     trip: cfg,
-    editable: tripIsEditable(cfg),
+    approved,
+    /** staff editing for the family (admin edit page) */
+    asAdmin: fam.isAdmin,
+    editable: fam.isAdmin || (tripIsEditable(cfg) && !approved),
     test: fam.isTest,
     // test mode with nothing saved yet: a whole sample answer so the admin only presses ถัดไป (owner 2026-12-10)
-    draft: fam.isTest && registration?.status !== 'submitted' ? testDraft(cfg, fam) : null,
+    draft: fam.isTest && !fam.isAdmin && registration?.status !== 'submitted' ? testDraft(cfg, fam) : null,
     family: {
       name: fam.name,
       phone: fam.phone,
@@ -594,7 +621,7 @@ export async function saveTripRegistration(actor: TripActor, tripId: string, inp
   if (!cfg) throw new Error('ไม่พบทริปนี้')
   const fam = await familyOf(actor, cfg)
   // test mode may try the form after the deadline too (admins check the locked view separately)
-  if (!fam.isTest && !tripIsEditable(cfg)) throw new Error('เลยกำหนดแก้ไขแล้ว ติดต่อแอดมินหากต้องการเปลี่ยนแปลง')
+  if (!fam.isTest && !fam.isAdmin && !tripIsEditable(cfg)) throw new Error('เลยกำหนดแก้ไขแล้ว ติดต่อแอดมินหากต้องการเปลี่ยนแปลง')
   const teams = new Map(fam.kids.map((k) => [k.id, k.team]))
   const travelers = validateTravelers(input, new Set(teams.keys())).map((t) => ({
     ...t, tall: t.kind === 'adult' ? true : t.tall !== false, diet: txt(t.diet, 200),
@@ -602,7 +629,8 @@ export async function saveTripRegistration(actor: TripActor, tripId: string, inp
   const picks = cleanPicks(cfg, input, travelers.length)
 
   const db = vexDb()
-  const existing = check(await db.from('trip_registrations').select('adjustments, terms_accepted_at').eq('trip_id', tripId).eq('parent_id', fam.parentId).eq('is_test', fam.isTest).maybeSingle()) as any
+  const existing = check(await db.from('trip_registrations').select('adjustments, terms_accepted_at, approved_at, status').eq('trip_id', tripId).eq('parent_id', fam.parentId).eq('is_test', fam.isTest).maybeSingle()) as any
+  if (existing?.approved_at && existing.status === 'submitted' && !fam.isAdmin) throw new Error('ทีมงานยืนยันรายการนี้แล้ว หากต้องการแก้ไขกรุณาติดต่อแอดมิน')
   const adjustments = (existing?.adjustments || []) as TripAdjustment[]
   const priced = priceRegistration(cfg, { parent_accompanies: !!input.parent_accompanies, ...picks, adjustments }, travelers)
 
@@ -703,8 +731,11 @@ export async function cancelTripRegistration(actor: TripActor, tripId: string) {
   const cfg = await loadTripConfig(tripId)
   if (!cfg) throw new Error('ไม่พบทริปนี้')
   const fam = await familyOf(actor, cfg)
-  if (!fam.isTest && !tripIsEditable(cfg)) throw new Error('เลยกำหนดแก้ไขแล้ว ติดต่อแอดมิน')
+  if (!fam.isTest && !fam.isAdmin && !tripIsEditable(cfg)) throw new Error('เลยกำหนดแก้ไขแล้ว ติดต่อแอดมิน')
+  const cur = await loadMyRegistration(tripId, fam.parentId, fam.isTest)
+  if (cur?.approved_at && !fam.isAdmin) throw new Error('ทีมงานยืนยันรายการนี้แล้ว หากต้องการยกเลิกกรุณาติดต่อแอดมิน')
   check(await vexDb().from('trip_registrations').update({
+    approved_at: null, approved_by_name: null,
     status: 'cancelled', total_amount: 0, updated_by_name: fam.actorName, updated_by_line_id: fam.lineId, updated_at: new Date().toISOString(),
   }).eq('trip_id', tripId).eq('parent_id', fam.parentId).eq('is_test', fam.isTest))
   return getTripForParent(actor, tripId)
@@ -729,6 +760,7 @@ export async function addTripSlip(actor: TripActor, tripId: string, input: { amo
   const fam = await familyOf(actor, cfg)
   const reg = await loadMyRegistration(tripId, fam.parentId, fam.isTest)
   if (!reg || reg.status !== 'submitted') throw new Error('กรุณาส่งฟอร์มลงทะเบียนก่อนแจ้งโอน')
+  if (!reg.approved_at) throw new Error('รอทีมงานตรวจสอบรายการก่อน แล้วจึงแจ้งโอนได้')
   const amount = num(input.amount)
   if (!(amount > 0)) throw new Error('กรุณากรอกยอดที่โอน')
   const m = /^data:image\/(jpeg|png|webp);base64,(.+)$/.exec(input.image || '')
@@ -746,4 +778,33 @@ export async function addTripSlip(actor: TripActor, tripId: string, input: { amo
     transferred_at: txt(input.transferredAt, 20), status: 'pending', created_by_name: fam.actorName,
   }))
   return getTripForParent(actor, tripId)
+}
+
+/**
+ * Staff approve (or take back) a family's answer. Approve = payment opens on the same link and the
+ * parent can no longer edit; the family gets a LINE message with the amount and the link (real rows only).
+ */
+export async function approveTripRegistration(registrationId: string, approve: boolean, adminName: string) {
+  const db = vexDb()
+  const reg = check(await db.from('trip_registrations').select('id, trip_id, parent_id, is_test, status, total_amount, approved_at').eq('id', registrationId).maybeSingle()) as any
+  if (!reg) throw new Error('ไม่พบรายการ')
+  if (reg.status !== 'submitted') throw new Error('รายการนี้ถูกยกเลิกแล้ว')
+  check(await db.from('trip_registrations').update(approve
+    ? { approved_at: new Date().toISOString(), approved_by_name: adminName }
+    : { approved_at: null, approved_by_name: null }).eq('id', registrationId))
+  if (!approve || reg.approved_at || reg.is_test) return
+  try {
+    const cfg = await loadTripConfig(reg.trip_id)
+    const { data: parent } = await (createServiceClient() as any).from('parents').select('line_user_id').eq('id', reg.parent_id).maybeSingle()
+    const ids = await getParentLineIds(reg.parent_id, parent?.line_user_id || null)
+    if (!ids.length || !cfg) return
+    await enqueueLineText(ids, [
+      `✅ ทีมงานตรวจรายการลงทะเบียน ${cfg.name} แล้ว`,
+      `ยอดที่ต้องชำระ ${formatBaht(num(reg.total_amount))}`,
+      'เปิดลิงก์เดิมเพื่อดูเลขบัญชีและแนบสลิปการโอน',
+      parentLiffUrl(`/trip/${reg.trip_id}`),
+    ].join('\n'))
+  } catch (e) {
+    console.error('[trip approve] LINE notify failed', e) // approval itself already saved
+  }
 }

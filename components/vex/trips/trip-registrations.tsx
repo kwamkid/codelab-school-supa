@@ -6,7 +6,8 @@
 
 import { useMemo, useState } from 'react'
 import { toast } from 'sonner'
-import { Check, X, Undo2, AlertTriangle, Users } from 'lucide-react'
+import Link from 'next/link'
+import { Check, X, Undo2, AlertTriangle, Users, BadgeCheck, Pencil, RotateCcw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Pill, type PillTone } from '@/components/ui/pill'
 import { NumberInput } from '@/components/ui/number-input'
@@ -51,11 +52,14 @@ export function TripRegistrations({ trip, registrations, onChanged }: { trip: Tr
   const real = registrations.filter((r) => !r.is_test)
   const test = registrations.filter((r) => r.is_test)
   const active = real.filter((r) => r.status === 'submitted')
-  const count = (s: PayState) => active.filter((r) => r.balance.state === s).length
+  // payment opens only after staff approve (owner 2026-12-10) → money tabs count approved families only
+  const approved = active.filter((r) => !!r.approved_at)
+  const count = (s: PayState) => approved.filter((r) => r.balance.state === s).length
   const tabs: StatusFilterTab[] = [
     { value: 'all', label: 'ทั้งหมด', count: active.length, activeBg: 'bg-gray-800', inactiveBg: 'bg-gray-50', inactiveLabel: 'text-gray-600', inactiveCount: 'text-gray-900', always: true },
+    { value: 'review', label: 'รอตรวจ/อนุมัติ', count: active.length - approved.length, activeBg: 'bg-blue-600', inactiveBg: 'bg-blue-50', inactiveLabel: 'text-blue-700', inactiveCount: 'text-blue-700' },
     { value: 'unpaid', label: 'ยังไม่โอน', count: count('unpaid') + count('partial'), activeBg: 'bg-red-600', inactiveBg: 'bg-red-50', inactiveLabel: 'text-red-700', inactiveCount: 'text-red-700' },
-    { value: 'pending', label: 'รอตรวจสลิป', count: count('pending') + active.filter((r) => r.balance.state === 'partial' && r.balance.pending > 0).length, activeBg: 'bg-amber-500', inactiveBg: 'bg-amber-50', inactiveLabel: 'text-amber-700', inactiveCount: 'text-amber-700' },
+    { value: 'pending', label: 'รอตรวจสลิป', count: count('pending') + approved.filter((r) => r.balance.state === 'partial' && r.balance.pending > 0).length, activeBg: 'bg-amber-500', inactiveBg: 'bg-amber-50', inactiveLabel: 'text-amber-700', inactiveCount: 'text-amber-700' },
     { value: 'paid', label: 'โอนครบ', count: count('paid'), activeBg: 'bg-green-600', inactiveBg: 'bg-green-50', inactiveLabel: 'text-green-700', inactiveCount: 'text-green-700' },
     { value: 'refund', label: 'รอคืนเงิน', count: count('refund'), activeBg: 'bg-violet-600', inactiveBg: 'bg-violet-50', inactiveLabel: 'text-violet-700', inactiveCount: 'text-violet-700' },
     { value: 'cancelled', label: 'ยกเลิก', count: real.length - active.length, activeBg: 'bg-gray-500', inactiveBg: 'bg-gray-50', inactiveLabel: 'text-gray-500', inactiveCount: 'text-gray-600', separatorBefore: true },
@@ -67,6 +71,8 @@ export function TripRegistrations({ trip, registrations, onChanged }: { trip: Tr
     if (filter === 'cancelled') return r.status === 'cancelled'
     if (r.status !== 'submitted') return false
     if (filter === 'all') return true
+    if (filter === 'review') return !r.approved_at
+    if (!r.approved_at) return false
     if (filter === 'unpaid') return r.balance.state === 'unpaid' || r.balance.state === 'partial'
     if (filter === 'pending') return r.balance.pending > 0
     return r.balance.state === filter
@@ -79,6 +85,22 @@ export function TripRegistrations({ trip, registrations, onChanged }: { trip: Tr
       const json = await res.json()
       if (!res.ok) throw new Error(json.error)
       toast.success(ok)
+      onChanged()
+    } catch (e: any) {
+      toast.error(e?.message || 'ไม่สำเร็จ')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const setApproved = async (r: AdminRegistration, approve: boolean) => {
+    if (!approve && !(await confirm({ title: 'ยกเลิกการอนุมัติ?', description: 'แท็บชำระเงินของผู้ปกครองจะถูกซ่อน และผู้ปกครองกลับมาแก้ฟอร์มได้อีก (ถ้ายังไม่เลยกำหนด)' }))) return
+    setBusy(true)
+    try {
+      const res = await authFetch(`/api/admin/vex/trips/${trip.id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ registrationId: r.id, approve }) })
+      const json = await res.json()
+      if (!res.ok) throw new Error(json.error)
+      toast.success(approve ? (r.is_test ? 'อนุมัติแล้ว (ข้อมูลทดสอบ ไม่ส่ง LINE)' : 'อนุมัติแล้ว · ส่ง LINE แจ้งผู้ปกครองให้ชำระเงิน') : 'ยกเลิกการอนุมัติแล้ว')
       onChanged()
     } catch (e: any) {
       toast.error(e?.message || 'ไม่สำเร็จ')
@@ -111,6 +133,22 @@ export function TripRegistrations({ trip, registrations, onChanged }: { trip: Tr
     const dep = r.departure_transfer_id ? transfer.get(r.departure_transfer_id) : null
     const ticket = (t: typeof arr) => (t?.ticket_kind === 'train' ? '🚄' : '✈️')
     return (
+      <div className="space-y-4">
+      {r.status === 'submitted' && (
+        <div className={r.approved_at ? 'trip-approve-bar trip-approve-bar-done' : 'trip-approve-bar'}>
+          <div className="min-w-0 flex-1">
+            {r.approved_at
+              ? <><p className="font-semibold">อนุมัติแล้ว · ผู้ปกครองเห็นแท็บชำระเงิน</p><p className="text-gray-600">โดย {r.approved_by_name || '—'} · {thaiDateTimeLabel(r.approved_at)}</p></>
+              : <><p className="font-semibold">รอตรวจ · ผู้ปกครองยังไม่เห็นยอดชำระ</p><p className="text-gray-600">เช็คกับผู้จัด ปรับยอดด้านล่างได้ แล้วกดอนุมัติ → ระบบส่ง LINE ให้ผู้ปกครองเข้าลิงก์เดิมไปชำระเงิน</p></>}
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" asChild><Link href={`/vexteam/trips/${trip.id}/edit/${r.id}`}><Pencil className="h-5 w-5 mr-1" />แก้ข้อมูลแทนผู้ปกครอง</Link></Button>
+            {r.approved_at
+              ? <Button variant="outline" disabled={busy} onClick={() => setApproved(r, false)}><RotateCcw className="h-5 w-5 mr-1" />ยกเลิกการอนุมัติ</Button>
+              : <Button disabled={busy} onClick={() => setApproved(r, true)}><BadgeCheck className="h-5 w-5 mr-1" />อนุมัติ · เปิดให้ชำระเงิน</Button>}
+          </div>
+        </div>
+      )}
       <div className="grid gap-6 lg:grid-cols-2">
         <div className="space-y-3">
           <h4 className="font-semibold">ผู้เดินทาง</h4>
@@ -199,6 +237,7 @@ export function TripRegistrations({ trip, registrations, onChanged }: { trip: Tr
           )}
         </div>
       </div>
+      </div>
     )
   }
 
@@ -236,7 +275,9 @@ export function TripRegistrations({ trip, registrations, onChanged }: { trip: Tr
       key: 'state', label: 'สถานะ', defaultWidth: 150, sortValue: (r) => r.balance.state,
       render: (r) => (
         <>
-          {r.status === 'cancelled' ? <Pill tone="gray">ยกเลิก</Pill> : <Pill tone={STATE_TONE[r.balance.state]}>{TRIP_PAY_STATE_LABEL[r.balance.state]}</Pill>}
+          {r.status === 'cancelled' ? <Pill tone="gray">ยกเลิก</Pill>
+            : !r.approved_at ? <Pill tone="blue">รอตรวจ/อนุมัติ</Pill>
+              : <Pill tone={STATE_TONE[r.balance.state]}>{TRIP_PAY_STATE_LABEL[r.balance.state]}</Pill>}
           {r.balance.pending > 0 && r.balance.state !== 'pending' && <Pill tone="amber" className="ml-1">สลิปรอตรวจ</Pill>}
         </>
       ),

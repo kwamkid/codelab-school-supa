@@ -9,7 +9,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
-import { AlertTriangle, BedDouble, Bus, CalendarRange, Car, Check, ChevronLeft, ChevronRight, ClipboardList, Copy, Hotel, Info, Lock, MapPin, Plus, Trash2, Upload, Utensils, Users, Wallet } from 'lucide-react'
+import { AlertTriangle, BedDouble, Bus, CalendarRange, Car, Check, ChevronLeft, ChevronRight, CircleCheck, ClipboardList, Hotel, ImagePlus, Info, Lock, MapPin, Pencil, Plus, Trash2, Utensils, Users, Wallet } from 'lucide-react'
 import { LiffPageHeader } from '@/components/liff/page-header'
 import { Skeleton, SkeletonRows } from '@/components/ui/skeleton'
 import { Button } from '@/components/ui/button'
@@ -28,6 +28,7 @@ import { PinMap, type MapPin as Pin } from '@/components/ui/pin-map'
 import { routeText, useRoutes } from '@/lib/geo/use-routes'
 import { Pill } from '@/components/ui/pill'
 import { CopyButton } from '@/components/ui/copy-button'
+import { BankLogo } from '@/components/ui/bank-logo'
 import { StepBar } from '@/components/ui/step-bar'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useConfirm } from '@/components/ui/confirm-dialog'
@@ -52,6 +53,10 @@ export interface TripData {
   registration: TripRegistration | null
   /** admin test mode only: sample answer to start from (not saved) */
   draft?: unknown
+  /** staff approved the answer → payment tab opens, parent edits locked */
+  approved?: boolean
+  /** staff editing on the family's behalf (admin edit page) */
+  asAdmin?: boolean
   balance: ReturnType<typeof tripBalance> | null
   /** bank account(s) of the family's branch (Settings → การชำระเงิน) */
   payTo: { branchId: string; branchName: string; accounts: { bankName: string; accountName: string; accountNumber: string }[] } | null
@@ -156,6 +161,8 @@ export function TripForm({ call, ready = true, onBack }: {
   /** page tabs (owner 2026-12-10: info and form were one very long page) + the form's current step */
   const [view, setView] = useState<'info' | 'form' | 'pay'>('info')
   const [stepKey, setStepKey] = useState('people')
+  /** sent answer: the form tab shows a "done" card until they press แก้ไข (owner 2026-12-10) */
+  const [editing, setEditing] = useState(false)
   /** top of the tabs — every step change / tab jump scrolls here so the next fields start at the top
       (window.scrollTo did nothing when the page scrolls inside a container) */
   const topRef = useRef<HTMLDivElement>(null)
@@ -248,7 +255,7 @@ export function TripForm({ call, ready = true, onBack }: {
   useEffect(() => {
     if (!ready) return
     call({ action: 'data' })
-      .then((d) => { fill(d); if (d.registration?.status === 'submitted') setView('pay') })
+      .then((d) => { fill(d); if (d.asAdmin) setView('form'); else if (d.approved) setView('pay'); else if (d.registration?.status === 'submitted') setView('form') })
       .catch((e) => setError(e?.message || 'โหลดข้อมูลไม่สำเร็จ'))
   }, [ready, call, fill])
 
@@ -391,8 +398,9 @@ export function TripForm({ call, ready = true, onBack }: {
         },
       })
       fill(res)
-      toast.success('บันทึกแล้ว')
-      setView('pay')
+      toast.success(registered ? 'บันทึกการแก้ไขแล้ว' : 'ส่งฟอร์มเรียบร้อยแล้ว')
+      setEditing(false)
+      setView('form')
       toTop()
     } catch (e: any) {
       toast.error(e?.message || 'บันทึกไม่สำเร็จ')
@@ -430,6 +438,8 @@ export function TripForm({ call, ready = true, onBack }: {
 
   const reg = data.registration
   const registered = reg?.status === 'submitted'
+  const payOpen = registered && !!data.approved && !data.asAdmin
+  const showDone = registered && !editing && !data.asAdmin
   const notices = (trip.notices || '').split('\n').map((s) => s.trim()).filter(Boolean)
   const termLines = (trip.refund_terms || '').split('\n').map((s) => s.trim()).filter(Boolean)
   const fit = roomFit(trip, hotel?.id, roomPicks, heads.people)
@@ -448,21 +458,26 @@ export function TripForm({ call, ready = true, onBack }: {
         <h1 className="text-xl font-semibold">{trip.name}</h1>
         <p className="text-gray-600 flex flex-wrap items-center gap-x-2"><CountryLabel code={trip.country_code} city={trip.city} /><span>· {thaiDateLabel(trip.date_start)}{trip.date_end && trip.date_end !== trip.date_start ? ` – ${thaiDateLabel(trip.date_end)}` : ''}</span></p>
         {trip.levels.length > 0 && <div className="flex flex-wrap gap-2">{trip.levels.map((l) => <LevelBadge key={l} level={l} />)}</div>}
-        {locked ? (
+        {data.asAdmin ? (
+          <p className="rounded-lg bg-blue-50 p-3 text-blue-800">แอดมินกำลังแก้ข้อมูลแทนผู้ปกครอง ({data.family.name}) · บันทึกได้แม้เลยกำหนดหรือยืนยันแล้ว</p>
+        ) : data.approved ? null : locked ? (
           <p className="flex items-center gap-2 rounded-lg bg-gray-100 p-3 text-gray-700"><Lock className="h-5 w-5" />ปิดรับการแก้ไขแล้ว ({thaiDateTimeLabel(trip.deadline)}) ติดต่อแอดมินหากต้องการเปลี่ยนแปลง</p>
         ) : (
           <p className="rounded-lg bg-amber-50 p-3 text-amber-800">แก้ไขข้อมูลได้ถึง <b>{thaiDateTimeLabel(trip.deadline)}</b> หลังจากนั้นทีมงานจะสรุปส่งผู้จัดงาน</p>
         )}
         {trip.currency !== 'THB' && <p className="text-gray-600">ราคาจากผู้จัดเป็น {trip.currency} คิดเป็นบาทที่ <b className="num">1 {trip.currency} = {trip.fx_rate} บาท</b></p>}
-        {registered && <Pill tone="green">ลงทะเบียนแล้ว · แก้ล่าสุด {thaiDateTimeLabel(reg!.updated_at)}</Pill>}
+        {registered && (data.approved
+          ? <Pill tone="green">ทีมงานยืนยันแล้ว · ชำระเงินได้</Pill>
+          : <Pill tone="blue">ส่งฟอร์มแล้ว · รอทีมงานสรุปยอด</Pill>)}
       </div>
 
       <Tabs value={view} onValueChange={(v) => setView(v as any)}>
         <div ref={topRef} />
         <TabsList variant="line" className="liff-tabs">
+          {/* approved → payment is what they came back for: first tab (owner 2026-12-10) */}
+          {payOpen && <TabsTrigger value="pay"><Wallet />ชำระเงิน</TabsTrigger>}
           <TabsTrigger value="info"><Info />ข้อมูลทริป</TabsTrigger>
-          <TabsTrigger value="form"><ClipboardList />{registered ? 'แก้ไขฟอร์ม' : 'กรอกฟอร์ม'}</TabsTrigger>
-          {registered && <TabsTrigger value="pay"><Wallet />ชำระเงิน</TabsTrigger>}
+          <TabsTrigger value="form"><ClipboardList />{data.asAdmin ? 'ฟอร์มผู้ปกครอง' : registered ? 'ฟอร์มของฉัน' : 'กรอกฟอร์ม'}</TabsTrigger>
         </TabsList>
 
         <TabsContent value="info" className="mt-0">
@@ -475,13 +490,23 @@ export function TripForm({ call, ready = true, onBack }: {
           </section>
         )}
           <div className="bg-white px-4 py-5">
-            <Button className="w-full" size="lg" onClick={() => { setView('form'); toTop() }}>
-              {registered ? 'ดู / แก้ไขฟอร์ม' : 'เริ่มกรอกฟอร์ม'}<ChevronRight className="h-5 w-5" />
+            <Button className="w-full" size="lg" onClick={() => { setView(payOpen ? 'pay' : 'form'); toTop() }}>
+              {payOpen ? 'ไปชำระเงิน' : registered ? 'ดูฟอร์มของฉัน' : 'เริ่มกรอกฟอร์ม'}<ChevronRight className="h-5 w-5" />
             </Button>
           </div>
         </TabsContent>
 
         <TabsContent value="form" className="mt-0" onKeyDown={enterNext}>
+      {showDone ? (
+        <SubmittedCard
+          reg={reg!}
+          approved={!!data.approved}
+          deadline={trip.deadline}
+          canEdit={!locked}
+          onEdit={() => { setEditing(true); setStepKey('people'); toTop() }}
+          onPay={() => { setView('pay'); toTop() }}
+        />
+      ) : (<>
       <StepBar steps={steps} current={cur} done={doneSteps} onPick={goStep} />
       <div className="mt-2 space-y-2">
         {cur === 'people' && (<>
@@ -822,15 +847,46 @@ export function TripForm({ call, ready = true, onBack }: {
           {cur !== 'summary' && <Button size="lg" className="flex-1" onClick={next}>ถัดไป · {steps[stepIdx + 1]?.label}<ChevronRight className="h-5 w-5" /></Button>}
         </div>
       </div>
+      </>)}
         </TabsContent>
 
-        {registered && data.balance && (
+        {payOpen && data.balance && (
           <TabsContent value="pay" className="mt-0">
             <PaymentSection reg={reg!} balance={data.balance} payTo={data.payTo} call={call} onDone={fill} />
           </TabsContent>
         )}
       </Tabs>
     </div>
+  )
+}
+
+// ---- ส่งฟอร์มแล้ว ------------------------------------------------------------
+
+/** form tab after sending: what happens next, until the parent presses แก้ไข */
+function SubmittedCard({ reg, approved, deadline, canEdit, onEdit, onPay }: {
+  reg: TripRegistration; approved: boolean; deadline: string | null; canEdit: boolean; onEdit: () => void; onPay: () => void
+}) {
+  const people = reg.travelers.length
+  return (
+    <section className="bg-white px-4 py-8">
+      <div className="done-card">
+        <span className="done-card-icon"><CircleCheck /></span>
+        <h2 className="text-xl font-semibold">กรอกฟอร์มเรียบร้อยแล้ว</h2>
+        <p className="text-gray-600">ผู้เดินทาง {people} คน · ส่งล่าสุด {thaiDateTimeLabel(reg.updated_at)}</p>
+        {approved ? (
+          <p className="rounded-lg bg-green-50 p-3 text-green-800">ทีมงานยืนยันรายการแล้ว ยอดที่ต้องชำระอยู่ในแท็บ "ชำระเงิน" · ต้องการเปลี่ยนแปลงกรุณาติดต่อแอดมิน</p>
+        ) : (
+          <p className="rounded-lg bg-blue-50 p-3 text-blue-800">รอทีมงานตรวจกับผู้จัดงานแล้วสรุปยอดให้อีกครั้ง เมื่อเรียบร้อยจะแจ้งทาง LINE และเปิดให้ชำระเงินในลิงก์นี้</p>
+        )}
+        {!approved && canEdit && deadline && <p className="text-gray-600">แก้ไขได้ถึง <b>{thaiDateTimeLabel(deadline)}</b></p>}
+      </div>
+      <div className="mt-6 space-y-2">
+        {approved && <Button className="w-full" size="lg" onClick={onPay}><Wallet className="h-5 w-5 mr-1" />ไปชำระเงิน</Button>}
+        <Button className="w-full" size="lg" variant={approved ? 'outline' : 'default'} onClick={onEdit}>
+          <Pencil className="h-5 w-5 mr-1" />{canEdit ? 'แก้ไขข้อมูล' : 'ดูข้อมูลที่กรอก'}
+        </Button>
+      </div>
+    </section>
   )
 }
 
@@ -846,7 +902,6 @@ function PaymentSection({ reg, balance, payTo, call, onDone }: {
   const [time, setTime] = useState('')
   const [slip, setSlip] = useState<{ file: Blob; url: string } | null>(null)
   const [sending, setSending] = useState(false)
-  const [copied, setCopied] = useState(false)
 
   useEffect(() => { setAmount(balance.due > 0 ? balance.due : null) }, [balance.due])
 
@@ -895,48 +950,65 @@ function PaymentSection({ reg, balance, payTo, call, onDone }: {
 
       {balance.due > 0 && (
         <>
-          {payTo?.accounts.length ? payTo.accounts.map((acc) => (
-            <div key={acc.accountNumber} className="rounded-lg bg-gray-50 p-4 space-y-2">
-              {payTo.branchName && <p className="text-gray-500">บัญชีสาขา{payTo.branchName}</p>}
-              <p className="font-semibold">{acc.bankName}</p>
-              <p className="text-gray-600">{acc.accountName}</p>
-              <button
-                type="button"
-                className="flex w-full items-center justify-between rounded-lg bg-white p-3"
-                onClick={async () => {
-                  try { await navigator.clipboard.writeText(acc.accountNumber.replace(/[-\s]/g, '')); setCopied(true); setTimeout(() => setCopied(false), 1500) } catch { /* blocked */ }
-                }}
-              >
-                <span className="num text-lg font-semibold">{acc.accountNumber}</span>
-                <span className="flex items-center gap-1 text-primary">{copied ? <><Check className="h-4 w-4" />คัดลอกแล้ว</> : <><Copy className="h-4 w-4" />คัดลอก</>}</span>
-              </button>
-            </div>
-          )) : (
-            <p className="rounded-lg bg-amber-50 p-4 text-amber-800">ยังไม่มีเลขบัญชีสำหรับสาขาของคุณ กรุณาติดต่อแอดมินก่อนโอน</p>
-          )}
-          <div className="grid gap-3">
-            <div className="space-y-1">
-              <Label className="text-base">ยอดที่โอน</Label>
-              <NumberInput value={amount} onValueChange={setAmount} decimals={2} suffix="฿" />
-            </div>
-            <div className="space-y-1">
-              <Label className="text-base">วันเวลาที่โอน</Label>
-              <div className="grid grid-cols-[1fr_8rem] gap-2">
-                <DateRangePicker mode="single" value={date || undefined} onChange={(d) => setDate(d || '')} />
-                <TimePicker value={time} onChange={setTime} />
+          {/* ข้อ 1) where to transfer: bank logo, copy the number and the amount */}
+          <div className="space-y-2">
+            <p className="font-semibold">1. โอนเข้าบัญชี{payTo?.branchName ? `สาขา${payTo.branchName}` : ''}</p>
+            {payTo?.accounts.length ? payTo.accounts.map((acc) => (
+              <div key={acc.accountNumber} className="pay-account">
+                <div className="flex items-center gap-3">
+                  <BankLogo name={acc.bankName} size="lg" />
+                  <div className="min-w-0">
+                    <p className="font-semibold">ธนาคาร{acc.bankName.replace(/^ธนาคาร/, '')}</p>
+                    <p className="text-gray-600">{acc.accountName}</p>
+                  </div>
+                </div>
+                <div className="pay-copy-row">
+                  <span><span className="block text-sm text-gray-500">เลขที่บัญชี</span><span className="num text-xl font-semibold">{acc.accountNumber}</span></span>
+                  <CopyButton text={acc.accountNumber.replace(/[-\s]/g, '')} label="คัดลอก" />
+                </div>
+                <div className="pay-copy-row">
+                  <span><span className="block text-sm text-gray-500">ยอดที่ต้องโอน</span><span className="num text-xl font-semibold text-primary">{formatBaht(balance.due)}</span></span>
+                  <CopyButton text={String(balance.due)} label="คัดลอก" />
+                </div>
               </div>
-            </div>
+            )) : (
+              <p className="rounded-lg bg-amber-50 p-4 text-amber-800">ยังไม่มีเลขบัญชีสำหรับสาขาของคุณ กรุณาติดต่อแอดมินก่อนโอน</p>
+            )}
+          </div>
+
+          {/* ข้อ 2) slip first — nothing else is asked until there is a slip (owner 2026-12-10) */}
+          <div className="space-y-3">
+            <p className="font-semibold">2. แนบสลิปการโอน</p>
             <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={(e) => pick(e.target.files?.[0])} />
             {slip ? (
               <div className="flex items-center gap-3">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={slip.url} alt="สลิป" className="h-28 w-24 rounded object-cover" />
+                <img src={slip.url} alt="สลิป" className="h-32 w-24 rounded-lg object-cover" />
                 <Button variant="outline" onClick={() => fileRef.current?.click()}>เปลี่ยนรูป</Button>
               </div>
             ) : (
-              <Button variant="outline" onClick={() => fileRef.current?.click()}><Upload className="h-5 w-5 mr-1" />แนบสลิป</Button>
+              <button type="button" className="slip-drop press-flat" onClick={() => fileRef.current?.click()}>
+                <ImagePlus className="h-8 w-8" />
+                <span className="font-medium">แตะเพื่อเลือกรูปสลิป</span>
+                <span className="text-sm text-gray-500">ภาพหน้าจอจากแอปธนาคาร</span>
+              </button>
             )}
-            <Button size="lg" onClick={send} disabled={sending}>{sending ? 'กำลังส่ง…' : 'แจ้งโอน'}</Button>
+            {slip && (
+              <div className="grid gap-3">
+                <div className="space-y-1">
+                  <Label className="text-base">ยอดที่โอน</Label>
+                  <NumberInput value={amount} onValueChange={setAmount} decimals={2} suffix="฿" />
+                </div>
+                <div className="space-y-1">
+                  <Label className="text-base">วันเวลาที่โอน</Label>
+                  <div className="grid grid-cols-[1fr_8rem] gap-2">
+                    <DateRangePicker mode="single" value={date || undefined} onChange={(d) => setDate(d || '')} />
+                    <TimePicker value={time} onChange={setTime} />
+                  </div>
+                </div>
+              </div>
+            )}
+            <Button size="lg" className="w-full" onClick={send} disabled={sending || !slip}>{sending ? 'กำลังส่ง…' : slip ? 'แจ้งโอน' : 'แนบสลิปก่อนแจ้งโอน'}</Button>
           </div>
         </>
       )}
