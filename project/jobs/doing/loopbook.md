@@ -41,7 +41,8 @@ Repo `~/Projects/codelab/loopbook` → github codelabthailand/loopbook-codelab �
 - [x] Round 2: team tap still showed nothing (loading.tsx skipped for prefetched routes) → NavLoader (click on internal <a> → Splash until path changes, 10s give-up) · Splash has no 'loading' word · refresh loop min 1.4s — loopbook 48e213b (pushed)
 - [x] Round 3: team tap blank = /teams and /t/[id] auto-redirect (one team / one robot) rendered null during router.replace → Splash instant; pull release → full-screen Splash ≥1.4s — loopbook deb627a (pushed with 79f65ec)
 - [x] Round 4: owner has 2 teams; tap showed only the footer at the top = root layout Suspense had no fallback → `fallback={<Splash instant />}` — loopbook 79f65ec (pushed)
-- [ ] Owner to re-try on phone (round 4)
+- [x] Round 5: owner wants the page kept during pull refresh → Splash `overlay` (see-through) ≥1s — loopbook 7238e67 (not pushed)
+- [ ] Owner to re-try on phone (round 5)
 - [x] Timeline date badges in Thai day colours (`--color-day-0..6`, `.day-badge`, `dayOfWeek`) + next.config fails a Vercel production build without Supabase env — loopbook 242a588 (13 Dec 2026, pushed)
 - [x] (fixed 13 Dec 2026: owner had redeployed old 873900e; promoted ce2e8c0, live bundle verified) Live site shows DEMO: env vars ARE set (Prod+Preview); ce2e8c0 built OK (GitHub status success) but the production domain + loopbook-codelab.vercel.app serve an OLD prototype-era deployment (text removed in 2d53c87) → looks like an Instant Rollback (Vercel then stops auto-promoting). Owner: Promote ce2e8c0 / Undo Rollback at vercel.com/codelabs-projects-e2b2bbf4/loopbook-codelab/deployments. DB data intact (3 teams). Vercel = codelabthailand account, not reachable from the AOO MCP
 
