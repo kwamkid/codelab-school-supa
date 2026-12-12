@@ -39,7 +39,7 @@ Repo `~/Projects/codelab/loopbook` → github codelabthailand/loopbook-codelab �
 - [x] Pull-to-refresh (`components/app/pull-to-refresh.tsx`, mounted once in layout; soft store reload, html overscroll none) + `Splash` (animated LoopMark centre screen, error = retry) replaces the bare loading text — loopbook ce2e8c0 (13 Dec 2026), typecheck only: dev server not run
 - [ ] Owner to try on phone: pull down on /teams or a robot page (installed app + browser), and the splash on first open
 - [x] Timeline date badges in Thai day colours (`--color-day-0..6`, `.day-badge`, `dayOfWeek`) + next.config fails a Vercel production build without Supabase env — loopbook 242a588 (13 Dec 2026, not pushed)
-- [ ] Live site fell back to DEMO after pushing ce2e8c0: Vercel build had no NEXT_PUBLIC_SUPABASE_* (bundle shows demo text; DB data intact, 3 teams). Owner must check Vercel env (Production) + redeploy; Vercel is on the codelabthailand account, not reachable from the AOO MCP
+- [ ] Live site shows DEMO: env vars ARE set (Prod+Preview); ce2e8c0 built OK (GitHub status success) but the production domain + loopbook-codelab.vercel.app serve an OLD prototype-era deployment (text removed in 2d53c87) → looks like an Instant Rollback (Vercel then stops auto-promoting). Owner: Promote ce2e8c0 / Undo Rollback at vercel.com/codelabs-projects-e2b2bbf4/loopbook-codelab/deployments. DB data intact (3 teams). Vercel = codelabthailand account, not reachable from the AOO MCP
 
 ## Resume note
 Resume at: nothing to build — only the owner's wording review of lib/terms.ts (TH + EN). Apply their edits, bump TERMS_VERSION if the Thai text changes (re-consent).
