@@ -27,7 +27,7 @@ Repo `~/Projects/codelab/loopbook` → github codelabthailand/loopbook-codelab �
 
 - [x] Brand: EDP-loop wordmark + icon (components/app/logo.tsx), /edp guide page — loopbook f6110d8, pushed + live
 - [x] App menu (switch team, rename, theme sub-page) + no-team onboarding on /teams — loopbook d8f6dcf + 34e089c (big ChoiceTile buttons), pushed + live; owner to check on the live site (localhost:3000 sign-in bounces to app.codelabthailand.com: redirect URL not allowed for that port)
-- [ ] Language switch TH/EN (owner asked 12 Dec 2026): move every UI string to a central dictionary + `lang` on profile + menu row
+- [ ] **NEXT — Language switch TH/EN** (owner asked 12 Dec 2026, spec 12 Dec): move every UI string to a central dictionary (th + en) + `lang` column on loopbook.profiles (lb_set_lang RPC, like lb_set_theme) + adapter. UI = **flag toggle in the ☰ menu (🇹🇭 ⇄ 🇬🇧, tap/drag switch, one row — NOT a sub-page)**; use real flag icons (CodeLab has `country-flag-icons` in components/ui/country-flag.tsx — copy the pattern). **The /edp page (lib/edp.ts EDP_GUIDE) and PDPA text (lib/terms.ts) follow the same language** — translate both. Default th.
 - [x] Test team 'ทีมทดสอบ Claude' deleted (owner approved 12 Dec 2026)
 
 ## Resume note
