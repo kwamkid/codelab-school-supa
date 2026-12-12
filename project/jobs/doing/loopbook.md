@@ -28,9 +28,12 @@ Repo `~/Projects/codelab/loopbook` → github codelabthailand/loopbook-codelab �
 
 - [x] Brand: EDP-loop wordmark + icon (components/app/logo.tsx), /edp guide page — loopbook f6110d8, pushed + live
 - [x] /edp redesign: scroll-stack sticky cards (ScrollStack + `.stack-*` in globals.css), huge stage word + other-language word top right, page-local ไทย|EN switch (LangSwitch, localStorage `lb:edp-lang`), EN copy in lib/edp.ts (EDP_GUIDE_EN, EDP_COPY) — loopbook 57b3924 (2026-12-12)
-- [ ] Push loopbook `57b3924` (/edp redesign) — waits for the owner's push
+- [ ] Push loopbook 13 commits `90c6d99`..`2d53c87` (incl. other session's `57b3924`) — auto-mode blocked the push 12 Dec; owner pushes or approves
 - [x] App menu (switch team, rename, theme sub-page) + no-team onboarding on /teams — loopbook d8f6dcf + 34e089c (big ChoiceTile buttons), pushed + live; owner to check on the live site (localhost:3000 sign-in bounces to app.codelabthailand.com: redirect URL not allowed for that port)
-- [ ] **NEXT — Language switch TH/EN** (owner asked 12 Dec 2026, spec 12 Dec): move every UI string to a central dictionary (th + en) + `lang` column on loopbook.profiles (lb_set_lang RPC, like lb_set_theme) + adapter. UI = **flag toggle in the ☰ menu (🇹🇭 ⇄ 🇬🇧, tap/drag switch, one row — NOT a sub-page)**; use real flag icons (CodeLab has `country-flag-icons` in components/ui/country-flag.tsx — copy the pattern). **The /edp page (lib/edp.ts EDP_GUIDE) and PDPA text (lib/terms.ts) follow the same language** — translate both. Default th. **/edp EN is already written (57b3924)** — when the global lang lands, drive EdpGuide from it and delete the page-local LangSwitch + `lb:edp-lang` key (or keep LangSwitch as the menu toggle's look).
+- [x] Language switch TH/EN — loopbook `2d53c87` (12 Dec 2026). Central: `lib/i18n/langs.ts` (one row per language: flag/locale/name), `dict.ts` (every UI string per language, TS forces the same shape), `local.ts` (device language), `useT()`. DB `loopbook.profiles.lang` accepts any 2-letter code (migration `20261212_loopbook_lang`). **Add Chinese = 1 row in langs.ts + `zh` block in dict.ts + EDP_GUIDES/EDP_COPY (lib/edp.ts) + TERMS_BY_LANG (lib/terms.ts) + flag svg** — no migration. Flag toggle (tap = next, drag = next/prev) in menu, sign-in, welcome, /edp.
+- [x] Central icons — `components/ui/icons.tsx` `I.<meaning>` (owner 12 Dec: icons in one place); pages never import lucide-react; stage glyphs re-exported there.
+- [x] Set own starting version (`lb_set_start_version`, only while the robot has 1 version) + "พักหุ่น" wording + solid badge on the versions page — `2d53c87`
+- [ ] Owner reviews the English PDPA translation (`loopbook/lib/terms.ts` TERMS_FULL_EN; Thai is authoritative)
 - [x] Test team 'ทีมทดสอบ Claude' deleted (owner approved 12 Dec 2026)
 
 ## Resume note
