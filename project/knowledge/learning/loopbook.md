@@ -10,7 +10,8 @@
 ---
 
 ## 2026-12-12 — deploy setup
-- Repo `codelabthailand/loopbook-codelab` (GitHub user account, not an org; `kwamkid` is a collaborator so this machine can push). Vercel project in team codelabs-projects, domain loopbook.codelabthailand.com. The local Vercel CLI/MCP is logged into team AOO only → the codelab team's Vercel settings must be clicked by the owner.
+- Repo `codelabthailand/loopbook-codelab` (GitHub user account, not an org; `kwamkid` is a collaborator so this machine can push).
+- 2026-12-12: push of 333dd0f (author kwamkid) → Vercel status "Deployment was blocked" (GitHub commit status, `gh api repos/codelabthailand/loopbook-codelab/commits/<sha>/status`). The commit author is not a member of the codelabs-projects Vercel team → the owner must approve/redeploy in the Vercel dashboard, or add the kwamkid GitHub account to that team. Check the status after every push; don't wait on the domain. Vercel project in team codelabs-projects, domain loopbook.codelabthailand.com. The local Vercel CLI/MCP is logged into team AOO only → the codelab team's Vercel settings must be clicked by the owner.
 
 ## 2026-12-12 — Next 16 / Tailwind v4 / React compiler traps
 - Tailwind v4 drops `cursor: pointer` on buttons → set it once in `@layer base` (aa841e0).
