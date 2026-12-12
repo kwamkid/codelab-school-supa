@@ -2,7 +2,7 @@
 > What the app can do, in customer wording: what it does · what it uses/connects · limits · date.
 
 <!-- toc -->
-**Contents** (13)
+**Contents** (14)
 - Ad source on customers ("มาจากโฆษณา") — 2026-11-20
 - Meta Conversions API match keys — 2026-11-20
 - Summary page `/reports/summary` — 2026-11-20
@@ -16,6 +16,7 @@
 - Students list filters + dashboard timetable — 2026-12-09
 - Trip settings: maps, routes and page editor — 2026-12-10
 - Trip approval, payment and "my form" — 2026-12-10
+- Installed app opens on chat + LINE group alerts — 2026-12-11
 <!-- /toc -->
 
 ---
@@ -61,3 +62,6 @@ Hotel and venue pins on a map (China uses Amap, elsewhere OpenStreetMap): drag t
 
 ## Trip approval, payment and "my form" — 2026-12-10
 After a parent sends the trip form they see "form sent" with what they chose, by section, and can edit until the deadline. Staff check and approve each family; only then does the payment tab open (first tab) on the same LINE link, with the branch bank logo, copy buttons for account number and amount, and slip upload first. Parents get a LINE message on approval; after approval only staff can change the family's answers (staff can fill in on the parent's behalf). Admin can adjust the amount per family. Staff can try the whole flow with test data first.
+
+## Installed app opens on chat + LINE group alerts — 2026-12-11
+The installed staff app (super admin / branch admin) opens straight on the chat page; going back from a chat room returns to the chat list, also after opening a room from a notification. LINE group messages now alert staff when the group tags the school account, tags @All or a teacher, or writes "แอดมิน"/"admin" — other group chatter stays silent. Dashboard: refresh button sits inside the date control; the "needs a photo" tab follows the chosen date.

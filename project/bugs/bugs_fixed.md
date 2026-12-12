@@ -3,12 +3,18 @@
 > Fixed bugs, newest on top: symptom → root cause → fix → links.
 
 <!-- toc -->
-**Contents** (2)
+**Contents** (3)
+- 2026-12-11 — App push "stopped popping" while LINE chats kept coming
 - 2026-11-20 — Attendance "checked" rate overstated (teachers who never checked looked checked)
 - 2026-11-20 — Supabase alert "Table publicly accessible" (rls_disabled_in_public)
 <!-- /toc -->
 
 ---
+
+## 2026-12-11 — App push "stopped popping" while LINE chats kept coming
+- Symptom: installed app got no push after ~9am though LINE messages arrived. Subscriptions were valid (Apple 201), VAPID keys matched.
+- Root cause: most traffic is LINE groups (that day 97 group vs 39 1:1 inbound) and only 1:1 rooms ever pushed.
+- Fix: groups push only when they call us — @OA (isSelf), @All, @ an active teacher, or แอดมิน/admin in text (`groupCallsUs` in lib/services/chat-webhook.ts; mentions saved in message metadata by app/api/webhooks/line/route.ts) — 978c694.
 
 ## 2026-11-20 — Attendance "checked" rate overstated (teachers who never checked looked checked)
 - Symptom: teachers เช็ค / แพรวรุ่ง showed checked sessions with 0 present; reports counted 832 sessions-rows as checked that nobody pressed.

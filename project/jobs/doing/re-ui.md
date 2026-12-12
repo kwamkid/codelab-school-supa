@@ -26,11 +26,13 @@
 - [ ] Allergy alert misses trial kids (no students row) — would need trial_bookings/trial_sessions allergy field; not requested yet, ask before building
 - [x] Dashboard refresh button (RefreshCw, app/(admin)/dashboard/page.tsx) looks different from the new day-stepper control — restyle to match (.day-stepper classes in globals.css) → now a ⟳ segment inside the stepper: DateRangePicker `onRefresh`/`refreshing` (ad4068d)
 - [x] Dashboard "ต้องถ่ายรูป" tab always counts today, while allergy tab follows the selected date — make PhotoTodoList take `date` (photo-todo API already takes ?date) → done (ad4068d)
+- [x] Side jobs: installed app opens on /chat + back from room → list (a2e0eb3); LINE group push when tagged/called (978c694) — owner verified on phone 2026-12-11
+- [x] Pushed e3b58aa..978c694 (8 commits, 2026-12-11)
 
 ## Resume note
-Resume at: old floating back links → `PageHeader backHref` (/classes/new, /parents/new …), then attendance leftovers. Round 5 + dashboard small items done (249e544, ad4068d).
+Resume at: old floating back links → `PageHeader backHref` (/classes/new, /parents/new …), then attendance leftovers. Round 5 + dashboard small items done (249e544, ad4068d). Unverified in browser: Round 5 spots trial report, chat side panel, parent dialog, makeup dialogs, events, compact enrollment form, print dialogs — glance at them while passing.
 ### State
-All work committed and pushed (e3b58aa); only `dev-plan/vex-team-management.md` is dirty (another session — don't commit). tsc clean.
+All work committed and pushed (978c694); only `dev-plan/vex-team-management.md` is dirty (another session — don't commit). tsc clean.
 ### Gotchas
 - DataTable fitWidth only applies with no saved widths → bump `storageKey` when changing columns. Nowrap/truncate text sets the column floor; use `line-clamp-1 break-all` to let it shrink.
 - `profile_image` holds a storage PATH (private bucket) — raw `<img>` must use `StudentPhotoImg`.
