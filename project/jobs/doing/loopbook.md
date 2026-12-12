@@ -26,7 +26,7 @@ Repo `~/Projects/codelab/loopbook` → github codelabthailand/loopbook-codelab �
 - [x] Phase 1 leftovers: PWA manifest + icons — loopbook 8d7b553 (regenerate with scripts/generate-pwa-icons.mjs)
 
 - [x] Brand: EDP-loop wordmark + icon (components/app/logo.tsx), /edp guide page — loopbook f6110d8, pushed + live
-- [x] App menu (switch team, rename, theme sub-page) + no-team onboarding on /teams — loopbook d8f6dcf, NOT pushed, not yet seen in a browser (localhost:3000 sign-in bounces to app.codelabthailand.com: redirect URL not allowed for that port)
+- [x] App menu (switch team, rename, theme sub-page) + no-team onboarding on /teams — loopbook d8f6dcf + 34e089c (big ChoiceTile buttons), pushed + live; owner to check on the live site (localhost:3000 sign-in bounces to app.codelabthailand.com: redirect URL not allowed for that port)
 - [ ] Language switch TH/EN (owner asked 12 Dec 2026): move every UI string to a central dictionary + `lang` on profile + menu row
 - [x] Test team 'ทีมทดสอบ Claude' deleted (owner approved 12 Dec 2026)
 
