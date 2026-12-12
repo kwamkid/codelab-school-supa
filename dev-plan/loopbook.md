@@ -12,7 +12,7 @@
 
 | Topic | Decision |
 |---|---|
-| Where | **Separate app** — own repo, own Supabase project, own Vercel project. NOT inside codelab-school-supa (its RLS assumes `authenticated` ≈ staff; public sign-up would put CodeLab PII at risk). No link to CodeLab data. |
+| Where | **Separate app** (own repo + Vercel project) — **data in CodeLab's Supabase project as schema `loopbook`** (owner 12 Dec 2026, replaces "own Supabase project"). Tables not exposed; browser calls only `public.lb_*` RPCs (membership checked inside) + private bucket `loopbook-media`. Shared `auth.users` → every CodeLab RPC must be staff-guarded (done `20261212_staff_rpc_guard`). No link to CodeLab data. |
 | Users | Anyone (CodeLab kids + general public). |
 | Login | **Google only** (same Google account kids already have). |
 | Roles | **None.** Every team member is equal: log, invite, settle a version, fix a bug. |
@@ -20,6 +20,7 @@
 | Removed | Decision Matrix, test results ("ผ่าน 3 จาก 4"), roles, AI stage guessing. |
 | Naming | "Product" = the team's project (UI says "งาน"); inside it **robots** (หุ่น 1, หุ่น 2). |
 | Robots (12 Dec) | **Several robots active at once**: improve หุ่น 1 (v1.x) for next month's competition while building หุ่น 2 (v2.0) for one in 2–3 months. |
+| Themes (12 Dec) | Kids pick a theme (มืดสนุก · นีออน · ใต้ทะเล · สมุดขาว · ลูกกวาด), kept on the account. Tokens only: `[data-theme]` blocks in globals.css, list in `lib/theme.ts`. |
 | Skip pickers (12 Dec) | One team → straight into it; one product → straight to its timeline. Team **logo** upload (initials on a colour if none). |
 
 ## Concepts (keep these separate — the owner got confused when they mixed)
@@ -176,10 +177,10 @@ product list/create, log detail (full-size photos via lightbox, edit text, delet
 ## Phases
 
 **1 · MVP (use in class)**
-- [ ] New repo + Supabase project + Vercel project; Google login (aoo-techstack auth)
-- [ ] Tables + RLS + `private` helpers; invite link/QR + accept
-- [ ] Product → modules → v1.0; บันทึกด่วน with photos + audio + modules + stage
-- [ ] Timeline with filters (version, module); log detail
+- [x] Repo + Vercel project; schema `loopbook` in CodeLab Supabase (`20261212_loopbook_schema`); Google login (loopbook 86b5969)
+- [x] Tables + RLS (no policies, RPC-only) + `loopbook.*` helpers; invite link/real QR + accept
+- [x] Product → modules → v1.0; บันทึกด่วน with photos + audio + modules + stage (uploads after the row; offline queue = phase 2)
+- [x] Timeline with filters (version, module); log detail — reads all of my teams in one `lb_get_state` (pilot scale; paginate server-side when teams grow)
 - [ ] PWA manifest + icons; "open in Safari/Chrome" hint for the LINE browser
 
 **2 · Bugs + versions**
@@ -196,9 +197,9 @@ product list/create, log detail (full-size photos via lightbox, edit text, delet
 ## Open before Phase 1
 
 - [x] Domain / Vercel project name — `loopbook.codelabthailand.com`, repo `codelabthailand/loopbook-codelab`, Vercel team codelabs-projects (2026-12-12)
-- [ ] PDPA: most users are minors → privacy notice + guardian acknowledgement at first sign-in;
+- [x] PDPA draft in `lib/terms.ts` + `/welcome` (guardian tick) + `/privacy` — owner to review wording (was: most users are minors → privacy notice + guardian acknowledgement at first sign-in;
       media visible to team members only, never public (use the `thai-pdpa` skill to draft)
-- [ ] Supabase plan (Free is fine for the pilot; see storage cost)
+- [x] Supabase: CodeLab's project (schema `loopbook`), storage counts against its plan
 - [ ] Teachers: no roles → a teacher simply joins each team via its invite link
 
 ## Prototype decisions (owner, 2026-12-12) — clickable mock in `~/Projects/codelab/loopbook`, live at loopbook.codelabthailand.com
