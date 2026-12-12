@@ -21,9 +21,9 @@ Repo `~/Projects/codelab/loopbook` → github codelabthailand/loopbook-codelab �
 - [x] Schema `loopbook` + `lb_*` RPCs + bucket `loopbook-media` applied to CodeLab DB (`20261212_loopbook_schema`), dry-run tested with 2 users
 - [x] App live mode: Google sign-in, consent gate, store adapters, media upload, real QR, 5 themes, MeButton (loopbook 86b5969)
 - [x] Redirect URLs added by owner; tested on localhost in Chrome: Google sign-in → /welcome → team → product → bug log persisted; neon + paper themes (fixes loopbook 333dd0f)
-- [ ] Test on a phone: photo + voice upload, invite a 2nd Google account by QR
+- [x] Phone test of upload/invite → moved to `jobs/owner-checks.md` (12 Dec 2026)
 - [x] Vercel env set by owner; pushed aa841e0…333dd0f + Redeploy 94eeb31 (author codelabthailand) → live mode on loopbook.codelabthailand.com
-- [ ] Owner reviews privacy notice wording (`loopbook/lib/terms.ts`)
+- [ ] รอคุณแอม: review Thai privacy notice wording (`loopbook/lib/terms.ts` TERMS_SUMMARY/TERMS_FULL)
 - [x] Phase 1 leftovers: PWA manifest + icons — loopbook 8d7b553 (regenerate with scripts/generate-pwa-icons.mjs)
 
 - [x] Brand: EDP-loop wordmark + icon (components/app/logo.tsx), /edp guide page — loopbook f6110d8, pushed + live
@@ -33,14 +33,15 @@ Repo `~/Projects/codelab/loopbook` → github codelabthailand/loopbook-codelab �
 - [x] Language switch TH/EN — loopbook `2d53c87` (12 Dec 2026). Central: `lib/i18n/langs.ts` (one row per language: flag/locale/name), `dict.ts` (every UI string per language, TS forces the same shape), `local.ts` (device language), `useT()`. DB `loopbook.profiles.lang` accepts any 2-letter code (migration `20261212_loopbook_lang`). **Add Chinese = 1 row in langs.ts + `zh` block in dict.ts + EDP_GUIDES/EDP_COPY (lib/edp.ts) + TERMS_BY_LANG (lib/terms.ts) + flag svg** — no migration. Flag toggle (tap = next, drag = next/prev) in menu, sign-in, welcome, /edp.
 - [x] Central icons — `components/ui/icons.tsx` `I.<meaning>` (owner 12 Dec: icons in one place); pages never import lucide-react; stage glyphs re-exported there.
 - [x] Set own starting version (`lb_set_start_version`, only while the robot has 1 version) + "พักหุ่น" wording + solid badge on the versions page — `2d53c87`
-- [ ] Owner reviews the English PDPA translation (`loopbook/lib/terms.ts` TERMS_FULL_EN; Thai is authoritative)
+- [ ] รอคุณแอม: review the English PDPA translation (`loopbook/lib/terms.ts` TERMS_FULL_EN; Thai is authoritative)
 - [x] Test team 'ทีมทดสอบ Claude' deleted (owner approved 12 Dec 2026)
+- [x] One sound at a time (`lib/media/one-sound.ts`: recording/playing pauses other clips) `8851b6a`; new-log form empty on every visit (`FreshOnVisit`) `0a16394` — both live
 
 ## Resume note
-Resume at: phone test of photo/voice upload + 2nd-account invite on https://loopbook.codelabthailand.com. No teams in the DB now: first sign-in shows the onboarding.
+Resume at: nothing to build — only the owner's wording review of lib/terms.ts (TH + EN). Apply their edits, bump TERMS_VERSION if the Thai text changes (re-consent).
 ### State
-loopbook working tree clean; next build passes. Everything else is live.
+loopbook clean except untracked `design/` (not ours); all 15 commits live (0a16394). CodeLab notes pushed 635bd5b.
 ### Gotchas
-Vercel settings for the codelab team can't be reached from this machine (CLI/MCP = team AOO). Supabase MCP sees only org AOO — use psql with codelab's DATABASE_URL. LoopBook users share CodeLab's auth.users: any new SECURITY DEFINER RPC in CodeLab must `perform public.assert_staff()` + revoke anon. See `knowledge/learning/loopbook.md`.
+New UI text → lib/i18n/dict.ts (th + en), icons → components/ui/icons.tsx `I.*`, never lucide-react in pages. "Create" forms → wrap in FreshOnVisit (cacheComponents keeps left pages alive). lib/store must not import lib/i18n/index (cycle) — use dict + lib/i18n/local. Supabase MCP sees only org AOO → psql with codelab DATABASE_URL; new SECURITY DEFINER RPCs: revoke anon. See `knowledge/learning/loopbook.md`.
 ### Read first
-`dev-plan/loopbook.md`
+`dev-plan/loopbook.md` · `loopbook/lib/terms.ts`

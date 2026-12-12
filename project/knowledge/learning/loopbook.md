@@ -24,3 +24,5 @@
 - GitHub's "…or create a new repository" snippet must not be run in an existing repo (adds a README commit) → `git remote set-url` + push.
 
 - 2026-12-12 · Scroll-stack cards: `position: sticky` cards don't move while stuck, so CSS `animation-timeline: view()` can't drive the "covered card shrinks" effect — `components/app/scroll-stack.tsx` measures the next card's top on scroll (rAF) and sets `--recede` 0→1; CSS does scale/brightness. Sticky top per card via `:nth-child` `--stack-i` (no inline style).
+- 2026-12-12 · Next 16 `cacheComponents` keeps pages you left alive (React `<Activity>`): useState survives navigation, so a create form reopened with the last photos/clips/text. Fix = `FreshOnVisit` (effect cleanup on hide bumps a key → fresh mount). Applies to every create form.
+- 2026-12-12 · Text read outside React (toasts, SSR loading gate) can't use useT: read dict with the device language via `useSyncExternalStore` (server snapshot = default) or the hydration text mismatches.
