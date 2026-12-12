@@ -34,7 +34,6 @@
 | File | KB | Sections | About |
 |---|---|---|---|
 | [loopbook.md](jobs/doing/loopbook.md) | 7 | 3 | Repo `~/Projects/codelab/loopbook` → github codelabthailand/loopbook-codelab → loopbook.codelabthailand.com. D |
-| [re-ui.md](jobs/doing/re-ui.md) | 6 | 2 | - [x] Round 1 ParentInfo/StudentInfo + DetailPanel, trial pages (384642d) |
 | [vex-iq-national-pages.md](jobs/doing/vex-iq-national-pages.md) | 2 | 2 | Static pages in `public/` (no login needed) for the 2999Z / VEX IQ class before Thailand VEX IQ National (23–2 |
 | [vex-overseas-trip-form.md](jobs/doing/vex-overseas-trip-form.md) | 9 | 4 | Plan + owner decisions: [plans/vex-overseas-trip-form.md](../plans/vex-overseas-trip-form.md). Overview in CLA |
 
@@ -42,7 +41,7 @@
 | File | KB | Sections | About |
 |---|---|---|---|
 | [2026-11.md](jobs/done/2026-11.md) | 1 | 1 | Finished topics, newest first. |
-| [2026-12.md](jobs/done/2026-12.md) | 4 | 3 | Finished topics, newest first. |
+| [2026-12.md](jobs/done/2026-12.md) | 9 | 4 | Finished topics, newest first. |
 
 ### jobs/plans/
 | File | KB | Sections | About |
