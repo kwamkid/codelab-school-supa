@@ -28,11 +28,12 @@
 | [followups.md](jobs/followups.md) | 1 | 0 | Dated checks: `- [ ] YYYY-MM-DD · <topic> · <check> → <action>` |
 | [ideas.md](jobs/ideas.md) | 1 | 4 | Loose ideas not committed to: `## YYYY-MM-DD — <title>`. |
 | [owner-checks.md](jobs/owner-checks.md) | 2 | 0 | Checks only the owner can do (real device, real shop, money). Never blocks closing a topic. |
-| [todo.md](jobs/todo.md) | 5 | 3 | Work not yet picked up by any chat, grouped by topic. |
+| [todo.md](jobs/todo.md) | 5 | 4 | Work not yet picked up by any chat, grouped by topic. |
 
 ### jobs/doing/
 | File | KB | Sections | About |
 |---|---|---|---|
+| [loopbook.md](jobs/doing/loopbook.md) | 2 | 2 | Repo `~/Projects/codelab/loopbook` → github codelabthailand/loopbook-codelab → loopbook.codelabthailand.com. D |
 | [re-ui.md](jobs/doing/re-ui.md) | 5 | 2 | - [x] Round 1 ParentInfo/StudentInfo + DetailPanel, trial pages (384642d) |
 | [vex-iq-national-pages.md](jobs/doing/vex-iq-national-pages.md) | 2 | 2 | Static pages in `public/` (no login needed) for the 2999Z / VEX IQ class before Thailand VEX IQ National (23–2 |
 | [vex-overseas-trip-form.md](jobs/doing/vex-overseas-trip-form.md) | 9 | 4 | Plan + owner decisions: [plans/vex-overseas-trip-form.md](../plans/vex-overseas-trip-form.md). Overview in CLA |
@@ -54,6 +55,7 @@
 |---|---|---|---|
 | [customer-source-attribution.md](knowledge/learning/customer-source-attribution.md) | 2 | 2 | How to measure where enrolling families came from, and how to pull year stats quickly. |
 | [dev-server.md](knowledge/learning/dev-server.md) | 1 | 0 | Local `next dev` (Turbopack, port 3012) traps. |
+| [loopbook.md](knowledge/learning/loopbook.md) | 2 | 2 | Lessons from building the LoopBook prototype (repo `~/Projects/codelab/loopbook`). Spec: `dev-plan/loopbook.md |
 | [pwa-ios.md](knowledge/learning/pwa-ios.md) | 2 | 0 | Installed web app (Add to Home Screen) on iPhone: what broke and why. Full blueprint: aoo-techstack/pwa-push/P |
 | [scripting.md](knowledge/learning/scripting.md) | 1 | 0 | Ad-hoc test scripts against this repo. |
 | [ui-overlays.md](knowledge/learning/ui-overlays.md) | 2 | 2 | Traps when drawing over the admin shell: fullscreen sheets, dialogs, sidebar layering. |

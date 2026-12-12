@@ -1,0 +1,22 @@
+# LoopBook (separate app) — traps and setup
+> Lessons from building the LoopBook prototype (repo `~/Projects/codelab/loopbook`). Spec: `dev-plan/loopbook.md`.
+
+<!-- toc -->
+**Contents** (2)
+- 2026-12-12 — deploy setup
+- 2026-12-12 — Next 16 / Tailwind v4 / React compiler traps
+<!-- /toc -->
+
+---
+
+## 2026-12-12 — deploy setup
+- Repo `codelabthailand/loopbook-codelab` (GitHub user account, not an org; `kwamkid` is a collaborator so this machine can push). Vercel project in team codelabs-projects, domain loopbook.codelabthailand.com. The local Vercel CLI/MCP is logged into team AOO only → the codelab team's Vercel settings must be clicked by the owner.
+
+## 2026-12-12 — Next 16 / Tailwind v4 / React compiler traps
+- Tailwind v4 drops `cursor: pointer` on buttons → set it once in `@layer base` (aa841e0).
+- Next 16: `useParams`/`useSearchParams` pages fail prerender unless the root layout wraps children in `<Suspense>`.
+- React compiler lint: no `Date.now()`/reassignment/setState-in-effect during render → module-level helpers, `useSyncExternalStore` for browser-only values.
+- A Sheet rendered inside a coloured card inherits its text colour → the Sheet panel sets its own `text-ink` (d1706e2).
+- Sorting ISO strings with mixed offsets (`+07:00` vs `Z`) as text puts back-dated logs in the wrong place → compare `Date.parse` (`byTime` in lib/format.ts).
+- Never nest a `<button>` (PhotoTile) inside a `<Link>` → use the non-interactive `PhotoThumb`.
+- GitHub's "…or create a new repository" snippet must not be run in an existing repo (adds a README commit) → `git remote set-url` + push.

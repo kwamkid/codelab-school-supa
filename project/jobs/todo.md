@@ -2,10 +2,11 @@
 > Work not yet picked up by any chat, grouped by topic.
 
 <!-- toc -->
-**Contents** (3)
+**Contents** (4)
 - 📊 Teacher attendance data — 2026-11-20
 - 💬 Chat upgrade (aoo parity, no funnel) — 2026-12-07
 - 🧪 Admin test mode for every parent form — 2026-12-10
+- 📒 LoopBook real build (Phase 1) — 2026-12-12
 <!-- /toc -->
 
 ---
@@ -39,3 +40,6 @@ Pattern built on the trip form (lib/server/form-test.ts · components/ui/form-te
 - [x] Leave request `app/liff/(portal)/makeup` and VEX practice request (`components/vex/practice-calendar.tsx`) → test makeup/practice rows, no LINE noti
   → `/makeup/test` (ScheduleView + MakeupView shared; sample family virtually enrolled via form_test_liff_* RPCs; test leave can't be scheduled — DB check) · `/vexteam/practices/test` (real team kids, is_test, notify skips) — 1d4e6ba
 - [ ] Owner to press the 3 test pages in a browser (verified via lib functions + SQL only, 2026-12-10)
+
+## 📒 LoopBook real build (Phase 1) — 2026-12-12
+- [ ] Phase 1 per `dev-plan/loopbook.md` "Phases": Supabase project + Google login + tables/RLS + invites, replacing the mock store in `~/Projects/codelab/loopbook/lib/mock/store.tsx` — not started; owner hasn't said when. Still open first: PDPA notice for minors, Supabase plan (dev-plan "Open before Phase 1").

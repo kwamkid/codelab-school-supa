@@ -195,11 +195,23 @@ product list/create, log detail (full-size photos via lightbox, edit text, delet
 
 ## Open before Phase 1
 
-- [ ] Domain / Vercel project name
+- [x] Domain / Vercel project name — `loopbook.codelabthailand.com`, repo `codelabthailand/loopbook-codelab`, Vercel team codelabs-projects (2026-12-12)
 - [ ] PDPA: most users are minors → privacy notice + guardian acknowledgement at first sign-in;
       media visible to team members only, never public (use the `thai-pdpa` skill to draft)
 - [ ] Supabase plan (Free is fine for the pilot; see storage cost)
 - [ ] Teachers: no roles → a teacher simply joins each team via its invite link
+
+## Prototype decisions (owner, 2026-12-12) — clickable mock in `~/Projects/codelab/loopbook`, live at loopbook.codelabthailand.com
+
+- Dark playful theme, one font: IBM Plex Sans Thai (Kanit dropped). No round pills / template cards: stickers, uneven corners, tilt, smileys, one shape per EDP stage.
+- Red background → white text always (`--color-on-red`); robot colours by number, หุ่น 1 = CodeLab red #ef443a.
+- Robots: nameable (pencil on the robot card); "+ หุ่น N" tab next to the robot tabs starts the next robot; "ขึ้นเวอร์ชันใหม่" lives on the robot card.
+- Bottom nav = Timeline / + / ทีม only; version history + park robot = link on the robot card.
+- Timeline = summary view: day header, time + stage shape rail, one-line what-was-done, who/part/voice, photo thumbnails; 8 per page with a pager.
+- Filters: versions yellow, parts cyan, bug-only = pinned bug icon with open-bug count.
+- Hold (right-click on desktop) = delete for logs, photos, parts; parts in edit mode also rename; deleting a used part asks where its logs move.
+- Optional back-dated date/time on a new log, hidden behind a link. Team renamable on the team page.
+- "Powered by CodeLab" footer (CodeLab mark) on every page.
 
 ## Out of scope (owner said no)
 
