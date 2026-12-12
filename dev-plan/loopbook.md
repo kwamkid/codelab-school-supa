@@ -1,7 +1,8 @@
 # LoopBook — Build Spec (separate app)
 
-> Decided with the owner 2026-12-12. Screen mock-up (5 phone screens, clickable):
-> https://claude.ai/artifact/ByyaiQ9meKVeUVYvCUVhcm
+> Decided with the owner 2026-12-12. Screen mock-up: https://claude.ai/artifact/ByyaiQ9meKVeUVYvCUVhcm
+> Clickable prototype (mock data, real recorder): repo `~/Projects/codelab/loopbook` (README there).
+> The prototype supersedes the mock-up where they differ (robots, logos, skip pickers).
 >
 > LoopBook = "ถ่ายรูป อัดเสียง กันลืม". Kids (upper primary → lower secondary, ~10–15 y)
 > log what happens while building a robot/product so they don't forget by the time they
@@ -17,25 +18,34 @@
 | Roles | **None.** Every team member is equal: log, invite, settle a version, fix a bug. |
 | Voice | **Record and keep the audio file only. No speech-to-text** (owner doesn't want to pay). Can add a per-log "ถอดข้อความ" button later — the audio is always kept. |
 | Removed | Decision Matrix, test results ("ผ่าน 3 จาก 4"), roles, AI stage guessing. |
-| Naming | "Product" (not "robot"). |
+| Naming | "Product" = the team's project (UI says "งาน"); inside it **robots** (หุ่น 1, หุ่น 2). |
+| Robots (12 Dec) | **Several robots active at once**: improve หุ่น 1 (v1.x) for next month's competition while building หุ่น 2 (v2.0) for one in 2–3 months. |
+| Skip pickers (12 Dec) | One team → straight into it; one product → straight to its timeline. Team **logo** upload (initials on a colour if none). |
 
 ## Concepts (keep these separate — the owner got confused when they mixed)
 
 ```
-Team ── members (equal) ── invite link / QR
- └─ Product            e.g. "หุ่นแขนคีบ"
+Team (logo) ── members (equal) ── invite link / QR
+ └─ Product            e.g. "หุ่นแข่ง VEX 2026" (usually 1 per team)
      ├─ Modules        labels per product: Claw · Lift · Intake · ฐาน (+ add)
-     └─ Version        ONE number for the whole product
-         v1.0 → v1.1 → v1.2   minor = same robot, adjusted
-         v2.0                 major = new robot
-          ├─ Logs      photo(s) + voice + optional text, tagged with modules + EDP stage
-          └─ Bugs      one bug = one thread of logs (before → fixing → after)
+     └─ Robot          หุ่น 1, หุ่น 2 … several ACTIVE at the same time (or parked)
+         └─ Version    major = robot number, minor = adjustments
+             หุ่น 1: v1.0 → v1.1 → v1.2 → …   (for next month)
+             หุ่น 2: v2.0 → v2.1 → …          (in parallel, for later)
+              ├─ Logs  photo(s) + voice + optional text, tagged with modules + EDP stage
+              └─ Bugs  one bug = one thread of logs (before → fixing → after), per robot
 ```
 
-**Version** = the whole product. It stays open for days (4–5 days is normal). Every log goes
-into the open version. Only when a member presses **"vX.Y อยู่ตัวแล้ว · เริ่มอันต่อไป"** do they
-choose: **next minor (v1.3, adjust same robot)** or **next major (v2.0, new robot)**, or cancel.
-Versions never bump by themselves. Exactly one open version per product.
+**Robot** = one physical robot. "เริ่มหุ่นใหม่" creates หุ่น N+1 at vN.0 and does **not** close the
+others. "พักหุ่น" parks a robot that is no longer developed (history kept, can resume). At least one
+robot stays active. Always show "หุ่น 1 · v1.2", never a bare "v1.2".
+
+**Version** = one robot's state. Exactly one open version **per robot**; it stays open for days
+(4–5 days is normal). A member presses **"v1.2 อยู่ตัวแล้ว · เริ่ม v1.3"** → next minor of that robot
+only (undo while the new version has no logs). Versions never bump by themselves.
+
+**Logging with several active robots**: the capture screen shows หุ่น 1 / หุ่น 2 to tap (default =
+last used per product); with one active robot nothing to pick.
 
 **Module** = a label, not a version. No per-module version numbers (kids would not know
 "what version is our robot"; fixing 2 modules at once would bump 2 numbers). Per-module
@@ -46,7 +56,7 @@ history = filter the timeline/versions by module chip.
 - Update: on the bug page, 3 buttons, each opens camera + mic and appends a log:
   `กำลังแก้` · `ลองแล้ว ยังไม่หาย` · `หายแล้ว` (closes the bug).
 - Updates append — never overwrite the "before" photos.
-- Unfixed bugs carry over: they show on the next version's card (same row, not copied).
+- Unfixed bugs carry over to the next version **of the same robot** (same row, not copied).
 
 **EDP stage** — the 6 stages: identify · brainstorm · select · build · test · improve.
 - Bug logs get the stage automatically (kids never pick):
@@ -75,25 +85,28 @@ history = filter the timeline/versions by module chip.
 
 ```sql
 profiles        (id uuid pk = auth.users.id, display_name text, avatar_url text, created_at)
-teams           (id, name, created_by, created_at)
+teams           (id, name, logo_path, created_by, created_at)   -- logo: 256px square JPEG
 team_members    (team_id, user_id, joined_at, primary key (team_id, user_id))
 team_invites    (id, team_id, token text unique, created_by, expires_at, revoked_at, created_at)
 
 products        (id, team_id, name, created_by, created_at, archived_at)
 modules         (id, team_id, product_id, name, sort int, archived_at)
 
-versions        (id, team_id, product_id, major int, minor int,
+robots          (id, team_id, product_id, number int, name text null,
+                 status text check (status in ('active','parked')), created_by, created_at,
+                 unique (product_id, number))
+versions        (id, team_id, product_id, robot_id, major int /* = robot number */, minor int,
                  status text check (status in ('open','settled')),
                  started_by, started_at, settled_by, settled_at,
-                 unique (product_id, major, minor))
--- one open version per product:
-create unique index on versions(product_id) where status = 'open';
+                 unique (robot_id, minor))
+-- one open version per robot:
+create unique index on versions(robot_id) where status = 'open';
 
-bugs            (id, team_id, product_id, version_id /* opened in */, title text,
+bugs            (id, team_id, product_id, robot_id, version_id /* opened in */, title text,
                  module_ids uuid[], status text check (status in ('open','fixed')),
                  opened_by, opened_at, fixed_by, fixed_at, fixed_in_version_id)
 
-logs            (id, team_id, product_id, version_id, bug_id null, author_id,
+logs            (id, team_id, product_id, robot_id, version_id, bug_id null, author_id,
                  kind text check (kind in ('note','bug_open','fixing','not_fixed','fixed')),
                  edp_stage text check (edp_stage in
                    ('identify','brainstorm','select','build','test','improve')),
@@ -113,8 +126,10 @@ log_media       (id, team_id, log_id, kind text check (kind in ('photo','audio')
 
 | RPC | Does |
 |---|---|
-| `create_product(team, name, modules[])` | product + modules + v1.0 open |
-| `settle_version(version_id, next 'minor'\|'major')` | old → settled, insert next open version (v1.2→v1.3 / v1.x→v2.0), atomic |
+| `create_product(team, name, modules[])` | product + modules + หุ่น 1 + v1.0 open |
+| `new_robot(product, name?)` | หุ่น N+1 + vN.0 open; other robots untouched |
+| `set_robot_status(robot, active\|parked)` | park / resume (≥1 active) |
+| `settle_version(robot_id)` | that robot's open version → settled, insert next minor (v1.2→v1.3), atomic |
 | `undo_settle(version_id)` | only if the new version has 0 logs: delete it, reopen previous (fixes a wrong press — no roles to guard it) |
 | `add_log(...)` | insert log (+ open bug if `bug_open`, + close bug if `fixed`) in one transaction |
 | `accept_invite(token)` | adds caller to team if token valid, not expired/revoked |
