@@ -3,13 +3,17 @@
 > Fixed bugs, newest on top: symptom → root cause → fix → links.
 
 <!-- toc -->
-**Contents** (3)
+**Contents** (4)
+- 2026-12-13 — LoopBook live site turned into the demo, teams "gone"
 - 2026-12-11 — App push "stopped popping" while LINE chats kept coming
 - 2026-11-20 — Attendance "checked" rate overstated (teachers who never checked looked checked)
 - 2026-11-20 — Supabase alert "Table publicly accessible" (rls_disabled_in_public)
 <!-- /toc -->
 
 ---
+
+## 2026-12-13 — LoopBook live site turned into the demo, teams "gone"
+Symptom: loopbook.codelabthailand.com showed demo data and no sign-in after a push. Root cause: someone pressed Redeploy on an old Vercel row (873900e, prototype before Supabase env) → it became Production; DB data was intact. Fix: owner promoted the newest deployment (ce2e8c0); next.config throws on a Vercel production build without `NEXT_PUBLIC_SUPABASE_*` (loopbook 242a588). How to check: `knowledge/learning/loopbook.md`.
 
 ## 2026-12-11 — App push "stopped popping" while LINE chats kept coming
 - Symptom: installed app got no push after ~9am though LINE messages arrived. Subscriptions were valid (Apple 201), VAPID keys matched.

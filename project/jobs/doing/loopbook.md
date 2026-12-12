@@ -42,15 +42,15 @@ Repo `~/Projects/codelab/loopbook` → github codelabthailand/loopbook-codelab �
 - [x] Round 3: team tap blank = /teams and /t/[id] auto-redirect (one team / one robot) rendered null during router.replace → Splash instant; pull release → full-screen Splash ≥1.4s — loopbook deb627a (pushed with 79f65ec)
 - [x] Round 4: owner has 2 teams; tap showed only the footer at the top = root layout Suspense had no fallback → `fallback={<Splash instant />}` — loopbook 79f65ec (pushed)
 - [x] Round 5: owner wants the page kept during pull refresh → Splash `overlay` (see-through) ≥1s — loopbook 7238e67 (pushed)
-- [ ] Owner to re-try on phone (round 5)
+- [x] Owner tested on phone 13 Dec 2026: pull-to-refresh overlay + loop on team tap pass
 - [x] Timeline date badges in Thai day colours (`--color-day-0..6`, `.day-badge`, `dayOfWeek`) + next.config fails a Vercel production build without Supabase env — loopbook 242a588 (13 Dec 2026, pushed)
 - [x] (fixed 13 Dec 2026: owner had redeployed old 873900e; promoted ce2e8c0, live bundle verified) Live site shows DEMO: env vars ARE set (Prod+Preview); ce2e8c0 built OK (GitHub status success) but the production domain + loopbook-codelab.vercel.app serve an OLD prototype-era deployment (text removed in 2d53c87) → looks like an Instant Rollback (Vercel then stops auto-promoting). Owner: Promote ce2e8c0 / Undo Rollback at vercel.com/codelabs-projects-e2b2bbf4/loopbook-codelab/deployments. DB data intact (3 teams). Vercel = codelabthailand account, not reachable from the AOO MCP
 
 ## Resume note
 Resume at: nothing to build — only the owner's wording review of lib/terms.ts (TH + EN). Apply their edits, bump TERMS_VERSION if the Thai text changes (re-consent).
 ### State
-loopbook clean except untracked `design/` (not ours); all 15 commits live (0a16394). CodeLab notes pushed 635bd5b.
+loopbook clean except untracked `design/` (not ours); everything pushed and live (7238e67, verified in the live bundle). CodeLab notes pushed.
 ### Gotchas
-New UI text → lib/i18n/dict.ts (th + en), icons → components/ui/icons.tsx `I.*`, never lucide-react in pages. "Create" forms → wrap in FreshOnVisit (cacheComponents keeps left pages alive). lib/store must not import lib/i18n/index (cycle) — use dict + lib/i18n/local. Supabase MCP sees only org AOO → psql with codelab DATABASE_URL; new SECURITY DEFINER RPCs: revoke anon. See `knowledge/learning/loopbook.md`.
+New UI text → lib/i18n/dict.ts (th + en), icons → components/ui/icons.tsx `I.*`. Every wait = `Splash` (components/app/splash.tsx: instant / overlay / text), never a bare text line. After a push, verify live mode (see knowledge/learning/loopbook.md); never Redeploy an old Vercel row. lib/store must not import lib/i18n/index (cycle).
 ### Read first
 `dev-plan/loopbook.md` · `loopbook/lib/terms.ts`
