@@ -28,7 +28,7 @@ Repo `~/Projects/codelab/loopbook` → github codelabthailand/loopbook-codelab �
 
 - [x] Brand: EDP-loop wordmark + icon (components/app/logo.tsx), /edp guide page — loopbook f6110d8, pushed + live
 - [x] /edp redesign: scroll-stack sticky cards (ScrollStack + `.stack-*` in globals.css), huge stage word + other-language word top right, page-local ไทย|EN switch (LangSwitch, localStorage `lb:edp-lang`), EN copy in lib/edp.ts (EDP_GUIDE_EN, EDP_COPY) — loopbook 57b3924 (2026-12-12)
-- [ ] Push loopbook 13 commits `90c6d99`..`2d53c87` (incl. other session's `57b3924`) — auto-mode blocked the push 12 Dec; owner pushes or approves
+- [x] Pushed loopbook 15 commits `34e089c..0a16394` (12 Dec 2026, incl. one-sound rule `8851b6a`, new-log FreshOnVisit `0a16394`)
 - [x] App menu (switch team, rename, theme sub-page) + no-team onboarding on /teams — loopbook d8f6dcf + 34e089c (big ChoiceTile buttons), pushed + live; owner to check on the live site (localhost:3000 sign-in bounces to app.codelabthailand.com: redirect URL not allowed for that port)
 - [x] Language switch TH/EN — loopbook `2d53c87` (12 Dec 2026). Central: `lib/i18n/langs.ts` (one row per language: flag/locale/name), `dict.ts` (every UI string per language, TS forces the same shape), `local.ts` (device language), `useT()`. DB `loopbook.profiles.lang` accepts any 2-letter code (migration `20261212_loopbook_lang`). **Add Chinese = 1 row in langs.ts + `zh` block in dict.ts + EDP_GUIDES/EDP_COPY (lib/edp.ts) + TERMS_BY_LANG (lib/terms.ts) + flag svg** — no migration. Flag toggle (tap = next, drag = next/prev) in menu, sign-in, welcome, /edp.
 - [x] Central icons — `components/ui/icons.tsx` `I.<meaning>` (owner 12 Dec: icons in one place); pages never import lucide-react; stage glyphs re-exported there.
