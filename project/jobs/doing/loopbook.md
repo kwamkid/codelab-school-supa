@@ -23,7 +23,7 @@ Repo `~/Projects/codelab/loopbook` → github codelabthailand/loopbook-codelab �
 - [ ] Test on a phone: photo + voice upload, invite a 2nd Google account by QR
 - [x] Vercel env set by owner; pushed aa841e0…333dd0f + Redeploy 94eeb31 (author codelabthailand) → live mode on loopbook.codelabthailand.com
 - [ ] Owner reviews privacy notice wording (`loopbook/lib/terms.ts`)
-- [ ] Phase 1 leftovers: PWA manifest + icons
+- [x] Phase 1 leftovers: PWA manifest + icons — loopbook 8d7b553 (smiley icons from public/icon.svg, regenerate with scripts/generate-pwa-icons.mjs; not pushed)
 
 ## Resume note
 Resume at: phone test of photo/voice upload + 2nd-account invite on https://loopbook.codelabthailand.com. Test team 'ทีมทดสอบ Claude' exists in loopbook schema (owner's account).

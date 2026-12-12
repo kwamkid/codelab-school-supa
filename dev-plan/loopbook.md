@@ -181,7 +181,7 @@ product list/create, log detail (full-size photos via lightbox, edit text, delet
 - [x] Tables + RLS (no policies, RPC-only) + `loopbook.*` helpers; invite link/real QR + accept
 - [x] Product → modules → v1.0; บันทึกด่วน with photos + audio + modules + stage (uploads after the row; offline queue = phase 2)
 - [x] Timeline with filters (version, module); log detail — reads all of my teams in one `lb_get_state` (pilot scale; paginate server-side when teams grow)
-- [ ] PWA manifest + icons; "open in Safari/Chrome" hint for the LINE browser
+- [x] PWA manifest + icons (loopbook 8d7b553); "open in Safari/Chrome" hint for the LINE browser (sign-in page)
 
 **2 · Bugs + versions**
 - [ ] Bug threads (open / fixing / not fixed / fixed), carry-over of unfixed bugs
