@@ -13,7 +13,6 @@ import { CalendarDays, ChevronRight, Loader2, Lock, ArrowLeft } from 'lucide-rea
 import { getClassSchedules } from '@/lib/services/classes';
 import { ClassSchedule } from '@/types/models';
 import { formatDateWithDay } from '@/lib/utils';
-import { cn } from '@/lib/utils';
 import { Tooltip } from '@/components/ui/tooltip';
 import { AttendanceChecker } from './attendance-checker';
 
@@ -123,7 +122,7 @@ export function AttendanceDialog({
                 <Loader2 className="h-6 w-6 animate-spin mr-2" /> กำลังโหลดคาบเรียน...
               </div>
             ) : (
-              <div className="space-y-1.5 py-1">
+              <div className="pick-list">
                 {sessions.map((s) => {
                   const d = startOfDay(new Date(s.sessionDate));
                   const canCheck = d <= today;
@@ -133,10 +132,7 @@ export function AttendanceDialog({
                       key={s.id}
                       disabled={!canCheck}
                       onClick={() => { setActiveScheduleId(s.id); setView('check'); }}
-                      className={cn(
-                        'press-flat w-full flex items-center justify-between gap-2 p-3 rounded-lg border text-left transition-colors dark:border-slate-700',
-                        canCheck ? 'hover:bg-gray-50 dark:hover:bg-slate-800 cursor-pointer' : 'opacity-60 cursor-not-allowed'
-                      )}
+                      className="press-flat pick-row"
                     >
                       <div className="min-w-0">
                         <p className="font-medium flex items-center gap-2">

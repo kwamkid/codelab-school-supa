@@ -8,6 +8,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { TeacherBadge } from "@/components/ui/teacher-badge";
 import { Tooltip } from "@/components/ui/tooltip";
@@ -266,7 +267,7 @@ export default function ClassDetailDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+      <DialogContent className={cn('max-w-[calc(100%-2rem)] max-h-[90vh] overflow-y-auto overflow-x-hidden', showAttendance && !showChangeTeacher ? 'sm:max-w-3xl' : 'sm:max-w-2xl')}>
         {showChangeTeacher ? (
           <ChangeTeacherPanel
             event={event}
@@ -283,9 +284,9 @@ export default function ClassDetailDialog({
             <DialogHeader>
               <DialogTitle className="flex items-center gap-2">
                 <Tooltip label="กลับ">
-                  <button onClick={() => setShowAttendance(false)} className="text-gray-400 hover:text-gray-600" aria-label="กลับ">
+                  <Button variant="ghost" size="icon" onClick={() => setShowAttendance(false)} className="-ml-2 shrink-0" aria-label="กลับ">
                     <ArrowLeft className="h-5 w-5" />
-                  </button>
+                  </Button>
                 </Tooltip>
                 <ClipboardCheck className="h-5 w-5 text-emerald-500" />
                 เช็คชื่อ

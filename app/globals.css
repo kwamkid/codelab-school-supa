@@ -519,6 +519,11 @@ html.keyboard-open .pb-safe { padding-bottom: 0.5rem; }
   tfoot > .data-tr-total > td { @apply border-t-2 border-border; }
   .data-footer { @apply hidden md:flex items-center justify-end gap-1 px-3 py-2 border-t border-border; }
   .data-card-list { @apply md:hidden rounded-lg border border-border bg-card overflow-hidden divide-y divide-border; }
+  /* pick list = one frame, rows split by lines (session picker etc.) — never a box per row */
+  .pick-list { @apply rounded-lg border border-border bg-card overflow-hidden divide-y divide-border; }
+  .pick-row { @apply w-full flex items-center justify-between gap-2 px-4 py-3 text-left text-base transition-colors; }
+  .pick-row:not(:disabled) { @apply cursor-pointer hover:bg-muted/60; }
+  .pick-row:disabled { @apply opacity-60 cursor-not-allowed; }
   .data-card { @apply p-4 text-base; }
   .data-card-compact { @apply px-3 py-2 text-base; }
   .data-card-label { @apply text-sm text-muted-foreground flex-shrink-0; }

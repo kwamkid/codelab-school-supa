@@ -14,7 +14,7 @@
 - [x] Student photos private bucket + reminders (79686a9, 0129703); students list sizes/dates/G10 (bd3c01f)
 - [x] Round 5 (249e544): replace every remaining `ParentBadge` / `StudentBadge` and hand-built name/phone/age blocks with ParentInfo/StudentInfo (~22 ParentBadge + ~14 StudentBadge files — grep them), keep tables fitting one screen (DataTable fitWidth) — done for all admin ParentBadge/StudentBadge uses; left on purpose: VEX calendar/practice chips + vex-team report tooltip + LIFF (inline chips = StudentBadge by design)
 - [x] Old floating back links ("‹ กลับไปหน้ารายการ…") on /classes/new, /parents/new (and similar form pages) → `PageHeader backHref` — 16 pages (new/edit of classes·teachers·subjects·branches·parents·events·enrollments·students, by-class, classes/assistant); left: events/[id] (title lives in hero card), profile/change-password (unused, password login off), not-found fallbacks. Not browser-checked (dev server start denied)
-- [ ] Attendance leftovers: session picker list in `attendance-dialog.tsx` still boxed buttons; `app/(admin)/attendance/[classId]/page.tsx` (session/QR page) not restyled; dashboard `class-detail-dialog.tsx` max-w-2xl narrow for the new checker
+- [x] Attendance leftovers: session picker in attendance-dialog + /attendance/[classId] list → central `.pick-list`/`.pick-row` (globals.css, one frame, rows split by lines) + Pill status, Section instead of Card+Alert; dashboard class-detail-dialog widens to sm:max-w-3xl in check mode, back = ghost icon Button. Not browser-checked (dev server start denied)
 - [ ] รอคุณแอม: clear the auto filler note "Walk-in - ติดต่อโดยตรง" from 71 trial_bookings rows (backup first) — asked, no answer yet (display already hides it)
 - [ ] รอคุณแอม: grade abbreviation — now "Grade 10"→"G10" (`shortGrade` in components/ui/person-info.tsx); owner may have meant "เกรด 10"
 - [x] Pushed b8285ea..e3b58aa (55 commits), Vercel production build success (2026-12-09)
@@ -30,7 +30,7 @@
 - [x] Pushed e3b58aa..978c694 (8 commits, 2026-12-11)
 
 ## Resume note
-Resume at: old floating back links → `PageHeader backHref` (/classes/new, /parents/new …), then attendance leftovers. Round 5 + dashboard small items done (249e544, ad4068d). Unverified in browser: Round 5 spots trial report, chat side panel, parent dialog, makeup dialogs, events, compact enrollment form, print dialogs — glance at them while passing.
+Resume at: only owner questions left (Walk-in filler, G10, ไม่ทานหมู, trial allergy) + browser-check 62dd6a1 and the attendance restyle at localhost:3012. Round 5 + dashboard small items done (249e544, ad4068d). Unverified in browser: Round 5 spots trial report, chat side panel, parent dialog, makeup dialogs, events, compact enrollment form, print dialogs — glance at them while passing.
 ### State
 All work committed and pushed (978c694); only `dev-plan/vex-team-management.md` is dirty (another session — don't commit). tsc clean.
 ### Gotchas

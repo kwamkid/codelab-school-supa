@@ -2,12 +2,11 @@
 
 import { useState, useEffect } from 'react';
 import { useRouter, useParams } from 'next/navigation';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
 import { PageLoading } from '@/components/ui/loading';
 import { PageHeader } from '@/components/ui/page-header';
-import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Section } from '@/components/ui/section';
+import { Pill, type PillTone } from '@/components/ui/pill';
 import {
   Dialog,
   DialogContent,
@@ -28,7 +27,6 @@ import {
   CheckCircle,
   XCircle,
   AlertCircle,
-  Info,
   ChevronRight,
   Lock,
   QrCode as QrCodeIcon,
@@ -157,7 +155,7 @@ export default function AttendanceSessionSelectPage() {
 
   const getSessionStatus = (session: SessionWithStatus) => {
     if (session.status === 'cancelled') {
-      return { label: 'ยกเลิก', icon: XCircle, color: 'text-red-600', bgColor: 'bg-red-50' };
+      return { label: 'ยกเลิก', icon: XCircle, color: 'text-red-600', bgColor: 'bg-red-50', tone: 'red' as PillTone };
     }
 
     // Only show "checked" if there are actual attendance records
@@ -190,19 +188,20 @@ export default function AttendanceSessionSelectPage() {
         label,
         icon: CheckCircle,
         color: 'text-green-600',
-        bgColor: 'bg-green-50'
+        bgColor: 'bg-green-50',
+        tone: 'green' as PillTone
       };
     }
 
     if (session.isFuture) {
-      return { label: 'ยังไม่ถึงเวลา', icon: Lock, color: 'text-gray-400', bgColor: 'bg-gray-50' };
+      return { label: 'ยังไม่ถึงเวลา', icon: Lock, color: 'text-gray-400', bgColor: 'bg-gray-50', tone: 'gray' as PillTone };
     }
 
     if (session.isToday) {
-      return { label: 'วันนี้ - รอเช็คชื่อ', icon: AlertCircle, color: 'text-orange-600', bgColor: 'bg-orange-50' };
+      return { label: 'วันนี้ - รอเช็คชื่อ', icon: AlertCircle, color: 'text-orange-600', bgColor: 'bg-orange-50', tone: 'blue' as PillTone };
     }
 
-    return { label: 'ยังไม่เช็คชื่อ', icon: AlertCircle, color: 'text-yellow-600', bgColor: 'bg-yellow-50' };
+    return { label: 'ยังไม่เช็คชื่อ', icon: AlertCircle, color: 'text-yellow-600', bgColor: 'bg-yellow-50', tone: 'amber' as PillTone };
   };
 
   const handleSessionClick = (sessionId: string, canCheck: boolean) => {
@@ -338,74 +337,47 @@ export default function AttendanceSessionSelectPage() {
         }
       />
 
-      <Alert>
-        <Info className="h-4 w-4" />
-        <AlertDescription>
-          สามารถเช็คชื่อได้เฉพาะคาบเรียนที่ผ่านมาแล้ว หรือคาบเรียนของวันนี้เท่านั้น
-        </AlertDescription>
-      </Alert>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>เลือกคาบเรียน</CardTitle>
-        </CardHeader>
-        <CardContent className="p-0">
-          <div className="divide-y">
-            {sessions.map((session) => {
-              const status = getSessionStatus(session);
-              const StatusIcon = status.icon;
-              
-              return (
-                <div
-                  key={session.id}
-                  onClick={() => handleSessionClick(session.id, session.canCheckAttendance)}
-                  className={`p-4 flex items-center justify-between transition-colors ${
-                    session.canCheckAttendance 
-                      ? 'hover:bg-gray-50 cursor-pointer' 
-                      : 'opacity-50 cursor-not-allowed'
-                  }`}
-                >
-                  <div className="flex-1">
-                    <div className="flex items-center gap-3">
-                      <div className={`p-2 rounded-lg ${status.bgColor}`}>
-                        <StatusIcon className={`h-5 w-5 ${status.color}`} />
-                      </div>
-                      <div>
-                        <div className="font-medium">
-                          ครั้งที่ {session.sessionNumber}
-                          {session.isToday && (
-                            <Badge variant="default" className="ml-2">วันนี้</Badge>
-                          )}
-                        </div>
-                        <div className="text-sm text-muted-foreground">
-                          {formatDateWithDay(session.sessionDate)}
-                        </div>
-                        {session.topic && (
-                          <div className="text-sm text-muted-foreground mt-1">
-                            หัวข้อ: {session.topic}
-                          </div>
-                        )}
-                      </div>
+      <Section
+        title="เลือกคาบเรียน"
+        count={sessions.length}
+        description="เช็คชื่อได้เฉพาะคาบที่ผ่านมาแล้ว หรือคาบของวันนี้"
+      >
+        <div className="pick-list">
+          {sessions.map((session) => {
+            const status = getSessionStatus(session);
+            const StatusIcon = status.icon;
+            return (
+              <button
+                key={session.id}
+                type="button"
+                disabled={!session.canCheckAttendance}
+                onClick={() => handleSessionClick(session.id, session.canCheckAttendance)}
+                className="press-flat pick-row"
+              >
+                <div className="flex min-w-0 items-center gap-3">
+                  <span className={`shrink-0 rounded-lg p-2 ${status.bgColor}`}>
+                    <StatusIcon className={`h-5 w-5 ${status.color}`} />
+                  </span>
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2 font-medium">
+                      ครั้งที่ {session.sessionNumber}
+                      {session.isToday && <Pill tone="blue" size="sm">วันนี้</Pill>}
                     </div>
-                  </div>
-                  
-                  <div className="flex items-center gap-3">
-                    <Badge
-                      variant={session.attendance && session.attendance.length > 0 ? 'default' : 'secondary'}
-                      className="min-w-[120px] justify-center"
-                    >
-                      {status.label}
-                    </Badge>
-                    {session.canCheckAttendance && (
-                      <ChevronRight className="h-5 w-5 text-gray-400" />
+                    <div className="text-sm text-muted-foreground">{formatDateWithDay(session.sessionDate)}</div>
+                    {session.topic && (
+                      <div className="text-sm text-muted-foreground truncate">หัวข้อ: {session.topic}</div>
                     )}
                   </div>
                 </div>
-              );
-            })}
-          </div>
-        </CardContent>
-      </Card>
+                <div className="flex shrink-0 items-center gap-2">
+                  <Pill tone={status.tone} size="sm">{status.label}</Pill>
+                  {session.canCheckAttendance && <ChevronRight className="h-5 w-5 text-gray-400" />}
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      </Section>
 
       {/* QR Code Dialog */}
       <Dialog open={showQR} onOpenChange={setShowQR}>
