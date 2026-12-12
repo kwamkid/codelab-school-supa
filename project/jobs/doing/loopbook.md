@@ -36,6 +36,8 @@ Repo `~/Projects/codelab/loopbook` → github codelabthailand/loopbook-codelab �
 - [ ] รอคุณแอม: review the English PDPA translation (`loopbook/lib/terms.ts` TERMS_FULL_EN; Thai is authoritative)
 - [x] Test team 'ทีมทดสอบ Claude' deleted (owner approved 12 Dec 2026)
 - [x] One sound at a time (`lib/media/one-sound.ts`: recording/playing pauses other clips) `8851b6a`; new-log form empty on every visit (`FreshOnVisit`) `0a16394` — both live
+- [x] Pull-to-refresh (`components/app/pull-to-refresh.tsx`, mounted once in layout; soft store reload, html overscroll none) + `Splash` (animated LoopMark centre screen, error = retry) replaces the bare loading text — loopbook ce2e8c0 (13 Dec 2026), typecheck only: dev server not run
+- [ ] Owner to try on phone: pull down on /teams or a robot page (installed app + browser), and the splash on first open
 
 ## Resume note
 Resume at: nothing to build — only the owner's wording review of lib/terms.ts (TH + EN). Apply their edits, bump TERMS_VERSION if the Thai text changes (re-consent).
