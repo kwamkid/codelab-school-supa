@@ -23,10 +23,15 @@ Repo `~/Projects/codelab/loopbook` → github codelabthailand/loopbook-codelab �
 - [ ] Test on a phone: photo + voice upload, invite a 2nd Google account by QR
 - [x] Vercel env set by owner; pushed aa841e0…333dd0f + Redeploy 94eeb31 (author codelabthailand) → live mode on loopbook.codelabthailand.com
 - [ ] Owner reviews privacy notice wording (`loopbook/lib/terms.ts`)
-- [x] Phase 1 leftovers: PWA manifest + icons — loopbook 8d7b553 (smiley icons from public/icon.svg, regenerate with scripts/generate-pwa-icons.mjs; not pushed)
+- [x] Phase 1 leftovers: PWA manifest + icons — loopbook 8d7b553 (regenerate with scripts/generate-pwa-icons.mjs)
+
+- [x] Brand: EDP-loop wordmark + icon (components/app/logo.tsx), /edp guide page — loopbook f6110d8, pushed + live
+- [x] App menu (switch team, rename, theme sub-page) + no-team onboarding on /teams — loopbook d8f6dcf, NOT pushed, not yet seen in a browser (localhost:3000 sign-in bounces to app.codelabthailand.com: redirect URL not allowed for that port)
+- [ ] Language switch TH/EN (owner asked 12 Dec 2026): move every UI string to a central dictionary + `lang` on profile + menu row
+- [x] Test team 'ทีมทดสอบ Claude' deleted (owner approved 12 Dec 2026)
 
 ## Resume note
-Resume at: phone test of photo/voice upload + 2nd-account invite on https://loopbook.codelabthailand.com. Test team 'ทีมทดสอบ Claude' exists in loopbook schema (owner's account).
+Resume at: phone test of photo/voice upload + 2nd-account invite on https://loopbook.codelabthailand.com. No teams in the DB now: first sign-in shows the onboarding.
 ### State
 loopbook working tree clean; next build passes. Everything else is live.
 ### Gotchas
