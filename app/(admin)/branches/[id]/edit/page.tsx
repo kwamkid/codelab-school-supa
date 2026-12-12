@@ -5,9 +5,9 @@ import { useParams } from 'next/navigation';
 import { Branch } from '@/types/models';
 import { getBranch } from '@/lib/services/branches';
 import BranchForm from '@/components/branches/branch-form';
-import { ChevronLeft } from 'lucide-react';
 import Link from 'next/link';
 import { SectionLoading } from '@/components/ui/loading';
+import { PageHeader } from '@/components/ui/page-header';
 
 export default function EditBranchPage() {
   const params = useParams();
@@ -48,20 +48,7 @@ export default function EditBranchPage() {
 
   return (
     <div>
-      <div className="mb-6">
-        <Link 
-          href="/branches" 
-          className="inline-flex items-center text-sm text-gray-600 hover:text-gray-900"
-        >
-          <ChevronLeft className="h-4 w-4 mr-1" />
-          กลับไปหน้ารายการสาขา
-        </Link>
-      </div>
-
-      <div className="mb-8">
-        <h1 className="text-xl sm:text-3xl font-bold text-gray-900">แก้ไขข้อมูลสาขา</h1>
-        <p className="text-gray-600 mt-1">แก้ไขข้อมูลสาขา {branch.name}</p>
-      </div>
+      <PageHeader backHref="/branches" title="แก้ไขข้อมูลสาขา" description={<>แก้ไขข้อมูลสาขา {branch.name}</>} />
 
       <BranchForm branch={branch} isEdit />
     </div>

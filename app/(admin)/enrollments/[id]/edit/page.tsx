@@ -5,11 +5,11 @@ import { useParams, useRouter } from 'next/navigation';
 import { Enrollment } from '@/types/models';
 import { getEnrollment } from '@/lib/services/enrollments';
 import EnrollmentEditForm from '@/components/enrollments/enrollment-edit-form';
-import { ChevronLeft } from 'lucide-react';
 import Link from 'next/link';
 import { toast } from 'sonner';
 import { SectionLoading } from '@/components/ui/loading';
 import { useBranch } from '@/contexts/BranchContext';
+import { PageHeader } from '@/components/ui/page-header';
 
 export default function EditEnrollmentPage() {
   const params = useParams();
@@ -67,20 +67,7 @@ export default function EditEnrollmentPage() {
 
   return (
     <div>
-      <div className="mb-6">
-        <Link 
-          href="/enrollments"
-          className="inline-flex items-center text-sm text-gray-600 hover:text-gray-900"
-        >
-          <ChevronLeft className="h-4 w-4 mr-1" />
-          กลับไปหน้ารายการลงทะเบียน
-        </Link>
-      </div>
-
-      <div className="mb-8">
-        <h1 className="text-xl sm:text-3xl font-bold text-gray-900">แก้ไขข้อมูลการลงทะเบียน</h1>
-        <p className="text-gray-600 mt-1">แก้ไขข้อมูลการลงทะเบียนและการชำระเงิน</p>
-      </div>
+      <PageHeader backHref="/enrollments" title="แก้ไขข้อมูลการลงทะเบียน" description="แก้ไขข้อมูลการลงทะเบียนและการชำระเงิน" />
 
       <EnrollmentEditForm enrollment={enrollment} />
     </div>

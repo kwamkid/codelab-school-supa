@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useCallback } from 'react';
 import { useRouter, useSearchParams, usePathname } from 'next/navigation';
-import Link from 'next/link';
+import { PageHeader } from '@/components/ui/page-header';
 import { useBranch } from '@/contexts/BranchContext';
 import { Subject, Room, Teacher } from '@/types/models';
 import { getActiveSubjects } from '@/lib/services/subjects';
@@ -28,7 +28,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
   Search, CalendarPlus, Loader2, Users, Clock, MapPin, AlertTriangle,
-  CheckCircle2, CalendarDays, GraduationCap, ChevronLeft, Sparkles,
+  CheckCircle2, CalendarDays, GraduationCap, Sparkles,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
@@ -77,17 +77,13 @@ export default function SchedulingAssistantPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <Link href="/classes" className="inline-flex items-center text-sm text-gray-600 hover:text-gray-900 mb-2">
-          <ChevronLeft className="h-4 w-4 mr-1" />
-          กลับไปหน้าคลาสเรียน
-        </Link>
-        <h1 className="text-xl sm:text-2xl font-bold text-gray-900 flex items-center gap-2">
-          <Sparkles className="h-6 w-6 text-violet-500" />
-          ผู้ช่วยจัดตาราง
-        </h1>
-        <p className="text-gray-600 mt-1">หาคลาสให้เด็กใหม่ หรือดูว่าจะเปิดคลาสใหม่ช่วงไหนได้บ้าง</p>
-      </div>
+      <PageHeader
+        backHref="/classes"
+        icon={Sparkles}
+        iconColor="text-violet-500"
+        title="ผู้ช่วยจัดตาราง"
+        description="หาคลาสให้เด็กใหม่ หรือดูว่าจะเปิดคลาสใหม่ช่วงไหนได้บ้าง"
+      />
 
       {!selectedBranchId ? (
         <Card><CardContent className="py-10 text-center text-gray-500">กรุณาเลือกสาขาก่อนใช้งาน</CardContent></Card>

@@ -2,13 +2,12 @@
 
 import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { ChevronLeft } from 'lucide-react';
 import { SectionLoading } from '@/components/ui/loading';
-import Link from 'next/link';
 import { Event } from '@/types/models';
 import { getEvent } from '@/lib/services/events';
 import EventForm from '@/components/events/event-form';
 import { toast } from 'sonner';
+import { PageHeader } from '@/components/ui/page-header';
 
 export default function EditEventPage() {
   const params = useParams();
@@ -48,20 +47,7 @@ export default function EditEventPage() {
 
   return (
     <div>
-      <div className="mb-6">
-        <Link 
-          href={`/events/${eventId}`} 
-          className="inline-flex items-center text-sm text-gray-600 hover:text-gray-900"
-        >
-          <ChevronLeft className="h-4 w-4 mr-1" />
-          กลับไปหน้ารายละเอียด Event
-        </Link>
-      </div>
-
-      <div className="mb-8">
-        <h1 className="text-xl sm:text-3xl font-bold text-gray-900">แก้ไข Event</h1>
-        <p className="text-gray-600 mt-1">แก้ไขข้อมูล {event.name}</p>
-      </div>
+      <PageHeader backHref={`/events/${eventId}`} title="แก้ไข Event" description={<>แก้ไขข้อมูล {event.name}</>} />
 
       <EventForm event={event} isEdit />
     </div>

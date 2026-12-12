@@ -13,7 +13,6 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { 
-  ChevronLeft, 
   Users, 
   Search,
   Phone,
@@ -24,6 +23,7 @@ import {
   AlertCircle
 } from 'lucide-react';
 import Link from 'next/link';
+import { PageHeader } from '@/components/ui/page-header';
 import { toast } from 'sonner';
 import { SectionLoading } from '@/components/ui/loading';
 import { DataTable, type DataTableColumn } from '@/components/ui/data-table';
@@ -251,18 +251,12 @@ export default function EnrollmentsByClassPage() {
 
   return (
     <div>
-      {/* Header */}
-      <div className="mb-6 flex justify-between items-center">
-        <Link 
-          href="/classes" 
-          className="inline-flex items-center text-sm text-gray-600 hover:text-gray-900"
-        >
-          <ChevronLeft className="h-4 w-4 mr-1" />
-          กลับไปหน้ารายการคลาส
-        </Link>
-        
-        <PermissionGuard requiredRole={['super_admin', 'branch_admin']}>
-          <div className="flex gap-2">
+      <PageHeader
+        backHref="/classes"
+        title={classData.name}
+        description={<>รหัสคลาส: {classData.code}</>}
+        action={
+          <PermissionGuard requiredRole={['super_admin', 'branch_admin']}>
             <Button variant="outline" onClick={handlePrintList}>
               <Printer className="h-4 w-4 mr-2" />
               พิมพ์รายชื่อ
@@ -271,15 +265,9 @@ export default function EnrollmentsByClassPage() {
               <Download className="h-4 w-4 mr-2" />
               ส่งออก Excel
             </Button>
-          </div>
-        </PermissionGuard>
-      </div>
-
-      {/* Class Info */}
-      <div className="mb-8">
-        <h1 className="text-xl sm:text-3xl font-bold text-gray-900">{classData.name}</h1>
-        <p className="text-gray-600 mt-1">รหัสคลาส: {classData.code}</p>
-      </div>
+          </PermissionGuard>
+        }
+      />
 
       {/* Summary Cards */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">

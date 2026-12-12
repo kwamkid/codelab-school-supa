@@ -5,9 +5,9 @@ import { useParams } from 'next/navigation';
 import { Class } from '@/types/models';
 import { getClass } from '@/lib/services/classes';
 import ClassForm from '@/components/classes/class-form';
-import { ChevronLeft } from 'lucide-react';
 import Link from 'next/link';
 import { SectionLoading } from '@/components/ui/loading';
+import { PageHeader } from '@/components/ui/page-header';
 
 export default function EditClassPage() {
   const params = useParams();
@@ -48,20 +48,7 @@ export default function EditClassPage() {
 
   return (
     <div>
-      <div className="mb-6">
-        <Link 
-          href="/classes" 
-          className="inline-flex items-center text-sm text-gray-600 hover:text-gray-900"
-        >
-          <ChevronLeft className="h-4 w-4 mr-1" />
-          กลับไปหน้ารายการคลาส
-        </Link>
-      </div>
-
-      <div className="mb-8">
-        <h1 className="text-xl sm:text-3xl font-bold text-gray-900">แก้ไขข้อมูลคลาส</h1>
-        <p className="text-gray-600 mt-1">แก้ไขข้อมูล {classData.name}</p>
-      </div>
+      <PageHeader backHref="/classes" title="แก้ไขข้อมูลคลาส" description={<>แก้ไขข้อมูล {classData.name}</>} />
 
       <ClassForm classData={classData} isEdit />
     </div>

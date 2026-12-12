@@ -5,9 +5,9 @@ import { useParams } from 'next/navigation';
 import { Teacher } from '@/types/models';
 import { getTeacher } from '@/lib/services/teachers';
 import TeacherForm from '@/components/teachers/teacher-form';
-import { ChevronLeft } from 'lucide-react';
 import Link from 'next/link';
 import { SectionLoading } from '@/components/ui/loading';
+import { PageHeader } from '@/components/ui/page-header';
 
 export default function EditTeacherPage() {
   const params = useParams();
@@ -48,20 +48,7 @@ export default function EditTeacherPage() {
 
   return (
     <div>
-      <div className="mb-6">
-        <Link 
-          href="/teachers" 
-          className="inline-flex items-center text-sm text-gray-600 hover:text-gray-900"
-        >
-          <ChevronLeft className="h-4 w-4 mr-1" />
-          กลับไปหน้ารายการครู
-        </Link>
-      </div>
-
-      <div className="mb-8">
-        <h1 className="text-xl sm:text-3xl font-bold text-gray-900">แก้ไขข้อมูลครู</h1>
-        <p className="text-gray-600 mt-1">แก้ไขข้อมูล {teacher.name}</p>
-      </div>
+      <PageHeader backHref="/teachers" title="แก้ไขข้อมูลครู" description={<>แก้ไขข้อมูล {teacher.name}</>} />
 
       <TeacherForm teacher={teacher} isEdit />
     </div>

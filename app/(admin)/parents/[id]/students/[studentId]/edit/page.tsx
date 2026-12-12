@@ -5,9 +5,9 @@ import { useParams } from 'next/navigation';
 import { Student } from '@/types/models';
 import { getStudent } from '@/lib/services/parents';
 import StudentForm from '@/components/students/student-form';
-import { ChevronLeft } from 'lucide-react';
 import Link from 'next/link';
 import { SectionLoading } from '@/components/ui/loading';
+import { PageHeader } from '@/components/ui/page-header';
 
 export default function EditStudentPage() {
   const params = useParams();
@@ -51,23 +51,7 @@ export default function EditStudentPage() {
 
   return (
     <div>
-      <div className="mb-6">
-        <Link 
-          href={`/parents/${parentId}`}
-          className="inline-flex items-center text-sm text-gray-600 hover:text-gray-900"
-        >
-          <ChevronLeft className="h-4 w-4 mr-1" />
-          กลับไปหน้าข้อมูลผู้ปกครอง
-        </Link>
-      </div>
-
-      <div className="mb-8">
-        <h1 className="text-xl sm:text-3xl font-bold text-gray-900">แก้ไขข้อมูลนักเรียน</h1>
-        <p className="text-gray-600 mt-1">
-          แก้ไขข้อมูล {student.nickname || student.name}
-          {student.studentCode && <> · รหัส <span className="num font-medium text-gray-900">{student.studentCode}</span></>}
-        </p>
-      </div>
+      <PageHeader backHref={`/parents/${parentId}`} title="แก้ไขข้อมูลนักเรียน" description={<>แก้ไขข้อมูล {student.nickname || student.name} {student.studentCode && <> · รหัส <span className="num font-medium text-gray-900">{student.studentCode}</span></>}</>} />
 
       <StudentForm parentId={parentId} student={student} isEdit />
     </div>
