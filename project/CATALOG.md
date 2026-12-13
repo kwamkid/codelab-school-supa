@@ -33,7 +33,7 @@
 ### jobs/doing/
 | File | KB | Sections | About |
 |---|---|---|---|
-| [loopbook.md](jobs/doing/loopbook.md) | 7 | 3 | Repo `~/Projects/codelab/loopbook` → github codelabthailand/loopbook-codelab → loopbook.codelabthailand.com. D |
+| [loopbook.md](jobs/doing/loopbook.md) | 8 | 3 | Repo `~/Projects/codelab/loopbook` → github codelabthailand/loopbook-codelab → loopbook.codelabthailand.com. D |
 | [vex-iq-national-pages.md](jobs/doing/vex-iq-national-pages.md) | 2 | 2 | Static pages in `public/` (no login needed) for the 2999Z / VEX IQ class before Thailand VEX IQ National (23–2 |
 | [vex-overseas-trip-form.md](jobs/doing/vex-overseas-trip-form.md) | 9 | 4 | Plan + owner decisions: [plans/vex-overseas-trip-form.md](../plans/vex-overseas-trip-form.md). Overview in CLA |
 
