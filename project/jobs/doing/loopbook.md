@@ -45,7 +45,7 @@ Repo `~/Projects/codelab/loopbook` → github codelabthailand/loopbook-codelab �
 - [x] Owner tested on phone 13 Dec 2026: pull-to-refresh overlay + loop on team tap pass
 - [x] Timeline date badges in Thai day colours (`--color-day-0..6`, `.day-badge`, `dayOfWeek`) + next.config fails a Vercel production build without Supabase env — loopbook 242a588 (13 Dec 2026, pushed)
 - [x] (fixed 13 Dec 2026: owner had redeployed old 873900e; promoted ce2e8c0, live bundle verified) Live site shows DEMO: env vars ARE set (Prod+Preview); ce2e8c0 built OK (GitHub status success) but the production domain + loopbook-codelab.vercel.app serve an OLD prototype-era deployment (text removed in 2d53c87) → looks like an Instant Rollback (Vercel then stops auto-promoting). Owner: Promote ce2e8c0 / Undo Rollback at vercel.com/codelabs-projects-e2b2bbf4/loopbook-codelab/deployments. DB data intact (3 teams). Vercel = codelabthailand account, not reachable from the AOO MCP
-- [x] loopbook/CLAUDE.md for collaborators + their Claude (PR + merge-commit flow, no DB access, post-push checks, single-source map, decisions, traps) — loopbook adc97aa (not pushed)
+- [x] loopbook/CLAUDE.md for collaborators + their Claude (PR + merge-commit flow, no DB access, post-push checks, single-source map, decisions, traps) — loopbook adc97aa (pushed)
 
 ## Resume note
 Resume at: nothing to build — only the owner's wording review of lib/terms.ts (TH + EN). Apply their edits, bump TERMS_VERSION if the Thai text changes (re-consent).
