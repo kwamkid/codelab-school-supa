@@ -48,7 +48,7 @@ Repo `~/Projects/codelab/loopbook` → github codelabthailand/loopbook-codelab �
 - [x] loopbook/CLAUDE.md for collaborators + their Claude (PR + merge-commit flow, no DB access, post-push checks, single-source map, decisions, traps) — loopbook adc97aa (pushed)
 - [x] Collaborator flow decided (owner 13 Dec 2026): collaborators commit as codelabthailand (repo-local git config, set by themselves), git pull first, branch + PR only; kantanutthien-collab invited — CLAUDE.md loopbook 8b65c02 (pushed)
 - [x] Edit a saved log (owner 13 Dec 2026): log detail → แก้ไข → `/p/[id]/log/[logId]/edit` — text, photos/voice add+remove (deleted on Save), parts, EDP step (note only), time; bug_open log renames its bug. RPC `lb_update_log` (`20261213_loopbook_update_log`, applied) — loopbook 1540487, pushed 13 Dec 2026
-- [ ] Owner: try editing a log on the phone after loopbook is pushed
+- [x] Owner tested editing a log on the phone 13 Dec 2026: pass
 
 ## Resume note
 Resume at: nothing to build — only the owner's wording review of lib/terms.ts (TH + EN). Apply their edits, bump TERMS_VERSION if the Thai text changes (re-consent).
