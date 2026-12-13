@@ -47,6 +47,8 @@ Repo `~/Projects/codelab/loopbook` → github codelabthailand/loopbook-codelab �
 - [x] (fixed 13 Dec 2026: owner had redeployed old 873900e; promoted ce2e8c0, live bundle verified) Live site shows DEMO: env vars ARE set (Prod+Preview); ce2e8c0 built OK (GitHub status success) but the production domain + loopbook-codelab.vercel.app serve an OLD prototype-era deployment (text removed in 2d53c87) → looks like an Instant Rollback (Vercel then stops auto-promoting). Owner: Promote ce2e8c0 / Undo Rollback at vercel.com/codelabs-projects-e2b2bbf4/loopbook-codelab/deployments. DB data intact (3 teams). Vercel = codelabthailand account, not reachable from the AOO MCP
 - [x] loopbook/CLAUDE.md for collaborators + their Claude (PR + merge-commit flow, no DB access, post-push checks, single-source map, decisions, traps) — loopbook adc97aa (pushed)
 - [x] Collaborator flow decided (owner 13 Dec 2026): collaborators commit as codelabthailand (repo-local git config, set by themselves), git pull first, branch + PR only; kantanutthien-collab invited — CLAUDE.md loopbook 8b65c02 (pushed)
+- [x] Edit a saved log (owner 13 Dec 2026): log detail → แก้ไข → `/p/[id]/log/[logId]/edit` — text, photos/voice add+remove (deleted on Save), parts, EDP step (note only), time; bug_open log renames its bug. RPC `lb_update_log` (`20261213_loopbook_update_log`, applied) — loopbook 1540487, typecheck only, not pushed
+- [ ] Owner: try editing a log on the phone after loopbook is pushed
 
 ## Resume note
 Resume at: nothing to build — only the owner's wording review of lib/terms.ts (TH + EN). Apply their edits, bump TERMS_VERSION if the Thai text changes (re-consent).
