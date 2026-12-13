@@ -53,8 +53,8 @@ Repo `~/Projects/codelab/loopbook` → github codelabthailand/loopbook-codelab �
 ## Resume note
 Resume at: nothing to build — only the owner's wording review of lib/terms.ts (TH + EN). Apply their edits, bump TERMS_VERSION if the Thai text changes (re-consent).
 ### State
-loopbook clean except untracked `design/` (not ours); everything pushed and live (8b65c02, verified). Collaborator kantanutthien-collab invited (pending); their work arrives as PRs — owner merges.
+loopbook clean except untracked `design/` (not ours); everything pushed and live (1540487 log edit, owner phone-tested 13 Dec). Collaborator kantanutthien-collab invited (pending); their work arrives as PRs — owner merges.
 ### Gotchas
-New UI text → lib/i18n/dict.ts (th + en), icons → components/ui/icons.tsx `I.*`. Every wait = `Splash` (components/app/splash.tsx: instant / overlay / text), never a bare text line. After a push, verify live mode (see knowledge/learning/loopbook.md); never Redeploy an old Vercel row. lib/store must not import lib/i18n/index (cycle).
+New UI text → lib/i18n/dict.ts (th + en), icons → components/ui/icons.tsx `I.*`. Log form fields shared in components/app/log-fields.tsx. Every wait = `Splash` (components/app/splash.tsx: instant / overlay / text), never a bare text line. After a push, verify live mode (see knowledge/learning/loopbook.md); never Redeploy an old Vercel row. lib/store must not import lib/i18n/index (cycle).
 ### Read first
 `dev-plan/loopbook.md` · `loopbook/lib/terms.ts`
