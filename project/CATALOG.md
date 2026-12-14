@@ -41,7 +41,7 @@
 | File | KB | Sections | About |
 |---|---|---|---|
 | [2026-11.md](jobs/done/2026-11.md) | 1 | 1 | Finished topics, newest first. |
-| [2026-12.md](jobs/done/2026-12.md) | 9 | 4 | Finished topics, newest first. |
+| [2026-12.md](jobs/done/2026-12.md) | 10 | 5 | Finished topics, newest first. |
 
 ### jobs/plans/
 | File | KB | Sections | About |
@@ -56,6 +56,11 @@
 | [dev-server.md](knowledge/learning/dev-server.md) | 1 | 0 | Local `next dev` (Turbopack, port 3012) traps. |
 | [loopbook.md](knowledge/learning/loopbook.md) | 6 | 2 | Lessons from building the LoopBook prototype (repo `~/Projects/codelab/loopbook`). Spec: `dev-plan/loopbook.md |
 | [pwa-ios.md](knowledge/learning/pwa-ios.md) | 2 | 0 | Installed web app (Add to Home Screen) on iPhone: what broke and why. Full blueprint: aoo-techstack/pwa-push/P |
-| [scripting.md](knowledge/learning/scripting.md) | 1 | 0 | Ad-hoc test scripts against this repo. |
+| [scripting.md](knowledge/learning/scripting.md) | 2 | 1 | Ad-hoc test scripts against this repo. |
 | [ui-overlays.md](knowledge/learning/ui-overlays.md) | 2 | 2 | Traps when drawing over the admin shell: fullscreen sheets, dialogs, sidebar layering. |
 | [vex-competition-data.md](knowledge/learning/vex-competition-data.md) | 2 | 2 | Where to get VEX match results / rankings / skills for analysis, and how to read them. |
+
+### knowledge/proposals/dbs-asa-term2/
+| File | KB | Sections | About |
+|---|---|---|---|
+| [README.md](knowledge/proposals/dbs-asa-term2/README.md) | 1 | 0 | Scripts that built `public/proposals/` (page `dbs-asa-term2.html`, `DBS_ASA_Proposal_Term2.pdf`, `DBS_ASA_Quot |
