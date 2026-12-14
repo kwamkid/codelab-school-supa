@@ -53,6 +53,23 @@ tr.tot td{font-weight:700;border-bottom:0}
 .figs div{border-top:3px solid var(--or);padding-top:10px}
 .figs span{display:block;color:var(--mute);font-size:14px;margin-top:6px}
 ul.ok{padding-left:20px;margin:0}ul.ok li{margin-bottom:6px}
+.when{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.when b{background:#10223a;color:#fff;border-radius:8px;padding:5px 12px;font-family:Outfit,sans-serif;font-size:18px}
+.when span{background:#fff3ee;color:#c2370b;border:1px solid #f4511e;border-radius:8px;padding:5px 10px;font-weight:600}
+mark{background:var(--soft);color:var(--orInk);font-weight:600;padding:1px 6px;border-radius:6px}
+.tt-band{background:var(--soft)}
+.tt{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr) minmax(0,1.2fr);gap:8px}
+.tt .h{font-family:Outfit,sans-serif;font-size:clamp(20px,2.6vw,28px);font-weight:700;padding:8px 4px}
+.tt .day{background:var(--navy);color:#fff;border-radius:10px;padding:12px 16px}
+.tt .slot{background:var(--bg);border:2px solid var(--or);border-radius:10px;padding:12px 14px;color:var(--orInk);font-weight:600;font-size:clamp(16px,2vw,20px)}
+.tt .slot b{display:block;color:var(--ink);font-family:Outfit,sans-serif}
+.tt .c{border-radius:10px;padding:14px 16px;color:#fff;min-height:84px}
+.tt .c b{display:block;font-family:Outfit,sans-serif;font-size:clamp(16px,2vw,20px)}
+.tt .go{background:#f4511e}
+.tt .iq{background:#c2370b;grid-column:3;grid-row:2/span 2;display:flex;flex-direction:column;justify-content:center}
+.tt .iq span{display:block;margin-top:8px;font-family:Outfit,sans-serif;font-size:clamp(20px,2.6vw,28px);font-weight:700}
+.tt .s1{grid-row:2}.tt .s2{grid-row:3}.tt .slot{grid-column:1}.tt .go{grid-column:2}
+@media(max-width:520px){.tt{gap:6px}.tt .c,.tt .slot{padding:10px}}
 .foot{background:var(--navy);color:#f5efe9}
 .foot a{color:#ffb08f}
 .foot dl dt{color:#b8c2d0}
@@ -74,22 +91,36 @@ ul.ok{padding-left:20px;margin:0}ul.ok li{margin-bottom:6px}
   <div class="cards">
    <div class="card"><h3>VEX GO Robotics &amp; STEM</h3><div class="lv">Y3 – Y5 · Ages 8–11</div>
     <div class="fee">550 <small>THB / hour / student</small></div>
-    <ul><li>1 session = 1 hr = 550 THB / student</li><li>Thursday 16:20 – 17:20</li><li>4 – 10 students</li></ul></div>
+    <div class="when"><b>Thursday</b><span>Slot 1 · 15:20 – 16:20</span><span>Slot 2 · 16:20 – 17:20</span></div>
+    <ul><li>2 classes, 1 hr each</li><li>1 session = 1 hr = 550 THB / student</li><li>4 – 10 students</li></ul></div>
    <div class="card"><h3>VEX IQ Robotics</h3><div class="lv">Y6 – Y9 · Ages 10–14</div>
     <div class="fee">450 <small>THB / hour / student</small></div>
-    <ul><li>1 session = 2 hrs = 900 THB / student</li><li>Thursday 15:20 – 17:20</li><li>6 – 20 students</li></ul></div>
+    <div class="when"><b>Friday</b><span>Slots 1 + 2 · 15:20 – 17:20</span></div>
+    <ul><li>1 class, 2 hrs</li><li>1 session = 2 hrs = 900 THB / student</li><li>6 – 20 students</li></ul></div>
   </div>
   <div class="meta">
    <div><b>Submitted by</b>CodeLab Thailand (Kid Power Co., Ltd.)</div>
    <div><b>Contact</b>Khun Amp · 089-153-0539 · heycodelab@gmail.com</div>
    <div><b>Programme</b>After-School Activity (ASA) — 2 courses</div>
-   <div><b>Schedule</b>Thursday</div>
+   <div><b>Schedule</b><strong>Thursday</strong> (VEX GO) &amp; <strong>Friday</strong> (VEX IQ)</div>
   </div>
   <div class="dls"><a class="btn" href="/proposals/DBS_ASA_Proposal_Term2.docx" download>Download proposal (Word)</a><a class="btn" href="/proposals/DBS_ASA_Quotation_QT2026120001.pdf" download>Download quotation (PDF)</a></div>
  </div>
 </header>
 
-<nav class="scroll" aria-label="Sections"><a href="#overview">Overview</a><a href="#courses">Course details</a><a href="#schedule">Term 2 schedule</a><a href="#pricing">Pricing</a><a href="#included">What's included</a><a href="#contact">Contact</a></nav>
+<nav class="scroll" aria-label="Sections"><a href="#timetable">Timetable</a><a href="#overview">Overview</a><a href="#courses">Course details</a><a href="#schedule">Term 2 schedule</a><a href="#pricing">Pricing</a><a href="#included">What's included</a><a href="#contact">Contact</a></nav>
+
+<section class="band tt-band" id="timetable"><div class="wrap">
+ <h2>Weekly timetable — Thursday &amp; Friday</h2>
+ <div class="tt" role="table" aria-label="Weekly timetable">
+  <div class="h" role="columnheader"></div><div class="h day" role="columnheader">Thursday</div><div class="h day" role="columnheader">Friday</div>
+  <div class="slot s1" role="rowheader"><b>ASA slot 1</b>15:20 – 16:20</div>
+  <div class="c go s1" role="cell"><b>VEX GO Robotics &amp; STEM</b>Class 1 · Y3 – Y5 · 1 hr</div>
+  <div class="c iq" role="cell"><b>VEX IQ Robotics</b>Y6 – Y9 · 2 hrs (slots 1 + 2)<span>15:20 – 17:20</span></div>
+  <div class="slot s2" role="rowheader"><b>ASA slot 2</b>16:20 – 17:20</div>
+  <div class="c go s2" role="cell"><b>VEX GO Robotics &amp; STEM</b>Class 2 · Y3 – Y5 · 1 hr</div>
+ </div>
+</div></section>
 
 <section class="band" id="overview"><div class="wrap">
  <h2>Hands-on robotics that builds real STEM skills</h2>
@@ -104,27 +135,28 @@ ul.ok{padding-left:20px;margin:0}ul.ok li{margin-bottom:6px}
   <article class="course" style="background:var(--bg)">
    <h3>1. VEX GO Robotics &amp; STEM</h3>
    <p>VEX GO Robotics &amp; STEM lets students dive deeper into robotics and STEM concepts. Using VEX GO kits, students learn to design, build and program robots with block-based coding. The course focuses on engineering principles, computational thinking and collaborative problem-solving through challenges and projects — students build critical STEM skills while working in teams to create functional robots and compete in fun activities.</p>
-   <dl><dt>Level</dt><dd>Y3 – Y5 (Ages 8–11)</dd><dt>Equipment</dt><dd>VEX GO kits (not included)</dd><dt>Session length</dt><dd>1 hour per session</dd><dt>Capacity</dt><dd>4 – 10 students</dd><dt>Day / slot</dt><dd>Thursday — ASA slot 2 (16:20 – 17:20)</dd><dt>Rate</dt><dd>550 THB / hour / student</dd></dl>
+   <dl><dt>Level</dt><dd>Y3 – Y5 (Ages 8–11)</dd><dt>Equipment</dt><dd>VEX GO kits (not included)</dd><dt>Session length</dt><dd>1 hour per session</dd><dt>Capacity</dt><dd>4 – 10 students</dd><dt>Day / slot</dt><dd><mark>Thursday</mark> — 2 classes: <mark>ASA slot 1 · 15:20 – 16:20</mark> and <mark>ASA slot 2 · 16:20 – 17:20</mark></dd><dt>Rate</dt><dd>550 THB / hour / student</dd></dl>
   </article>
   <article class="course" style="background:var(--bg)">
    <h3>2. VEX IQ Robotics</h3>
    <p>VEX IQ Robotics gives students an advanced experience in robotics and STEM. Using VEX IQ systems, students master robot design, complex building techniques, and programming with both block-based and text-based coding. The course emphasises the engineering design process, strategic thinking and teamwork — taking their STEM skills to the next level.</p>
-   <dl><dt>Level</dt><dd>Y6 – Y9 (Ages 10–14)</dd><dt>Equipment</dt><dd>VEX IQ kits (not included)</dd><dt>Session length</dt><dd>2 hours per session (extended)</dd><dt>Capacity</dt><dd>6 – 20 students</dd><dt>Day / slot</dt><dd>Thursday — 15:20 – 17:20</dd><dt>Rate</dt><dd>450 THB / hour / student</dd></dl>
+   <dl><dt>Level</dt><dd>Y6 – Y9 (Ages 10–14)</dd><dt>Equipment</dt><dd>VEX IQ kits (not included)</dd><dt>Session length</dt><dd>2 hours per session (extended)</dd><dt>Capacity</dt><dd>6 – 20 students</dd><dt>Day / slot</dt><dd><mark>Friday</mark> — <mark>ASA slots 1 + 2 · 15:20 – 17:20</mark></dd><dt>Rate</dt><dd>450 THB / hour / student</dd></dl>
   </article>
  </div>
 </div></section>
 
 <section class="band" id="schedule"><div class="wrap">
- <h2>Term 2 runs 12 Thursdays</h2>
- <p>Term 2 — 5 Jan 2027 to 2 Apr 2027 (13 weeks less Half-Term, 15 – 19 Feb 2027), from the DBS AY2026/27 calendar.</p>
+ <h2>Term 2 runs 12 Thursdays and 12 Fridays</h2>
+ <p>Term 2 — 5 Jan 2027 to 2 Apr 2027 (13 weeks less Half-Term, 15 – 19 Feb 2027): 12 Thursdays and 12 Fridays, from the DBS AY2026/27 calendar.</p>
  <div class="figs">
-  <div><div class="big">12</div><span>Thursday sessions</span></div>
-  <div><div class="big">12 hrs</div><span>VEX GO per student</span></div>
+  <div><div class="big">12 + 12</div><span>Thursday and Friday sessions</span></div>
+  <div><div class="big">12 hrs</div><span>VEX GO per student (each class)</span></div>
   <div><div class="big">24 hrs</div><span>VEX IQ per student</span></div>
  </div>
  <table class="stack"><thead><tr><th>Course</th><th>Day</th><th class="n">Sessions</th><th class="n">Hrs / session</th><th class="n">Total hours</th></tr></thead>
- <tbody><tr><td>1. VEX GO Robotics &amp; STEM</td><td>Thu</td><td class="n">12</td><td class="n">1</td><td class="n">12</td></tr>
- <tr><td>2. VEX IQ Robotics</td><td>Thu</td><td class="n">12</td><td class="n">2</td><td class="n">24</td></tr></tbody></table>
+ <tbody><tr><td>1. VEX GO Robotics &amp; STEM — class 1 (slot 1, 15:20 – 16:20)</td><td>Thu</td><td class="n">12</td><td class="n">1</td><td class="n">12</td></tr>
+ <tr><td>1. VEX GO Robotics &amp; STEM — class 2 (slot 2, 16:20 – 17:20)</td><td>Thu</td><td class="n">12</td><td class="n">1</td><td class="n">12</td></tr>
+ <tr><td>2. VEX IQ Robotics (slots 1 + 2, 15:20 – 17:20)</td><td>Fri</td><td class="n">12</td><td class="n">2</td><td class="n">24</td></tr></tbody></table>
 </div></section>
 
 <section class="band alt" id="pricing"><div class="wrap">
