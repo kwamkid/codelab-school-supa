@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>DBS ASA Proposal Term 2</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#14100e);--ink:light-dark(#1c1917,#f5efe9);--mute:light-dark(#5c5650,#b8aea5);--line:light-dark(#e7e1da,#3a322c);--soft:light-dark(#fff3ee,#2a1a13);--or:#f4511e;--orInk:light-dark(#c2370b,#ff8a5c);--navy:light-dark(#10223a,#0b1726)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Outfit,Inter,sans-serif;line-height:1.1;margin:0}
+h1{font-size:clamp(34px,5.4vw,52px);font-weight:700}
+h2{font-size:clamp(24px,3vw,32px);font-weight:600;margin-bottom:14px}
+h3{font-size:22px;font-weight:600}
+p{margin:0 0 12px;max-width:70ch}
+.band{padding-block:clamp(28px,4vw,56px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1140px;margin:0 auto}
+.hero{background:var(--or);color:#fff}
+.hero .top{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-weight:600;margin-bottom:clamp(24px,4vw,48px)}
+.hero p{font-size:18px;opacity:.95}
+.hero .sub{font-size:20px;margin:12px 0 28px;font-family:Outfit,sans-serif;font-weight:500}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}
+.card{background:#fff;color:#1c1917;border-radius:14px;padding:22px}
+.card .lv{color:#c2370b;font-weight:600}
+.card .fee{font-family:Outfit,sans-serif;font-size:40px;font-weight:700;line-height:1;margin:14px 0 4px}
+.card .fee small{font-size:16px;font-weight:500;color:#5c5650}
+.card ul{margin:12px 0 0;padding-left:18px;color:#3f3a35}
+.meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:8px 24px;margin-top:28px;font-size:15px}
+.meta b{display:block;opacity:.85;font-weight:500}
+nav.scroll{display:flex;gap:6px;padding:10px max(5vw,16px);border-bottom:1px solid var(--line);white-space:nowrap;background:var(--bg)}
+nav a{color:var(--ink);text-decoration:none;padding:10px 12px;border-radius:8px;font-weight:500;flex:none}
+nav a:hover,nav a:focus-visible{background:var(--soft);outline:none}
+.scroll{overflow-x:auto}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:24px}
+.course{border:1px solid var(--line);border-radius:14px;padding:24px}
+.course p{margin-top:10px}
+dl{display:grid;grid-template-columns:9em minmax(0,1fr);gap:6px 14px;margin:14px 0 0}
+dt{color:var(--mute)}dd{margin:0;font-weight:500}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:11px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-weight:600;color:var(--mute)}
+td.n,th.n{text-align:right;white-space:nowrap}
+tr.tot td{font-weight:700;border-bottom:0}
+.alt{background:var(--soft)}
+.note{color:var(--mute);font-size:14px;margin-top:10px}
+.big{font-family:Outfit,sans-serif;font-size:clamp(30px,4vw,44px);font-weight:700;color:var(--orInk);line-height:1}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:18px;margin:6px 0 22px}
+.figs div{border-top:3px solid var(--or);padding-top:10px}
+.figs span{display:block;color:var(--mute);font-size:14px;margin-top:6px}
+ul.ok{padding-left:20px;margin:0}ul.ok li{margin-bottom:6px}
+.foot{background:var(--navy);color:#f5efe9}
+.foot a{color:#ffb08f}
+.foot dl dt{color:#b8c2d0}
+.dls{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+.btn{display:inline-flex;align-items:center;min-height:44px;padding:0 20px;border-radius:10px;border:2px solid #fff;color:#fff;font-weight:600;text-decoration:none}
+.btn:first-child{background:#fff;color:#c2370b}
+.btn:focus-visible{outline:3px solid #10223a;outline-offset:2px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}dl{grid-template-columns:7em minmax(0,1fr)}}
+@media print{nav,.dls{display:none!important}.band{padding-block:20px}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band hero" id="top">
+ <div class="wrap">
+  <div class="top"><span>CodeLab Thailand</span><span>DBS ASA Programme Proposal · Term 2</span></div>
+  <h1>ASA Robotics &amp; STEM<br>Programme — Term 2</h1>
+  <div class="sub">Proposal for Denla British School (DBS) · 5 Jan – 2 Apr 2027</div>
+  <div class="cards">
+   <div class="card"><h3>VEX GO Robotics &amp; STEM</h3><div class="lv">Y3 – Y5 · Ages 8–11</div>
+    <div class="fee">550 <small>THB / hour / student</small></div>
+    <ul><li>1 session = 1 hr = 550 THB / student</li><li>Thursday 16:20 – 17:20</li><li>4 – 10 students</li></ul></div>
+   <div class="card"><h3>VEX IQ Robotics</h3><div class="lv">Y6 – Y9 · Ages 10–14</div>
+    <div class="fee">450 <small>THB / hour / student</small></div>
+    <ul><li>1 session = 2 hrs = 900 THB / student</li><li>Thursday 15:20 – 17:20</li><li>6 – 20 students</li></ul></div>
+  </div>
+  <div class="meta">
+   <div><b>Submitted by</b>CodeLab Thailand (Kid Power Co., Ltd.)</div>
+   <div><b>Contact</b>Khun Amp · 089-153-0539 · heycodelab@gmail.com</div>
+   <div><b>Programme</b>After-School Activity (ASA) — 2 courses</div>
+   <div><b>Schedule</b>Thursday</div>
+  </div>
+  <div class="dls"><a class="btn" href="/proposals/DBS_ASA_Proposal_Term2.docx" download>Download proposal (Word)</a><a class="btn" href="/proposals/DBS_ASA_Quotation_QT2026120001.pdf" download>Download quotation (PDF)</a></div>
+ </div>
+</header>
+
+<nav class="scroll" aria-label="Sections"><a href="#overview">Overview</a><a href="#courses">Course details</a><a href="#schedule">Term 2 schedule</a><a href="#pricing">Pricing</a><a href="#included">What's included</a><a href="#contact">Contact</a></nav>
+
+<section class="band" id="overview"><div class="wrap">
+ <h2>Hands-on robotics that builds real STEM skills</h2>
+ <p>Our Robotics ASA programme delivers STEM education through hands-on robotics. Students explore Science, Technology, Engineering and Mathematics while building, programming and testing their own robots. For Term 2, CodeLab Thailand offers two progressive VEX pathways: VEX GO for Y3 – Y5 and VEX IQ for Y6 – Y9.</p>
+ <p>The programme is designed for students who want to:</p>
+ <ul class="ok"><li>Experience STEM education through practical robotics projects</li><li>Develop critical thinking and problem-solving skills</li><li>Build teamwork and communication abilities</li><li>Gain hands-on experience in engineering and coding</li></ul>
+</div></section>
+
+<section class="band alt" id="courses"><div class="wrap">
+ <h2>Course details</h2>
+ <div class="two">
+  <article class="course" style="background:var(--bg)">
+   <h3>1. VEX GO Robotics &amp; STEM</h3>
+   <p>VEX GO Robotics &amp; STEM lets students dive deeper into robotics and STEM concepts. Using VEX GO kits, students learn to design, build and program robots with block-based coding. The course focuses on engineering principles, computational thinking and collaborative problem-solving through challenges and projects — students build critical STEM skills while working in teams to create functional robots and compete in fun activities.</p>
+   <dl><dt>Level</dt><dd>Y3 – Y5 (Ages 8–11)</dd><dt>Equipment</dt><dd>VEX GO kits (not included)</dd><dt>Session length</dt><dd>1 hour per session</dd><dt>Capacity</dt><dd>4 – 10 students</dd><dt>Day / slot</dt><dd>Thursday — ASA slot 2 (16:20 – 17:20)</dd><dt>Rate</dt><dd>550 THB / hour / student</dd></dl>
+  </article>
+  <article class="course" style="background:var(--bg)">
+   <h3>2. VEX IQ Robotics</h3>
+   <p>VEX IQ Robotics gives students an advanced experience in robotics and STEM. Using VEX IQ systems, students master robot design, complex building techniques, and programming with both block-based and text-based coding. The course emphasises the engineering design process, strategic thinking and teamwork — taking their STEM skills to the next level.</p>
+   <dl><dt>Level</dt><dd>Y6 – Y9 (Ages 10–14)</dd><dt>Equipment</dt><dd>VEX IQ kits (not included)</dd><dt>Session length</dt><dd>2 hours per session (extended)</dd><dt>Capacity</dt><dd>6 – 20 students</dd><dt>Day / slot</dt><dd>Thursday — 15:20 – 17:20</dd><dt>Rate</dt><dd>450 THB / hour / student</dd></dl>
+  </article>
+ </div>
+</div></section>
+
+<section class="band" id="schedule"><div class="wrap">
+ <h2>Term 2 runs 12 Thursdays</h2>
+ <p>Term 2 — 5 Jan 2027 to 2 Apr 2027 (13 weeks less Half-Term, 15 – 19 Feb 2027), from the DBS AY2026/27 calendar.</p>
+ <div class="figs">
+  <div><div class="big">12</div><span>Thursday sessions</span></div>
+  <div><div class="big">12 hrs</div><span>VEX GO per student</span></div>
+  <div><div class="big">24 hrs</div><span>VEX IQ per student</span></div>
+ </div>
+ <table class="stack"><thead><tr><th>Course</th><th>Day</th><th class="n">Sessions</th><th class="n">Hrs / session</th><th class="n">Total hours</th></tr></thead>
+ <tbody><tr><td>1. VEX GO Robotics &amp; STEM</td><td>Thu</td><td class="n">12</td><td class="n">1</td><td class="n">12</td></tr>
+ <tr><td>2. VEX IQ Robotics</td><td>Thu</td><td class="n">12</td><td class="n">2</td><td class="n">24</td></tr></tbody></table>
+</div></section>
+
+<section class="band alt" id="pricing"><div class="wrap">
+ <h2>Pricing summary</h2>
+ <table class="stack"><thead><tr><th>Course</th><th>Level</th><th>Unit</th><th class="n">Rate (THB)</th><th>Per session</th></tr></thead>
+ <tbody><tr><td>1. VEX GO Robotics &amp; STEM</td><td>Y3 – Y5</td><td>per hour / student</td><td class="n"><b>550</b></td><td>1 session = 1 hr = 550 THB</td></tr>
+ <tr><td>2. VEX IQ Robotics</td><td>Y6 – Y9</td><td>per hour / student</td><td class="n"><b>450</b></td><td>1 session = 2 hrs = 900 THB</td></tr></tbody></table>
+ <p class="note">All rates are per student and exclusive of VAT. Equipment (robotics kits and spare parts) is not included unless otherwise agreed. Billed on the number of students enrolled and the hours taught. Quotation no. QT2026120001.</p>
+</div></section>
+
+<section class="band" id="included"><div class="wrap">
+ <h2>What's included</h2>
+ <ul class="ok"><li>Qualified robotics / STEM instructors (CodeLab-certified)</li><li>Structured curriculum aligned with the VEX Robotics Education standard</li><li>Progress tracking and an end-of-term student showcase</li><li>Classroom management and pastoral care during ASA sessions</li></ul>
+</div></section>
+
+<footer class="band foot" id="contact"><div class="wrap">
+ <h2>Next steps</h2>
+ <p>We would be delighted to finalise class lists, confirm exact term dates and schedule a site visit at DBS.</p>
+ <dl><dt>Contact person</dt><dd>Khun Amp (CodeLab Thailand)</dd><dt>Phone</dt><dd>089-153-0539</dd><dt>Email</dt><dd>heycodelab@gmail.com</dd><dt>Website</dt><dd><a href="https://www.codelabthailand.com">www.codelabthailand.com</a></dd></dl>
+ <p style="margin-top:20px">Thank you for considering CodeLab Thailand as your robotics &amp; STEM education partner. We look forward to inspiring the next generation of innovators at Denla British School.</p>
+</div></footer>
+
+</body>
+</html>
