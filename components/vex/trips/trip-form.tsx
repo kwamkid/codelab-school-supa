@@ -369,7 +369,8 @@ export function TripForm({ call, ready = true, onBack }: {
     if (key === 'stay' && family) {
       if (!travel.from || !travel.to) return 'กรุณาเลือกวันเดินทางไป – กลับ'
       if (!hotelId) return 'กรุณาเลือกที่พัก'
-      if (hotel && roomPicks.length === 0) return 'กรุณาเลือกจำนวนห้อง'
+      // a hotel with no room prices = parents book it themselves (official event link) — nothing to pick here
+      if (hotel && hotel.roomTypes.length > 0 && roomPicks.length === 0) return 'กรุณาเลือกจำนวนห้อง'
     }
     if (key === 'transfer' && family && (!leg.arrival.id || !leg.departure.id)) return 'กรุณาเลือกการเดินทางทั้งขาไปและขากลับ'
     if (key === 'summary' && trip?.refund_terms?.trim() && !terms) return 'กรุณาติ๊กรับทราบเงื่อนไขการยกเลิก'
@@ -521,7 +522,7 @@ export function TripForm({ call, ready = true, onBack }: {
         )}
           <div className="form-step-nav">
             <Button className="flex-1" size="lg" onClick={() => { setView(payOpen ? 'pay' : 'form'); toTop() }}>
-              {payOpen ? 'ไปชำระเงิน' : registered ? 'ดูฟอร์มของฉัน' : 'เริ่มกรอกฟอร์ม'}<ChevronRight className="h-5 w-5" />
+              {payOpen ? 'ไปชำระเงิน' : registered ? 'ดู / แก้ไขข้อมูลที่ส่ง' : 'เริ่มกรอกฟอร์ม'}<ChevronRight className="h-5 w-5" />
             </Button>
           </div>
         </TabsContent>
@@ -659,7 +660,7 @@ export function TripForm({ call, ready = true, onBack }: {
         {cur === 'stay' && family && (
           <Section icon={Hotel} title="ที่พัก">
             {pins.length > 0 && (
-              <div className="space-y-1">
+              <div className="map-bleed space-y-1">
                 <PinMap pins={pins} lines={hotelId && routes[hotelId] ? [{ id: hotelId, points: routes[hotelId]!.line, label: routeText(routes[hotelId]!) }] : []} tiles={trip.country_code === 'CN' ? 'amap' : 'osm'} onPick={(hid) => !locked && pickHotel(hid)} />
                 <p className="text-gray-500">แตะหมุดเพื่อเลือกโรงแรม · 🏆 = สนามแข่ง</p>
               </div>
@@ -729,7 +730,10 @@ export function TripForm({ call, ready = true, onBack }: {
                   )}
                   {nights.length > 0 && <p className="text-gray-600">{nights.length} คืน · {nights.map((d) => thaiWeekdayDateLabel(d)).join(', ')}</p>}
                 </div>
-                <div className="space-y-3">
+                {hotel.roomTypes.length === 0 && (
+                  <p className="rounded-lg bg-blue-50 p-3 text-blue-800">ผู้ปกครองจองห้องเองผ่านลิงก์ของโรงแรม (กด "ดูรายละเอียด" ที่การ์ดโรงแรม) ค่าห้องไม่รวมในยอดนี้ · ระบุวันเข้าพักไว้ให้ทีมงานรู้ว่าพักที่ไหน</p>
+                )}
+                {hotel.roomTypes.length > 0 && <div className="space-y-3">
                   <Label className="text-base flex items-center gap-2"><BedDouble className="h-5 w-5 text-primary" />เลือกห้อง (ผสมหลายแบบได้)</Label>
                   {hotel.roomTypes.map((r) => {
                     const q = roomQty[r.id] || { qty: 0, extra: 0 }
@@ -757,7 +761,7 @@ export function TripForm({ call, ready = true, onBack }: {
                     )
                   })}
                   {fit.short > 0 && <p className="flex items-center gap-1 text-amber-700"><AlertTriangle className="h-4 w-4" />เตียงไม่พอ ขาดอีก {fit.short} ที่ (มี {fit.beds} · คน {heads.people}) เพิ่มห้องหรือเตียงเสริม — ถ้าเด็กเล็กนอนเตียงเดียวกับผู้ใหญ่ได้ก็ข้ามได้</p>}
-                </div>
+                </div>}
 
                 {(hotel.breakfast_price ?? 0) > 0 && roomPicks.length > 0 && (
                   <label className="flex items-start gap-3 rounded-lg bg-white p-3">

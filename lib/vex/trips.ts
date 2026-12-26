@@ -515,7 +515,7 @@ function testDraft(cfg: TripConfig, fam: TripFamily) {
     contact_name: fam.name, contact_phone: fam.phone,
     travel_from: from, travel_to: to,
     hotel_id: hotel?.id || null,
-    room_picks: hotel ? [{ room_type_id: hotel.roomTypes[0].id, qty: 1, extra_beds: 0 }] : [],
+    room_picks: hotel?.roomTypes[0] ? [{ room_type_id: hotel.roomTypes[0].id, qty: 1, extra_beds: 0 }] : [],
     check_in: hotel ? from : null, check_out: hotel ? to : null,
     breakfast_extra: true, dinner_dates: [], dinner_qty: 0,
     arrival_transfer_id: arr?.id || null, arrival_flight: arr ? (arr.ticket_kind === 'train' ? 'G7001' : 'FD574') : null, arrival_at: arr ? `${from}T10:30` : null,
@@ -567,7 +567,8 @@ function cleanPicks(cfg: TripConfig, input: TripRegistrationInput, people: numbe
       })
       .filter((p): p is { room_type_id: string; qty: number; extra_beds: number } => !!p)
     : []
-  if (hotel && room_picks.length === 0) throw new Error('กรุณาเลือกห้องพักอย่างน้อย 1 ห้อง')
+  // no room types = the hotel is booked by the parents themselves (official link): nothing to pick
+  if (hotel && hotel.roomTypes.length > 0 && room_picks.length === 0) throw new Error('กรุณาเลือกห้องพักอย่างน้อย 1 ห้อง')
   const check_in = hotel ? ymd(input.check_in) : null
   const check_out = hotel ? ymd(input.check_out) : null
   if (hotel && (!check_in || !check_out || check_out <= check_in)) throw new Error('กรุณาเลือกวันเข้าพัก – วันออกจากโรงแรม')

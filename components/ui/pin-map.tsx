@@ -212,13 +212,13 @@ export function PinMap({ pins, lines = [], tiles = 'osm', onPick, onMapClick, on
       const p = group.length > 1 ? { ...group[0], active: group.some((g) => g.active), compact: false } : group[0]
       // a shared marker: one line per pin, each line picks its own pin
       const body = group.length > 1
-        ? `<span class="pin-map-group">${group.map((g) => `<span class="pin-map-group-row${g.active ? ' is-active' : ''}" data-pin="${escapeHtml(g.id)}">${labelHtml(g.label)}</span>`).join('')}</span>`
+        ? `<span class="pin-map-group">${group.map((g) => `<span class="pin-map-group-row${g.active ? ' is-active' : ''}" data-pin="${escapeHtml(g.id)}">🏨${labelHtml(g.label)}</span>`).join('')}</span>`
         : labelHtml(p.label)
       const icon = L.divIcon({
         className: '',
         iconSize: [0, 0],
         iconAnchor: [0, 0],
-        html: `<div class="pin-map-pin${p.kind === 'venue' ? ' is-venue' : ''}${p.active && group.length === 1 ? ' is-active' : ''}${group.length > 1 ? ' is-group' : ''}${p.draggable ? ' is-draggable' : ''}${p.compact ? ' is-compact' : ''}">${p.kind === 'venue' ? '🏆' : '🏨'}${body}</div>`,
+        html: `<div class="pin-map-pin${p.kind === 'venue' ? ' is-venue' : ''}${p.active && group.length === 1 ? ' is-active' : ''}${group.length > 1 ? ' is-group' : ''}${p.draggable ? ' is-draggable' : ''}${p.compact ? ' is-compact' : ''}">${group.length > 1 ? '' : p.kind === 'venue' ? '🏆' : '🏨'}${body}</div>`,
       })
       const prio = p.draggable ? 4 : p.active ? 3 : p.kind === 'venue' ? 2 : 1
       const mk = L.marker([p.lat, p.lng], { icon, keyboard: false, draggable: !!p.draggable, zIndexOffset: prio * 500 }).addTo(layer.current)
