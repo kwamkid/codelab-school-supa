@@ -573,16 +573,19 @@ html.keyboard-open .pb-safe { padding-bottom: 0.5rem; }
 /* ===== Line tabs (components/ui/tabs.tsx variant="line") — page sections under a PageHeader =====
    Underline style so the tab row doesn't read as one more card above the page's own cards. */
 @layer components {
-  .tabs-line { @apply flex h-auto w-full justify-start gap-1 overflow-x-auto rounded-none border-b border-border bg-transparent p-0; scrollbar-width: none; }
+  /* overflow-x for many tabs; overflow-y hidden so the bar never scrolls up/down (owner 2026-12-26).
+     The baseline is an inset shadow (not a border) so the active trigger's underline paints over it
+     without poking out of the box — the old -mb-px overlap made the bar 1px scrollable. */
+  .tabs-line { @apply flex h-auto w-full justify-start gap-1 overflow-x-auto overflow-y-hidden rounded-none bg-transparent p-0; box-shadow: inset 0 -1px 0 hsl(var(--border)); scrollbar-width: none; }
   .tabs-line-trigger {
-    @apply -mb-px inline-flex items-center gap-2 whitespace-nowrap border-b-2 border-transparent px-3 pb-3 pt-1 text-base font-medium text-gray-500 transition-colors hover:text-gray-900 dark:hover:text-foreground;
+    @apply inline-flex items-center gap-2 whitespace-nowrap border-b-2 border-transparent px-3 pb-3 pt-1 text-base font-medium text-gray-500 transition-colors hover:text-gray-900 dark:hover:text-foreground;
   }
   .tabs-line-trigger[data-state='active'] { @apply border-primary text-gray-900 dark:text-foreground; }
   .tabs-line-trigger svg { @apply h-5 w-5; }
   .tabs-line-content { @apply mt-6 focus-visible:outline-none; }
   /* line tabs + a button for the open tab on the same row: the bar owns the underline */
   .tabs-line-bar { @apply flex items-end justify-between gap-3 border-b border-border pb-2; }
-  .tabs-line-bar .tabs-line { @apply -mb-[calc(0.5rem+1px)] w-auto min-w-0 flex-1 border-b-0; }
+  .tabs-line-bar .tabs-line { @apply -mb-[calc(0.5rem+1px)] w-auto min-w-0 flex-1; box-shadow: none; }
 }
 
 /* ===== HTML editor (components/ui/html-editor.tsx) — WYSIWYG page + toolbar · code + preview ===== */
@@ -693,6 +696,10 @@ html.keyboard-open .pb-safe { padding-bottom: 0.5rem; }
   .form-card-summary { @apply hidden shrink-0 whitespace-nowrap text-gray-600 sm:inline; }
   /* a checkbox that sits in a field grid: same height as the inputs beside it */
   .field-check { @apply flex h-11 items-center gap-2; }
+  /* required field left empty after pressing next/send: red box + short text (owner 2026-12-26 — highlight
+     and focus the field instead of a toast). Covers Input and the DateRangePicker trigger button. */
+  .field-missing :is(input, button[aria-label]) { @apply border-red-500 ring-2 ring-red-100; }
+  .field-missing-text { @apply text-sm text-red-600; }
   /* save / cancel at the bottom of a long settings form, stays in view */
   .form-save-bar { @apply sticky bottom-0 z-10 flex flex-wrap items-center justify-end gap-3 bg-white/90 py-3 backdrop-blur dark:bg-background/90; }
   .form-save-bar-note { @apply mr-auto font-medium text-amber-700; }
