@@ -30,6 +30,13 @@ export async function initializeLiff(
   }
 ): Promise<Liff> {
   console.log('[LIFF] initializeLiff called')
+  // localhost + dev build + NEXT_PUBLIC_DEV_LIFF_USER_ID → fake LIFF, no LINE login (lib/line/liff-dev-stub.ts)
+  const { devLiffUserId, createDevLiff } = await import('./liff-dev-stub')
+  const devUser = devLiffUserId()
+  if (devUser) {
+    if (!liffInstance) liffInstance = createDevLiff(devUser)
+    return liffInstance
+  }
   
   // Prevent multiple simultaneous initialization
   if (isInitializing) {
