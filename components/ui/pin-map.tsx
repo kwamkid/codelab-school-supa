@@ -73,6 +73,9 @@ export function PinMap({ pins, lines = [], tiles = 'osm', onPick, onMapClick, on
   const layer = useRef<any>(null)
   const labels = useRef<{ marker: any; prio: number; id: string; keep?: boolean; tip?: string }[]>([])
   const kept = useRef(new Map<string, (typeof PLACES)[number]>()) // side of the pin being edited
+  // latest draw(): the map-creation effect (ResizeObserver) runs once, so calling `draw` from there
+  // used the FIRST render's pins/lines — a route that arrived later vanished when a folded card opened
+  const drawRef = useRef<(L: typeof import('leaflet')) => void>(() => {})
   const pickRef = useRef(onPick)
   pickRef.current = onPick
   const clickRef = useRef(onMapClick)
@@ -148,11 +151,11 @@ export function PinMap({ pins, lines = [], tiles = 'osm', onPick, onMapClick, on
       m.on('click', (e: any) => clickRef.current?.(Number(e.latlng.lat.toFixed(6)), Number(e.latlng.lng.toFixed(6))))
       m.on('zoomend', layout)
       // shown after being hidden (folded card, tab) or resized → Leaflet must re-measure
-      const ro = new ResizeObserver(() => { if (map.current === m && box.current?.offsetWidth) { m.invalidateSize(); if (!touched.current) import('leaflet').then((L) => draw(L)); else layout() } })
+      const ro = new ResizeObserver(() => { if (map.current === m && box.current?.offsetWidth) { m.invalidateSize(); if (!touched.current) import('leaflet').then((L) => drawRef.current(L)); else layout() } })
       ro.observe(box.current)
       m.on('unload', () => ro.disconnect())
       for (const ev of ['mousedown', 'touchstart', 'wheel']) box.current.addEventListener(ev, () => { touched.current = true }, { passive: true })
-      draw(L)
+      drawRef.current(L)
     })
     return () => {
       dead = true
@@ -210,6 +213,7 @@ export function PinMap({ pins, lines = [], tiles = 'osm', onPick, onMapClick, on
     }
     layout()
   }
+  drawRef.current = draw
 
   useEffect(() => {
     if (refit === undefined) return

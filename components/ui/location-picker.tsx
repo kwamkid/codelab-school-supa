@@ -13,7 +13,7 @@ import { Car, ExternalLink, Hand, MapPin as MapPinIcon, Undo2 } from 'lucide-rea
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { PinMap, type MapPin } from '@/components/ui/pin-map'
-import { mapLink } from '@/lib/vex/trip-pricing'
+import { directionsLink, mapLink } from '@/lib/vex/trip-pricing'
 import { routeText, useRoutes } from '@/lib/geo/use-routes'
 
 export interface LatLng { lat: number | null; lng: number | null }
@@ -54,7 +54,9 @@ export function LocationPicker({ value, onChange, name, countryCode, kind = 'pla
   const pair = has && routeTo ? [{ key: 'r', from: { lat: value.lat!, lng: value.lng! }, to: routeTo }] : []
   const route = useRoutes(pair, china).r
   const lines = route ? [{ id: 'r', points: route.line, label: routeText(route) }] : []
-  const link = has ? mapLink(countryCode, { lat: value.lat, lng: value.lng, name: name || 'ตำแหน่ง' }) : null
+  // with a route target the link opens directions (hotel → venue), otherwise the pin itself
+  const here = { lat: value.lat, lng: value.lng, name: name || 'ตำแหน่ง' }
+  const link = !has ? null : routeTo ? directionsLink(countryCode, here, { ...routeTo, name: routeTo.label }) : mapLink(countryCode, here)
   const mapName = countryCode === 'CN' ? 'Amap' : 'Google Maps'
 
   const paste = (t: string) => {
@@ -85,7 +87,7 @@ export function LocationPicker({ value, onChange, name, countryCode, kind = 'pla
         {route && <span className="flex items-center gap-1 font-medium text-gray-800"><Car className="h-4 w-4 text-blue-600" />ไป{routeTo!.label} {routeText(route)}</span>}
         {moved && <span className="text-amber-700">ย้ายแล้ว · ยังไม่บันทึกจนกว่าจะกด “บันทึกการตั้งค่า”</span>}
         {moved && saved.lat != null && <Button type="button" variant="outline" size="sm" onClick={revert}><Undo2 className="h-4 w-4 mr-1" />คืนตำแหน่งเดิม</Button>}
-        {link && <a href={link} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-primary underline">เช็คใน {mapName}<ExternalLink className="h-4 w-4" /></a>}
+        {link && <a href={link} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-primary underline">{routeTo ? 'ดูเส้นทางใน' : 'เช็คใน'} {mapName}<ExternalLink className="h-4 w-4" /></a>}
       </div>
     </div>
   )

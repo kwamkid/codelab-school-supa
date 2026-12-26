@@ -255,6 +255,19 @@ export function passportTooSoon(expiry: string | null, tripEnd: string | null): 
   return new Date(expiry + 'T00:00:00Z') < end
 }
 
+/** Driving directions hotel → venue: China → Amap navigation (GCJ-02 as stored), else Google Maps directions. */
+export function directionsLink(
+  countryCode: string | null | undefined,
+  from: { lat: number | null; lng: number | null; name: string },
+  to: { lat: number | null; lng: number | null; name: string },
+): string | null {
+  if (from.lat == null || from.lng == null || to.lat == null || to.lng == null) return null
+  if (countryCode === 'CN') {
+    return `https://uri.amap.com/navigation?from=${from.lng},${from.lat},${encodeURIComponent(from.name)}&to=${to.lng},${to.lat},${encodeURIComponent(to.name)}&mode=car&coordinate=gaode&callnative=1`
+  }
+  return `https://www.google.com/maps/dir/?api=1&origin=${from.lat},${from.lng}&destination=${to.lat},${to.lng}&travelmode=driving`
+}
+
 /** Map link for a hotel/venue pin: China → Amap (GCJ-02 coords as stored), else Google Maps. */
 export function mapLink(countryCode: string | null | undefined, p: { lat: number | null; lng: number | null; name: string; map_url?: string | null }): string | null {
   if (p.map_url) return p.map_url

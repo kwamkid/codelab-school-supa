@@ -39,7 +39,7 @@ import { LevelBadge } from '@/components/vex/level-badge'
 import { resizeImageToJpeg } from '@/lib/utils/image'
 import { bangkokToday, formatBaht, formatMoney, thaiDateLabel, thaiDateTimeLabel, thaiNaiveDateTimeLabel, thaiWeekdayDateLabel, THAI_WEEKDAYS_SHORT } from '@/lib/format'
 import {
-  ITEM_UNIT_LABEL, itemUnitCount, mapLink, nightDates, passportTooSoon, priceTrip, roomFit, toBaht, tripHeads,
+  ITEM_UNIT_LABEL, directionsLink, itemUnitCount, mapLink, nightDates, passportTooSoon, priceTrip, roomFit, toBaht, tripHeads,
   TRIP_PAY_STATE_LABEL, type tripBalance,
 } from '@/lib/vex/trip-pricing'
 import type { TripConfig, TripHotel, TripRegistration, TripRoomType, TripTransfer, TripTravelerInput } from '@/lib/vex/trip-types'
@@ -619,6 +619,7 @@ export function TripForm({ call, ready = true, onBack }: {
               {trip.hotels.map((h) => {
                 const from = Math.min(...h.roomTypes.map((r) => r.price_per_night))
                 const link = mapLink(trip.country_code, h)
+                const route = directionsLink(trip.country_code, h, { lat: trip.venue_lat, lng: trip.venue_lng, name: trip.venue_name || 'สนามแข่ง' })
                 return (
                   <ChoiceCard key={h.id} value={h.id} active={hotelId === h.id}>
                     <span className="flex flex-wrap items-center gap-2">
@@ -642,6 +643,7 @@ export function TripForm({ call, ready = true, onBack }: {
                             </>
                           ) : <CopyButton text={h.name} label="คัดลอกชื่อโรงแรม" />}
                           {link && <a href={link} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()} className="inline-flex items-center gap-1 text-primary underline">เปิดแผนที่</a>}
+                          {route && <a href={route} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()} className="inline-flex items-center gap-1 text-primary underline">เส้นทางไปสนาม</a>}
                         </span>
                       )
                     })()}
