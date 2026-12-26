@@ -56,7 +56,7 @@ export function ScheduleView({ call, userKey, onProfile }: { call: LiffCall; use
   const [confirmLeaveOpen, setConfirmLeaveOpen] = useState(false)
   const [confirmCancelOpen, setConfirmCancelOpen] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
-  const [activeTab, setActiveTab] = useState('list')
+  const [activeTab, setActiveTab] = useState('monthly') // calendar first (owner 2026-12-26)
 
   // The host resolves who is viewing (LIFF login / admin test) — ready once userKey is set
   useEffect(() => {
@@ -300,13 +300,13 @@ export function ScheduleView({ call, userKey, onProfile }: { call: LiffCall; use
         ) : (
           <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
             <TabsList className="grid w-full grid-cols-2">
-              <TabsTrigger value="list" className="text-xs">
-                <List className="h-4 w-4 mr-1" />
-                รายการ
-              </TabsTrigger>
-              <TabsTrigger value="monthly" className="text-xs">
+              <TabsTrigger value="monthly">
                 <CalendarRange className="h-4 w-4 mr-1" />
                 ปฏิทิน
+              </TabsTrigger>
+              <TabsTrigger value="list">
+                <List className="h-4 w-4 mr-1" />
+                รายการ
               </TabsTrigger>
             </TabsList>
 

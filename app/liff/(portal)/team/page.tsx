@@ -413,6 +413,7 @@ export default function TeamPage() {
       {tab === 'practice' && (
         <div className="bg-white px-3 py-3">
         <PracticeCalendar
+          stacked
           key={t.id}
           kids={t.teammates}
           initialPractices={member.practices}

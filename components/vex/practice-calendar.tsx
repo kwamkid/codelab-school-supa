@@ -53,6 +53,8 @@ export interface Practice {
 }
 
 interface Props {
+  /** always one column (parent app = phone-width frame even on a computer, where `lg:` still fires) */
+  stacked?: boolean
   /** เด็กทุกคนในทีม — ใช้แสดงชื่อบนปฏิทิน/ตัวกรอง (เห็นของบ้านอื่นด้วย) */
   kids: Kid[]
   /**
@@ -106,6 +108,7 @@ export function PracticeCalendar({
   onEdit,
   onDelete,
   onAddToCalendar,
+  stacked = false,
 }: Props) {
   const formKids = proposableKids && proposableKids.length > 0 ? proposableKids : kids
   const [practices, setPractices] = useState<Practice[]>(initialPractices)
@@ -205,7 +208,7 @@ export function PracticeCalendar({
   }
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[1fr_360px] lg:items-start">
+    <div className={cn('grid gap-4', !stacked && 'lg:grid-cols-[1fr_360px] lg:items-start')}>
       {/* Left column: calendar
           min-w-0: ถ้าไม่ใส่ แถบชิปชื่อเด็ก (overflow-x-auto) จะดันความกว้างของ
           grid track จนหน้าทั้งหน้าเลื่อนออกขวาบนมือถือ */}
@@ -352,7 +355,7 @@ export function PracticeCalendar({
       </div>{/* /left column */}
 
       {/* Right column: this month's list (sticks alongside the calendar on desktop) */}
-      <div className="lg:sticky lg:top-4 min-w-0">
+      <div className={cn('min-w-0', !stacked && 'lg:sticky lg:top-4')}>
         <h3 className="font-semibold px-1 mb-2">รายการเดือนนี้ ({monthPractices.length})</h3>
 
         {/* แยกตามสถานะเป็นแท็บ — เดิมกองรวมกันจนหาของที่รออนุมัติไม่เจอ */}
@@ -373,7 +376,7 @@ export function PracticeCalendar({
               : `เดือนนี้ไม่มีรายการ${STATUS_META[activeStatusTab].label}`}
           </p>
         ) : (
-          <div className="space-y-2 mt-2 lg:max-h-[calc(100vh-2rem)] lg:overflow-y-auto lg:pr-1">
+          <div className={cn('space-y-2 mt-2', !stacked && 'lg:max-h-[calc(100vh-2rem)] lg:overflow-y-auto lg:pr-1')}>
             {listPractices.map((p) => (
               <button
                 key={p.id}
