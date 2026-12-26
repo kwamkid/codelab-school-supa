@@ -13,6 +13,7 @@ export function LiffPageHeader({
   onBack,
   action,
   className,
+  children,
 }: {
   title: React.ReactNode
   /** ใส่เมื่อหน้านั้นเป็นหน้าย่อย (แท็บหลักไม่ต้องมีปุ่มกลับ) */
@@ -20,6 +21,8 @@ export function LiffPageHeader({
   /** ปุ่มมุมขวา เช่น ออกจากระบบ */
   action?: React.ReactNode
   className?: string
+  /** page intro shown inside the red title band, under the title (trip name, place, dates …) */
+  children?: React.ReactNode
 }) {
   // owner 2026-12-26: white bar with the full CodeLab logo centred; the page title moved under it
   return (
@@ -36,7 +39,10 @@ export function LiffPageHeader({
         <img src="/logo.svg" alt="CodeLab" className="liff-header-logo" />
         <div className="liff-header-side justify-end">{action}</div>
       </div>
-      <h1 className="liff-page-title">{title}</h1>
+      <div className="liff-page-title">
+        <h1 className="liff-page-title-text">{title}</h1>
+        {children}
+      </div>
     </div>
   )
 }

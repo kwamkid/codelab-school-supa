@@ -481,12 +481,13 @@ export function TripForm({ call, ready = true, onBack }: {
 
   return (
     <div className="text-base pb-6">
-      <LiffPageHeader title="ทริปแข่งต่างประเทศ" onBack={onBack} />
-
-      <div className="bg-white px-4 py-5 space-y-2">
-        <h1 className="text-xl font-semibold">{trip.name}</h1>
-        <p className="text-gray-600 flex flex-wrap items-center gap-x-2"><CountryLabel code={trip.country_code} city={trip.city} /><span>· {thaiDateLabel(trip.date_start)}{trip.date_end && trip.date_end !== trip.date_start ? ` – ${thaiDateLabel(trip.date_end)}` : ''}</span></p>
+      <LiffPageHeader title="ทริปแข่งต่างประเทศ" onBack={onBack}>
+        <p className="text-xl font-semibold leading-snug">{trip.name}</p>
+        <p className="flex flex-wrap items-center gap-x-2"><CountryLabel code={trip.country_code} city={trip.city} /><span>· {thaiDateLabel(trip.date_start)}{trip.date_end && trip.date_end !== trip.date_start ? ` – ${thaiDateLabel(trip.date_end)}` : ''}</span></p>
         {trip.levels.length > 0 && <div className="flex flex-wrap gap-2">{trip.levels.map((l) => <LevelBadge key={l} level={l} />)}</div>}
+      </LiffPageHeader>
+
+      <div className="bg-white px-4 py-4 space-y-2 empty:hidden">
         {data.asAdmin ? (
           <p className="rounded-lg bg-blue-50 p-3 text-blue-800">แอดมินกำลังแก้ข้อมูลแทนผู้ปกครอง ({data.family.name}) · บันทึกได้แม้เลยกำหนดหรือยืนยันแล้ว</p>
         ) : data.approved ? null : locked ? (

@@ -646,7 +646,11 @@ html.keyboard-open .pb-safe { padding-bottom: 0.5rem; }
   }
   .liff-header-side { @apply flex items-center; }
   .liff-header-logo { @apply mx-auto h-6 w-auto; }
-  .liff-page-title { @apply truncate bg-primary px-4 py-3 text-xl font-semibold text-white; }
+  /* red title band; a page can put its intro (name, place, dates) inside it, white text (owner 2026-12-26) */
+  .liff-page-title { @apply space-y-2 bg-primary px-4 py-3 text-white; }
+  .liff-page-title-text { @apply truncate text-xl font-semibold; }
+  .liff-page-title:has(> :nth-child(2)) { @apply pb-5; }
+  .liff-page-title:has(> :nth-child(2)) .liff-page-title-text { @apply text-base font-medium opacity-90; }
   /* page tabs inside the parent app (white strip under the header) */
   .liff-tabs { @apply sticky top-0 z-20 bg-white px-4; }
 
