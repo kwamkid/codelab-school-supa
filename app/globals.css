@@ -626,6 +626,12 @@ html.keyboard-open .pb-safe { padding-bottom: 0.5rem; }
   /* one person / one block inside a form Section: full width, split by a line — never a grey box inside
      the white section (owner 2026-12-26: card-in-card ate the field width on phones) */
   .form-part { @apply -mx-4 space-y-2 border-t border-gray-100 px-4 pt-4; }
+  /* who the block is about = full-width tint, so kid / parent / follower blocks read apart (owner 2026-12-26) */
+  .form-part-kid, .form-part-adult, .form-part-child { @apply border-t-0 pb-4; }
+  .form-part-kid { @apply bg-sky-50; }
+  .form-part-adult { @apply bg-amber-50; }
+  .form-part-child { @apply bg-violet-50; }
+  .form-part-title { @apply flex flex-wrap items-center gap-2 text-lg font-semibold; }
   /* step not complete: looks disabled; a tap still points at the empty fields instead of moving on */
   .form-step-next-blocked, .form-step-next-blocked:hover { @apply !bg-gray-200 !text-gray-500 !shadow-none; }
   /* set on the LIFF portal wrapper = height of the fixed bottom tab bar */
