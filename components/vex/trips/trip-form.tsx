@@ -519,8 +519,8 @@ export function TripForm({ call, ready = true, onBack }: {
             <ul className="space-y-1.5">{notices.map((n, i) => <li key={i} className="flex gap-2"><span className="text-primary">•</span><span>{n}</span></li>)}</ul>
           </section>
         )}
-          <div className="bg-white px-4 py-5">
-            <Button className="w-full" size="lg" onClick={() => { setView(payOpen ? 'pay' : 'form'); toTop() }}>
+          <div className="form-step-nav">
+            <Button className="flex-1" size="lg" onClick={() => { setView(payOpen ? 'pay' : 'form'); toTop() }}>
               {payOpen ? 'ไปชำระเงิน' : registered ? 'ดูฟอร์มของฉัน' : 'เริ่มกรอกฟอร์ม'}<ChevronRight className="h-5 w-5" />
             </Button>
           </div>
