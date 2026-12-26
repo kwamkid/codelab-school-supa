@@ -26,7 +26,7 @@ export function LiffPageHeader({
   className?: string
 }) {
   return (
-    <div className={cn('bg-primary text-white p-4 pt-6', className)}>
+    <div className={cn('liff-header', className)}>
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
           {onBack && (
