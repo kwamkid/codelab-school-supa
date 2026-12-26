@@ -637,8 +637,11 @@ html.keyboard-open .pb-safe { padding-bottom: 0.5rem; }
   .form-part-adult .form-part-no { @apply text-amber-300; }
   .form-part-child .form-part-no { @apply text-violet-300; }
   .form-part-title { @apply flex flex-wrap items-center gap-2 text-lg font-semibold; }
+  /* read-only rows inside a form section (payment history …): full-width lines, no grey box */
+  .form-rows { @apply -mx-4 divide-y divide-gray-100 border-y border-gray-100; }
+  .form-row { @apply flex items-center justify-between gap-2 px-4 py-3; }
   /* step not complete: looks disabled; a tap still points at the empty fields instead of moving on */
-  .form-step-next-blocked, .form-step-next-blocked:hover { @apply !bg-gray-200 !text-gray-500 !shadow-none; }
+  .form-step-next-blocked, .form-step-next-blocked:hover { @apply !bg-gray-200 !text-gray-500 !shadow-none !opacity-100; }
   /* set on the LIFF portal wrapper = height of the fixed bottom tab bar */
   /* every parent-portal page = one phone-width column, centred on a computer (bottom tabs are max-w-md too) */
   .liff-frame { @apply mx-auto w-full max-w-md; }

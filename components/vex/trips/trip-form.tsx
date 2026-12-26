@@ -400,7 +400,7 @@ export function TripForm({ call, ready = true, onBack }: {
     toTop()
   }
   const next = () => goStep(steps[stepIdx + 1].key)
-  // grey ถัดไป until this step is complete (a tap then highlights what is missing)
+  // ถัดไป is grey and not tappable until this step is complete (owner 2026-12-27)
   const blockedNext = !locked && cur !== 'summary' && !!stepError(cur)
 
   const save = async () => {
@@ -467,6 +467,8 @@ export function TripForm({ call, ready = true, onBack }: {
   const registered = reg?.status === 'submitted'
   const payOpen = registered && !!data.approved && !data.asAdmin
   const showDone = registered && !editing && !data.asAdmin
+  const formFirst = registered || !!data.asAdmin
+  const formTab = <TabsTrigger value="form"><ClipboardList />{data.asAdmin ? 'ฟอร์มผู้ปกครอง' : registered ? 'ฟอร์มของฉัน' : 'กรอกฟอร์ม'}</TabsTrigger>
   const notices = (trip.notices || '').split('\n').map((s) => s.trim()).filter(Boolean)
   const termLines = (trip.refund_terms || '').split('\n').map((s) => s.trim()).filter(Boolean)
   const fit = roomFit(trip, hotel?.id, roomPicks, heads.people)
@@ -507,8 +509,10 @@ export function TripForm({ call, ready = true, onBack }: {
         <TabsList variant="line" className="liff-tabs">
           {/* approved → payment is what they came back for: first tab (owner 2026-12-10) */}
           {payOpen && <TabsTrigger value="pay"><Wallet />ชำระเงิน</TabsTrigger>}
+          {/* sent → their summary comes before trip info (owner 2026-12-27) */}
+          {formFirst && formTab}
           <TabsTrigger value="info"><Info />ข้อมูลทริป</TabsTrigger>
-          <TabsTrigger value="form"><ClipboardList />{data.asAdmin ? 'ฟอร์มผู้ปกครอง' : registered ? 'ฟอร์มของฉัน' : 'กรอกฟอร์ม'}</TabsTrigger>
+          {!formFirst && formTab}
         </TabsList>
 
         <TabsContent value="info" className="mt-0">
@@ -846,7 +850,7 @@ export function TripForm({ call, ready = true, onBack }: {
               if (max === 0) return null
               if (item.required) {
                 return (
-                  <div key={item.id} className="rounded-lg bg-gray-50 p-3">
+                  <div key={item.id} className="form-part">
                     <p className="flex justify-between gap-2"><b>{item.name}</b><Pill tone="gray" size="sm">บังคับ</Pill></p>
                     {item.note && <p className="text-gray-600">{item.note}</p>}
                     <p className="text-gray-600">{priceText(item.price)} {ITEM_UNIT_LABEL[item.unit]} × {max}{item.dates.length ? ` × ${item.dates.length} วัน` : ''}</p>
@@ -913,9 +917,9 @@ export function TripForm({ call, ready = true, onBack }: {
         {/* step navigation — the summary step has the send button instead of ถัดไป */}
         <div className="form-step-nav">
           {stepIdx > 0 && <Button variant="outline" size="lg" onClick={() => goStep(steps[stepIdx - 1].key)}><ChevronLeft className="h-5 w-5" />ย้อนกลับ</Button>}
-          {cur !== 'summary' && <Button size="lg" className={cn('flex-1', blockedNext && 'form-step-next-blocked')} aria-disabled={blockedNext || undefined} onClick={next}>ถัดไป · {steps[stepIdx + 1]?.label}<ChevronRight className="h-5 w-5" /></Button>}
+          {cur !== 'summary' && <Button size="lg" className={cn('flex-1', blockedNext && 'form-step-next-blocked')} disabled={blockedNext} onClick={next}>ถัดไป · {steps[stepIdx + 1]?.label}<ChevronRight className="h-5 w-5" /></Button>}
           {cur === 'summary' && !locked && (
-            <Button size="lg" className={cn('flex-1', !!stepError('summary') && 'form-step-next-blocked')} onClick={save} disabled={saving}>
+            <Button size="lg" className={cn('flex-1', !!stepError('summary') && 'form-step-next-blocked')} onClick={save} disabled={saving || !!stepError('summary')}>
               <Check className="h-5 w-5" />{saving ? 'กำลังบันทึก…' : registered ? 'บันทึกการแก้ไข' : 'ส่งฟอร์ม'}
             </Button>
           )}
@@ -1091,8 +1095,9 @@ function PaymentSection({ reg, balance, payTo, call, onDone }: {
       {reg.payments.length > 0 && (
         <div className="space-y-2">
           <p className="font-semibold">ประวัติการโอน</p>
+          <div className="form-rows">
           {reg.payments.map((p) => (
-            <div key={p.id} className="flex items-center justify-between rounded-lg bg-gray-50 p-3">
+            <div key={p.id} className="form-row">
               <span>
                 <span className="num font-medium">{p.kind === 'refund' ? 'คืนเงิน ' : ''}{formatBaht(p.amount)}</span>
                 <span className="block text-gray-500">{p.transferred_at ? thaiNaiveDateTimeLabel(p.transferred_at) : thaiDateTimeLabel(p.created_at)}</span>
@@ -1103,6 +1108,7 @@ function PaymentSection({ reg, balance, payTo, call, onDone }: {
                     : <Pill tone="amber">รอตรวจ</Pill>}
             </div>
           ))}
+          </div>
         </div>
       )}
     </section>
