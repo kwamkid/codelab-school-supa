@@ -21,7 +21,6 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { DateRangePicker } from '@/components/ui/date-range-picker'
 import { TimePicker } from '@/components/ui/time-range-picker'
-import { StudentMultiChips } from '@/components/ui/student-badge'
 import { QtyStepper } from '@/components/ui/qty-stepper'
 import { ToggleChips } from '@/components/ui/toggle-chips'
 import { PinMap, type MapPin as Pin } from '@/components/ui/pin-map'
@@ -555,19 +554,30 @@ export function TripForm({ call, ready = true, onBack }: {
           <Section icon={Users} title="ผู้เดินทาง">
             <div ref={kidsRef} className="space-y-2 scroll-mt-28">
               <Label className="text-base">นักเรียนที่ไปแข่ง</Label>
-              <StudentMultiChips
-                options={data.family.students.map((s) => ({ id: s.id, name: `${s.nickname || s.name} · ทีม ${s.teamNumber}` }))}
-                values={kidIds}
-                onChange={(ids) => {
-                  if (locked) return
-                  // focus the first newly picked child's passport name ("ทุกคน" → the first child)
-                  const added = ids.find((id) => !kidIds.includes(id))
-                  setKidIds(ids)
-                  if (added) focusPerson(added)
-                }}
-                allLabel="ทุกคน"
-                size="md"
-              />
+              <p className="text-gray-600">ติ๊กเลือกลูกที่จะเดินทางไปแข่ง แล้วกรอกข้อมูลพาสปอร์ตด้านล่าง</p>
+              {/* checkbox rows, not chips: a lone green chip read as a label, not a choice (owner 2026-12-26) */}
+              <div className="pick-list">
+                {data.family.students.map((s) => {
+                  const on = kidIds.includes(s.id)
+                  return (
+                    <label key={s.id} className={cn('press-flat pick-row justify-start gap-3', on && 'bg-primary/5', locked && 'opacity-60')}>
+                      <Checkbox
+                        checked={on}
+                        disabled={locked}
+                        onCheckedChange={(v) => {
+                          if (locked) return
+                          if (v) { setKidIds([...kidIds, s.id]); focusPerson(s.id) }
+                          else setKidIds(kidIds.filter((id) => id !== s.id))
+                        }}
+                      />
+                      <span className="flex-1 min-w-0">
+                        <span className="font-semibold">{s.nickname || s.name}</span>
+                        <span className="text-gray-500"> · ทีม {s.teamNumber}{s.teamName ? ` ${s.teamName}` : ''}</span>
+                      </span>
+                    </label>
+                  )
+                })}
+              </div>
             </div>
             {kidIds.map((sid) => {
               const s = data.family.students.find((x) => x.id === sid)
