@@ -680,6 +680,12 @@ html.keyboard-open .pb-safe { padding-bottom: 0.5rem; }
   .pin-map-pin[data-collapsed='1'] .pin-map-label { display: none; }
   .pin-map-pin[data-collapsed='hide'] { display: none; }
   .pin-map-sub { @apply font-normal opacity-85; }
+  /* several pins at one spot (same building) = one marker, one row per name, each row tappable */
+  .pin-map-group { @apply flex flex-col divide-y divide-gray-200; }
+  .pin-map-pin.is-active .pin-map-group { @apply divide-white/30; }
+  .pin-map-group-row { @apply cursor-pointer py-1 first:pt-0 last:pb-0; }
+  .pin-map-pin.is-active .pin-map-group-row:not(.is-active) { @apply opacity-70; }
+  .pin-map-pin[data-collapsed='1'] .pin-map-group { display: none; }
   .pin-map .leaflet-div-icon { background: transparent; border: 0; }
 }
 

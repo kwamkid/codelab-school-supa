@@ -273,6 +273,13 @@ export function directionsLink(
   return `https://www.google.com/maps/dir/?api=1&origin=${from.lat},${from.lng}&destination=${to.lat},${to.lng}&travelmode=driving`
 }
 
+/** "Hotel (현지 이름)" → which language the bracketed local name is, for the copy button (owner 2026-12-26:
+ *  a Korean name said "ชื่อจีน") */
+const LOCAL_NAME_LANG: Record<string, string> = { CN: 'จีน', TW: 'จีน', HK: 'จีน', KR: 'เกาหลี', JP: 'ญี่ปุ่น', VN: 'เวียดนาม', TH: 'ไทย' }
+export function localNameLabel(countryCode: string | null | undefined): string {
+  return `คัดลอกชื่อ${LOCAL_NAME_LANG[(countryCode || '').toUpperCase()] || 'ภาษาท้องถิ่น'}`
+}
+
 /** Map link for a hotel/venue pin: China → Amap (GCJ-02 coords as stored), else Google Maps. */
 export function mapLink(countryCode: string | null | undefined, p: { lat: number | null; lng: number | null; name: string; map_url?: string | null }): string | null {
   if (p.map_url) return p.map_url

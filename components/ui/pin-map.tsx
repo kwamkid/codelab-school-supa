@@ -49,6 +49,23 @@ function labelHtml(text: string) {
 }
 
 type Rect = { x: number; y: number; w: number; h: number }
+/** pins closer than this (same building, e.g. two hotels at one address) share ONE marker listing every name —
+ *  two markers there always collided and one name vanished (owner 2026-12-26) */
+const SAME_SPOT_M = 80
+const metres = (a: MapPin, b: MapPin) => {
+  const k = 111_320
+  return Math.hypot((a.lat - b.lat) * k, (a.lng - b.lng) * k * Math.cos((a.lat * Math.PI) / 180))
+}
+function groupSameSpot(pins: MapPin[]): MapPin[][] {
+  const groups: MapPin[][] = []
+  for (const p of pins) {
+    const g = p.kind !== 'venue' && !p.draggable && groups.find((x) => x[0].kind !== 'venue' && !x[0].draggable && metres(x[0], p) < SAME_SPOT_M)
+    if (g) g.push(p)
+    else groups.push([p])
+  }
+  return groups
+}
+
 const overlap = (a: Rect, b: Rect) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y))
 
 function rectAt(place: (typeof PLACES)[number], x: number, y: number, w: number, h: number): Rect {
@@ -183,18 +200,27 @@ export function PinMap({ pins, lines = [], tiles = 'osm', onPick, onMapClick, on
       }
     }
 
-    for (const p of valid) {
+    for (const group of groupSameSpot(valid)) {
+      const p = group.length > 1 ? { ...group[0], active: group.some((g) => g.active), compact: false } : group[0]
+      // a shared marker: one line per pin, each line picks its own pin
+      const body = group.length > 1
+        ? `<span class="pin-map-group">${group.map((g) => `<span class="pin-map-group-row${g.active ? ' is-active' : ''}" data-pin="${escapeHtml(g.id)}">${labelHtml(g.label)}</span>`).join('')}</span>`
+        : labelHtml(p.label)
       const icon = L.divIcon({
         className: '',
         iconSize: [0, 0],
         iconAnchor: [0, 0],
-        html: `<div class="pin-map-pin${p.kind === 'venue' ? ' is-venue' : ''}${p.active ? ' is-active' : ''}${p.draggable ? ' is-draggable' : ''}${p.compact ? ' is-compact' : ''}">${p.kind === 'venue' ? '🏆' : '🏨'}${labelHtml(p.label)}</div>`,
+        html: `<div class="pin-map-pin${p.kind === 'venue' ? ' is-venue' : ''}${p.active ? ' is-active' : ''}${p.draggable ? ' is-draggable' : ''}${p.compact ? ' is-compact' : ''}">${p.kind === 'venue' ? '🏆' : '🏨'}${body}</div>`,
       })
       const prio = p.draggable ? 4 : p.active ? 3 : p.kind === 'venue' ? 2 : 1
       const mk = L.marker([p.lat, p.lng], { icon, keyboard: false, draggable: !!p.draggable, zIndexOffset: prio * 500 }).addTo(layer.current)
-      labels.current.push({ marker: mk, prio, id: p.id, keep: !!p.draggable, tip: p.compact ? undefined : p.label })
+      const tip = group.map((g) => g.label).join('\n')
+      labels.current.push({ marker: mk, prio, id: p.id, keep: !!p.draggable, tip: p.compact ? undefined : tip })
       if (p.compact) mk.bindTooltip(escapeHtml(p.label), { direction: 'top', offset: [0, -30], className: 'pin-map-tip' })
-      if (p.kind !== 'venue') mk.on('click', () => pickRef.current?.(p.id))
+      if (p.kind !== 'venue') mk.on('click', (e: any) => {
+        const row = (e.originalEvent?.target as HTMLElement | null)?.closest?.('[data-pin]') as HTMLElement | null
+        pickRef.current?.(row?.dataset.pin || p.id)
+      })
       if (p.draggable) {
         // Leaflet starts a marker drag after 3 px — raise it so a wobbly click never moves the pin
         const d = (mk as any).dragging?._draggable

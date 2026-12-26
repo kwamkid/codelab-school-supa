@@ -38,7 +38,7 @@ import { LevelBadge } from '@/components/vex/level-badge'
 import { resizeImageToJpeg } from '@/lib/utils/image'
 import { bangkokToday, formatBaht, formatMoney, thaiDateLabel, thaiDateTimeLabel, thaiNaiveDateTimeLabel, thaiWeekdayDateLabel, THAI_WEEKDAYS_SHORT } from '@/lib/format'
 import {
-  ITEM_UNIT_LABEL, breakfastEaters, directionsLink, itemUnitCount, mapLink, nightDates, passportTooSoon, priceTrip, roomFit, toBaht, tripHeads,
+  ITEM_UNIT_LABEL, breakfastEaters, directionsLink, itemUnitCount, localNameLabel, mapLink, nightDates, passportTooSoon, priceTrip, roomFit, toBaht, tripHeads,
   TRIP_PAY_STATE_LABEL, type tripBalance,
 } from '@/lib/vex/trip-pricing'
 import type { TripConfig, TripHotel, TripRegistration, TripRoomType, TripTransfer, TripTravelerInput } from '@/lib/vex/trip-types'
@@ -208,6 +208,8 @@ export function TripForm({ call, ready = true, onBack }: {
   const [contactPhone, setContactPhone] = useState('')
   const [travel, setTravel] = useState<{ from?: string; to?: string }>({})
   const [hotelId, setHotelId] = useState('')
+  const [openHotel, setOpenHotel] = useState<string | null>(null) // hotel card whose details are unfolded
+  const [editStay, setEditStay] = useState(false)
   const [roomQty, setRoomQty] = useState<Record<string, { qty: number; extra: number }>>({})
   const [stay, setStay] = useState<{ from?: string; to?: string }>({})
   const [breakfastExtra, setBreakfastExtra] = useState(true)
@@ -664,24 +666,32 @@ export function TripForm({ call, ready = true, onBack }: {
                     </span>
                     {routes[h.id] && <span className="block text-gray-700 flex items-center gap-1"><Car className="h-4 w-4 shrink-0 text-blue-600" />ไปสนามแข่ง {routeText(routes[h.id]!)}</span>}
                     {h.location_note && <span className="block text-gray-700 flex items-center gap-1"><MapPin className="h-4 w-4 shrink-0 text-primary" />{h.location_note}</span>}
-                    {h.note && <span className="block text-gray-500">{h.note}</span>}
                     {h.roomTypes.length > 0 && <span className="block">เริ่ม <b className="num">{priceText(from)}</b> / ห้อง / คืน</span>}
-                    {(() => {
-                      // "Yaohu Grand Hotel (宜兴窑湖大酒店)" → copy each name separately: Chinese for Amap/Baidu, English for Agoda
+                    {/* details folded (owner 2026-12-26: three long notes made the list hard to compare) */}
+                    {openHotel === h.id && (() => {
+                      // "Yaohu Grand Hotel (宜兴窑湖大酒店)" → copy each name separately: local name for local maps, English for Agoda
                       const m = h.name.match(/^(.+?)\s*[(（]([^()（）]+)[)）]\s*$/)
                       return (
-                        <span className="mt-2 flex flex-wrap items-center gap-2">
-                          {m ? (
-                            <>
-                              <CopyButton text={m[2]} label="คัดลอกชื่อจีน" />
-                              <CopyButton text={m[1]} label="คัดลอกชื่ออังกฤษ" />
-                            </>
-                          ) : <CopyButton text={h.name} label="คัดลอกชื่อโรงแรม" />}
-                          {link && <a href={link} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()} className="inline-flex items-center gap-1 text-primary underline">เปิดแผนที่</a>}
-                          {route && <a href={route} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()} className="inline-flex items-center gap-1 text-primary underline">เส้นทางไปสนาม</a>}
+                        <span className="mt-2 block space-y-2">
+                          {h.note && <span className="block text-gray-600">{h.note}</span>}
+                          <span className="flex flex-wrap items-center gap-2">
+                            {m ? (
+                              <>
+                                <CopyButton text={m[2]} label={localNameLabel(trip.country_code)} />
+                                <CopyButton text={m[1]} label="คัดลอกชื่ออังกฤษ" />
+                              </>
+                            ) : <CopyButton text={h.name} label="คัดลอกชื่อโรงแรม" />}
+                          </span>
                         </span>
                       )
                     })()}
+                    <span className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
+                      <button type="button" onClick={(e) => { e.preventDefault(); e.stopPropagation(); setOpenHotel(openHotel === h.id ? null : h.id) }} className="inline-flex items-center gap-1 text-primary underline">
+                        {openHotel === h.id ? 'ซ่อนรายละเอียด' : 'ดูรายละเอียด'}
+                      </button>
+                      {link && <a href={link} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()} className="inline-flex items-center gap-1 text-primary underline">เปิดแผนที่</a>}
+                      {route && <a href={route} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()} className="inline-flex items-center gap-1 text-primary underline">เส้นทางไปสนาม</a>}
+                    </span>
                   </ChoiceCard>
                 )
               })}
@@ -695,7 +705,16 @@ export function TripForm({ call, ready = true, onBack }: {
               <div className="space-y-4 rounded-lg bg-gray-50 p-3">
                 <div className="space-y-1">
                   <Label className="text-base">วันเข้าพัก – วันออก</Label>
-                  <DateRangePicker value={stay} onChange={(r) => setStay(r || {})} disabled={locked} showShortcuts={false} />
+                  {/* stay follows the travel dates — the picker opens only when the parent wants other nights
+                      (owner 2026-12-26: two date pickers in a row looked like the same question twice) */}
+                  {editStay || !stay.from || stay.from !== travel.from || stay.to !== travel.to ? (
+                    <DateRangePicker value={stay} onChange={(r) => setStay(r || {})} disabled={locked} showShortcuts={false} />
+                  ) : (
+                    <p className="flex flex-wrap items-center gap-x-3">
+                      <span>ตามวันเดินทาง {thaiDateLabel(stay.from)} – {thaiDateLabel(stay.to!)}</span>
+                      {!locked && <button type="button" onClick={() => setEditStay(true)} className="text-primary underline">พักไม่ครบทุกคืน? เปลี่ยนวัน</button>}
+                    </p>
+                  )}
                   {nights.length > 0 && <p className="text-gray-600">{nights.length} คืน · {nights.map((d) => thaiWeekdayDateLabel(d)).join(', ')}</p>}
                 </div>
                 <div className="space-y-3">
