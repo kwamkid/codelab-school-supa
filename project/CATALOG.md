@@ -14,7 +14,7 @@
 ### bugs/
 | File | KB | Sections | About |
 |---|---|---|---|
-| [bugs_fixed.md](bugs/bugs_fixed.md) | 1 | 3 | Fixed bugs, newest on top: symptom → root cause → fix → links. |
+| [bugs_fixed.md](bugs/bugs_fixed.md) | 2 | 4 | Fixed bugs, newest on top: symptom → root cause → fix → links. |
 
 ### features/
 | File | KB | Sections | About |
@@ -35,7 +35,7 @@
 |---|---|---|---|
 | [loopbook.md](jobs/doing/loopbook.md) | 8 | 3 | Repo `~/Projects/codelab/loopbook` → github codelabthailand/loopbook-codelab → loopbook.codelabthailand.com. D |
 | [vex-iq-national-pages.md](jobs/doing/vex-iq-national-pages.md) | 2 | 2 | Static pages in `public/` (no login needed) for the 2999Z / VEX IQ class before Thailand VEX IQ National (23–2 |
-| [vex-overseas-trip-form.md](jobs/doing/vex-overseas-trip-form.md) | 11 | 5 | Plan + owner decisions: [plans/vex-overseas-trip-form.md](../plans/vex-overseas-trip-form.md). Overview in CLA |
+| [vex-overseas-trip-form.md](jobs/doing/vex-overseas-trip-form.md) | 12 | 5 | Plan + owner decisions: [plans/vex-overseas-trip-form.md](../plans/vex-overseas-trip-form.md). Overview in CLA |
 
 ### jobs/done/
 | File | KB | Sections | About |
@@ -53,7 +53,7 @@
 | File | KB | Sections | About |
 |---|---|---|---|
 | [customer-source-attribution.md](knowledge/learning/customer-source-attribution.md) | 2 | 2 | How to measure where enrolling families came from, and how to pull year stats quickly. |
-| [dev-server.md](knowledge/learning/dev-server.md) | 1 | 0 | Local `next dev` (Turbopack, port 3012) traps. |
+| [dev-server.md](knowledge/learning/dev-server.md) | 1 | 1 | Local `next dev` (Turbopack, port 3012) traps. |
 | [loopbook.md](knowledge/learning/loopbook.md) | 6 | 2 | Lessons from building the LoopBook prototype (repo `~/Projects/codelab/loopbook`). Spec: `dev-plan/loopbook.md |
 | [pwa-ios.md](knowledge/learning/pwa-ios.md) | 2 | 0 | Installed web app (Add to Home Screen) on iPhone: what broke and why. Full blueprint: aoo-techstack/pwa-push/P |
 | [scripting.md](knowledge/learning/scripting.md) | 2 | 1 | Ad-hoc test scripts against this repo. |

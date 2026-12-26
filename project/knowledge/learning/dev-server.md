@@ -2,7 +2,15 @@
 > Local `next dev` (Turbopack, port 3012) traps.
 
 <!-- toc -->
+**Contents** (1)
+- 2026-12-26 — Opening the parent LIFF portal locally without LINE
 <!-- /toc -->
 
 ---
 - 2026-12-09 — After many quick edits Turbopack may serve one route as a 500 "module factory is not available. It might have been deleted in an HMR update" while other routes work. Code is fine (tsc clean); waiting a few seconds and reloading usually clears it, otherwise restart the dev server.
+
+## 2026-12-26 — Opening the parent LIFF portal locally without LINE
+- `lib/line/liff-dev-stub.ts`: when NODE_ENV=development, host is localhost/127.0.0.1 and `NEXT_PUBLIC_DEV_LIFF_USER_ID` is set, `initializeLiff` returns a Proxy stub (logged in, no ID token) → server `resolveLiffUser` falls back to `body.lineUserId`, so real data for that parent loads — d1989d8.
+- Trap: a Proxy that returns a function for every key also answers `then` → `await initializeLiff()` treats it as a thenable and hangs forever on the logo. Return undefined for `then`, symbols and `toJSON`.
+- Viewport breakpoints (`lg:`) still fire inside the phone-width `.liff-frame` on a computer; components that split by `lg:` need a prop to stay stacked there (no container-queries plugin in this repo).
+

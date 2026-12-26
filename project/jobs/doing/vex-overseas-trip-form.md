@@ -52,6 +52,7 @@ Plan + owner decisions: [plans/vex-overseas-trip-form.md](../plans/vex-overseas-
 - [x] Maps: route line after folded cards, directions links, same-building hotels = stacked bubbles (only picked one blue), labels avoid controls/edges, full-width map — 90d39c8, b9596d9, 374642b, 63d37d4, a2a1234
 - [x] Form: per-hotel kid free breakfast, missing fields highlighted + focused, kid checkbox rows, sticky step bar (grey next until complete, send beside back), tinted traveller blocks + big running number, hotel details folded, local-language copy label, stay dates follow travel, hotels without room types = self-booked (form + server) — b02f860..d783a1d
 - [x] LIFF header (all parent pages): white bar + centred full logo, red title band that can hold the page intro; toast app font + no side stripe — 281a95b, 541c8b9, ff6e7e5, d783a1d
+- [x] LIFF shell round 2: home uses the shared header (gradient band, curved bottom), every portal page in one phone-width column (`.liff-frame`), team practice calendar one column (`PracticeCalendar stacked`), schedule opens on the calendar tab; dev bypass to open the portal on localhost without LINE (`lib/line/liff-dev-stub.ts`) — 782814d, 44991a2, a738e70, d1989d8 (pushed ..a738e70)
 - [ ] รอคุณแอม: Korea trip prices — room types/prices if any hotel is booked by us (now all 3 = parents self-book), coach transfers (~1,250–1,523 ฿/person/leg), penthouse option (per-person split not supported by per-room pricing), Seoul hotel for MS night 8 Jan, ES hotel 8–10 Jan; Vincent Hotel pin is approximate (Trip.com lists two "Vincent" hotels: 52-3 address = 2★, "Osong Station" = 3★ — confirm which)
 - [ ] รอคุณแอม (offered, not decided): after sending, show the summary in the first tab instead of tab 2 "ฟอร์มของฉัน"
 - [ ] รอคุณแอม (offered): blocked "ถัดไป" fully unclickable instead of grey-but-tap-highlights-missing (one line: `blockedNext` in trip-form.tsx)
@@ -60,8 +61,8 @@ Plan + owner decisions: [plans/vex-overseas-trip-form.md](../plans/vex-overseas-
 ## Resume note
 Resume at: owner data for the Korea trip (prices, Seoul/ES hotels, Vincent pin), then organizer export format → export button on the trip detail page. China trip items above still open.
 ### State
-All code pushed 2026-12-26 (..d783a1d). tsc clean. Nothing uncommitted of this topic (dev-plan/vex-team-management.md belongs to another chat).
+All code pushed 2026-12-26 (..a738e70). tsc clean. Nothing uncommitted of this topic (dev-plan/vex-team-management.md belongs to another chat).
 ### Gotchas
-Local dev: Chrome 431 on localhost = too many localhost cookies → use 127.0.0.1 or clear; /form-test/trip/<id> on localhost opens without login (good for phone-width checks via a 390px iframe). Parent LIFF pages can't log in locally. Hotels with no room types are treated as self-booked. Stage only own hunks in shared files.
+Local dev: Chrome 431 on localhost = too many localhost cookies → use 127.0.0.1 or clear; /form-test/trip/<id> on localhost opens without login (good for phone-width checks via a 390px iframe). Parent LIFF pages open locally without LINE when `NEXT_PUBLIC_DEV_LIFF_USER_ID` is set in .env.local (dev + localhost/127.0.0.1 only; see learning/dev-server.md); /team token pages have no bypass. Hotels with no room types are treated as self-booked. Stage only own hunks in shared files.
 ### Read first
 [plans/vex-overseas-trip-form.md](../plans/vex-overseas-trip-form.md) · `components/vex/trips/trip-form.tsx` · `components/ui/pin-map.tsx` · `lib/vex/trips.ts`
