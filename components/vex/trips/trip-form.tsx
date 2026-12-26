@@ -586,7 +586,7 @@ export function TripForm({ call, ready = true, onBack }: {
             {kidIds.map((sid) => {
               const s = data.family.students.find((x) => x.id === sid)
               return (
-                <div key={sid} data-person={sid} className="rounded-lg bg-gray-50 p-3 space-y-2 scroll-mt-28">
+                <div key={sid} data-person={sid} className="form-part scroll-mt-28">
                   <p className="font-semibold">{s?.nickname || s?.name} <span className="font-normal text-gray-500">· ทีม {s?.teamNumber} {s?.teamName}</span></p>
                   <PersonFields value={kidInfo[sid] || emptyPerson()} onChange={(p) => setKidInfo((m) => ({ ...m, [sid]: p }))} disabled={locked} tripEnd={tripEnd} showMissing={showMissing} askTall={askTall} />
                 </div>
@@ -596,7 +596,7 @@ export function TripForm({ call, ready = true, onBack }: {
             {family && (
               <>
                 {adults.map((a, i) => (
-                  <div key={`a${i}`} className="rounded-lg bg-gray-50 p-3 space-y-2">
+                  <div key={`a${i}`} className="form-part">
                     <div className="flex items-center justify-between">
                       <p className="font-semibold">ผู้ปกครองคนที่ {i + 1}</p>
                       {adults.length > 1 && !locked && <Button variant="ghost" size="icon" onClick={() => setAdults((xs) => xs.filter((_, k) => k !== i))} aria-label="ลบ"><Trash2 className="h-5 w-5 text-red-500" /></Button>}
@@ -605,7 +605,7 @@ export function TripForm({ call, ready = true, onBack }: {
                   </div>
                 ))}
                 {children.map((c, i) => (
-                  <div key={`c${i}`} className="rounded-lg bg-gray-50 p-3 space-y-2">
+                  <div key={`c${i}`} className="form-part">
                     <div className="flex items-center justify-between">
                       <p className="font-semibold">ผู้ติดตาม (เด็ก) คนที่ {i + 1}</p>
                       {!locked && <Button variant="ghost" size="icon" onClick={() => setChildren((xs) => xs.filter((_, k) => k !== i))} aria-label="ลบ"><Trash2 className="h-5 w-5 text-red-500" /></Button>}
@@ -704,7 +704,7 @@ export function TripForm({ call, ready = true, onBack }: {
             </RadioGroup>
 
             {hotel && (
-              <div className="space-y-4 rounded-lg bg-gray-50 p-3">
+              <div className="form-part space-y-4">
                 <div className="space-y-1">
                   <Label className="text-base">วันเข้าพัก – วันออก</Label>
                   {/* stay follows the travel dates — the picker opens only when the parent wants other nights
