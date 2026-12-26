@@ -26,7 +26,7 @@
 | File | KB | Sections | About |
 |---|---|---|---|
 | [followups.md](jobs/followups.md) | 1 | 0 | Dated checks: `- [ ] YYYY-MM-DD · <topic> · <check> → <action>` |
-| [ideas.md](jobs/ideas.md) | 1 | 4 | Loose ideas not committed to: `## YYYY-MM-DD — <title>`. |
+| [ideas.md](jobs/ideas.md) | 1 | 5 | Loose ideas not committed to: `## YYYY-MM-DD — <title>`. |
 | [owner-checks.md](jobs/owner-checks.md) | 3 | 0 | Checks only the owner can do (real device, real shop, money). Never blocks closing a topic. |
 | [todo.md](jobs/todo.md) | 5 | 4 | Work not yet picked up by any chat, grouped by topic. |
 
@@ -35,13 +35,12 @@
 |---|---|---|---|
 | [loopbook.md](jobs/doing/loopbook.md) | 8 | 3 | Repo `~/Projects/codelab/loopbook` → github codelabthailand/loopbook-codelab → loopbook.codelabthailand.com. D |
 | [vex-iq-national-pages.md](jobs/doing/vex-iq-national-pages.md) | 2 | 2 | Static pages in `public/` (no login needed) for the 2999Z / VEX IQ class before Thailand VEX IQ National (23–2 |
-| [vex-overseas-trip-form.md](jobs/doing/vex-overseas-trip-form.md) | 12 | 5 | Plan + owner decisions: [plans/vex-overseas-trip-form.md](../plans/vex-overseas-trip-form.md). Overview in CLA |
 
 ### jobs/done/
 | File | KB | Sections | About |
 |---|---|---|---|
 | [2026-11.md](jobs/done/2026-11.md) | 1 | 1 | Finished topics, newest first. |
-| [2026-12.md](jobs/done/2026-12.md) | 10 | 5 | Finished topics, newest first. |
+| [2026-12.md](jobs/done/2026-12.md) | 21 | 9 | Finished topics, newest first. |
 
 ### jobs/plans/
 | File | KB | Sections | About |
