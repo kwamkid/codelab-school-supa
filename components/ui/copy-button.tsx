@@ -31,6 +31,23 @@ export async function copyText(text: string): Promise<boolean> {
   }
 }
 
+/**
+ * Copy text that is still being fetched (e.g. a short link from the API).
+ * Safari drops the click's permission once we await, so hand the clipboard a
+ * pending ClipboardItem when supported; otherwise await then copy.
+ */
+export async function copyTextAsync(text: Promise<string>): Promise<boolean> {
+  try {
+    if (typeof ClipboardItem !== 'undefined' && navigator.clipboard?.write) {
+      await navigator.clipboard.write([new ClipboardItem({ 'text/plain': text.then((t) => new Blob([t], { type: 'text/plain' })) })])
+      return true
+    }
+  } catch {
+    // fall through to the plain path
+  }
+  return copyText(await text)
+}
+
 export function CopyButton({ text, label = 'คัดลอก', size = 'sm', variant = 'outline', className }: {
   text: string
   label?: string

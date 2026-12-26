@@ -11,7 +11,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSepara
 import { useConfirm } from '@/components/ui/confirm-dialog'
 import { useAuth } from '@/hooks/useSupabaseAuth'
 import { authFetch } from '@/lib/auth-fetch'
-import { TripLinkButton, tripFormUrl } from '@/components/vex/trips/trip-link-button'
+import { TripLinkButton, copyTripFormLink } from '@/components/vex/trips/trip-link-button'
 
 /** Ask, then DELETE the trip. Returns true when deleted. Shared by the list and the detail page. */
 export function useDeleteTrip() {
@@ -34,14 +34,7 @@ export function TripRowActions({ trip, onDeleted }: { trip: { id: string; name: 
   const deleteTrip = useDeleteTrip()
   if (!isSuperAdmin()) return <TripLinkButton tripId={trip.id} variant="outline" compact />
 
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(tripFormUrl(trip.id))
-      toast.success('คัดลอกลิงก์ฟอร์มแล้ว — วางในไลน์กรุ๊ปได้เลย')
-    } catch {
-      toast.error('คัดลอกไม่สำเร็จ')
-    }
-  }
+  const copy = () => { void copyTripFormLink(trip.id) }
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>

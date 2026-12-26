@@ -5,6 +5,7 @@
 // /liff/events/register/<uuid> path into /e/<code>.
 
 import { createServiceClient } from '../server'
+import { parentLiffUrl } from '@/lib/line/liff-id'
 
 // Code alphabet: no ambiguous chars (0/O, 1/l/I) so codes are easy to read/type.
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789'
@@ -92,6 +93,14 @@ export async function getOrCreateEventShortLink(
     `/liff/events/register/${eventId}`,
     createdBy
   )
+}
+
+/**
+ * Short link for a VEX trip form. The target is the absolute LIFF URL so the
+ * form opens inside LINE (parents sign in with LINE there).
+ */
+export async function getOrCreateTripShortLink(tripId: string, createdBy?: string): Promise<string> {
+  return getOrCreateShortLink('vex_trip', tripId, parentLiffUrl(`/trip/${tripId}`), createdBy)
 }
 
 /** Resolve a code → target path (null if not found). */

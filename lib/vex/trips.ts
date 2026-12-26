@@ -11,7 +11,8 @@ import { vexDb } from '@/lib/vex/supabase'
 import { getViewerContext } from '@/lib/supabase/services/liff-data'
 import { nightDates, priceTrip, tripBalance } from '@/lib/vex/trip-pricing'
 import { addDaysYmd, bangkokToday, formatBaht, formatMoney } from '@/lib/format'
-import { parentLiffUrl } from '@/lib/line/liff-id'
+import { PUBLIC_APP_ORIGIN } from '@/lib/app-origin'
+import { getOrCreateTripShortLink } from '@/lib/supabase/services/short-links'
 import { getParentLineIds } from '@/lib/supabase/services/line-notifications'
 import { enqueueLineText } from '@/lib/supabase/services/line-queue'
 import { LEVELS } from '@/lib/vex/types'
@@ -802,7 +803,7 @@ export async function approveTripRegistration(registrationId: string, approve: b
       `✅ ทีมงานตรวจรายการลงทะเบียน ${cfg.name} แล้ว`,
       `ยอดที่ต้องชำระ ${formatBaht(num(reg.total_amount))}`,
       'เปิดลิงก์เดิมเพื่อดูเลขบัญชีและแนบสลิปการโอน',
-      parentLiffUrl(`/trip/${reg.trip_id}`),
+      `${PUBLIC_APP_ORIGIN}/e/${await getOrCreateTripShortLink(reg.trip_id)}`,
     ].join('\n'))
   } catch (e) {
     console.error('[trip approve] LINE notify failed', e) // approval itself already saved
