@@ -14,7 +14,7 @@ import { BottomNav } from '@/components/liff/bottom-nav'
 export default function PortalLayout({ children }: { children: React.ReactNode }) {
   return (
     <LiffProvider requireLogin={true} externalBrowserLogin={false}>
-      <div className="liff-nav-space min-h-screen bg-gray-50 pb-[72px]">{children}</div>
+      <div className="liff-nav-space min-h-screen bg-gray-50 pb-[72px]"><div className="liff-frame">{children}</div></div>
       <BottomNav />
     </LiffProvider>
   )

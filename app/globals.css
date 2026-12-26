@@ -640,6 +640,8 @@ html.keyboard-open .pb-safe { padding-bottom: 0.5rem; }
   /* step not complete: looks disabled; a tap still points at the empty fields instead of moving on */
   .form-step-next-blocked, .form-step-next-blocked:hover { @apply !bg-gray-200 !text-gray-500 !shadow-none; }
   /* set on the LIFF portal wrapper = height of the fixed bottom tab bar */
+  /* every parent-portal page = one phone-width column, centred on a computer (bottom tabs are max-w-md too) */
+  .liff-frame { @apply mx-auto w-full max-w-md; }
   .liff-nav-space { --liff-nav-h: calc(60px + env(safe-area-inset-bottom)); }
   .liff-nav-space .form-step-nav { @apply pb-3; }
   /* LIFF page header (owner 2026-12-26): white bar, full logo centred, back / action at the sides,
