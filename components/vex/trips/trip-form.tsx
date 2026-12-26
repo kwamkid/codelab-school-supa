@@ -399,6 +399,8 @@ export function TripForm({ call, ready = true, onBack }: {
     toTop()
   }
   const next = () => goStep(steps[stepIdx + 1].key)
+  // grey ถัดไป until this step is complete (a tap then highlights what is missing)
+  const blockedNext = !locked && cur !== 'summary' && !!stepError(cur)
 
   const save = async () => {
     for (const st of steps) {
@@ -903,7 +905,7 @@ export function TripForm({ call, ready = true, onBack }: {
         {/* step navigation — the summary step has the send button instead of ถัดไป */}
         <div className="form-step-nav">
           {stepIdx > 0 && <Button variant="outline" size="lg" onClick={() => goStep(steps[stepIdx - 1].key)}><ChevronLeft className="h-5 w-5" />ย้อนกลับ</Button>}
-          {cur !== 'summary' && <Button size="lg" className="flex-1" onClick={next}>ถัดไป · {steps[stepIdx + 1]?.label}<ChevronRight className="h-5 w-5" /></Button>}
+          {cur !== 'summary' && <Button size="lg" className={cn('flex-1', blockedNext && 'form-step-next-blocked')} aria-disabled={blockedNext || undefined} onClick={next}>ถัดไป · {steps[stepIdx + 1]?.label}<ChevronRight className="h-5 w-5" /></Button>}
         </div>
       </div>
       </>)}
