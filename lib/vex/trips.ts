@@ -61,7 +61,7 @@ export async function loadTripConfig(tripId: string): Promise<TripConfig | null>
     hotels: hotelRows.map((h) => ({
       ...h,
       lat: numOrNull(h.lat), lng: numOrNull(h.lng),
-      breakfast_price: numOrNull(h.breakfast_price), dinner_price: numOrNull(h.dinner_price), extra_bed_pct: num(h.extra_bed_pct),
+      breakfast_price: numOrNull(h.breakfast_price), dinner_price: numOrNull(h.dinner_price), extra_bed_pct: num(h.extra_bed_pct), kid_breakfast_free: h.kid_breakfast_free === true,
       roomTypes: rooms.filter((r) => r.hotel_id === h.id).map((r) => ({
         ...r,
         price_per_night: num(r.price_per_night),
@@ -227,7 +227,7 @@ async function saveTripChildren(tripId: string, body: any) {
       const row = {
         trip_id: tripId, name: txt(h.name, 200) || 'โรงแรม', note: txt(h.note, 1000), sort_order: i,
         stars: txt(h.stars, 20), location_note: txt(h.location_note, 300), lat: coord(h.lat), lng: coord(h.lng), map_url: txt(h.map_url, 1000),
-        breakfast_price: priceOrNull(h.breakfast_price), dinner_price: priceOrNull(h.dinner_price),
+        breakfast_price: priceOrNull(h.breakfast_price), dinner_price: priceOrNull(h.dinner_price), kid_breakfast_free: h.kid_breakfast_free === true,
         extra_bed_pct: h.extra_bed_pct == null || h.extra_bed_pct === '' ? 50 : num(h.extra_bed_pct), badge: txt(h.badge, 60),
       }
       let hotelId: string = h.id && existing.includes(h.id) ? h.id : ''

@@ -6,7 +6,7 @@
 //   coach fee   = fixed per team kid (baht)
 //   rooms       = Σ picks: qty × Σ nights (night price by weekday: price_by_dow overrides price_per_night)
 //   extra bed   = extra_bed_pct % of that room's night price, per bed per night
-//   breakfast   = people who need one (adults + kids ≥1.2 m) beyond the rooms' included breakfasts × nights × hotel.breakfast_price
+//   breakfast   = people who need one (everyone, or adults + kids ≥1.2 m where hotel.kid_breakfast_free) beyond the rooms' included breakfasts × nights × hotel.breakfast_price
 //   dinner      = hotel.dinner_price × people × picked nights
 //   transfers   = per person (everyone travelling) or per family
 //   items       = required → every unit (× all dates) · optional → picked qty × picked dates
@@ -80,6 +80,11 @@ export function toBaht(cfg: Pick<TripConfig, 'currency' | 'fx_rate'>, amount: nu
   return Math.ceil(amount * rate - 1e-6)
 }
 
+/** People who need a breakfast at this hotel: everyone, or only ≥1.2 m where kids under that eat free. */
+export function breakfastEaters(hotel: { kid_breakfast_free?: boolean | null }, heads: { people: number; tall: number }): number {
+  return hotel.kid_breakfast_free ? heads.tall : heads.people
+}
+
 /** Head-counts used by every rule. */
 export function tripHeads(travelers: TripPriceInput['travelers']) {
   const kids = travelers.filter((t) => t.kind === 'kid').length
@@ -134,7 +139,7 @@ export function priceTrip(cfg: TripPriceConfig, input: TripPriceInput, fmt: (v: 
         lines.push({ key: `bed:${room.id}`, label: `เตียงเสริม (${room.name})`, detail: `${beds} เตียง × ${nights.length} คืน × ${n(hotel.extra_bed_pct)}% ของค่าห้อง`, amount: baht(beds * sum * pct) })
       }
     }
-    const extraEaters = Math.max(0, heads.tall - included)
+    const extraEaters = Math.max(0, breakfastEaters(hotel, heads) - included)
     if (input.breakfast_extra !== false && extraEaters > 0 && n(hotel.breakfast_price) > 0) {
       lines.push({ key: 'breakfast', label: 'อาหารเช้าเพิ่ม', detail: `${extraEaters} คน × ${nights.length} เช้า × ${fmt(n(hotel.breakfast_price))} (ห้องรวมให้ ${included} คน)`, amount: baht(extraEaters * nights.length * n(hotel.breakfast_price)) })
     }

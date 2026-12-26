@@ -39,7 +39,7 @@ import { LevelBadge } from '@/components/vex/level-badge'
 import { resizeImageToJpeg } from '@/lib/utils/image'
 import { bangkokToday, formatBaht, formatMoney, thaiDateLabel, thaiDateTimeLabel, thaiNaiveDateTimeLabel, thaiWeekdayDateLabel, THAI_WEEKDAYS_SHORT } from '@/lib/format'
 import {
-  ITEM_UNIT_LABEL, directionsLink, itemUnitCount, mapLink, nightDates, passportTooSoon, priceTrip, roomFit, toBaht, tripHeads,
+  ITEM_UNIT_LABEL, breakfastEaters, directionsLink, itemUnitCount, mapLink, nightDates, passportTooSoon, priceTrip, roomFit, toBaht, tripHeads,
   TRIP_PAY_STATE_LABEL, type tripBalance,
 } from '@/lib/vex/trip-pricing'
 import type { TripConfig, TripHotel, TripRegistration, TripRoomType, TripTransfer, TripTravelerInput } from '@/lib/vex/trip-types'
@@ -100,26 +100,34 @@ function missingFields(p: Person): string[] {
   return miss
 }
 
-function PersonFields({ value, onChange, disabled, tripEnd, askTall }: { value: Person; onChange: (p: Person) => void; disabled: boolean; tripEnd: string | null; askTall: boolean }) {
+function PersonFields({ value, onChange, disabled, tripEnd, askTall, showMissing = false }: { value: Person; onChange: (p: Person) => void; disabled: boolean; tripEnd: string | null; askTall: boolean; showMissing?: boolean }) {
   const set = (patch: Partial<Person>) => onChange({ ...value, ...patch })
+  // after a failed "next": empty required fields turn red; focusFirstMissing() jumps to the first one
+  const miss = (v: string) => showMissing && !v
+  const box = (v: string, base: string) => cn(base, miss(v) && 'field-missing')
+  const hint = (v: string) => (miss(v) ? <p className="field-missing-text">กรุณากรอกช่องนี้</p> : null)
   return (
     <div className="grid gap-3">
-      <div className="space-y-1">
+      <div className={box(value.passport_name, 'space-y-1')}>
         <Label className="text-base">ชื่อ-นามสกุลตามพาสปอร์ต (ภาษาอังกฤษ)</Label>
-        <Input value={value.passport_name} onChange={(e) => set({ passport_name: e.target.value.toUpperCase() })} placeholder="SOMCHAI JAIDEE" disabled={disabled} autoCapitalize="characters" enterKeyHint="next" />
+        <Input value={value.passport_name} onChange={(e) => set({ passport_name: e.target.value.toUpperCase() })} placeholder="SOMCHAI JAIDEE" disabled={disabled} autoCapitalize="characters" enterKeyHint="next" aria-invalid={miss(value.passport_name) || undefined} />
+        {hint(value.passport_name)}
       </div>
-      <div className="space-y-1">
+      <div className={box(value.passport_number, 'space-y-1')}>
         <Label className="text-base">เลขพาสปอร์ต</Label>
-        <Input value={value.passport_number} onChange={(e) => set({ passport_number: e.target.value.toUpperCase() })} placeholder="AA1234567" disabled={disabled} enterKeyHint="next" />
+        <Input value={value.passport_number} onChange={(e) => set({ passport_number: e.target.value.toUpperCase() })} placeholder="AA1234567" disabled={disabled} enterKeyHint="next" aria-invalid={miss(value.passport_number) || undefined} />
+        {hint(value.passport_number)}
       </div>
       <div className="grid grid-cols-2 gap-3">
-        <div className="space-y-1">
+        <div className={box(value.passport_expiry, 'space-y-1')}>
           <Label className="text-base">วันหมดอายุ</Label>
           <DateRangePicker mode="single" value={value.passport_expiry || undefined} onChange={(d) => set({ passport_expiry: d || '' })} disabled={disabled} />
+          {hint(value.passport_expiry)}
         </div>
-        <div className="space-y-1">
+        <div className={box(value.birth_date, 'space-y-1')}>
           <Label className="text-base">วันเกิด <span className="text-sm font-normal text-gray-500">(ใช้ทำประกัน)</span></Label>
           <DateRangePicker mode="single" value={value.birth_date || undefined} onChange={(d) => set({ birth_date: d || '' })} disabled={disabled} />
+          {hint(value.birth_date)}
         </div>
       </div>
       {passportTooSoon(value.passport_expiry || null, tripEnd) && (
@@ -128,7 +136,7 @@ function PersonFields({ value, onChange, disabled, tripEnd, askTall }: { value: 
       {askTall && (
         <label className="flex items-center gap-3">
           <Checkbox checked={value.tall} onCheckedChange={(v) => set({ tall: v === true })} disabled={disabled} />
-          <span className="whitespace-nowrap">สูง 1.2 ม. ขึ้นไป <span className="text-sm text-gray-500">· ต่ำกว่านี้อาหารเช้าฟรี</span></span>
+          <span className="whitespace-nowrap">สูง 1.2 ม. ขึ้นไป <span className="text-sm text-gray-500">· บางโรงแรมให้เด็กต่ำกว่านี้ทานอาหารเช้าฟรี</span></span>
         </label>
       )}
       <div className="space-y-1">
@@ -164,6 +172,8 @@ export function TripForm({ call, ready = true, onBack }: {
   const [stepKey, setStepKey] = useState('people')
   /** sent answer: the form tab shows a "done" card until they press แก้ไข (owner 2026-12-10) */
   const [editing, setEditing] = useState(false)
+  /** a "next"/send was refused for empty passport fields → show which ones (red) until they are filled */
+  const [showMissing, setShowMissing] = useState(false)
   /** top of the tabs — every step change / tab jump scrolls here so the next fields start at the top
       (window.scrollTo did nothing when the page scrolls inside a container) */
   const topRef = useRef<HTMLDivElement>(null)
@@ -364,13 +374,25 @@ export function TripForm({ call, ready = true, onBack }: {
     if (key === 'summary' && trip?.refund_terms?.trim() && !terms) return 'กรุณาติ๊กรับทราบเงื่อนไขการยกเลิก'
     return ''
   }
+  /** a step failed: missing passport fields → red boxes + focus the first one; anything else → toast */
+  const failStep = (key: string, err: string) => {
+    setStepKey(key)
+    if (err.includes('ยังไม่ได้กรอก')) {
+      setShowMissing(true)
+      setTimeout(() => {
+        const el = document.querySelector<HTMLElement>('.field-missing')
+        el?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+        el?.querySelector<HTMLElement>('input, button[aria-label]')?.focus({ preventScroll: true })
+      }, 80)
+    } else toast.error(err)
+  }
   const doneSteps = new Set(steps.slice(0, stepIdx).map((x) => x.key))
   const goStep = (key: string) => {
     // forward jumps only past steps that are complete
     const to = steps.findIndex((x) => x.key === key)
     for (let i = stepIdx; i < to; i++) {
       const err = stepError(steps[i].key)
-      if (err) { setStepKey(steps[i].key); toast.error(err); return }
+      if (err) { failStep(steps[i].key, err); return }
     }
     setStepKey(key)
     toTop()
@@ -380,7 +402,7 @@ export function TripForm({ call, ready = true, onBack }: {
   const save = async () => {
     for (const st of steps) {
       const err = stepError(st.key)
-      if (err) { setStepKey(st.key); return toast.error(err) }
+      if (err) return failStep(st.key, err)
     }
     setSaving(true)
     try {
@@ -445,7 +467,10 @@ export function TripForm({ call, ready = true, onBack }: {
   const termLines = (trip.refund_terms || '').split('\n').map((s) => s.trim()).filter(Boolean)
   const fit = roomFit(trip, hotel?.id, roomPicks, heads.people)
   const included = roomPicks.reduce((s, p) => s + p.qty * (hotel?.roomTypes.find((r) => r.id === p.room_type_id)?.breakfast_included || 0), 0)
-  const extraEaters = Math.max(0, heads.tall - included)
+  const eaters = hotel ? breakfastEaters(hotel, heads) : heads.people
+  const extraEaters = Math.max(0, eaters - included)
+  // the ≥1.2 m question only matters when some hotel lets small kids eat breakfast free
+  const askTall = family && trip.hotels.some((h) => h.kid_breakfast_free)
   const pins: Pin[] = [
     ...(trip.venue_lat != null && trip.venue_lng != null ? [{ id: 'venue', label: trip.venue_name || 'สนามแข่ง', lat: trip.venue_lat, lng: trip.venue_lng, kind: 'venue' as const }] : []),
     ...trip.hotels.filter((h) => h.lat != null && h.lng != null).map((h) => ({ id: h.id, label: h.name, lat: h.lat!, lng: h.lng!, active: h.id === hotelId })),
@@ -549,7 +574,7 @@ export function TripForm({ call, ready = true, onBack }: {
               return (
                 <div key={sid} data-person={sid} className="rounded-lg bg-gray-50 p-3 space-y-2 scroll-mt-28">
                   <p className="font-semibold">{s?.nickname || s?.name} <span className="font-normal text-gray-500">· ทีม {s?.teamNumber} {s?.teamName}</span></p>
-                  <PersonFields value={kidInfo[sid] || emptyPerson()} onChange={(p) => setKidInfo((m) => ({ ...m, [sid]: p }))} disabled={locked} tripEnd={tripEnd} askTall={family} />
+                  <PersonFields value={kidInfo[sid] || emptyPerson()} onChange={(p) => setKidInfo((m) => ({ ...m, [sid]: p }))} disabled={locked} tripEnd={tripEnd} showMissing={showMissing} askTall={askTall} />
                 </div>
               )
             })}
@@ -562,7 +587,7 @@ export function TripForm({ call, ready = true, onBack }: {
                       <p className="font-semibold">ผู้ปกครองคนที่ {i + 1}</p>
                       {adults.length > 1 && !locked && <Button variant="ghost" size="icon" onClick={() => setAdults((xs) => xs.filter((_, k) => k !== i))} aria-label="ลบ"><Trash2 className="h-5 w-5 text-red-500" /></Button>}
                     </div>
-                    <PersonFields value={a} onChange={(p) => setAdults((xs) => xs.map((x, k) => (k === i ? p : x)))} disabled={locked} tripEnd={tripEnd} askTall={false} />
+                    <PersonFields value={a} onChange={(p) => setAdults((xs) => xs.map((x, k) => (k === i ? p : x)))} disabled={locked} tripEnd={tripEnd} showMissing={showMissing} askTall={false} />
                   </div>
                 ))}
                 {children.map((c, i) => (
@@ -571,7 +596,7 @@ export function TripForm({ call, ready = true, onBack }: {
                       <p className="font-semibold">ผู้ติดตาม (เด็ก) คนที่ {i + 1}</p>
                       {!locked && <Button variant="ghost" size="icon" onClick={() => setChildren((xs) => xs.filter((_, k) => k !== i))} aria-label="ลบ"><Trash2 className="h-5 w-5 text-red-500" /></Button>}
                     </div>
-                    <PersonFields value={c} onChange={(p) => setChildren((xs) => xs.map((x, k) => (k === i ? p : x)))} disabled={locked} tripEnd={tripEnd} askTall />
+                    <PersonFields value={c} onChange={(p) => setChildren((xs) => xs.map((x, k) => (k === i ? p : x)))} disabled={locked} tripEnd={tripEnd} showMissing={showMissing} askTall={askTall} />
                   </div>
                 ))}
                 {!locked && (
@@ -698,7 +723,7 @@ export function TripForm({ call, ready = true, onBack }: {
                     <Checkbox checked={breakfastExtra} onCheckedChange={(v) => setBreakfastExtra(v === true)} disabled={locked} className="mt-1" />
                     <span>
                       อาหารเช้าสำหรับคนที่เกินจากห้อง <b className="num">{extraEaters}</b> คน
-                      <span className="block text-gray-500">ห้องรวมให้ {included} คน · ต้องการ {heads.tall} คน (เด็กต่ำกว่า 1.2 ม. ฟรี) · {priceText(hotel.breakfast_price!)} / คน / เช้า</span>
+                      <span className="block text-gray-500">ห้องรวมให้ {included} คน · ต้องการ {eaters} คน{hotel.kid_breakfast_free ? ' (เด็กต่ำกว่า 1.2 ม. ฟรี)' : ''} · {priceText(hotel.breakfast_price!)} / คน / เช้า</span>
                     </span>
                   </label>
                 )}

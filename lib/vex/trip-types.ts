@@ -25,6 +25,8 @@ export interface TripHotel {
   map_url: string | null
   /** extra breakfast per person per night (people beyond the room's included breakfasts) */
   breakfast_price: number | null
+  /** kids under 1.2 m eat breakfast free here (only some hotels) — then only ≥1.2 m people count */
+  kid_breakfast_free: boolean
   /** dinner per person per night, null = no dinner offered */
   dinner_price: number | null
   extra_bed_pct: number

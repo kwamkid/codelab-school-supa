@@ -136,7 +136,7 @@ function TripSettingsFields({ trip, onSaved, onReset }: { trip: TripConfig; onSa
   const newRoom = () => ({ id: tmpId(), name: '', capacity: 2, price_per_night: 0, price_by_dow: {}, breakfast_included: 2, extra_bed_allowed: true })
   const newHotel = (n: number): HotelDraft => ({
     id: tmpId(), name: '', note: '', sort_order: n, stars: '', location_note: '', lat: null, lng: null, map_url: null,
-    breakfast_price: null, dinner_price: null, extra_bed_pct: 50, badge: null, roomTypes: [newRoom()],
+    breakfast_price: null, kid_breakfast_free: false, dinner_price: null, extra_bed_pct: 50, badge: null, roomTypes: [newRoom()],
   })
 
   const save = async () => {
@@ -273,7 +273,10 @@ function TripSettingsFields({ trip, onSaved, onReset }: { trip: TripConfig; onSa
                   />
                 </Field>
               </div>
-              <Field label="อาหารเช้าเพิ่ม (บาท/คน/เช้า)" hint="คนที่เกินจากที่ห้องรวมให้ · ว่าง = ไม่มี"><NumberInput value={h.breakfast_price} onValueChange={(v) => setHotel(hi, { breakfast_price: v })} suffix="฿" /></Field>
+              <Field label="อาหารเช้าเพิ่ม (บาท/คน/เช้า)" hint="คนที่เกินจากที่ห้องรวมให้ · ว่าง = ไม่มี">
+                <NumberInput value={h.breakfast_price} onValueChange={(v) => setHotel(hi, { breakfast_price: v })} suffix="฿" />
+                <label className="field-check mt-2"><Checkbox checked={h.kid_breakfast_free} onCheckedChange={(v) => setHotel(hi, { kid_breakfast_free: v === true })} />เด็กต่ำกว่า 1.2 ม. ทานฟรี</label>
+              </Field>
               <Field label="อาหารเย็น (บาท/คน/มื้อ)" hint="ว่าง = ไม่มีให้สั่ง"><NumberInput value={h.dinner_price} onValueChange={(v) => setHotel(hi, { dinner_price: v })} suffix="฿" /></Field>
               <Field label="เตียงเสริม (% ของค่าห้อง)"><NumberInput value={h.extra_bed_pct} onValueChange={(v) => setHotel(hi, { extra_bed_pct: v ?? 50 })} suffix="%" /></Field>
             </div>

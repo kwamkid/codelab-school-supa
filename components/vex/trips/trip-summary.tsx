@@ -9,7 +9,7 @@ import { Section } from '@/components/ui/section';
 import { Pill } from '@/components/ui/pill'
 import { DataTable, type DataTableColumn } from '@/components/ui/data-table'
 import { addDaysYmd, formatBaht, formatNumber, thaiWeekdayDateLabel } from '@/lib/format'
-import { nightDates, tripNights } from '@/lib/vex/trip-pricing'
+import { breakfastEaters, nightDates, tripHeads, tripNights } from '@/lib/vex/trip-pricing'
 import type { TripConfig } from '@/lib/vex/trip-types'
 import type { AdminRegistration } from './trip-registrations'
 
@@ -95,8 +95,8 @@ export function TripSummary({ trip, registrations }: { trip: TripConfig; registr
       for (const d of r.dinner_dates || []) addMeal(`อาหารเย็น · ${h.name}`, d, r.dinner_qty || 0)
       if (r.breakfast_extra !== false && (h.breakfast_price || 0) > 0) {
         const included = (r.room_picks || []).reduce((s, p) => s + p.qty * (h.roomTypes.find((x) => x.id === p.room_type_id)?.breakfast_included || 0), 0)
-        const tall = r.travelers.filter((t) => t.kind === 'adult' || t.tall !== false).length
-        for (const d of nightDates(r.check_in, r.check_out)) addMeal(`อาหารเช้าเพิ่ม · ${h.name}`, addDaysYmd(d, 1), Math.max(0, tall - included))
+        const eaters = breakfastEaters(h, tripHeads(r.travelers))
+        for (const d of nightDates(r.check_in, r.check_out)) addMeal(`อาหารเช้าเพิ่ม · ${h.name}`, addDaysYmd(d, 1), Math.max(0, eaters - included))
       }
     }
   }
