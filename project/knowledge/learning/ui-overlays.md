@@ -21,3 +21,5 @@
 - Pin labels: measure every label after draw/zoom and choose top/bottom/right/left by overlap cost; keep the dragged pin's side or it flips on drop. Map hidden in a tab needs a ResizeObserver → invalidateSize.
 - Screenshot coordinates ≠ CSS px; divide by the scale factor before calling something "offset".
 - designMode iframe fires input/selection noise: compare body.innerHTML with the last emitted value before raising "unsaved".
+
+- 2026-12-26 · Third-party libs that inject CSS at runtime (sonner) are unlayered → they beat anything in Tailwind `@layer components`. Override them with an unlayered rule (outside `@layer`), not by raising specificity inside a layer. Same for Tailwind utility classes on a component: a `@layer components` class can't override `bg-primary` from `Button` — use `!` (`@apply !bg-gray-200`).

@@ -14,7 +14,7 @@
 ### bugs/
 | File | KB | Sections | About |
 |---|---|---|---|
-| [bugs_fixed.md](bugs/bugs_fixed.md) | 3 | 4 | Fixed bugs, newest on top: symptom → root cause → fix → links. |
+| [bugs_fixed.md](bugs/bugs_fixed.md) | 1 | 3 | Fixed bugs, newest on top: symptom → root cause → fix → links. |
 
 ### features/
 | File | KB | Sections | About |
@@ -27,7 +27,7 @@
 |---|---|---|---|
 | [followups.md](jobs/followups.md) | 1 | 0 | Dated checks: `- [ ] YYYY-MM-DD · <topic> · <check> → <action>` |
 | [ideas.md](jobs/ideas.md) | 1 | 4 | Loose ideas not committed to: `## YYYY-MM-DD — <title>`. |
-| [owner-checks.md](jobs/owner-checks.md) | 2 | 0 | Checks only the owner can do (real device, real shop, money). Never blocks closing a topic. |
+| [owner-checks.md](jobs/owner-checks.md) | 3 | 0 | Checks only the owner can do (real device, real shop, money). Never blocks closing a topic. |
 | [todo.md](jobs/todo.md) | 5 | 4 | Work not yet picked up by any chat, grouped by topic. |
 
 ### jobs/doing/
@@ -35,7 +35,7 @@
 |---|---|---|---|
 | [loopbook.md](jobs/doing/loopbook.md) | 8 | 3 | Repo `~/Projects/codelab/loopbook` → github codelabthailand/loopbook-codelab → loopbook.codelabthailand.com. D |
 | [vex-iq-national-pages.md](jobs/doing/vex-iq-national-pages.md) | 2 | 2 | Static pages in `public/` (no login needed) for the 2999Z / VEX IQ class before Thailand VEX IQ National (23–2 |
-| [vex-overseas-trip-form.md](jobs/doing/vex-overseas-trip-form.md) | 9 | 4 | Plan + owner decisions: [plans/vex-overseas-trip-form.md](../plans/vex-overseas-trip-form.md). Overview in CLA |
+| [vex-overseas-trip-form.md](jobs/doing/vex-overseas-trip-form.md) | 11 | 5 | Plan + owner decisions: [plans/vex-overseas-trip-form.md](../plans/vex-overseas-trip-form.md). Overview in CLA |
 
 ### jobs/done/
 | File | KB | Sections | About |

@@ -1,8 +1,9 @@
 <!-- toc -->
-**Contents** (4)
+**Contents** (5)
 - ✈️ VEX overseas trip form — 2026-12-08, pushed 96714a7
 - 🗺️ Trip settings + maps polish — 2026-12-10, pushed 978c694..ba5f4af
 - ✅ Trip approval + payment + "my form" — 2026-12-10, pushed ba5f4af..ed5cc14
+- 🇰🇷 Korea trip (VEX IQ Signature, Cheongju) + parent form/LIFF polish — 2026-12-26, pushed a22128e, b02f860, d783a1d
 - Resume note
 <!-- /toc -->
 
@@ -45,11 +46,22 @@ Plan + owner decisions: [plans/vex-overseas-trip-form.md](../plans/vex-overseas-
 - [x] After send: "กรอกฟอร์มเรียบร้อย" card (edit until deadline, wait for staff) + "ฟอร์มของฉัน" = read-only answer by sections with icons, picked items only (`trip-answer.tsx`) — ed5cc14
 - [x] Admin edits the amount = per-registration `adjustments` (`updateRegistrationAdmin`, already in the registrations list) — verified 2026-12-10
 
+## 🇰🇷 Korea trip (VEX IQ Signature, Cheongju) + parent form/LIFF polish — 2026-12-26, pushed a22128e, b02f860, d783a1d
+- [x] Trip d5d8ef4f-816b-4dde-9d66-45d1eea1b9fc filled via psql (dates 5–11 Jan 2027, deadline 2026-12-31 23:59+07, info_html, notices, venue OSCO pin, 3 official hotels with pins/stars/review scores, lunch + invitation-letter sections); old trip cc62a460… deleted; short link https://app.codelabthailand.com/e/hz25HE (trip short links + PUBLIC_APP_ORIGIN) — 3caf924
+- [x] @line/liff 2.32.1 (LIFF 400 outside LINE) — a22128e · portal login returns to the same page (externalBrowserLogin=false) — 79fc380
+- [x] Maps: route line after folded cards, directions links, same-building hotels = stacked bubbles (only picked one blue), labels avoid controls/edges, full-width map — 90d39c8, b9596d9, 374642b, 63d37d4, a2a1234
+- [x] Form: per-hotel kid free breakfast, missing fields highlighted + focused, kid checkbox rows, sticky step bar (grey next until complete, send beside back), tinted traveller blocks + big running number, hotel details folded, local-language copy label, stay dates follow travel, hotels without room types = self-booked (form + server) — b02f860..d783a1d
+- [x] LIFF header (all parent pages): white bar + centred full logo, red title band that can hold the page intro; toast app font + no side stripe — 281a95b, 541c8b9, ff6e7e5, d783a1d
+- [ ] รอคุณแอม: Korea trip prices — room types/prices if any hotel is booked by us (now all 3 = parents self-book), coach transfers (~1,250–1,523 ฿/person/leg), penthouse option (per-person split not supported by per-room pricing), Seoul hotel for MS night 8 Jan, ES hotel 8–10 Jan; Vincent Hotel pin is approximate (Trip.com lists two "Vincent" hotels: 52-3 address = 2★, "Osong Station" = 3★ — confirm which)
+- [ ] รอคุณแอม (offered, not decided): after sending, show the summary in the first tab instead of tab 2 "ฟอร์มของฉัน"
+- [ ] รอคุณแอม (offered): blocked "ถัดไป" fully unclickable instead of grey-but-tap-highlights-missing (one line: `blockedNext` in trip-form.tsx)
+- [ ] รอคุณแอม (offered): remaining grey boxes in trip form — required items in step อาหาร/รายการอื่น and payment-history rows — convert to `.form-part` style?
+
 ## Resume note
-Resume at: owner data for the China trip (venue pin, coach fee, dorm coordinates), then organizer export format → export button on the trip detail page.
+Resume at: owner data for the Korea trip (prices, Seoul/ES hotels, Vincent pin), then organizer export format → export button on the trip detail page. China trip items above still open.
 ### State
-All code pushed 2026-12-10 (..ed5cc14). tsc clean. Test registration 77e65c93… (is_test) is currently approved. Nothing uncommitted of this topic.
+All code pushed 2026-12-26 (..d783a1d). tsc clean. Nothing uncommitted of this topic (dev-plan/vex-team-management.md belongs to another chat).
 ### Gotchas
-Approved = payTo shown + parent locked; cancel clears approval; slip needs approved_at. Admin actor = TripAdminActor (familyOf isAdmin). Pay-to = kid's team branch account. Maps: China Amap GCJ-02. Stage only own hunks in shared files.
+Local dev: Chrome 431 on localhost = too many localhost cookies → use 127.0.0.1 or clear; /form-test/trip/<id> on localhost opens without login (good for phone-width checks via a 390px iframe). Parent LIFF pages can't log in locally. Hotels with no room types are treated as self-booked. Stage only own hunks in shared files.
 ### Read first
-[plans/vex-overseas-trip-form.md](../plans/vex-overseas-trip-form.md) · `lib/vex/trips.ts` · `components/vex/trips/trip-form.tsx` · `trip-registrations.tsx`
+[plans/vex-overseas-trip-form.md](../plans/vex-overseas-trip-form.md) · `components/vex/trips/trip-form.tsx` · `components/ui/pin-map.tsx` · `lib/vex/trips.ts`
