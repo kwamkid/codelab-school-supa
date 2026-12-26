@@ -218,7 +218,7 @@ export function PinMap({ pins, lines = [], tiles = 'osm', onPick, onMapClick, on
         className: '',
         iconSize: [0, 0],
         iconAnchor: [0, 0],
-        html: `<div class="pin-map-pin${p.kind === 'venue' ? ' is-venue' : ''}${p.active ? ' is-active' : ''}${p.draggable ? ' is-draggable' : ''}${p.compact ? ' is-compact' : ''}">${p.kind === 'venue' ? '🏆' : '🏨'}${body}</div>`,
+        html: `<div class="pin-map-pin${p.kind === 'venue' ? ' is-venue' : ''}${p.active && group.length === 1 ? ' is-active' : ''}${group.length > 1 ? ' is-group' : ''}${p.draggable ? ' is-draggable' : ''}${p.compact ? ' is-compact' : ''}">${p.kind === 'venue' ? '🏆' : '🏨'}${body}</div>`,
       })
       const prio = p.draggable ? 4 : p.active ? 3 : p.kind === 'venue' ? 2 : 1
       const mk = L.marker([p.lat, p.lng], { icon, keyboard: false, draggable: !!p.draggable, zIndexOffset: prio * 500 }).addTo(layer.current)
@@ -241,9 +241,12 @@ export function PinMap({ pins, lines = [], tiles = 'osm', onPick, onMapClick, on
     }
 
     const all: [number, number][] = [...valid.map((p) => [p.lat, p.lng] as [number, number]), ...routes.flatMap((r) => r.points)]
-    if (!touched.current && all.length) {
+    const sz = m.getSize()
+    // not laid out yet (hidden step/tab) → fitting now zooms out to the world; the ResizeObserver redraws later
+    if (!touched.current && all.length && sz.x > 0 && sz.y > 0) {
       if (all.length === 1) m.setView(all[0], 14)
-      else m.fitBounds(L.latLngBounds(all), { padding: [80, 64], maxZoom: 16 }) // room for labels beside edge pins
+      // room for labels beside edge pins, but never more than a slice of a small map
+      else m.fitBounds(L.latLngBounds(all), { padding: [Math.min(80, sz.x * 0.15), Math.min(64, sz.y * 0.15)], maxZoom: 16 })
     }
     layout()
   }

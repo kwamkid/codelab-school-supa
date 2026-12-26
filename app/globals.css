@@ -720,9 +720,11 @@ html.keyboard-open .pb-safe { padding-bottom: 0.5rem; }
   .pin-map-sub { @apply font-normal opacity-85; }
   /* several pins at one spot (same building) = one marker, one row per name, each row tappable */
   .pin-map-group { @apply flex flex-col divide-y divide-gray-200; }
-  .pin-map-pin.is-active .pin-map-group { @apply divide-white/30; }
   .pin-map-group-row { @apply cursor-pointer py-1 first:pt-0 last:pb-0; }
-  .pin-map-pin.is-active .pin-map-group-row:not(.is-active) { @apply opacity-70; }
+  /* one hotel of the building picked → only ITS row turns blue, the pin stays white (owner 2026-12-26:
+     the whole pin going blue looked like both were picked) */
+  .pin-map-group-row.is-active { @apply -mx-2.5 rounded-lg bg-blue-600 px-2.5 !py-1 text-white; }
+  .pin-map-pin.is-group { @apply py-1.5; }
   .pin-map-pin[data-collapsed='1'] .pin-map-group { display: none; }
   .pin-map .leaflet-div-icon { background: transparent; border: 0; }
 }
