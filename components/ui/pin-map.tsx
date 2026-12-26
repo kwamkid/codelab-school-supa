@@ -115,7 +115,14 @@ export function PinMap({ pins, lines = [], tiles = 'osm', onPick, onMapClick, on
     // what is always visible of every pin = its icon just above the point (route labels have no icon)
     const icon = (pt: { x: number; y: number }): Rect => ({ x: pt.x - 15, y: pt.y - 38, w: 30, h: 38 })
     const icons: (Rect | null)[] = items.map((l) => (isRoute(l) ? null : icon(l.pt)))
-    const placed: Rect[] = []
+    // the map's own buttons (zoom, full screen) are obstacles too — a label under them is unreadable
+    const host = box.current?.parentElement
+    const origin = m.getContainer().getBoundingClientRect()
+    const controls: Rect[] = Array.from(host?.querySelectorAll<HTMLElement>('.leaflet-control-zoom, .pin-map-full-btn') || []).map((el) => {
+      const b = el.getBoundingClientRect()
+      return { x: b.left - origin.left - 4, y: b.top - origin.top - 4, w: b.width + 8, h: b.height + 8 }
+    })
+    const placed: Rect[] = [...controls]
     items.forEach((l, i) => {
       delete l.el!.dataset.collapsed // measure with the label shown
       const w = l.el!.offsetWidth, h = l.el!.offsetHeight
@@ -129,7 +136,8 @@ export function PinMap({ pins, lines = [], tiles = 'osm', onPick, onMapClick, on
         let hit = 0
         for (const p of placed) hit += overlap(r, p)
         icons.forEach((s, j) => { if (s && j !== i) hit += overlap(r, s) })
-        const cost = hit * 4 + (w * h - overlap(r, { x: 0, y: 0, w: size.x, h: size.y })) // + part outside the map
+        // a label cut by the map edge is as bad as a covered one (owner 2026-12-26: venue name ran off the right)
+        const cost = (hit + (w * h - overlap(r, { x: 0, y: 0, w: size.x, h: size.y }))) * 4
         if (cost < bestCost - 0.5) { best = place; bestCost = cost; bestRect = r; bestHit = hit }
       }
       // owner 2026-12-10: labels must NEVER overlap. No clean side → an ordinary pin (hotel, venue) shows its
@@ -235,7 +243,7 @@ export function PinMap({ pins, lines = [], tiles = 'osm', onPick, onMapClick, on
     const all: [number, number][] = [...valid.map((p) => [p.lat, p.lng] as [number, number]), ...routes.flatMap((r) => r.points)]
     if (!touched.current && all.length) {
       if (all.length === 1) m.setView(all[0], 14)
-      else m.fitBounds(L.latLngBounds(all), { padding: [56, 56], maxZoom: 16 })
+      else m.fitBounds(L.latLngBounds(all), { padding: [80, 64], maxZoom: 16 }) // room for labels beside edge pins
     }
     layout()
   }
