@@ -502,12 +502,12 @@ function ProfileContent() {
         action={
           <Button
             variant="ghost"
-            size="sm"
+            size="icon"
             onClick={handleLogout}
-            className="text-white hover:bg-white hover:text-gray-900 active:bg-white active:text-gray-900 shrink-0"
+            aria-label="ออกจากระบบ"
             disabled={navigating}
           >
-            <LogOut className="h-4 w-4" />
+            <LogOut className="h-5 w-5" />
           </Button>
         }
       />

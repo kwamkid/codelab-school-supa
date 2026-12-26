@@ -637,9 +637,16 @@ html.keyboard-open .pb-safe { padding-bottom: 0.5rem; }
   /* set on the LIFF portal wrapper = height of the fixed bottom tab bar */
   .liff-nav-space { --liff-nav-h: calc(60px + env(safe-area-inset-bottom)); }
   .liff-nav-space .form-step-nav { @apply pb-3; }
-  /* LIFF page header: normal 1rem top; extra room only when the phone reports a notch/rounded corner
-     (fixed pt-6 left a tall empty band on computers — owner 2026-12-26) */
-  .liff-header { @apply bg-primary px-4 pb-4 text-white; padding-top: max(1rem, env(safe-area-inset-top)); }
+  /* LIFF page header (owner 2026-12-26): white bar, full logo centred, back / action at the sides,
+     page title on its own line below. Top padding = the phone's notch only (none on computers / in LINE). */
+  .liff-header {
+    @apply grid h-14 grid-cols-[3rem_1fr_3rem] items-center border-b border-gray-100 bg-white px-4;
+    box-sizing: content-box;
+    padding-top: env(safe-area-inset-top);
+  }
+  .liff-header-side { @apply flex items-center; }
+  .liff-header-logo { @apply mx-auto h-6 w-auto; }
+  .liff-page-title { @apply truncate bg-white px-4 pb-1 pt-4 text-xl font-semibold text-gray-900; }
   /* page tabs inside the parent app (white strip under the header) */
   .liff-tabs { @apply sticky top-0 z-20 bg-white px-4; }
 
