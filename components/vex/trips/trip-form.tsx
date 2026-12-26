@@ -588,7 +588,10 @@ export function TripForm({ call, ready = true, onBack }: {
               const s = data.family.students.find((x) => x.id === sid)
               return (
                 <div key={sid} data-person={sid} className="form-part form-part-kid scroll-mt-28">
-                  <p className="form-part-title"><Pill tone="blue" size="sm">นักเรียน</Pill>{s?.nickname || s?.name} <span className="font-normal text-gray-500">· ทีม {s?.teamNumber} {s?.teamName}</span></p>
+                  <div className="flex items-start justify-between gap-2">
+                    <p className="form-part-title"><Pill tone="blue" size="sm">นักเรียน</Pill>{s?.nickname || s?.name} <span className="font-normal text-gray-500">· ทีม {s?.teamNumber} {s?.teamName}</span></p>
+                    <span className="form-part-no num">{kidIds.indexOf(sid) + 1}</span>
+                  </div>
                   <PersonFields value={kidInfo[sid] || emptyPerson()} onChange={(p) => setKidInfo((m) => ({ ...m, [sid]: p }))} disabled={locked} tripEnd={tripEnd} showMissing={showMissing} askTall={askTall} />
                 </div>
               )
@@ -599,8 +602,11 @@ export function TripForm({ call, ready = true, onBack }: {
                 {adults.map((a, i) => (
                   <div key={`a${i}`} className="form-part form-part-adult">
                     <div className="flex items-center justify-between">
-                      <p className="form-part-title"><Pill tone="amber" size="sm">ผู้ปกครอง</Pill>คนที่ {i + 1}</p>
-                      {adults.length > 1 && !locked && <Button variant="ghost" size="icon" onClick={() => setAdults((xs) => xs.filter((_, k) => k !== i))} aria-label="ลบ"><Trash2 className="h-5 w-5 text-red-500" /></Button>}
+                      <p className="form-part-title"><Pill tone="amber" size="sm">ผู้ปกครอง</Pill></p>
+                      <span className="flex items-center gap-1">
+                        {adults.length > 1 && !locked && <Button variant="ghost" size="icon" onClick={() => setAdults((xs) => xs.filter((_, k) => k !== i))} aria-label="ลบ"><Trash2 className="h-5 w-5 text-red-500" /></Button>}
+                        <span className="form-part-no num">{kidIds.length + i + 1}</span>
+                      </span>
                     </div>
                     <PersonFields value={a} onChange={(p) => setAdults((xs) => xs.map((x, k) => (k === i ? p : x)))} disabled={locked} tripEnd={tripEnd} showMissing={showMissing} askTall={false} />
                   </div>
@@ -608,8 +614,11 @@ export function TripForm({ call, ready = true, onBack }: {
                 {children.map((c, i) => (
                   <div key={`c${i}`} className="form-part form-part-child">
                     <div className="flex items-center justify-between">
-                      <p className="form-part-title"><Pill tone="violet" size="sm">ผู้ติดตาม (เด็ก)</Pill>คนที่ {i + 1}</p>
-                      {!locked && <Button variant="ghost" size="icon" onClick={() => setChildren((xs) => xs.filter((_, k) => k !== i))} aria-label="ลบ"><Trash2 className="h-5 w-5 text-red-500" /></Button>}
+                      <p className="form-part-title"><Pill tone="violet" size="sm">ผู้ติดตาม (เด็ก)</Pill></p>
+                      <span className="flex items-center gap-1">
+                        {!locked && <Button variant="ghost" size="icon" onClick={() => setChildren((xs) => xs.filter((_, k) => k !== i))} aria-label="ลบ"><Trash2 className="h-5 w-5 text-red-500" /></Button>}
+                        <span className="form-part-no num">{kidIds.length + adults.length + i + 1}</span>
+                      </span>
                     </div>
                     <PersonFields value={c} onChange={(p) => setChildren((xs) => xs.map((x, k) => (k === i ? p : x)))} disabled={locked} tripEnd={tripEnd} showMissing={showMissing} askTall={askTall} />
                   </div>

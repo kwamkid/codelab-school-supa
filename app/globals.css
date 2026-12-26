@@ -631,6 +631,11 @@ html.keyboard-open .pb-safe { padding-bottom: 0.5rem; }
   .form-part-kid { @apply bg-sky-50; }
   .form-part-adult { @apply bg-amber-50; }
   .form-part-child { @apply bg-violet-50; }
+  /* running traveller number, big at the right of each person block (owner 2026-12-26) */
+  .form-part-no { @apply shrink-0 text-5xl font-extrabold leading-none tracking-tight text-gray-300; }
+  .form-part-kid .form-part-no { @apply text-sky-300; }
+  .form-part-adult .form-part-no { @apply text-amber-300; }
+  .form-part-child .form-part-no { @apply text-violet-300; }
   .form-part-title { @apply flex flex-wrap items-center gap-2 text-lg font-semibold; }
   /* step not complete: looks disabled; a tap still points at the empty fields instead of moving on */
   .form-step-next-blocked, .form-step-next-blocked:hover { @apply !bg-gray-200 !text-gray-500 !shadow-none; }
