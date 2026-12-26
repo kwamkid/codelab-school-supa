@@ -21,7 +21,7 @@ Plan + owner decisions: [plans/vex-overseas-trip-form.md](../plans/vex-overseas-
 - [x] Moved to jobs/followups.md (2027-02-15) — After all our 2026-27 qualifying events end (~Jan–Feb 2027, owner 2026-12-08) RobotEvents publishes VEX Worlds 2027 dates → fill `vex.seasons.worlds_end` for 2026-2027 + insert 2027-2028 row (starts_on = Worlds last day) from `events?season[]=203&level[]=World` — ideally a sync script/cron; until then current_season() stays 2026-2027 (correct: no rollover before Worlds)
 - [x] Team page shows a season pill per team + season select (default = current). Owner confirmed 2026-12-08: new season = create new teams (same numbers OK). Season everywhere (2026-12-08): `vex.events.season` set from date_start by trigger (migration `20261208_vex_events_season`); admin teams/events/roster APIs take `?season=` (default current, 'all'); SeasonSelect (`components/vex/season-select.tsx`) on ทีม/การแข่งขัน/EN Submit, roster follows the event list's season; practices/add-practice/requests get current-season teams by default; parent portal (`resolveFamilyKids` in liff-team.ts) + token team summary show the current/team season only, no season wording
 - [x] 2026-12-08 gone from DB (deleted) — Leftover empty trip "ทริปแข่งต่างประเทศ (ใหม่)" (6a3fe504…) made by the old create button — owner to delete via the ⋯ menu or keep
-- [ ] รอคุณแอม: real hotel list + room types/prices, airport transfer list (city/pickup/time/price/minimum), event PDF/slides (owner will analyse the PDF → info HTML) — replace sample trip "ตัวอย่าง — VEX IQ Asia Open 2027 เซี่ยงไฮ้" (id 2c7ad5d5-181f-474a-a01e-724bef34938e)
+- [x] รอคุณแอม: real hotel list + room types/prices, airport transfer list (city/pickup/time/price/minimum), event PDF/slides (owner will analyse the PDF → info HTML) — replace sample trip "ตัวอย่าง — VEX IQ Asia Open 2027 เซี่ยงไฮ้" (id 2c7ad5d5-181f-474a-a01e-724bef34938e) — dropped 2026-12-27: China trip was only a test (owner), only Korea remains
 - [ ] รอคุณแอม: export format for the organizer (names + passports + options) — then build the export button on the trip detail page
 - [x] already on DataTable (verified 2026-12-08) — Switch the 3 trip tables (list page, `components/vex/trips/trip-registrations.tsx`, `trip-summary.tsx`) to the central DataTable once it exists (topic: central DataTable in jobs/todo.md)
 
@@ -32,11 +32,11 @@ Plan + owner decisions: [plans/vex-overseas-trip-form.md](../plans/vex-overseas-
 - [x] PageHeader redesign + line tabs; trip tabs ผู้สมัคร / สรุปส่งผู้จัด / ตั้งค่าทริป — 7558353
 - [x] Settings form: FormCard fold/summary, focus new row, cancel edits (dirty check), aligned check fields, transfer tabs with per-direction add button — 6ac9ee5 94b9eac 3cfe4a7
 - [x] Info page: HtmlEditor (WYSIWYG designMode iframe + phone/computer switch · code tab code only) + HtmlFrame — ba5f4af
-- [ ] รอคุณแอม: drag the China venue pin onto the real building and save (current pin 31.21407,119.6715 is approximate) — /vexteam/trips/8ba1b87f-f6eb-4242-b655-07aca77a0d50?tab=settings
-- [ ] รอคุณแอม: China trip coach fee is 0 · dorm hotel has no coordinates · refund terms copied from organiser — fill/confirm before sending the parent link (deadline 11 Dec)
+- [x] รอคุณแอม: drag the China venue pin onto the real building and save (current pin 31.21407,119.6715 is approximate) — /vexteam/trips/8ba1b87f-f6eb-4242-b655-07aca77a0d50?tab=settings — dropped 2026-12-27: China trip was only a test (owner), only Korea remains
+- [x] รอคุณแอม: China trip coach fee is 0 · dorm hotel has no coordinates · refund terms copied from organiser — fill/confirm before sending the parent link (deadline 11 Dec) — dropped 2026-12-27: China trip was only a test (owner), only Korea remains
 - [x] Admin test mode (owner 2026-12-10): `/vexteam/trips/[id]/test` = same form (TripForm shared with LIFF) as the admin with 2 sample kids on the season's first team; rows `is_test` (migration `20261210_vex_trip_test_mode` applied), out of counts/slip badge, "ข้อมูลทดสอบ" filter, clear button. Pressed: save + slip + admin list + clear OK
 - [ ] When the organizer export is built: it must skip is_test rows unless the "ข้อมูลทดสอบ" filter is on (so staff can try the export with test data)
-- [ ] รอคุณแอม: keep or delete sample trip 2c7ad5d5… now that the real China trip exists
+- [x] รอคุณแอม: keep or delete sample trip 2c7ad5d5… now that the real China trip exists — dropped 2026-12-27: China trip was only a test (owner), only Korea remains
 
 ## ✅ Trip approval + payment + "my form" — 2026-12-10, pushed ba5f4af..ed5cc14
 - [x] Test mode prefill (testDraft), map labels never overlap, central toast look (`components/ui/sonner.tsx`, `.app-toast*`), CopyButton — 50f1816
@@ -59,7 +59,7 @@ Plan + owner decisions: [plans/vex-overseas-trip-form.md](../plans/vex-overseas-
 - [ ] รอคุณแอม (offered): remaining grey boxes in trip form — required items in step อาหาร/รายการอื่น and payment-history rows — convert to `.form-part` style?
 
 ## Resume note
-Resume at: owner data for the Korea trip (prices, Seoul/ES hotels, Vincent pin), then organizer export format → export button on the trip detail page. China trip items above still open.
+Resume at: owner data for the Korea trip (prices, Seoul/ES hotels, Vincent pin), then organizer export format → export button on the trip detail page. China trip was a test — closed; only Korea remains.
 ### State
 All code pushed 2026-12-26 (..a738e70). tsc clean. Nothing uncommitted of this topic (dev-plan/vex-team-management.md belongs to another chat).
 ### Gotchas
