@@ -905,14 +905,8 @@ export function TripForm({ call, ready = true, onBack }: {
                 </label>
               </div>
             )}
-            {!locked && (
-              <div className="space-y-2">
-                <Button className="w-full" size="lg" onClick={save} disabled={saving}>
-                  <Check className="h-5 w-5 mr-1" />{saving ? 'กำลังบันทึก…' : registered ? 'บันทึกการแก้ไข' : 'ส่งฟอร์มลงทะเบียน'}
-                </Button>
-                {registered && <Button variant="ghost" className="w-full text-red-600" onClick={cancel}>ยกเลิกการเดินทาง</Button>}
-              </div>
-            )}
+            {/* the send button lives in the sticky step bar next to ย้อนกลับ (owner 2026-12-26) */}
+            {!locked && registered && <Button variant="ghost" className="w-full text-red-600" onClick={cancel}>ยกเลิกการเดินทาง</Button>}
           </Section>
         )}
 
@@ -920,6 +914,11 @@ export function TripForm({ call, ready = true, onBack }: {
         <div className="form-step-nav">
           {stepIdx > 0 && <Button variant="outline" size="lg" onClick={() => goStep(steps[stepIdx - 1].key)}><ChevronLeft className="h-5 w-5" />ย้อนกลับ</Button>}
           {cur !== 'summary' && <Button size="lg" className={cn('flex-1', blockedNext && 'form-step-next-blocked')} aria-disabled={blockedNext || undefined} onClick={next}>ถัดไป · {steps[stepIdx + 1]?.label}<ChevronRight className="h-5 w-5" /></Button>}
+          {cur === 'summary' && !locked && (
+            <Button size="lg" className={cn('flex-1', !!stepError('summary') && 'form-step-next-blocked')} onClick={save} disabled={saving}>
+              <Check className="h-5 w-5" />{saving ? 'กำลังบันทึก…' : registered ? 'บันทึกการแก้ไข' : 'ส่งฟอร์ม'}
+            </Button>
+          )}
         </div>
       </div>
       </>)}
