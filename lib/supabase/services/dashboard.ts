@@ -568,7 +568,7 @@ export async function getOptimizedDashboardStats(branchId?: string): Promise<Das
       : (todaySchedules || []).length
 
     // Get makeup stats
-    let makeupQuery = supabase
+    let makeupQuery = (supabase as any) // TS2589: generated types too deep here
       .from('makeup_classes')
       .select('id, status, makeup_date, makeup_branch_id')
       .in('status', ['pending', 'scheduled'])
