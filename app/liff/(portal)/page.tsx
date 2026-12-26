@@ -10,6 +10,7 @@ import {
   UserPlus, User, Image as ImageIcon, Loader2,
 } from 'lucide-react'
 import { useLiff } from '@/components/liff/liff-provider'
+import { LiffPageHeader } from '@/components/liff/page-header'
 import { liffFetch } from '@/lib/line/liff-fetch'
 import { getLiffCache, setLiffCache } from '@/lib/line/liff-cache'
 import { Loading } from '@/components/ui/loading'
@@ -148,10 +149,9 @@ function Dashboard() {
   if (liffLoading || loading) {
     return (
       <div className="min-h-screen bg-gray-50">
-        <div className="bg-gradient-to-br from-primary to-orange-500 text-white px-5 pt-7 pb-6 rounded-b-3xl space-y-2">
-          <Skeleton className="h-6 w-28 bg-white/30" />
+        <LiffPageHeader title="สวัสดีค่ะ 👋">
           <Skeleton className="h-7 w-40 bg-white/30" />
-        </div>
+        </LiffPageHeader>
         <div className="p-3 space-y-3">
           <SkeletonRows count={1} className="rounded-lg overflow-hidden" />
           <SkeletonRows count={2} className="rounded-lg overflow-hidden" />
@@ -184,40 +184,29 @@ function Dashboard() {
 
   return (
     <div className="max-w-md mx-auto">
-      {/* Header */}
-      <div className="bg-gradient-to-br from-primary to-orange-500 text-white px-5 pt-7 pb-6 rounded-b-3xl">
-        <div className="flex items-center justify-between">
-          <div>
-            {/* โลโก้ CodeLab สีขาว — แบรนด์อยู่หัวหน้าจอเหมือนหน้าอื่นในแอป */}
-            <div className="flex items-center gap-2 mb-2">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src="/logo-just-logo.svg"
-                alt="CodeLab"
-                className="h-6 w-auto"
-                style={{ filter: 'brightness(0) invert(1)' }}
-              />
-              <span className="text-white/90 text-base font-semibold">CodeLab</span>
-            </div>
-            <p className="text-white/80 text-sm">สวัสดีค่ะ 👋</p>
-            <h1 className="text-xl font-bold">{firstName || 'ผู้ปกครอง'}</h1>
-          </div>
+      {/* same header as every parent page (owner 2026-12-26): logo bar + red band; avatar → profile */}
+      <LiffPageHeader
+        title="สวัสดีค่ะ 👋"
+        action={
           <button
             onClick={() => { setGoingProfile(true); router.push('/liff/profile') }}
             disabled={goingProfile}
-            className="w-11 h-11 rounded-full bg-white/20 backdrop-blur flex items-center justify-center overflow-hidden border border-white/30 active:scale-95 transition-transform"
+            aria-label="โปรไฟล์"
+            className="w-10 h-10 rounded-full bg-gray-100 flex items-center justify-center overflow-hidden border border-gray-200 active:scale-95 transition-transform"
           >
             {goingProfile ? (
-              <Loader2 className="h-5 w-5 animate-spin" />
+              <Loader2 className="h-5 w-5 animate-spin text-gray-500" />
             ) : profile?.pictureUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={profile.pictureUrl} alt="" className="w-full h-full object-cover" />
             ) : (
-              <User className="h-6 w-6" />
+              <User className="h-5 w-5 text-gray-500" />
             )}
           </button>
-        </div>
-      </div>
+        }
+      >
+        <p className="text-xl font-bold">{firstName || 'ผู้ปกครอง'}</p>
+      </LiffPageHeader>
 
       <div className="p-4 space-y-4">
         {/* ยังไม่ได้เพิ่มเพื่อน OA → แจ้งเตือนทาง LINE จะส่งไม่ถึง */}
