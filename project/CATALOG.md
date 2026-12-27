@@ -19,7 +19,7 @@
 ### features/
 | File | KB | Sections | About |
 |---|---|---|---|
-| [app-features.md](features/app-features.md) | 8 | 14 | What the app can do, in customer wording: what it does · what it uses/connects · limits · date. |
+| [app-features.md](features/app-features.md) | 9 | 15 | What the app can do, in customer wording: what it does · what it uses/connects · limits · date. |
 | [platforms.md](features/platforms.md) | 1 | 0 | Outside systems the app connects to, with status live / partial / planned / none. |
 
 ### jobs/
@@ -40,7 +40,7 @@
 | File | KB | Sections | About |
 |---|---|---|---|
 | [2026-11.md](jobs/done/2026-11.md) | 1 | 1 | Finished topics, newest first. |
-| [2026-12.md](jobs/done/2026-12.md) | 21 | 9 | Finished topics, newest first. |
+| [2026-12.md](jobs/done/2026-12.md) | 22 | 10 | Finished topics, newest first. |
 
 ### jobs/plans/
 | File | KB | Sections | About |
@@ -52,7 +52,7 @@
 | File | KB | Sections | About |
 |---|---|---|---|
 | [customer-source-attribution.md](knowledge/learning/customer-source-attribution.md) | 2 | 2 | How to measure where enrolling families came from, and how to pull year stats quickly. |
-| [dev-server.md](knowledge/learning/dev-server.md) | 1 | 1 | Local `next dev` (Turbopack, port 3012) traps. |
+| [dev-server.md](knowledge/learning/dev-server.md) | 2 | 2 | Local `next dev` (Turbopack, port 3012) traps. |
 | [loopbook.md](knowledge/learning/loopbook.md) | 6 | 2 | Lessons from building the LoopBook prototype (repo `~/Projects/codelab/loopbook`). Spec: `dev-plan/loopbook.md |
 | [pwa-ios.md](knowledge/learning/pwa-ios.md) | 2 | 0 | Installed web app (Add to Home Screen) on iPhone: what broke and why. Full blueprint: aoo-techstack/pwa-push/P |
 | [scripting.md](knowledge/learning/scripting.md) | 2 | 1 | Ad-hoc test scripts against this repo. |

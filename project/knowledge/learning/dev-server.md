@@ -2,8 +2,9 @@
 > Local `next dev` (Turbopack, port 3012) traps.
 
 <!-- toc -->
-**Contents** (1)
+**Contents** (2)
 - 2026-12-26 — Opening the parent LIFF portal locally without LINE
+- 2026-12-27 — Checking phone width without a phone, and a one-off useContext error
 <!-- /toc -->
 
 ---
@@ -14,3 +15,6 @@
 - Trap: a Proxy that returns a function for every key also answers `then` → `await initializeLiff()` treats it as a thenable and hangs forever on the logo. Return undefined for `then`, symbols and `toJSON`.
 - Viewport breakpoints (`lg:`) still fire inside the phone-width `.liff-frame` on a computer; components that split by `lg:` need a prop to stay stacked there (no container-queries plugin in this repo).
 
+## 2026-12-27 — Checking phone width without a phone, and a one-off useContext error
+- Two iframes 390px wide on any same-origin page (e.g. `/icons/icon-192.png`, body emptied) show admin pages at real phone breakpoints with the login kept; `main.scrollWidth - main.clientWidth` = overflow.
+- Loading both iframes at the same moment gave "Server Error: Cannot read properties of null (reading 'useContext')" once in Next 14 turbo dev; loading them one after the other, and repeated curls, were fine. Cause not found; retry before suspecting the page code.
