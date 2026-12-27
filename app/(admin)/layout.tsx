@@ -63,6 +63,8 @@ import {
   LucideIcon,
   Headset,
   Bot,
+  Lightbulb,
+  CalendarHeart,
 } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { cn } from '@/lib/utils';
@@ -669,6 +671,18 @@ function AdminLayoutContent({ children }: { children: ReactNode }) {
           href: '/reports/chat-funnel',
           icon: Target,
           iconColor: 'text-pink-600'
+        },
+        {
+          name: 'Customer Insight',
+          href: '/marketing/insights',
+          icon: Lightbulb,
+          iconColor: 'text-amber-500'
+        },
+        {
+          name: 'ปฏิทินคอนเทนต์',
+          href: '/marketing/calendar',
+          icon: CalendarHeart,
+          iconColor: 'text-pink-500'
         },
         {
           name: 'ประสิทธิภาพแอดมินแชท',

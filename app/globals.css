@@ -837,3 +837,91 @@ html.keyboard-open .pb-safe { padding-bottom: 0.5rem; }
    @layer rule, so `.app-toaster { font-family: inherit }` above never won and toasts showed a system font.
    This rule is unlayered too (owner 2026-12-26). */
 [data-sonner-toaster].app-toaster, [data-sonner-toaster].app-toaster .app-toast { font-family: inherit; }
+
+/* ===== Chat proof thread (/marketing/insights) — real chat lines shown as evidence ===== */
+@layer components {
+  .proof-thread { @apply flex flex-col gap-2 rounded-xl bg-gray-50 p-3 dark:bg-muted/40; }
+  .proof-line { @apply flex flex-col gap-0.5; }
+  .proof-line-in { @apply items-start; }
+  .proof-line-out { @apply items-end; }
+  .proof-bubble { @apply max-w-[85%] whitespace-pre-wrap break-words rounded-2xl px-3 py-2 text-base leading-relaxed; }
+  .proof-line-in .proof-bubble { @apply rounded-bl-sm bg-white text-gray-900 shadow-sm dark:bg-card dark:text-foreground; }
+  .proof-line-out .proof-bubble { @apply rounded-br-sm bg-primary/10 text-gray-900 dark:text-foreground; }
+  .proof-line-anchor .proof-bubble { @apply ring-2 ring-amber-400; }
+  .proof-meta { @apply px-1 text-sm text-gray-500; }
+  .stat-grid { @apply grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4; }
+  .stat-tile { @apply space-y-2 rounded-2xl p-4; background: var(--tone-soft); }
+  .stat-tile-value { @apply num text-3xl font-bold; color: var(--tone-ink); }
+  .stat-tile-label { @apply text-base text-gray-700 dark:text-muted-foreground; }
+}
+
+/* ===== Colour tones (owner 27 Dec 2026) =====
+   One set for charts and tinted blocks: put data-tone="blue" on any element, then use the .tone-* classes
+   inside it (or fill="var(--tone-blue)" in SVG). Order blue→red is colour-blind checked for neighbours:
+   keep that order in charts; after 8 series use slate. Unlayered: tone names come from lib/, which
+   Tailwind does not scan. */
+:root {
+  --tone-blue: #257de0; --tone-orange: #f47230; --tone-aqua: #00b894; --tone-yellow: #f2a600;
+  --tone-magenta: #ee7fac; --tone-green: #008a17; --tone-violet: #6a4ce2; --tone-red: #ec4647; --tone-slate: #94a3b8;
+}
+.dark {
+  --tone-blue: #338ced; --tone-orange: #e76624; --tone-aqua: #00a888; --tone-yellow: #d28e05;
+  --tone-magenta: #e24d8b; --tone-green: #0aac23; --tone-violet: #9887ef; --tone-red: #eb6263; --tone-slate: #64748b;
+}
+[data-tone='blue'] { --tone: var(--tone-blue); }
+[data-tone='orange'] { --tone: var(--tone-orange); }
+[data-tone='aqua'] { --tone: var(--tone-aqua); }
+[data-tone='yellow'] { --tone: var(--tone-yellow); }
+[data-tone='magenta'] { --tone: var(--tone-magenta); }
+[data-tone='green'] { --tone: var(--tone-green); }
+[data-tone='violet'] { --tone: var(--tone-violet); }
+[data-tone='red'] { --tone: var(--tone-red); }
+[data-tone='slate'] { --tone: var(--tone-slate); }
+[data-tone] {
+  --tone-soft: color-mix(in srgb, var(--tone) 12%, transparent);
+  --tone-mid: color-mix(in srgb, var(--tone) 26%, transparent);
+  --tone-ink: color-mix(in srgb, var(--tone) 58%, black);
+}
+.dark [data-tone] { --tone-ink: color-mix(in srgb, var(--tone) 60%, white); }
+.tone-soft { background: var(--tone-soft); }
+.tone-ink { color: var(--tone-ink); }
+.tone-dot { background: var(--tone); }
+
+@layer components {
+  .tone-icon { @apply inline-flex size-11 shrink-0 items-center justify-center rounded-xl; background: var(--tone-mid); color: var(--tone-ink); }
+  .tone-icon svg { @apply size-6; }
+  .tone-block { @apply min-w-0 rounded-2xl p-4 sm:p-5; background: var(--tone-soft); }
+  .tone-block-title { @apply mb-2 flex items-center gap-2 text-base font-semibold; color: var(--tone-ink); }
+  .tone-card { @apply flex w-full min-w-0 items-start gap-3 rounded-2xl p-4 text-left transition-colors; background: var(--tone-soft); }
+  .tone-card:hover, .tone-card[aria-pressed='true'] { background: var(--tone-mid); }
+  .tone-card[aria-pressed='true'] { box-shadow: inset 0 0 0 2px var(--tone); }
+  .tone-meter { @apply h-2.5 w-full overflow-hidden rounded-full; background: var(--tone-mid); }
+  .tone-meter > span { @apply block h-full rounded-full; background: var(--tone); }
+  .tone-list { @apply space-y-2 text-base leading-relaxed text-gray-800 dark:text-foreground; }
+  .tone-list > li { @apply flex gap-2.5; }
+  .tone-list > li::before { content: ''; @apply mt-2.5 size-2 shrink-0 rounded-full; background: var(--tone); }
+}
+
+/* Donut with leader-line labels: components/ui/callout-donut.tsx */
+@layer components {
+  .donut-slice { @apply cursor-pointer transition-opacity; stroke: hsl(var(--background)); stroke-width: 2; }
+  .donut-dim { opacity: 0.35; }
+  .donut-callout { @apply cursor-pointer outline-none transition-opacity; }
+  .donut-callout:focus-visible .donut-name { text-decoration: underline; }
+  .donut-name { @apply fill-gray-900 text-base font-medium dark:fill-foreground; }
+  .donut-value { @apply num fill-gray-600 text-[15px] dark:fill-muted-foreground; }
+  .donut-callout-on .donut-name { @apply font-bold; }
+  .donut-total { @apply num fill-gray-900 text-4xl font-bold dark:fill-foreground; }
+  .donut-total-label { @apply fill-gray-600 text-base dark:fill-muted-foreground; }
+  .donut-row { @apply flex min-h-11 w-full items-center gap-3 rounded-lg px-2 py-2 text-left text-base; }
+  .donut-row[aria-pressed='true'] { background: var(--tone-soft); }
+}
+
+/* Content calendar post block */
+@layer components {
+  .cal-post { @apply w-full min-w-0 cursor-pointer space-y-1 rounded-lg p-2 text-sm text-gray-900 dark:text-foreground; background: linear-gradient(var(--tone-mid), var(--tone-mid)), hsl(var(--background)); }
+  .cal-post-meta { @apply flex items-center gap-1.5 font-medium; color: var(--tone-ink); }
+  .cal-post-title { @apply whitespace-normal font-medium leading-snug; overflow-wrap: anywhere; }
+}
+.content-cal .fc-daygrid-event { border: 0 !important; background: transparent !important; padding: 0; box-shadow: none; }
+.content-cal .fc-list-event-dot { display: none; }
