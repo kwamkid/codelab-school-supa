@@ -40,7 +40,7 @@
 | File | KB | Sections | About |
 |---|---|---|---|
 | [2026-11.md](jobs/done/2026-11.md) | 1 | 1 | Finished topics, newest first. |
-| [2026-12.md](jobs/done/2026-12.md) | 22 | 10 | Finished topics, newest first. |
+| [2026-12.md](jobs/done/2026-12.md) | 22 | 11 | Finished topics, newest first. |
 
 ### jobs/plans/
 | File | KB | Sections | About |
@@ -51,6 +51,7 @@
 ### knowledge/learning/
 | File | KB | Sections | About |
 |---|---|---|---|
+| [competitor-ads-research.md](knowledge/learning/competitor-ads-research.md) | 2 | 1 | How to collect competitor ads for CodeLab and where they go. |
 | [customer-source-attribution.md](knowledge/learning/customer-source-attribution.md) | 2 | 2 | How to measure where enrolling families came from, and how to pull year stats quickly. |
 | [dev-server.md](knowledge/learning/dev-server.md) | 2 | 2 | Local `next dev` (Turbopack, port 3012) traps. |
 | [loopbook.md](knowledge/learning/loopbook.md) | 6 | 2 | Lessons from building the LoopBook prototype (repo `~/Projects/codelab/loopbook`). Spec: `dev-plan/loopbook.md |
