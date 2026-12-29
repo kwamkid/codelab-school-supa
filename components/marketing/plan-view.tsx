@@ -6,7 +6,7 @@
 import { useState } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
-import { AlertTriangle, CalendarDays, CalendarHeart, CheckCircle2, ClipboardList, Copy, Hammer, HelpCircle, Megaphone, Package, ShieldCheck, Target, Timer, Trophy, Users, Wrench } from 'lucide-react'
+import { AlertTriangle, CalendarDays, CalendarHeart, CheckCircle2, ClipboardList, Copy, Gift, Hammer, HelpCircle, Megaphone, Package, ShieldCheck, Target, Timer, Trophy, Users, Wrench } from 'lucide-react'
 import { toast } from 'sonner'
 import { PageHeader } from '@/components/ui/page-header'
 import { Section } from '@/components/ui/section'
@@ -121,7 +121,7 @@ function RoundPicker({ plan, rounds, onToggle, disabled }: { plan: MarketingPlan
               <div key={b.key} role="group" aria-label={`${t.name} ${b.name}`} className="space-y-2">
                 <div className="font-semibold">{b.name}</div>
                 <div className="flex flex-wrap gap-2">
-                  {plan.times.map((x) => (
+                  {(plan.times[b.key] ?? []).map((x) => (
                     <button key={x.start} type="button" disabled={disabled} aria-pressed={picked.includes(x.start)} onClick={() => onToggle(key, x.start)} className="round-chip num">
                       {x.start}–{x.end}
                     </button>
@@ -177,7 +177,7 @@ function Overview({ plan, rounds, onToggle, disabled }: { plan: MarketingPlan; r
         <p className="tone-ink text-lg font-semibold">เกมหลัก: {plan.game}</p>
         <p className="max-w-prose text-base leading-relaxed">{plan.idea}</p>
       </div>
-      <Section title="เลือกรอบเวลา" description="กดเปิดหรือปิดรอบได้เลย บันทึกให้ทันที แล้วจำนวนที่นั่งกับร่างโพสต์จะเปลี่ยนตาม">
+      <Section title="เลือกรอบเวลา" description={`${plan.timesNote} · กดเปิดหรือปิดรอบได้ บันทึกให้ทันที`}>
         <RoundPicker plan={plan} rounds={rounds} onToggle={onToggle} disabled={disabled} />
         {together.length > 0 && <Block tone="yellow" title="รอบที่ซ้อนกัน" icon={AlertTriangle} items={together} />}
       </Section>
@@ -196,8 +196,9 @@ function Overview({ plan, rounds, onToggle, disabled }: { plan: MarketingPlan; r
       </Section>
       <div className="grid gap-4 lg:grid-cols-2">
         <Block tone="yellow" title="คิดแต้มแบบเดียวกันทุกธีม" icon={Trophy} items={plan.rules.map((r) => `${r.points}: ${r.label}`)} />
-        <Block tone="green" title="ทำไปเพื่ออะไร" icon={CheckCircle2} items={plan.goals} />
+        <Block tone="violet" title="ของแจก: พวงกุญแจ 3D" icon={Gift} items={plan.gift} />
       </div>
+      <Block tone="green" title="ทำไปเพื่ออะไร" icon={CheckCircle2} items={plan.goals} />
       <Block tone="red" title="ต้องสรุปก่อนประกาศ" icon={HelpCircle} items={plan.decide} ordered />
     </div>
   )

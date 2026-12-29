@@ -40,9 +40,11 @@ export interface MarketingPlan {
   idea: string
   goals: string[]
   target: string
-  /** Rounds the owner can switch on per track and branch */
-  times: { start: string; end: string }[]
+  /** Rounds the owner can switch on, per branch (each branch keeps its own class times) */
+  times: Record<string, { start: string; end: string }[]>
+  timesNote: string
   defaultRounds: PlanRounds
+  gift: string[]
   rules: { points: string; label: string }[]
   tracks: PlanTrack[]
   promo: { when: string; what: string; channel: string }[]
@@ -65,16 +67,28 @@ const CHILDRENS_DAY: MarketingPlan = {
     'ได้รูปและเรื่องเล่าใหม่ไว้ทำคอนเทนต์ต่อ',
   ],
   target: 'เป้าที่เสนอ: มาอย่างน้อย 8 ใน 10 ของที่นั่ง และอย่างน้อยครึ่งหนึ่งเป็นครอบครัวใหม่',
-  times: [
-    { start: '10:30', end: '12:00' },
-    { start: '13:30', end: '15:00' },
-    { start: '16:00', end: '17:30' },
-  ],
-  defaultRounds: {
-    'go:muangthong': ['10:30'], 'go:rama2': ['10:30'],
-    'iq:muangthong': ['13:30'], 'iq:rama2': ['13:30'],
-    'v5:rama2': ['16:00'],
+  times: {
+    muangthong: [
+      { start: '09:00', end: '10:30' }, { start: '11:00', end: '12:30' },
+      { start: '13:30', end: '15:00' }, { start: '15:30', end: '17:00' },
+    ],
+    rama2: [
+      { start: '08:30', end: '10:00' }, { start: '10:30', end: '12:00' },
+      { start: '13:30', end: '15:00' }, { start: '15:30', end: '17:00' },
+    ],
   },
+  timesNote: 'เริ่มตรงกับรอบเรียนปกติของแต่ละสาขา กิจกรรม 1 ชั่วโมงครึ่ง อีก 30 นาทีไว้คุยกับผู้ปกครองและเปลี่ยนรอบ',
+  defaultRounds: {
+    'go:muangthong': ['11:00'], 'go:rama2': ['10:30'],
+    'iq:muangthong': ['13:30'], 'iq:rama2': ['13:30'],
+    'v5:rama2': ['15:30'],
+  },
+  gift: [
+    'แจกคนละ 1 อันตอนจบกิจกรรม',
+    'แบบที่เสนอ: ตัวป่วนจากในเกม ธีมละ 1 ตัว GO สีเขียว IQ สีฟ้า V5 สีแดง ด้านหลังมีโลโก้ CodeLab',
+    'พิมพ์ 50 อัน: GO 20 · IQ 20 · V5 10 (ที่นั่ง 40 เผื่อไว้ 10) ถ้าเพิ่มรอบให้พิมพ์เพิ่มตามที่นั่ง',
+    'ขอบมน ชิ้นเดียวไม่มีส่วนหลุด เพราะรอบ GO มีเด็กเล็ก',
+  ],
   rules: [
     { points: '1 แต้ม', label: 'แก้วล้ม 1 ใบ' },
     { points: '3 แต้ม', label: 'ตัวป่วนบนป้อมตกลงมา (เด็กวาดตัวป่วนเอง)' },
@@ -100,9 +114,10 @@ const CHILDRENS_DAY: MarketingPlan = {
       kit: ['ชุด VEX GO 8 ชุดต่อสาขา', 'หนังยางสำรอง', 'ลูกบอลนิ่มหรือปอมปอม', 'แก้วกระดาษ', 'กระดาษกับสี'],
       safety: 'มีชิ้นส่วนเล็ก ให้ผู้ปกครองอยู่ด้วยตลอด และไม่ยิงเข้าหาคน',
       branches: [
-        { key: 'muangthong', name: 'เมืองทองธานี', seats: 8, room: 'Competition 2/2 และ VEX GO 2', teachers: 'เชา, โฟกัส' },
+        { key: 'muangthong', name: 'เมืองทองธานี', seats: 8, room: 'Competition 2/2 และ VEX GO 2', teachers: 'เชา, เฟรม' },
         { key: 'rama2', name: 'พระราม 2', seats: 8, room: 'V5 1', teachers: 'นุ่น, ป่าน' },
       ],
+      clashes: { 'muangthong@09:00': 'ครูเฟรมติดสอนถึง 11:00 น.' },
     },
     {
       key: 'iq', name: 'VEX IQ', tone: 'blue', ages: '8–11 ปี', logo: '/vex/vex-iq.svg',
@@ -126,7 +141,11 @@ const CHILDRENS_DAY: MarketingPlan = {
         { key: 'muangthong', name: 'เมืองทองธานี', seats: 8, room: 'VEX IQ 1 และ VEX IQ 2', teachers: 'Fluke, เฟรม' },
         { key: 'rama2', name: 'พระราม 2', seats: 8, room: 'Competition 2/2', teachers: 'แจม, เป้' },
       ],
-      clashes: { 'muangthong@10:30': 'ห้อง VEX IQ 1, 2 และครู Fluke, เฟรม ติดสอนถึง 11:00 น.' },
+      clashes: {
+        'muangthong@09:00': 'ห้อง VEX IQ 1, 2 และครู Fluke, เฟรม ติดสอนถึง 11:00 น.',
+        'muangthong@11:00': 'ห้อง VEX IQ 1 ติดสอนถึง 13:00 น. และครู Fluke ติดถึง 12:30 น.',
+        'rama2@08:30': 'ครูแจมและครูเป้ติดสอนถึง 10:30 น.',
+      },
     },
     {
       key: 'v5', name: 'VEX V5', tone: 'red', ages: '12–18 ปี', logo: '/vex/vex-v5.svg',
@@ -169,6 +188,7 @@ const CHILDRENS_DAY: MarketingPlan = {
     'รอบเต็มแล้ว จดรายชื่อสำรองไว้',
   ],
   after: [
+    'ใช้ 30 นาทีหลังจบกิจกรรมคุยกับผู้ปกครอง ก่อนรอบถัดไปเข้า',
     'ก่อนกลับ ครูบอกผู้ปกครองว่าน้องชอบหรือถนัดอะไร และเหมาะกับคอร์สไหน',
     'ใครสนใจ จองทดลองเรียนฟรีต่อได้เลยที่หน้างาน',
     'แอดมินส่งรูปของน้องให้ และทักถามต่อภายใน 2 วัน',
@@ -177,7 +197,8 @@ const CHILDRENS_DAY: MarketingPlan = {
   decide: [
     'ครูตามรายชื่อที่เสนอมาได้ไหม ยังไม่ได้ถามครู',
     'ชุดหุ่นมีพอไหม และเครื่องยิงทั้ง 3 แบบต่อได้จริงไหม ต้องให้ครูลองก่อนประกาศ',
-    'งบของตกแต่ง เกียรติบัตร และค่าโปรโมตโพสต์',
+    'แบบพวงกุญแจ 3D และใครเป็นคนพิมพ์ ต้องเสร็จก่อนวันศุกร์ 8 ม.ค.',
+    'งบของตกแต่ง เกียรติบัตร พวงกุญแจ และค่าโปรโมตโพสต์',
   ],
   draftPost: (slotText) => `🎈 วันเด็กนี้ มาเป็นนักประดิษฐ์กัน
 
@@ -203,6 +224,7 @@ const CHILDRENS_DAY: MarketingPlan = {
 
 📍 สาขาเมืองทองธานี และพระราม 2
 ไม่เคยเรียนมาก่อนก็มาได้ มีคุณครูคอยช่วยครับ
+🎁 เล่นจบแล้ว รับพวงกุญแจ 3D กลับบ้านคนละ 1 อัน
 
 รับรอบละ 8 คน จองที่ไว้ก่อนนะครับ
 ทักมาบอกอายุของน้อง สาขา และรอบที่อยากมาได้เลย
@@ -221,7 +243,7 @@ export function cleanRounds(plan: MarketingPlan, input: unknown): PlanRounds {
   for (const t of plan.tracks) for (const b of t.branches) {
     const key = roundKey(t.key, b.key)
     const picked = Array.isArray(raw[key]) ? (raw[key] as unknown[]) : []
-    out[key] = plan.times.map((x) => x.start).filter((s) => picked.includes(s))
+    out[key] = (plan.times[b.key] ?? []).map((x) => x.start).filter((s) => picked.includes(s))
   }
   return out
 }
@@ -232,7 +254,7 @@ export function slotText(plan: MarketingPlan, rounds: PlanRounds, trackKey: stri
   if (!track) return ''
   const rows = track.branches.map((b) => ({
     name: b.name,
-    text: plan.times.filter((x) => rounds[roundKey(track.key, b.key)]?.includes(x.start)).map((x) => `${x.start}–${x.end} น.`).join(' หรือ '),
+    text: (plan.times[b.key] ?? []).filter((x) => rounds[roundKey(track.key, b.key)]?.includes(x.start)).map((x) => `${x.start}–${x.end} น.`).join(' หรือ '),
   }))
   const open = rows.filter((r) => r.text)
   if (open.length === 0) return 'ยังไม่ได้เลือกรอบ'
