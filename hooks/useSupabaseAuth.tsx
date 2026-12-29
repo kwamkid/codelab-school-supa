@@ -359,26 +359,30 @@ export function SupabaseAuthProvider({ children }: { children: React.ReactNode }
       });
 
     // Listen for auth changes
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      async (event, session) => {
+    const handleAuthChange = async (session: Session | null) => {
+      if (!mounted) return;
+
+      setSession(session);
+      setUser(toCompatibleUser(session?.user ?? null));
+
+      if (session?.user) {
+        const status = await loadAdminUser(supabase, session.user.id, session.user.email, session.access_token);
         if (!mounted) return;
-
-        setSession(session);
-        setUser(toCompatibleUser(session?.user ?? null));
-
-        if (session?.user) {
-          const status = await loadAdminUser(supabase, session.user.id, session.user.email, session.access_token);
-          if (!mounted) return;
-          const allowed = await enforceAccess(supabase, status);
-          if (!allowed) return; // signed out + redirecting
-        } else {
-          setAdminUser(null);
-          setTeacher(null);
-        }
-
-        setLoading(false);
+        const allowed = await enforceAccess(supabase, status);
+        if (!allowed) return; // signed out + redirecting
+      } else {
+        setAdminUser(null);
+        setTeacher(null);
       }
-    );
+
+      setLoading(false);
+    };
+
+    // Supabase awaits this callback while it holds the auth lock shared by all tabs.
+    // Never await in it (signOut() here would wait for itself forever): run after it returns.
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      setTimeout(() => { handleAuthChange(session); }, 0);
+    });
 
     return () => {
       mounted = false;
