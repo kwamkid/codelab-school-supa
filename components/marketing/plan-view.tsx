@@ -276,7 +276,7 @@ function Promo({ plan, rounds }: { plan: MarketingPlan; rounds: PlanRounds }) {
       </div>
       <Section
         title="ร่างโพสต์ชวน"
-        description="ยังไม่ได้ใส่เรื่องฟรีหรือค่าเข้าร่วม รอสรุปก่อน"
+        description="เวลาในโพสต์เปลี่ยนตามรอบที่เลือกในแท็บภาพรวม"
         action={<Button variant="outline" onClick={copy}><Copy className="h-4 w-4" /> คัดลอก</Button>}
       >
         <div data-tone="slate" className="tone-block whitespace-pre-wrap text-base leading-relaxed">{post}</div>

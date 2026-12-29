@@ -162,6 +162,7 @@ const CHILDRENS_DAY: MarketingPlan = {
     { when: 'อังคาร 12 ม.ค. 19:00 น.', what: 'รวมภาพงาน ต่อด้วยเรื่อง "เคยลองแล้วชอบ ต่อยอดยังไง"', channel: 'Facebook + Instagram' },
   ],
   booking: [
+    'เข้าร่วมฟรี แต่ต้องจองที่ก่อน',
     'เปิดเป็น 3 กิจกรรมในเมนูกิจกรรม แยกจำนวนที่นั่งรายสาขา',
     'เก็บชื่อเล่น อายุ สาขา รอบ และเบอร์ผู้ปกครอง',
     'ขออนุญาตถ่ายรูปตั้งแต่ตอนจอง',
@@ -174,7 +175,6 @@ const CHILDRENS_DAY: MarketingPlan = {
     'สรุปจำนวนคนมา ครอบครัวใหม่ คนจองทดลอง และคนสมัคร',
   ],
   decide: [
-    'จัดฟรีหรือมีค่าเข้าร่วม (แนะนำให้ฟรี)',
     'ครูตามรายชื่อที่เสนอมาได้ไหม ยังไม่ได้ถามครู',
     'ชุดหุ่นมีพอไหม และเครื่องยิงทั้ง 3 แบบต่อได้จริงไหม ต้องให้ครูลองก่อนประกาศ',
     'งบของตกแต่ง เกียรติบัตร และค่าโปรโมตโพสต์',
@@ -183,7 +183,9 @@ const CHILDRENS_DAY: MarketingPlan = {
 
 เสาร์ที่ 9 มกราคมนี้ CodeLab มีเวิร์กช็อปวันเด็กครับ
 เด็ก ๆ จะได้ต่อเครื่องยิงของตัวเอง
-แล้วมาช่วยกันยิงถล่มป้อมแก้วให้ล้ม 🎯
+แล้วมาช่วยกันยิงถล่มป้อมให้ล้ม 🎯
+
+<======= เข้าร่วมฟรี =======>
 
 เลือกได้ 3 ธีม ตามอายุเลย
 
@@ -202,8 +204,8 @@ const CHILDRENS_DAY: MarketingPlan = {
 📍 สาขาเมืองทองธานี และพระราม 2
 ไม่เคยเรียนมาก่อนก็มาได้ มีคุณครูคอยช่วยครับ
 
-รับรอบละ 8 คน
-ทักมาบอกอายุของน้อง สาขา และรอบที่อยากมาได้เลยครับ
+รับรอบละ 8 คน จองที่ไว้ก่อนนะครับ
+ทักมาบอกอายุของน้อง สาขา และรอบที่อยากมาได้เลย
 💬 Messenger: m.me/codelabthailand
 💚 LINE: line.me/R/ti/p/@codelabthailand`,
 }
@@ -236,5 +238,5 @@ export function slotText(plan: MarketingPlan, rounds: PlanRounds, trackKey: stri
   if (open.length === 0) return 'ยังไม่ได้เลือกรอบ'
   const allBranches = new Set(plan.tracks.flatMap((t) => t.branches.map((b) => b.key))).size
   if (open.length === allBranches && open.every((r) => r.text === open[0].text)) return open[0].text
-  return open.map((r) => `${r.name} ${r.text}`).join(' · ')
+  return open.map((r) => `${r.text} (${open.length === 1 ? 'เฉพาะ' : ''}${r.name})`).join(' · ')
 }
