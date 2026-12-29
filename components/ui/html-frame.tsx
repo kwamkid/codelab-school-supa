@@ -30,3 +30,19 @@ export function HtmlFrame({ html, title = 'เนื้อหา', className }: 
     />
   )
 }
+
+/** A whole document made by our own tools (brand book), filling the admin page edge to edge and scrolling inside.
+ *  It may run its own script (phone menu, copy colour) but in an opaque origin: no access to the app, session or storage. */
+export function DocFrame({ html, title }: { html: string; title: string }) {
+  return (
+    <div className="-m-4 md:-m-6 -mb-12 md:-mb-12 chat-shell overflow-hidden bg-white">
+      <iframe
+        title={title}
+        sandbox="allow-scripts allow-downloads allow-popups allow-popups-to-escape-sandbox"
+        allow="clipboard-write"
+        srcDoc={html}
+        className="block h-full w-full border-0"
+      />
+    </div>
+  )
+}

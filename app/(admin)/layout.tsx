@@ -685,6 +685,12 @@ function AdminLayoutContent({ children }: { children: ReactNode }) {
           iconColor: 'text-pink-500'
         },
         {
+          name: 'แบรนด์บุ๊ก',
+          href: '/marketing/brand-book',
+          icon: BookOpen,
+          iconColor: 'text-red-500'
+        },
+        {
           name: 'ประสิทธิภาพแอดมินแชท',
           href: '/reports/chat-admins',
           icon: Headset,
