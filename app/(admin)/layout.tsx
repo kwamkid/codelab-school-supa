@@ -648,6 +648,14 @@ function AdminLayoutContent({ children }: { children: ReactNode }) {
       name: 'divider-4',
       isDivider: true
     },
+    // แบรนด์บุ๊ก สำหรับแอดมินสาขา/ครู (super_admin เห็นในกลุ่มผู้บริหาร)
+    {
+      name: 'แบรนด์บุ๊ก',
+      href: '/marketing/brand-book',
+      icon: BookOpen,
+      iconColor: 'text-red-500',
+      requiredRole: ['branch_admin', 'teacher']
+    },
     // --- ผู้บริหาร (super_admin) / รายงาน & ตั้งค่า ---
     {
       name: 'ผู้บริหาร',

@@ -1,9 +1,9 @@
 // app/api/admin/marketing/brand-book/route.ts
 // GET → the brand book page (HTML from private bucket `brand-docs`) with every `brand-doc:<path>` swapped for a
-// signed URL. Uploaded by scripts/marketing/upload-brand-book.mjs.
+// signed URL. Any active staff (owner 30 Dec 2026). Uploaded by scripts/marketing/upload-brand-book.mjs.
 
 import { NextRequest, NextResponse } from 'next/server'
-import { requireSuperAdmin, bearer } from '@/lib/server/admin-auth'
+import { requireStaff, bearer } from '@/lib/server/admin-auth'
 import { createServiceClient } from '@/lib/supabase/server'
 
 export const dynamic = 'force-dynamic'
@@ -14,7 +14,7 @@ const SIGNED_URL_TTL_S = 12 * 3600 // a tab left open all day still plays and do
 const REF = /brand-doc:([\w./-]+)/g
 
 export async function GET(request: NextRequest) {
-  const auth = await requireSuperAdmin(bearer(request.headers.get('authorization')))
+  const auth = await requireStaff(bearer(request.headers.get('authorization')))
   if (!auth.ok) return NextResponse.json({ error: auth.error }, { status: auth.status })
 
   try {

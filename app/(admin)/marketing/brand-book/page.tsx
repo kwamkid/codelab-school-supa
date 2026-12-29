@@ -1,6 +1,6 @@
 'use client'
 
-// แบรนด์บุ๊ก CodeLab (super_admin, owner 29 Dec 2026) — the page rendered by the /brand-book skill, shown full-bleed.
+// แบรนด์บุ๊ก CodeLab (all staff, owner 30 Dec 2026) — the page rendered by the /brand-book skill, shown full-bleed.
 // Phone layout (home of buttons, one chapter per screen, bottom bar) lives inside the document itself.
 // Update it: edit the .md in Dropbox → render → scripts/marketing/upload-brand-book.mjs (no deploy needed).
 
@@ -13,7 +13,7 @@ import { BookOpen } from 'lucide-react'
 
 export default function BrandBookPage() {
   return (
-    <RoleGate roles={['super_admin']}>
+    <RoleGate roles={['super_admin', 'branch_admin', 'teacher']}>
       <BrandBook />
     </RoleGate>
   )

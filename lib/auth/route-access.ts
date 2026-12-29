@@ -22,7 +22,8 @@ export const ROUTE_RULES: RouteRule[] = [
   { prefix: '/reports/chat-admins', roles: ['super_admin'] },
   { prefix: '/reports/chat-export', roles: ['super_admin'] },
   { prefix: '/reports/usage', roles: ['super_admin'] },
-  { prefix: '/marketing', roles: ['super_admin'] }, // Customer Insight + ปฏิทินคอนเทนต์ + แบรนด์บุ๊ก
+  { prefix: '/marketing', roles: ['super_admin'] }, // Customer Insight + แผนการตลาด + ปฏิทินคอนเทนต์
+  { prefix: '/marketing/brand-book', roles: ['super_admin', 'branch_admin', 'teacher'] }, // ทีมงานทุกคน (owner 30 Dec 2026)
   { prefix: '/reports/summary', roles: ['super_admin'] }, // ลิงก์ตรงเท่านั้น ไม่มีในเมนู
   { prefix: '/users', roles: ['super_admin'] },
   // หน้าครู — ครูดูของตัวเอง, ผู้บริหารเลือกดูครูคนไหนก็ได้
