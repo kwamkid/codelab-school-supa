@@ -65,6 +65,7 @@ import {
   Bot,
   Lightbulb,
   CalendarHeart,
+  Megaphone,
 } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { cn } from '@/lib/utils';
@@ -677,6 +678,12 @@ function AdminLayoutContent({ children }: { children: ReactNode }) {
           href: '/marketing/insights',
           icon: Lightbulb,
           iconColor: 'text-amber-500'
+        },
+        {
+          name: 'แผนการตลาด',
+          href: '/marketing/plans',
+          icon: Megaphone,
+          iconColor: 'text-orange-500'
         },
         {
           name: 'ปฏิทินคอนเทนต์',

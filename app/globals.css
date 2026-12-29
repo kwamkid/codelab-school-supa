@@ -925,3 +925,12 @@ html.keyboard-open .pb-safe { padding-bottom: 0.5rem; }
 }
 .content-cal .fc-daygrid-event { border: 0 !important; background: transparent !important; padding: 0; box-shadow: none; }
 .content-cal .fc-list-event-dot { display: none; }
+
+/* Marketing plans (/marketing/plans): sub-menu of special days beside the plan; a scrolling row on phone */
+@layer components {
+  .plan-layout { @apply grid gap-6 xl:grid-cols-[13rem_minmax(0,1fr)]; }
+  .plan-menu { @apply flex gap-2 overflow-x-auto xl:flex-col xl:overflow-visible; }
+  .plan-menu-item { @apply flex min-h-11 shrink-0 flex-col justify-center rounded-xl px-4 py-2 text-base transition-colors; }
+  .plan-menu-item:hover { background: var(--tone-soft); }
+  .plan-menu-item[aria-current='page'] { background: var(--tone-mid); color: var(--tone-ink); }
+}
