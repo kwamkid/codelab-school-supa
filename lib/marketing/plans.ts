@@ -4,12 +4,17 @@
 
 import type { Tone } from '@/lib/marketing/content'
 
+/** 'track:branch' → chosen start times */
+export type PlanRounds = Record<string, string[]>
+
 export interface PlanTrack {
   key: string
   name: string
   tone: Tone
   ages: string
-  slots: string[]
+  logo: string
+  /** Mood pictures for teachers (AI made, no people) */
+  photos: { src: string; alt: string }[]
   tagline: string
   /** Level of effort for a child who never tried it */
   easy: string
@@ -19,7 +24,11 @@ export interface PlanTrack {
   timing: { minutes: number; label: string }[]
   kit: string[]
   safety: string
-  branches: { name: string; seats: string; room: string; teachers: string }[]
+  branches: { key: string; name: string; seats: number; room: string; teachers: string }[]
+  /** Shown for a branch that does not run this track */
+  branchNote?: string
+  /** Known clash with that day's timetable, by 'branch@start' */
+  clashes?: Record<string, string>
 }
 
 export interface MarketingPlan {
@@ -31,14 +40,16 @@ export interface MarketingPlan {
   idea: string
   goals: string[]
   target: string
-  seats: { label: string; value: string; tone: Tone }[]
+  /** Rounds the owner can switch on per track and branch */
+  times: { start: string; end: string }[]
+  defaultRounds: PlanRounds
   rules: { points: string; label: string }[]
   tracks: PlanTrack[]
   promo: { when: string; what: string; channel: string }[]
   booking: string[]
   after: string[]
   decide: string[]
-  draftPost: string
+  draftPost: (slotText: (trackKey: string) => string) => string
 }
 
 const CHILDRENS_DAY: MarketingPlan = {
@@ -53,12 +64,17 @@ const CHILDRENS_DAY: MarketingPlan = {
     'ให้นักเรียนชวนพี่น้องหรือเพื่อนมาเล่นด้วยกัน',
     'ได้รูปและเรื่องเล่าใหม่ไว้ทำคอนเทนต์ต่อ',
   ],
-  target: 'เป้าที่เสนอ: มาอย่างน้อย 45 จาก 56 ที่นั่ง และอย่างน้อยครึ่งหนึ่งเป็นครอบครัวใหม่',
-  seats: [
-    { label: 'เมืองทองธานี', value: '24 ที่นั่ง', tone: 'violet' },
-    { label: 'พระราม 2', value: '32 ที่นั่ง', tone: 'orange' },
-    { label: 'รวม 2 สาขา', value: '56 ที่นั่ง', tone: 'green' },
+  target: 'เป้าที่เสนอ: มาอย่างน้อย 8 ใน 10 ของที่นั่ง และอย่างน้อยครึ่งหนึ่งเป็นครอบครัวใหม่',
+  times: [
+    { start: '10:30', end: '12:00' },
+    { start: '13:30', end: '15:00' },
+    { start: '16:00', end: '17:30' },
   ],
+  defaultRounds: {
+    'go:muangthong': ['10:30'], 'go:rama2': ['10:30'],
+    'iq:muangthong': ['13:30'], 'iq:rama2': ['13:30'],
+    'v5:rama2': ['16:00'],
+  },
   rules: [
     { points: '1 แต้ม', label: 'แก้วล้ม 1 ใบ' },
     { points: '3 แต้ม', label: 'ตัวป่วนบนป้อมตกลงมา (เด็กวาดตัวป่วนเอง)' },
@@ -66,7 +82,11 @@ const CHILDRENS_DAY: MarketingPlan = {
   ],
   tracks: [
     {
-      key: 'go', name: 'VEX GO', tone: 'aqua', ages: '4–7 ปี', slots: ['10:00–11:30'],
+      key: 'go', name: 'VEX GO', tone: 'aqua', ages: '4–7 ปี', logo: '/vex/vex-go.webp',
+      photos: [
+        { src: '/marketing/childrens-day-2570/go-1.jpg', alt: 'เครื่องยิง VEX GO กับป้อม' },
+        { src: '/marketing/childrens-day-2570/go-2.jpg', alt: 'การจัดห้อง VEX GO' },
+      ],
       tagline: 'เครื่องยิงจิ๋ว ใช้แรงหนังยาง',
       easy: 'ง่ายที่สุด ต่อประมาณ 5–6 ขั้น ไม่มีมอเตอร์ ไม่ต้องเขียนโค้ด',
       teacherPrep: ['ต่อฐานเครื่องยิงไว้ให้ครบทุกคน', 'ตั้งป้อมแก้วไว้ห่างประมาณ 1 เมตร'],
@@ -80,12 +100,16 @@ const CHILDRENS_DAY: MarketingPlan = {
       kit: ['ชุด VEX GO 8 ชุดต่อสาขา', 'หนังยางสำรอง', 'ลูกบอลนิ่มหรือปอมปอม', 'แก้วกระดาษ', 'กระดาษกับสี'],
       safety: 'มีชิ้นส่วนเล็ก ให้ผู้ปกครองอยู่ด้วยตลอด และไม่ยิงเข้าหาคน',
       branches: [
-        { name: 'เมืองทองธานี', seats: '8 คน', room: 'Competition 2/2 และ VEX GO 2', teachers: 'เชา, โฟกัส' },
-        { name: 'พระราม 2', seats: '8 คน', room: 'V5 1', teachers: 'นุ่น, ป่าน' },
+        { key: 'muangthong', name: 'เมืองทองธานี', seats: 8, room: 'Competition 2/2 และ VEX GO 2', teachers: 'เชา, โฟกัส' },
+        { key: 'rama2', name: 'พระราม 2', seats: 8, room: 'V5 1', teachers: 'นุ่น, ป่าน' },
       ],
     },
     {
-      key: 'iq', name: 'VEX IQ', tone: 'blue', ages: '8–11 ปี', slots: ['11:30–13:00', '14:00–15:30'],
+      key: 'iq', name: 'VEX IQ', tone: 'blue', ages: '8–11 ปี', logo: '/vex/vex-iq.svg',
+      photos: [
+        { src: '/marketing/childrens-day-2570/iq-1.jpg', alt: 'เครื่องยิง VEX IQ กับป้อม' },
+        { src: '/marketing/childrens-day-2570/iq-2.jpg', alt: 'การจัดห้อง VEX IQ' },
+      ],
       tagline: 'เครื่องยิงที่ปรับแรงเองได้',
       easy: 'ง่ายถึงปานกลาง ต่อนิดหน่อย แล้วสนุกกับการปรับให้ยิงแม่นขึ้น',
       teacherPrep: ['ต่อฐานและแกนหมุนไว้ให้ 4 เครื่องต่อสาขา', 'ตั้งป้อมไว้ 2 ระยะ คือ 1.5 และ 2.5 เมตร'],
@@ -99,12 +123,17 @@ const CHILDRENS_DAY: MarketingPlan = {
       kit: ['ชุด VEX IQ 4 ชุดต่อสาขา', 'หนังยางหลายขนาด', 'ลูกบอลนิ่ม', 'แก้วกระดาษและกล่องเปล่า', 'เทปบอกระยะบนพื้น'],
       safety: 'ยืนหลังเส้นยิง และรอครูให้สัญญาณก่อนเก็บลูก',
       branches: [
-        { name: 'เมืองทองธานี', seats: '8 คนต่อรอบ', room: 'VEX IQ 1 และ VEX IQ 2', teachers: 'Fluke, เฟรม' },
-        { name: 'พระราม 2', seats: '8 คนต่อรอบ', room: 'Competition 2/2', teachers: 'แจม, เป้' },
+        { key: 'muangthong', name: 'เมืองทองธานี', seats: 8, room: 'VEX IQ 1 และ VEX IQ 2', teachers: 'Fluke, เฟรม' },
+        { key: 'rama2', name: 'พระราม 2', seats: 8, room: 'Competition 2/2', teachers: 'แจม, เป้' },
       ],
+      clashes: { 'muangthong@10:30': 'ห้อง VEX IQ 1, 2 และครู Fluke, เฟรม ติดสอนถึง 11:00 น.' },
     },
     {
-      key: 'v5', name: 'VEX V5', tone: 'red', ages: '12–18 ปี', slots: ['15:30–17:00'],
+      key: 'v5', name: 'VEX V5', tone: 'red', ages: '12–18 ปี', logo: '/vex/vex-v5.svg',
+      photos: [
+        { src: '/marketing/childrens-day-2570/v5-1.jpg', alt: 'เครื่องยิง VEX V5 กับป้อม' },
+        { src: '/marketing/childrens-day-2570/v5-2.jpg', alt: 'การจัดห้อง VEX V5' },
+      ],
       tagline: 'เครื่องยิงตัวใหญ่ กดยิงด้วยรีโมต',
       easy: 'ปานกลาง ครูต่อตัวเครื่องและใส่โค้ดไว้แล้ว เด็กประกอบแขน ปรับ แล้วกดยิง',
       teacherPrep: ['ต่อเครื่องยิงพร้อมมอเตอร์ไว้ 2 เครื่อง', 'ใส่โค้ดให้กดปุ่มเดียวแล้วยิงได้', 'ตั้งป้อมกล่องใหญ่ไว้ห่างประมาณ 3 เมตร'],
@@ -118,9 +147,9 @@ const CHILDRENS_DAY: MarketingPlan = {
       kit: ['เครื่องยิง V5 พร้อมรีโมต 2 เครื่อง', 'แบตเตอรี่สำรอง', 'ลูกบอลโฟม', 'กล่องกระดาษใหญ่', 'แว่นนิรภัย 8 อัน'],
       safety: 'ใส่แว่นทุกคน ห้ามยื่นมือเข้าไปในระยะแขนยิง และครูเป็นคนให้สัญญาณยิง',
       branches: [
-        { name: 'พระราม 2', seats: '8 คน', room: 'V5 1', teachers: 'แพรวรุ่ง, อ้อม' },
-        { name: 'เมืองทองธานี', seats: 'ไม่จัด', room: 'ในระบบมีคลาส V5 ที่พระราม 2 สาขาเดียว จึงชวนไปรวมกันที่นั่น', teachers: '' },
+        { key: 'rama2', name: 'พระราม 2', seats: 8, room: 'V5 1', teachers: 'แพรวรุ่ง, อ้อม' },
       ],
+      branchNote: 'เมืองทองธานีไม่จัด V5 เพราะในระบบมีคลาส V5 ที่พระราม 2 สาขาเดียว จึงชวนไปรวมกันที่นั่น',
     },
   ],
   promo: [
@@ -150,7 +179,7 @@ const CHILDRENS_DAY: MarketingPlan = {
     'ชุดหุ่นมีพอไหม และเครื่องยิงทั้ง 3 แบบต่อได้จริงไหม ต้องให้ครูลองก่อนประกาศ',
     'งบของตกแต่ง เกียรติบัตร และค่าโปรโมตโพสต์',
   ],
-  draftPost: `🎈 วันเด็กนี้ มาเป็นนักประดิษฐ์กัน
+  draftPost: (slotText) => `🎈 วันเด็กนี้ มาเป็นนักประดิษฐ์กัน
 
 เสาร์ที่ 9 มกราคมนี้ CodeLab มีเวิร์กช็อปวันเด็กครับ
 เด็ก ๆ จะได้ต่อเครื่องยิงของตัวเอง
@@ -160,15 +189,15 @@ const CHILDRENS_DAY: MarketingPlan = {
 
 🟢 VEX GO (4–7 ปี)
 เครื่องยิงจิ๋ว ใช้แรงหนังยาง
-⏰ 10:00–11:30 น.
+⏰ ${slotText('go')}
 
 🔵 VEX IQ (8–11 ปี)
 เครื่องยิงที่ปรับแรงเองได้
-⏰ 11:30–13:00 น. หรือ 14:00–15:30 น.
+⏰ ${slotText('iq')}
 
 🔴 VEX V5 (12–18 ปี)
 เครื่องยิงตัวใหญ่ กดยิงด้วยรีโมต
-⏰ 15:30–17:00 น. เฉพาะสาขาพระราม 2
+⏰ ${slotText('v5')}
 
 📍 สาขาเมืองทองธานี และพระราม 2
 ไม่เคยเรียนมาก่อนก็มาได้ มีคุณครูคอยช่วยครับ
@@ -180,3 +209,32 @@ const CHILDRENS_DAY: MarketingPlan = {
 }
 
 export const MARKETING_PLANS: MarketingPlan[] = [CHILDRENS_DAY]
+
+export const roundKey = (track: string, branch: string) => `${track}:${branch}`
+
+/** Keep only tracks/branches/times that exist in the plan, times in order */
+export function cleanRounds(plan: MarketingPlan, input: unknown): PlanRounds {
+  const raw = (input && typeof input === 'object' ? input : {}) as Record<string, unknown>
+  const out: PlanRounds = {}
+  for (const t of plan.tracks) for (const b of t.branches) {
+    const key = roundKey(t.key, b.key)
+    const picked = Array.isArray(raw[key]) ? (raw[key] as unknown[]) : []
+    out[key] = plan.times.map((x) => x.start).filter((s) => picked.includes(s))
+  }
+  return out
+}
+
+/** "10:30–12:00 น." · different per branch → "เมืองทองธานี … · พระราม 2 …" */
+export function slotText(plan: MarketingPlan, rounds: PlanRounds, trackKey: string): string {
+  const track = plan.tracks.find((t) => t.key === trackKey)
+  if (!track) return ''
+  const rows = track.branches.map((b) => ({
+    name: b.name,
+    text: plan.times.filter((x) => rounds[roundKey(track.key, b.key)]?.includes(x.start)).map((x) => `${x.start}–${x.end} น.`).join(' หรือ '),
+  }))
+  const open = rows.filter((r) => r.text)
+  if (open.length === 0) return 'ยังไม่ได้เลือกรอบ'
+  const allBranches = new Set(plan.tracks.flatMap((t) => t.branches.map((b) => b.key))).size
+  if (open.length === allBranches && open.every((r) => r.text === open[0].text)) return open[0].text
+  return open.map((r) => `${r.name} ${r.text}`).join(' · ')
+}

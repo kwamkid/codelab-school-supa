@@ -3,8 +3,10 @@
 // แผนการตลาดรายวันสำคัญ (super_admin, owner 29 Dec 2026)
 // Sub-menu = one item per special day, tabs = overview / one per track / promotion. Content: lib/marketing/plans.ts
 
+import { useState } from 'react'
+import Image from 'next/image'
 import Link from 'next/link'
-import { CalendarDays, CalendarHeart, CheckCircle2, ClipboardList, Copy, Hammer, HelpCircle, Megaphone, Package, ShieldCheck, Target, Timer, Trophy, Users, Wrench } from 'lucide-react'
+import { AlertTriangle, CalendarDays, CalendarHeart, CheckCircle2, ClipboardList, Copy, Hammer, HelpCircle, Megaphone, Package, ShieldCheck, Target, Timer, Trophy, Users, Wrench } from 'lucide-react'
 import { toast } from 'sonner'
 import { PageHeader } from '@/components/ui/page-header'
 import { Section } from '@/components/ui/section'
@@ -13,7 +15,10 @@ import { EmptyState } from '@/components/ui/empty-state'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { thaiDateLabel } from '@/lib/format'
 import type { Tone } from '@/lib/marketing/content'
-import { MARKETING_PLANS, type MarketingPlan, type PlanTrack } from '@/lib/marketing/plans'
+import { useAdminJson } from '@/hooks/useAdminJson'
+import { authFetch } from '@/lib/auth-fetch'
+import { optimistic } from '@/lib/optimistic'
+import { MARKETING_PLANS, roundKey, slotText, type MarketingPlan, type PlanRounds, type PlanTrack } from '@/lib/marketing/plans'
 
 export function PlanView({ slug }: { slug: string }) {
   const plan = MARKETING_PLANS.find((p) => p.slug === slug)
@@ -49,22 +54,105 @@ export function PlanView({ slug }: { slug: string }) {
 }
 
 function PlanTabs({ plan }: { plan: MarketingPlan }) {
+  const { data } = useAdminJson<{ rounds: PlanRounds }>(`/api/admin/marketing/plans/${plan.slug}`)
+  const [edited, setEdited] = useState<PlanRounds | null>(null)
+  const [saving, setSaving] = useState(false)
+  const rounds = edited ?? data?.rounds ?? plan.defaultRounds
+
+  // One save at a time: the whole choice is one stored value
+  const toggle = async (key: string, start: string) => {
+    if (!data || saving) return
+    const before = rounds
+    const now = before[key] ?? []
+    const next = { ...before, [key]: now.includes(start) ? now.filter((s) => s !== start) : [...now, start] }
+    setSaving(true)
+    await optimistic({
+      apply: () => setEdited(next),
+      rollback: () => setEdited(before),
+      run: async () => {
+        const res = await authFetch(`/api/admin/marketing/plans/${plan.slug}`, {
+          method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ rounds: next }),
+        })
+        if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || '')
+      },
+      error: 'บันทึกรอบไม่สำเร็จ',
+    })
+    setSaving(false)
+  }
+
   return (
     <Tabs defaultValue="overview" key={plan.slug}>
       <TabsList variant="line">
         <TabsTrigger value="overview">ภาพรวม</TabsTrigger>
         {plan.tracks.map((t) => (
           <TabsTrigger key={t.key} value={t.key}>
-            <span data-tone={t.tone} className="inline-flex items-center gap-2"><Target className="tone-ink" /> {t.name}</span>
+            <TrackLogo track={t} />
           </TabsTrigger>
         ))}
         <TabsTrigger value="promo">โปรโมต</TabsTrigger>
       </TabsList>
-      <TabsContent value="overview" variant="line"><Overview plan={plan} /></TabsContent>
-      {plan.tracks.map((t) => <TabsContent key={t.key} value={t.key} variant="line"><Track track={t} /></TabsContent>)}
-      <TabsContent value="promo" variant="line"><Promo plan={plan} /></TabsContent>
+      <TabsContent value="overview" variant="line"><Overview plan={plan} rounds={rounds} onToggle={toggle} disabled={!data} /></TabsContent>
+      {plan.tracks.map((t) => <TabsContent key={t.key} value={t.key} variant="line"><Track track={t} when={slotText(plan, rounds, t.key)} /></TabsContent>)}
+      <TabsContent value="promo" variant="line"><Promo plan={plan} rounds={rounds} /></TabsContent>
     </Tabs>
   )
+}
+
+/** Official product logo on its white plate (logos have dark ink, so they need it in dark mode) */
+function TrackLogo({ track }: { track: PlanTrack }) {
+  return <span className="plan-logo"><Image src={track.logo} alt={track.name} width={120} height={24} unoptimized /></span>
+}
+
+/** Track × branch × time: tap to switch a round on or off */
+function RoundPicker({ plan, rounds, onToggle, disabled }: { plan: MarketingPlan; rounds: PlanRounds; onToggle: (key: string, start: string) => void; disabled: boolean }) {
+  return (
+    <div className="grid gap-3 lg:grid-cols-3">
+      {plan.tracks.map((t) => (
+        <div key={t.key} data-tone={t.tone} className="tone-block space-y-4">
+          <div className="flex flex-wrap items-center gap-3">
+            <TrackLogo track={t} />
+            <span className="tone-ink text-lg font-semibold">{t.ages}</span>
+          </div>
+          {t.branches.map((b) => {
+            const key = roundKey(t.key, b.key)
+            const picked = rounds[key] ?? []
+            const clash = picked.map((s) => t.clashes?.[`${b.key}@${s}`]).filter(Boolean)
+            return (
+              <div key={b.key} role="group" aria-label={`${t.name} ${b.name}`} className="space-y-2">
+                <div className="font-semibold">{b.name}</div>
+                <div className="flex flex-wrap gap-2">
+                  {plan.times.map((x) => (
+                    <button key={x.start} type="button" disabled={disabled} aria-pressed={picked.includes(x.start)} onClick={() => onToggle(key, x.start)} className="round-chip num">
+                      {x.start}–{x.end}
+                    </button>
+                  ))}
+                </div>
+                {clash.map((c) => <p key={c} className="flex gap-2 text-base"><AlertTriangle className="mt-1 h-4 w-4 shrink-0" /> {c}</p>)}
+              </div>
+            )
+          })}
+          {t.branchNote && <p className="text-base text-gray-700 dark:text-muted-foreground">{t.branchNote}</p>}
+        </div>
+      ))}
+    </div>
+  )
+}
+
+/** Seats per branch from the chosen rounds, and rounds where two tracks run together */
+function summary(plan: MarketingPlan, rounds: PlanRounds) {
+  const branches = new Map<string, { name: string; seats: number }>()
+  const running = new Map<string, string[]>()
+  for (const t of plan.tracks) for (const b of t.branches) {
+    const picked = rounds[roundKey(t.key, b.key)] ?? []
+    const row = branches.get(b.key) ?? { name: b.name, seats: 0 }
+    row.seats += picked.length * b.seats
+    branches.set(b.key, row)
+    for (const s of picked) running.set(`${b.name} ${s} น.`, [...(running.get(`${b.name} ${s} น.`) ?? []), t.name])
+  }
+  return {
+    branches: [...branches.values()],
+    together: [...running].filter(([, names]) => names.length > 1).map(([when, names]) => `${when} มี ${names.join(' กับ ')} พร้อมกัน ต้องใช้ครูและห้องเพิ่ม`),
+  }
 }
 
 function Block({ tone, title, icon: Icon, items, ordered }: { tone: Tone; title: string; icon: typeof Target; items: string[]; ordered?: boolean }) {
@@ -78,7 +166,10 @@ function Block({ tone, title, icon: Icon, items, ordered }: { tone: Tone; title:
   )
 }
 
-function Overview({ plan }: { plan: MarketingPlan }) {
+function Overview({ plan, rounds, onToggle, disabled }: { plan: MarketingPlan; rounds: PlanRounds; onToggle: (key: string, start: string) => void; disabled: boolean }) {
+  const { branches, together } = summary(plan, rounds)
+  const seats = [...branches, { name: 'รวมทุกสาขา', seats: branches.reduce((n, b) => n + b.seats, 0) }]
+  const tones: Tone[] = ['violet', 'orange', 'green']
   return (
     <div className="space-y-8">
       <div data-tone="orange" className="tone-block space-y-2">
@@ -86,29 +177,22 @@ function Overview({ plan }: { plan: MarketingPlan }) {
         <p className="tone-ink text-lg font-semibold">เกมหลัก: {plan.game}</p>
         <p className="max-w-prose text-base leading-relaxed">{plan.idea}</p>
       </div>
-      <Section title="ตารางเวลา" description="แต่ละธีมต่อกัน ไม่ชนกัน บ้านที่มีลูกหลายวัยมาได้ในวันเดียว">
-        <div className="grid gap-3 lg:grid-cols-3">
-          {plan.tracks.map((t) => (
-            <div key={t.key} data-tone={t.tone} className="tone-block space-y-1">
-              <div className="tone-ink text-lg font-semibold">{t.name} · {t.ages}</div>
-              {t.slots.map((s) => <div key={s} className="num text-2xl font-bold">{s} น.</div>)}
-              <p className="text-base">{t.tagline}</p>
-              <p className="text-base text-gray-700 dark:text-muted-foreground">
-                {t.branches.filter((b) => b.teachers).map((b) => b.name).join(' และ ')}
-              </p>
+      <Section title="เลือกรอบเวลา" description="กดเปิดหรือปิดรอบได้เลย บันทึกให้ทันที แล้วจำนวนที่นั่งกับร่างโพสต์จะเปลี่ยนตาม">
+        <RoundPicker plan={plan} rounds={rounds} onToggle={onToggle} disabled={disabled} />
+        {together.length > 0 && <Block tone="yellow" title="รอบที่ซ้อนกัน" icon={AlertTriangle} items={together} />}
+      </Section>
+      <Section title="จำนวนที่รับ" description={plan.target}>
+        <div className="grid gap-3 sm:grid-cols-3">
+          {seats.map((s, i) => (
+            <div key={s.name} data-tone={tones[i % tones.length]} className="stat-tile">
+              <div className="stat-tile-value">{s.seats} ที่นั่ง</div>
+              <div className="stat-tile-label">{s.name}</div>
             </div>
           ))}
         </div>
       </Section>
-      <Section title="จำนวนที่รับ" description={plan.target}>
-        <div className="grid gap-3 sm:grid-cols-3">
-          {plan.seats.map((s) => (
-            <div key={s.label} data-tone={s.tone} className="stat-tile">
-              <div className="stat-tile-value">{s.value}</div>
-              <div className="stat-tile-label">{s.label}</div>
-            </div>
-          ))}
-        </div>
+      <Section title="บรรยากาศที่อยากได้" description="ภาพจำลองให้ครูเห็นแนวทาง ไม่ใช่แบบต่อจริง">
+        <Photos photos={plan.tracks.map((t) => t.photos[0])} />
       </Section>
       <div className="grid gap-4 lg:grid-cols-2">
         <Block tone="yellow" title="คิดแต้มแบบเดียวกันทุกธีม" icon={Trophy} items={plan.rules.map((r) => `${r.points}: ${r.label}`)} />
@@ -119,15 +203,26 @@ function Overview({ plan }: { plan: MarketingPlan }) {
   )
 }
 
-function Track({ track: t }: { track: PlanTrack }) {
+function Photos({ photos }: { photos: PlanTrack['photos'] }) {
+  return (
+    <div className="plan-photos">
+      {photos.map((p) => <Image key={p.src} src={p.src} alt={p.alt} width={1536} height={1024} sizes="(min-width: 1024px) 50vw, 100vw" />)}
+    </div>
+  )
+}
+
+function Track({ track: t, when }: { track: PlanTrack; when: string }) {
   const total = t.timing.reduce((sum, x) => sum + x.minutes, 0)
   return (
     <div className="space-y-8">
       <div data-tone={t.tone} className="tone-block space-y-2">
         <h2 className="text-2xl font-bold leading-snug">{t.tagline}</h2>
-        <p className="tone-ink text-lg font-semibold">อายุ {t.ages} · {t.slots.map((s) => `${s} น.`).join(' หรือ ')}</p>
+        <p className="tone-ink text-lg font-semibold">อายุ {t.ages} · {when}</p>
         <p className="text-base leading-relaxed">{t.easy}</p>
       </div>
+      <Section title="บรรยากาศที่อยากได้" description="ภาพจำลองให้ครูเห็นแนวทาง ไม่ใช่แบบต่อจริง">
+        <Photos photos={t.photos} />
+      </Section>
       <div className="grid gap-4 lg:grid-cols-2">
         <Block tone={t.tone} title="เด็กทำอะไรบ้าง" icon={Hammer} items={t.kidsBuild} ordered />
         <Block tone="slate" title="ครูเตรียมไว้ก่อน" icon={Wrench} items={t.teacherPrep} />
@@ -145,17 +240,18 @@ function Track({ track: t }: { track: PlanTrack }) {
       <div className="grid gap-4 lg:grid-cols-2">
         <Block tone="violet" title={`แบ่งเวลา รวม ${total} นาที`} icon={Timer} items={t.timing.map((x) => `${x.minutes} นาที: ${x.label}`)} />
         <Block tone="orange" title="ของที่ต้องใช้" icon={Package} items={t.kit} />
-        <Block tone="green" title="ห้องและครูที่เสนอ" icon={Users} items={t.branches.map((b) => `${b.name}: ${b.seats} · ${b.teachers ? `ห้อง ${b.room} · ครู ${b.teachers}` : b.room}`)} />
+        <Block tone="green" title="ห้องและครูที่เสนอ" icon={Users} items={[...t.branches.map((b) => `${b.name}: รอบละ ${b.seats} คน · ห้อง ${b.room} · ครู ${b.teachers}`), ...(t.branchNote ? [t.branchNote] : [])]} />
         <Block tone="yellow" title="ความปลอดภัย" icon={ShieldCheck} items={[t.safety]} />
       </div>
     </div>
   )
 }
 
-function Promo({ plan }: { plan: MarketingPlan }) {
+function Promo({ plan, rounds }: { plan: MarketingPlan; rounds: PlanRounds }) {
+  const post = plan.draftPost((key) => slotText(plan, rounds, key))
   const copy = async () => {
     try {
-      await navigator.clipboard.writeText(plan.draftPost)
+      await navigator.clipboard.writeText(post)
       toast.success('คัดลอกร่างโพสต์แล้ว')
     } catch {
       toast.error('คัดลอกไม่สำเร็จ')
@@ -183,7 +279,7 @@ function Promo({ plan }: { plan: MarketingPlan }) {
         description="ยังไม่ได้ใส่เรื่องฟรีหรือค่าเข้าร่วม รอสรุปก่อน"
         action={<Button variant="outline" onClick={copy}><Copy className="h-4 w-4" /> คัดลอก</Button>}
       >
-        <div data-tone="slate" className="tone-block whitespace-pre-wrap text-base leading-relaxed">{plan.draftPost}</div>
+        <div data-tone="slate" className="tone-block whitespace-pre-wrap text-base leading-relaxed">{post}</div>
       </Section>
     </div>
   )

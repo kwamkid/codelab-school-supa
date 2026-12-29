@@ -933,4 +933,12 @@ html.keyboard-open .pb-safe { padding-bottom: 0.5rem; }
   .plan-menu-item { @apply flex min-h-11 shrink-0 flex-col justify-center rounded-xl px-4 py-2 text-base transition-colors; }
   .plan-menu-item:hover { background: var(--tone-soft); }
   .plan-menu-item[aria-current='page'] { background: var(--tone-mid); color: var(--tone-ink); }
+  .plan-logo { @apply inline-flex h-10 shrink-0 items-center rounded-lg bg-white px-2; }
+  .plan-logo img { @apply h-auto max-h-8 w-20 min-w-20 object-contain; }
+  .plan-photos { @apply grid gap-3 lg:grid-cols-2; }
+  .plan-photos:has(> :nth-child(3)) { @apply lg:grid-cols-3; }
+  .plan-photos img { @apply h-auto w-full rounded-2xl; }
+  .round-chip { @apply min-h-11 rounded-xl bg-white px-4 text-base font-semibold text-gray-600 transition-colors disabled:opacity-60 dark:bg-card dark:text-muted-foreground; }
+  .round-chip:hover { background: var(--tone-mid); }
+  .round-chip[aria-pressed='true'] { background: var(--tone-ink); @apply text-white dark:text-gray-900; }
 }
