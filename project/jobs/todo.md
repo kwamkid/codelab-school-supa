@@ -2,11 +2,12 @@
 > Work not yet picked up by any chat, grouped by topic.
 
 <!-- toc -->
-**Contents** (4)
+**Contents** (5)
 - 📊 Teacher attendance data — 2026-11-20
 - 💬 Chat upgrade (aoo parity, no funnel) — 2026-12-07
 - 🧪 Admin test mode for every parent form — 2026-12-10
 - 📒 LoopBook real build (Phase 1) — 2026-12-12
+- 🎨 Apply the brand book to web + app — 2026-12-29
 <!-- /toc -->
 
 ---
@@ -43,3 +44,13 @@ Pattern built on the trip form (lib/server/form-test.ts · components/ui/form-te
 
 ## 📒 LoopBook real build (Phase 1) — 2026-12-12
 - [ ] Phase 1 per `dev-plan/loopbook.md` "Phases": Supabase project + Google login + tables/RLS + invites, replacing the mock store in `~/Projects/codelab/loopbook/lib/mock/store.tsx` — not started; owner hasn't said when. Still open first: PDPA notice for minors, Supabase plan (dev-plan "Open before Phase 1").
+
+## 🎨 Apply the brand book to web + app — 2026-12-29
+From the brand book sections 12–13 (https://app.codelabthailand.com/marketing/brand-book). Nothing here is approved yet: ask before changing colours or templates.
+- [ ] รอคุณแอม: decide whether #D63328 is the button red on web + app. If yes: app primary #F4511E, web button #EF443A (white text contrast 3.8), LIFF header gradient → plain #D63328, app #DC2626/#FEF2F2 → #D63328/#FEF3F2
+- [ ] รอคุณแอม: OK to remove the white plate behind the logo on course web pages, course cards and ad templates (`codelab-content/templates/course-ad/`) → red mark + white text
+- [ ] App LINE green #00B900 → #06C755 · app ink #080C12 → #0E1116
+- [ ] Old course posters: many fonts, some prices differ from the web → redo per book section 7
+- [ ] รอคุณแอม: confirm logo clear space + minimum size · multi-colour slogan or one colour · Drone course colour · content topic mix
+- [ ] รอคุณแอม: print colours (Pantone/CMYK) have no official values; proof with the printer first
+- [ ] รอคุณแอม: approve the book (status line still says ร่าง)

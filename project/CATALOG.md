@@ -19,7 +19,7 @@
 ### features/
 | File | KB | Sections | About |
 |---|---|---|---|
-| [app-features.md](features/app-features.md) | 9 | 15 | What the app can do, in customer wording: what it does · what it uses/connects · limits · date. |
+| [app-features.md](features/app-features.md) | 9 | 16 | What the app can do, in customer wording: what it does · what it uses/connects · limits · date. |
 | [platforms.md](features/platforms.md) | 1 | 0 | Outside systems the app connects to, with status live / partial / planned / none. |
 
 ### jobs/
@@ -27,8 +27,8 @@
 |---|---|---|---|
 | [followups.md](jobs/followups.md) | 1 | 0 | Dated checks: `- [ ] YYYY-MM-DD · <topic> · <check> → <action>` |
 | [ideas.md](jobs/ideas.md) | 1 | 5 | Loose ideas not committed to: `## YYYY-MM-DD — <title>`. |
-| [owner-checks.md](jobs/owner-checks.md) | 3 | 0 | Checks only the owner can do (real device, real shop, money). Never blocks closing a topic. |
-| [todo.md](jobs/todo.md) | 5 | 4 | Work not yet picked up by any chat, grouped by topic. |
+| [owner-checks.md](jobs/owner-checks.md) | 4 | 0 | Checks only the owner can do (real device, real shop, money). Never blocks closing a topic. |
+| [todo.md](jobs/todo.md) | 6 | 5 | Work not yet picked up by any chat, grouped by topic. |
 
 ### jobs/doing/
 | File | KB | Sections | About |
@@ -40,7 +40,7 @@
 | File | KB | Sections | About |
 |---|---|---|---|
 | [2026-11.md](jobs/done/2026-11.md) | 1 | 1 | Finished topics, newest first. |
-| [2026-12.md](jobs/done/2026-12.md) | 22 | 11 | Finished topics, newest first. |
+| [2026-12.md](jobs/done/2026-12.md) | 23 | 12 | Finished topics, newest first. |
 
 ### jobs/plans/
 | File | KB | Sections | About |
@@ -56,7 +56,7 @@
 | [dev-server.md](knowledge/learning/dev-server.md) | 2 | 2 | Local `next dev` (Turbopack, port 3012) traps. |
 | [loopbook.md](knowledge/learning/loopbook.md) | 6 | 2 | Lessons from building the LoopBook prototype (repo `~/Projects/codelab/loopbook`). Spec: `dev-plan/loopbook.md |
 | [pwa-ios.md](knowledge/learning/pwa-ios.md) | 2 | 0 | Installed web app (Add to Home Screen) on iPhone: what broke and why. Full blueprint: aoo-techstack/pwa-push/P |
-| [scripting.md](knowledge/learning/scripting.md) | 2 | 1 | Ad-hoc test scripts against this repo. |
+| [scripting.md](knowledge/learning/scripting.md) | 3 | 2 | Ad-hoc test scripts against this repo. |
 | [ui-overlays.md](knowledge/learning/ui-overlays.md) | 2 | 2 | Traps when drawing over the admin shell: fullscreen sheets, dialogs, sidebar layering. |
 | [vex-competition-data.md](knowledge/learning/vex-competition-data.md) | 2 | 2 | Where to get VEX match results / rankings / skills for analysis, and how to read them. |
 

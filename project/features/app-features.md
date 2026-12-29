@@ -2,7 +2,7 @@
 > What the app can do, in customer wording: what it does · what it uses/connects · limits · date.
 
 <!-- toc -->
-**Contents** (15)
+**Contents** (16)
 - Ad source on customers ("มาจากโฆษณา") — 2026-11-20
 - Meta Conversions API match keys — 2026-11-20
 - Summary page `/reports/summary` — 2026-11-20
@@ -18,6 +18,7 @@
 - Trip approval, payment and "my form" — 2026-12-10
 - Installed app opens on chat + LINE group alerts — 2026-12-11
 - Customer Insight + content calendar — 2026-12-27
+- Brand book — 2026-12-29
 <!-- /toc -->
 
 ---
@@ -70,3 +71,7 @@ The installed staff app (super admin / branch admin) opens straight on the chat 
 ## Customer Insight + content calendar — 2026-12-27
 Super admin only. "Customer Insight" (`/marketing/insights`) shows what parents ask in chat as a donut with labels pointing out of the slices (14 topics, rooms + %), sample questions per topic, and 10 findings each backed by real chat excerpts (phones/e-mails hidden) with a button to open the chat room. "ปฏิทินคอนเทนต์" (`/marketing/calendar`) shows planned Facebook + Instagram posts coloured by customer step (know → interested → decide → act), filter by step, change status, read caption/angle, open the aoosocial draft.
 Limits: findings are a snapshot analysed on 2026-12-27 (new-customer rooms, 6 months), not live; one room can ask several topics so % adds up past 100; posts cannot be added or edited (only status) in the page.
+
+## Brand book — 2026-12-29
+Super admin only. "แบรนด์บุ๊ก" (`/marketing/brand-book`, menu ผู้บริหาร) is the CodeLab guideline: logo, colours, fonts, the CodeLab Man mascot, photos, social artwork, website, app, tone of voice, pre-send checklist. 16 mascot animations download as video (1080×1080) or GIF (600×600). On a phone it works like an app: big buttons, one topic per screen, bottom menu, larger text, tap a colour code to copy it, tables shown as cards.
+Limits: content is edited in the source file, not in the page. Uses private storage (bucket `brand-docs`), nothing is readable without login.
