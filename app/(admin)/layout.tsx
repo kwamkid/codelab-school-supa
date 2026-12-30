@@ -47,6 +47,7 @@ import { getClient } from '@/lib/supabase/client';
 import { Badge } from '@/components/ui/badge';
 import { NavCountsProvider } from '@/contexts/NavCountsContext';
 import { AppMenuProvider } from '@/contexts/AppMenuContext';
+import { AppHead } from '@/components/layout/app-head';
 import { buildNavigation, filterNavigation, menuHrefs, type NavigationItem } from '@/components/layout/app-menu';
 import { AppTabBar } from '@/components/layout/app-tab-bar';
 import { PullToRefresh } from '@/components/layout/pull-to-refresh';
@@ -385,6 +386,7 @@ function AdminLayoutContent({ children }: { children: ReactNode }) {
     .filter((h) => pathname.startsWith(h + '/'))
     .sort((x, y) => y.length - x.length)[0] ?? '/menu';
   const goBack = useAppBack(parentHref);
+  const phoneTitle = filteredNavigation.find((item) => item.href === pathname)?.phoneTitle;
 
   // Auto-expand menu items based on current path
   useEffect(() => {
@@ -498,7 +500,7 @@ function AdminLayoutContent({ children }: { children: ReactNode }) {
 
 
   return (
-    <div className="app-shell overflow-hidden bg-background" data-tabbar={isTopLevel}>
+    <div className="app-shell overflow-hidden bg-background" data-tabbar={isTopLevel} data-look={phoneTitle ? 'app' : undefined}>
       <div className="flex h-full">
         {/* Loading overlay — z-[100] to cover sidebar (z-50) */}
         {navigating && <Loading fullScreen size="lg" className="z-[100]" />}
@@ -707,7 +709,7 @@ function AdminLayoutContent({ children }: { children: ReactNode }) {
               )}
               {/* Branch Selector - Mobile */}
               <div className="lg:hidden min-w-0">
-                <BranchSelector />
+                {phoneTitle ? <AppHead title={phoneTitle} /> : <BranchSelector />}
               </div>
 
               {/* Branch Selector - Desktop */}

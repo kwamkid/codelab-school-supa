@@ -17,7 +17,8 @@ import { Building2 } from 'lucide-react';
 import { Badge } from "@/components/ui/badge";
 import { usePathname } from 'next/navigation';
 
-export function BranchSelector() {
+/** `compact` = small text + chevron for the phone app header (components/layout/app-head.tsx) */
+export function BranchSelector({ compact = false }: { compact?: boolean }) {
   const { adminUser, isSuperAdmin, canAccessBranch } = useAuth();
   const { selectedBranchId, setSelectedBranchId } = useBranch();
   const [branches, setBranches] = useState<Branch[]>([]);
@@ -112,6 +113,7 @@ export function BranchSelector() {
   // Don't show selector if user has only one branch (for non-global pages)
   if (!isSuperAdmin() && adminUser?.branchIds && adminUser.branchIds.length === 1) {
     const branch = branches.find(b => b.id === adminUser.branchIds[0]);
+    if (branch && compact) return <span className="truncate">{branch.name}</span>;
     if (branch) {
       return (
         <div className="flex items-center gap-2 text-sm text-gray-600">
@@ -138,8 +140,14 @@ export function BranchSelector() {
         onValueChange={(value) => setSelectedBranchId(value === 'all' ? null : value)}
         disabled={loading}
       >
-        <SelectTrigger className="w-[200px]">
-          <SelectValue placeholder="เลือกสาขา" />
+        <SelectTrigger className={compact ? 'branch-compact' : 'w-[200px]'} aria-label="เลือกสาขา">
+          {compact ? (
+            <SelectValue placeholder="เลือกสาขา">
+              {branches.find(b => b.id === selectedBranchId)?.name ?? (showAllOption ? 'ทุกสาขา' : 'เลือกสาขา')}
+            </SelectValue>
+          ) : (
+            <SelectValue placeholder="เลือกสาขา" />
+          )}
         </SelectTrigger>
         <SelectContent>
           {showAllOption && (

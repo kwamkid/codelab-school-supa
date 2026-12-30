@@ -4,12 +4,17 @@ import { useState, useCallback, useEffect } from 'react';
 import { useBranch } from '@/contexts/BranchContext';
 import { usePageRefresh } from '@/hooks/usePageRefresh';
 import DailyTimetable, { TimetableEvent, TimetableRoom } from '@/components/dashboard/daily-timetable';
+import { DayAgenda } from '@/components/dashboard/day-agenda';
+import { PeopleSearch } from '@/components/shared/people-search';
+import { AppFab } from '@/components/layout/app-fab';
+import { useIsAppShell } from '@/hooks/useMediaQuery';
 import CareTabs from '@/components/dashboard/care-tabs';
 import { TodayTasks } from '@/components/dashboard/today-tasks';
 import ClassDetailDialog from '@/components/dashboard/class-detail-dialog';
 import { CalendarEvent, clearDashboardCache } from '@/lib/services/dashboard';
 import { Section } from '@/components/ui/section';
 import { LoadingOverlay } from '@/components/ui/loading-overlay';
+import { Plus } from 'lucide-react';
 import { toast } from 'sonner';
 import { DateRangePicker } from '@/components/ui/date-range-picker';
 import { getClient } from '@/lib/supabase/client';
@@ -33,6 +38,7 @@ function isToday(dateStr: string): boolean {
 
 export default function DashboardPage() {
   const { selectedBranchId, isAllBranches } = useBranch();
+  const isPhone = useIsAppShell();
 
   const [loading, setLoading] = useState(true);
   const [events, setEvents] = useState<TimetableEvent[]>([]);
@@ -42,6 +48,7 @@ export default function DashboardPage() {
   // Dialog state (reuse existing ClassDetailDialog)
   const [selectedEvent, setSelectedEvent] = useState<CalendarEvent | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [checkIn, setCheckIn] = useState(false);
   const [selectedScheduleId, setSelectedScheduleId] = useState<string>('');
 
   // Fetch data from RPC
@@ -74,7 +81,7 @@ export default function DashboardPage() {
   usePageRefresh(() => loadTimetable(selectedDate));
 
   // Convert TimetableEvent to CalendarEvent for the existing ClassDetailDialog
-  const handleEventClick = (event: TimetableEvent) => {
+  const openEvent = (event: TimetableEvent, startCheckIn = false) => {
     const dateStr = selectedDate;
     const [sh, sm] = event.start_time.split(':').map(Number);
     const [eh, em] = event.end_time.split(':').map(Number);
@@ -124,8 +131,10 @@ export default function DashboardPage() {
     const scheduleId = event.schedule_id;
     setSelectedEvent(calEvent);
     setSelectedScheduleId(scheduleId);
+    setCheckIn(startCheckIn && event.event_type === 'class');
     setDialogOpen(true);
   };
+  const handleEventClick = (event: TimetableEvent) => openEvent(event);
 
   const handleDialogClose = (open: boolean) => {
     if (!open) setDialogOpen(false);
@@ -154,12 +163,29 @@ export default function DashboardPage() {
     if (date) setSelectedDate(date);
   };
 
+  const datePicker = (
+    <DateRangePicker
+      mode="single"
+      value={selectedDate}
+      onChange={handleDateChange}
+      placeholder="เลือกวันที่"
+      withStepper
+      withToday
+      onRefresh={handleRefresh}
+      refreshing={loading}
+      className="w-full lg:w-[380px]"
+    />
+  );
+
   const dateObj = new Date(selectedDate + 'T00:00:00');
 
   return (
     <div className="space-y-4 sm:space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4">
+      {/* Phone: title + branch are in the app top bar (menu item `phoneTitle`) */}
+      <PeopleSearch className="lg:hidden" />
+
+      {/* Header — desktop */}
+      <div className="hidden lg:flex justify-between items-center gap-4">
         <div>
           <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">ตารางเรียน</h1>
           <p className="text-base text-gray-600 mt-1">
@@ -169,28 +195,34 @@ export default function DashboardPage() {
           </p>
         </div>
 
-        <div className="flex items-center gap-2 w-full sm:w-auto">
-          <DateRangePicker
-            mode="single"
-            value={selectedDate}
-            onChange={handleDateChange}
-            placeholder="เลือกวันที่"
-            withStepper
-            withToday
-            onRefresh={handleRefresh}
-            refreshing={loading}
-            className="w-full sm:w-[380px]"
-          />
-        </div>
+        {datePicker}
       </div>
 
       {/* งานวันนี้: งานที่รอทีมอยู่ (ตัวเลขเดียวกับเมนู) */}
       <TodayTasks />
 
       {/* เด็กที่ต้องดูแล: แพ้ · ต้องถ่ายรูป · วันเกิด — one tabbed box (hidden when all empty) */}
-      <CareTabs date={selectedDate} />
+      <CareTabs date={selectedDate} summary />
 
-      {/* Timetable Grid — no card (the grid draws its own lines); "เต็มจอ" button = Section expandable */}
+      {isPhone ? (
+        <section className="space-y-3 pb-16">
+          <div className="flex items-baseline justify-between gap-3">
+            <h2 className="text-lg font-semibold">{isToday(selectedDate) ? 'ตารางวันนี้' : 'ตารางเรียน'}</h2>
+            <span className="text-muted-foreground">{events.length} คาบ</span>
+          </div>
+          {datePicker}
+          <DayAgenda
+            events={events}
+            date={selectedDate}
+            loading={loading}
+            showBranch={isAllBranches}
+            onOpen={handleEventClick}
+            onCheckIn={(event) => openEvent(event, true)}
+          />
+          <AppFab href="/enrollments/new" icon={Plus} label="ลงทะเบียน" />
+        </section>
+      ) : (
+      /* Timetable Grid — no card (the grid draws its own lines); "เต็มจอ" button = Section expandable */
       <Section title="ตาราง เวลา × ห้อง" count={events.length} expandable>
         <div className="relative">
           <LoadingOverlay show={loading} />
@@ -201,6 +233,7 @@ export default function DashboardPage() {
           />
         </div>
       </Section>
+      )}
 
       {/* Class Detail Dialog */}
       <ClassDetailDialog
@@ -208,6 +241,7 @@ export default function DashboardPage() {
         onOpenChange={handleDialogClose}
         event={selectedEvent}
         scheduleId={selectedScheduleId}
+        startWithAttendance={checkIn}
         onAttendanceSaved={handleAttendanceSaved}
         onTeacherChanged={handleTeacherChanged}
       />

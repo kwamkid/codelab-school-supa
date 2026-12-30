@@ -45,6 +45,8 @@ import type { NavCounts } from '@/contexts/NavCountsContext'
 
 export interface NavigationItem {
   name: string;
+  /** phone app shell: the page is in the app look — this title + logo replace the plain top bar */
+  phoneTitle?: string;
   href?: string;
   icon?: LucideIcon;
   iconColor?: string;
@@ -75,6 +77,7 @@ export function buildNavigation(counts: MenuCounts): NavigationItem[] {
     },
     {
       name: 'Dashboard',
+      phoneTitle: 'วันนี้',
       href: '/dashboard',
       icon: Home,
       iconColor: 'text-blue-500',

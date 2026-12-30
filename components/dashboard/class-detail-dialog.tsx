@@ -52,6 +52,8 @@ interface ClassDetailDialogProps {
   onOpenChange: (open: boolean) => void;
   event: CalendarEvent | null;
   scheduleId: string;
+  /** open straight on the attendance checker (regular classes) */
+  startWithAttendance?: boolean;
   onAttendanceSaved?: () => void;
   onTeacherChanged?: () => void;
 }
@@ -68,6 +70,7 @@ export default function ClassDetailDialog({
   onOpenChange, 
   event,
   scheduleId,
+  startWithAttendance = false,
   onAttendanceSaved,
   onTeacherChanged
 }: ClassDetailDialogProps) {
@@ -87,6 +90,10 @@ export default function ClassDetailDialog({
     setShowAttendance(false);
     setTeacherOverride(null);
   }, [scheduleId]);
+
+  useEffect(() => {
+    if (open) setShowAttendance(startWithAttendance);
+  }, [open, scheduleId, startWithAttendance]);
 
   useEffect(() => {
     if (open && event && event.extendedProps.type === 'class') {

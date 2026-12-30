@@ -89,7 +89,7 @@ export function Field({
 /** Save/cancel row under a form — sticks to the bottom of the scroll area so it is always reachable. */
 export function FormActions({ className, children }: { className?: string; children: React.ReactNode }) {
   return (
-    <div className={cn('sticky bottom-0 z-10 -mx-1 flex flex-wrap items-center justify-end gap-2 border-t bg-background/95 px-1 py-3 backdrop-blur pb-safe', className)}>
+    <div className={cn('form-actions sticky bottom-0 z-10 -mx-1 flex flex-wrap items-center justify-end gap-2 border-t bg-background/95 px-1 py-3 backdrop-blur pb-safe', className)}>
       {children}
     </div>
   )
