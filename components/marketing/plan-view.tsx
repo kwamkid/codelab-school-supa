@@ -16,6 +16,7 @@ import { EmptyState } from '@/components/ui/empty-state'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { thaiDateLabel } from '@/lib/format'
 import type { Tone } from '@/lib/marketing/content'
+import { CatapultSteps } from '@/components/marketing/catapult-steps'
 import { useAdminJson } from '@/hooks/useAdminJson'
 import { authFetch } from '@/lib/auth-fetch'
 import { optimistic } from '@/lib/optimistic'
@@ -226,6 +227,12 @@ function Track({ track: t, when }: { track: PlanTrack; when: string }) {
       </div>
       <Section title="บรรยากาศที่อยากได้" description="ภาพจำลองให้ครูเห็นแนวทาง ไม่ใช่แบบต่อจริง">
         <Photos photos={t.photos} />
+      </Section>
+      <Section title="โหลดแล้วกดปุ่มยิง" description={t.launch.handLatch ? 'ภาพหลักการมองจากด้านข้าง เป้าอยู่ทางขวา ครูต้องต่อต้นแบบก่อนถึงจะรู้ตำแหน่งรูจริง' : undefined}>
+        <div className="space-y-6">
+          {t.launch.handLatch && <CatapultSteps />}
+          <ul data-tone={t.tone} className="tone-list">{t.launch.items.map((i) => <li key={i}>{i}</li>)}</ul>
+        </div>
       </Section>
       <div className="grid gap-4 lg:grid-cols-2">
         <Block tone={t.tone} title="จัดฉากป้อม" icon={Target} items={t.scene} />
