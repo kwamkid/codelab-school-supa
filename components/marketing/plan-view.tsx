@@ -228,6 +228,8 @@ function Track({ track: t, when }: { track: PlanTrack; when: string }) {
         <Photos photos={t.photos} />
       </Section>
       <div className="grid gap-4 lg:grid-cols-2">
+        <Block tone={t.tone} title="จัดฉากป้อม" icon={Target} items={t.scene} />
+        <Block tone="yellow" title="เส้นยิงบนพื้น ห้ามเข้าใกล้กว่าเส้น" icon={ShieldCheck} items={[...t.lines, 'ระหว่างยิง ห้ามใครอยู่ระหว่างเส้นกับป้อม']} />
         <Block tone={t.tone} title="เด็กทำอะไรบ้าง" icon={Hammer} items={t.kidsBuild} ordered />
         <Block tone="slate" title="ครูเตรียมไว้ก่อน" icon={Wrench} items={t.teacherPrep} />
       </div>
@@ -309,7 +311,7 @@ function GiftTab({ plan }: { plan: MarketingPlan }) {
           </div>
         </div>
       </Section>
-      <Section title="ลองแปะบนแก้วกระดาษ" description="ภาพจำลองทำด้วย AI จากแบบจริง ยังไม่ใช่รูปถ่ายของที่พิมพ์แล้ว">
+      <Section title="ตัวกระดาษที่ใช้เป็นเป้าในเกม" description="ติดบนแก้วเฉพาะตัวกระดาษ ส่วนตัวพิมพ์ 3D เก็บไว้แจกตอนจบ (ภาพจำลองทำด้วย AI)">
         <div className="plan-photos">
           {g.mockups.map((m) => (
             <figure key={m.src}>
