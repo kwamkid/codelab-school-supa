@@ -4,4 +4,5 @@
 // logins; the shared handler derives redirect_uri from the called path, so
 // both URLs behave identically. New config should use /api/auth/callback/line.
 
-export { GET, dynamic } from '@/app/api/auth/callback/line/route'
+export { GET } from '@/app/api/auth/callback/line/route'
+export const dynamic = 'force-dynamic'

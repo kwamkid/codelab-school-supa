@@ -9,8 +9,9 @@ export const dynamic = 'force-dynamic';
 
 export async function POST(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  props: { params: Promise<{ id: string }> }
 ) {
+  const params = await props.params
   const auth = await requireSuperAdmin(bearer(request.headers.get('authorization')));
   if (!auth.ok) return NextResponse.json({ error: auth.error }, { status: auth.status });
   console.log('[Soft Delete Teacher] Starting soft delete for teacher:', params.id);

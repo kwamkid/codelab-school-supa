@@ -1344,3 +1344,18 @@ button.branch-compact[role='combobox'] { position: relative; width: auto; min-wi
   .round-chip:hover { background: var(--tone-mid); }
   .round-chip[aria-pressed='true'] { background: var(--tone-ink); @apply text-white dark:text-gray-900; }
 }
+
+/* Page to page on phones (components/layout/page-slide.tsx sets the direction on <html data-nav>).
+   The top bar and the tab bar get their own layer so a long page never slides over them. */
+@media (max-width: 1023px) {
+  .admin-topbar { view-transition-name: app-topbar; }
+  .app-tabbar { view-transition-name: app-tabbar; }
+  ::view-transition-group(app-topbar),
+  ::view-transition-group(app-tabbar) { z-index: 1; }
+  ::view-transition-new(.app-slide) { animation: m-fade-in var(--m-base) var(--m-ease-out) both; }
+  ::view-transition-old(.app-slide) { animation: m-fade-out var(--m-fast) var(--m-ease-in) both; }
+  html[data-nav='forward']::view-transition-new(.app-slide) { animation: m-vt-from-right var(--m-page) var(--m-ease-out) both; }
+  html[data-nav='forward']::view-transition-old(.app-slide) { animation: m-vt-to-left var(--m-fast) var(--m-ease-in) both; }
+  html[data-nav='back']::view-transition-new(.app-slide) { animation: m-vt-from-left var(--m-page) var(--m-ease-out) both; }
+  html[data-nav='back']::view-transition-old(.app-slide) { animation: m-vt-to-right var(--m-fast) var(--m-ease-in) both; }
+}

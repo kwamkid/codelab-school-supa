@@ -113,8 +113,9 @@ function parsePath(pathname: string) {
 // GET handler
 export async function GET(
   request: NextRequest,
-  { params }: { params: { path: string[] } }
+  props: { params: Promise<{ path: string[] }> }
 ) {
+  const params = await props.params;
   try {
     const user = await verifyAuth(request);
     if (!user) {
@@ -202,8 +203,9 @@ export async function GET(
 // POST handler
 export async function POST(
   request: NextRequest,
-  { params }: { params: { path: string[] } }
+  props: { params: Promise<{ path: string[] }> }
 ) {
+  const params = await props.params;
   try {
     const user = await verifyAuth(request);
     if (!user) {
@@ -275,8 +277,9 @@ export async function POST(
 // PUT handler
 export async function PUT(
   request: NextRequest,
-  { params }: { params: { path: string[] } }
+  props: { params: Promise<{ path: string[] }> }
 ) {
+  const params = await props.params;
   try {
     const user = await verifyAuth(request);
     if (!user) {
@@ -346,8 +349,9 @@ export async function PUT(
 // DELETE handler
 export async function DELETE(
   request: NextRequest,
-  { params }: { params: { path: string[] } }
+  props: { params: Promise<{ path: string[] }> }
 ) {
+  const params = await props.params;
   try {
     const user = await verifyAuth(request);
     if (!user) {

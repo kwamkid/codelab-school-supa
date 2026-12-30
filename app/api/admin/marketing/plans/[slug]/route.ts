@@ -9,10 +9,11 @@ import { MARKETING_PLANS, cleanRounds } from '@/lib/marketing/plans'
 
 export const dynamic = 'force-dynamic'
 
-type Ctx = { params: { slug: string } }
+type Ctx = { params: Promise<{ slug: string }> }
 const keyOf = (slug: string) => `marketing_plan:${slug}`
 
-export async function GET(request: NextRequest, { params }: Ctx) {
+export async function GET(request: NextRequest, ctx: Ctx) {
+  const params = await ctx.params
   const auth = await requireSuperAdmin(bearer(request.headers.get('authorization')))
   if (!auth.ok) return NextResponse.json({ error: auth.error }, { status: auth.status })
   const plan = MARKETING_PLANS.find((p) => p.slug === params.slug)
@@ -25,7 +26,8 @@ export async function GET(request: NextRequest, { params }: Ctx) {
   }
 }
 
-export async function PUT(request: NextRequest, { params }: Ctx) {
+export async function PUT(request: NextRequest, ctx: Ctx) {
+  const params = await ctx.params
   const auth = await requireSuperAdmin(bearer(request.headers.get('authorization')))
   if (!auth.ok) return NextResponse.json({ error: auth.error }, { status: auth.status })
   const plan = MARKETING_PLANS.find((p) => p.slug === params.slug)

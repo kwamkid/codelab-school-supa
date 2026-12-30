@@ -48,6 +48,7 @@ import { Badge } from '@/components/ui/badge';
 import { NavCountsProvider } from '@/contexts/NavCountsContext';
 import { AppMenuProvider } from '@/contexts/AppMenuContext';
 import { AppHead } from '@/components/layout/app-head';
+import { PageSlide } from '@/components/layout/page-slide';
 import { buildNavigation, filterNavigation, menuHrefs, type NavigationItem } from '@/components/layout/app-menu';
 import { AppTabBar } from '@/components/layout/app-tab-bar';
 import { PullToRefresh } from '@/components/layout/pull-to-refresh';
@@ -821,7 +822,9 @@ function AdminLayoutContent({ children }: { children: ReactNode }) {
                 ? <AccessDenied roles={routeRuleFor(pathname)?.roles} />
                 : (
                   <NavCountsProvider value={navCounts}>
-                    <AppMenuProvider value={appMenu}>{children}</AppMenuProvider>
+                    <AppMenuProvider value={appMenu}>
+                      <PageSlide pathname={pathname}>{children}</PageSlide>
+                    </AppMenuProvider>
                   </NavCountsProvider>
                 )}
             </div>

@@ -3,7 +3,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, useParams } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/ui/page-header';
 import { Badge } from '@/components/ui/badge';
@@ -113,7 +113,8 @@ const sourceConfig = {
   phone: { label: 'โทรศัพท์', color: 'bg-purple-100 text-purple-700' }
 };
 
-export default function TrialBookingDetailPage({ params }: { params: { id: string } }) {
+export default function TrialBookingDetailPage() {
+  const params = useParams<{ id: string }>();
   const searchParams = useSearchParams();
   const router = useRouter();
   const { adminUser } = useAuth();
