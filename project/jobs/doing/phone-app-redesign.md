@@ -19,7 +19,7 @@ Rules of what is built: `.claude/rules/design-system.md` → "Phone app shell".
 - 30 Dec 2026: all other pages in the app look: class detail/new/edit, assistant, attendance (list, session picker, checker), parents, students, allergies, 15 reports — abee4c3. Chat list follows the top-bar branch (chats without a branch stay visible: 96% have none), branch picker on a trial booking without one, `paused` = พักเรียน everywhere, duplicate follow-up tab on `/trial` and dead enrollment/makeup files removed — f1a1ea5. Build + tsc OK, checked at 360/390px, nothing saved.
 
 ## Left
-- [ ] Push f1a1ea5 + abee4c3 (on main, not pushed).
+- [x] Pushed f1a1ea5 + abee4c3 to main (97558f1..9331db7, 2026-12-31).
 - [ ] รอคุณแอม: try branch `upgrade-next-16` (Next 16.5, React 19.3, page slides; `components/layout/page-slide.tsx`), then merge to main. tsc + build pass; never opened in a browser: Claude may not start a server. Needs a Vercel preview (push of the branch) or the owner running it.
 
 ## Resume note
