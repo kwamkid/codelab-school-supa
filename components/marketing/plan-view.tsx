@@ -6,7 +6,7 @@
 import { useState } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
-import { AlertTriangle, CalendarDays, CalendarHeart, CheckCircle2, ClipboardList, Copy, Download, Gift, Hammer, HelpCircle, Megaphone, Package, Printer, ShieldCheck, Target, Timer, Trophy, Users, Wrench } from 'lucide-react'
+import { AlertTriangle, CalendarDays, CalendarHeart, CheckCircle2, ClipboardList, Copy, Download, Gift, Hammer, HelpCircle, Megaphone, Package, Printer, ShieldCheck, ShoppingCart, Target, Timer, Trophy, Users, Wrench } from 'lucide-react'
 import { toast } from 'sonner'
 import { PageHeader } from '@/components/ui/page-header'
 import { Section } from '@/components/ui/section'
@@ -91,11 +91,13 @@ function PlanTabs({ plan }: { plan: MarketingPlan }) {
             <TrackLogo track={t} />
           </TabsTrigger>
         ))}
+        <TabsTrigger value="scene">ฉากและของที่ซื้อ</TabsTrigger>
         <TabsTrigger value="gift">ของแจก</TabsTrigger>
         <TabsTrigger value="promo">โปรโมต</TabsTrigger>
       </TabsList>
       <TabsContent value="overview" variant="line"><Overview plan={plan} rounds={rounds} onToggle={toggle} disabled={!data} /></TabsContent>
       {plan.tracks.map((t) => <TabsContent key={t.key} value={t.key} variant="line"><Track track={t} cards={plan.missionCards} when={slotText(plan, rounds, t.key)} /></TabsContent>)}
+      <TabsContent value="scene" variant="line"><SceneTab scene={plan.scene} /></TabsContent>
       <TabsContent value="gift" variant="line"><GiftTab plan={plan} /></TabsContent>
       <TabsContent value="promo" variant="line"><Promo plan={plan} rounds={rounds} /></TabsContent>
     </Tabs>
@@ -308,6 +310,41 @@ function SpinnerCut() {
       <text x="320" y="137" className="on-part">แกนอยู่นิ่ง</text>
       <text x="320" y="244">นิ้วชี้จับตรงนี้</text>
     </svg>
+  )
+}
+
+/** Backdrop + box fronts for the print shop, and the shopping list */
+function SceneTab({ scene }: { scene: MarketingPlan['scene'] }) {
+  return (
+    <div className="space-y-8">
+      <Block tone="yellow" title="ทำตามลำดับนี้" icon={ClipboardList} items={scene.steps} ordered />
+      <Section title="ไฟล์ส่งร้านพิมพ์" description="PDF ขนาดจริง เส้นสีชมพูคือเส้นตัด">
+        <div className="grid gap-6 lg:grid-cols-2">
+          {scene.prints.map((p) => (
+            <div key={p.file} className="space-y-3">
+              <Image src={p.image} alt={p.alt} width={1680} height={840} sizes="(min-width: 1024px) 50vw, 100vw" className="h-auto w-full rounded-2xl" />
+              <h3 className="text-lg font-semibold">{p.title}</h3>
+              <ul data-tone="violet" className="tone-list">{p.spec.map((s) => <li key={s}>{s}</li>)}</ul>
+              <Button asChild variant="outline"><a href={p.file} download><Download className="h-4 w-4" /> โหลด PDF {p.title}</a></Button>
+            </div>
+          ))}
+        </div>
+      </Section>
+      <Section title="รายการซื้อ" description="ราคาหน้าเว็บวันที่ 30 ธ.ค. 69 เช็คอีกครั้งก่อนสั่ง">
+        <div className="grid gap-4 lg:grid-cols-2">
+          {scene.shopping.map((s) => (
+            <div key={s.name} data-tone="orange" className="tone-block space-y-2">
+              <div className="tone-block-title"><ShoppingCart className="h-5 w-5" /> {s.name}</div>
+              <p className="text-base font-semibold">{s.quantity}</p>
+              <p className="text-base leading-relaxed">{s.spec}</p>
+              <p className="text-base leading-relaxed">ราคา: {s.price}</p>
+              {s.shop && <Button asChild variant="outline"><a href={s.shop.url} target="_blank" rel="noreferrer"><ShoppingCart className="h-4 w-4" /> ดูที่ {s.shop.label}</a></Button>}
+            </div>
+          ))}
+        </div>
+      </Section>
+      <Block tone="green" title="ประกอบฉากหน้างาน" icon={Hammer} items={scene.setup} ordered />
+    </div>
   )
 }
 
