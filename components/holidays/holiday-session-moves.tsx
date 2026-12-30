@@ -158,7 +158,6 @@ export function HolidaySessionMoves({ savedCount }: { savedCount: number }) {
                     date: sample.nextDate,
                     startTime: sample.startTime,
                     endTime: sample.endTime,
-                    endDate: sample.newEndDate,
                   }])}
                 </p>
               )}

@@ -1,8 +1,9 @@
 // lib/class-move-message.ts
 // LINE text to a family when classes moved because of a holiday. One message per family.
+// Owner 31 Dec 2026: only the holiday and "see you on …"; no word about moved or last sessions.
 // Used by the preview in the holidays page and by the sender, so staff see the real text.
 
-import { thaiDateLabel, thaiDateRangeLabel, thaiWeekdayDateLabel, addDaysYmd } from '@/lib/format'
+import { thaiDateRangeLabel, thaiFullWeekdayDateLabel, addDaysYmd } from '@/lib/format'
 
 export interface MoveLesson {
   student: string
@@ -10,7 +11,6 @@ export interface MoveLesson {
   date: string // YYYY-MM-DD, next lesson
   startTime: string // HH:MM
   endTime: string
-  endDate: string
 }
 
 export interface Closure {
@@ -36,20 +36,16 @@ export function buildClassMoveMessage(closures: Closure[], lessons: MoveLesson[]
   for (const l of lessons) byStudent.set(l.student, [...(byStudent.get(l.student) || []), l])
 
   return [
-    '📅 แจ้งวันหยุดและเลื่อนคลาสเรียน',
+    '📅 แจ้งวันหยุด',
     '',
     ...closures.map((c) => `CodeLab หยุด “${c.name}” ${thaiDateRangeLabel(c.from, c.to)}`),
-    'คาบเรียนที่ตรงกับวันหยุดเลื่อนออกไป จำนวนครั้งเรียนครบเท่าเดิมค่ะ',
     ...Array.from(byStudent).flatMap(([student, list]) => [
       '',
       `👤 ${student}`,
       ...list.flatMap((l) => [
         `• ${l.subject}`,
-        `   เรียนครั้งต่อไป: ${thaiWeekdayDateLabel(l.date)} เวลา ${l.startTime}–${l.endTime} น.`,
-        `   เรียนครั้งสุดท้าย: ${thaiDateLabel(l.endDate)}`,
+        `   แล้วพบกัน${thaiFullWeekdayDateLabel(l.date)} เวลา ${l.startTime}–${l.endTime} น.`,
       ]),
     ]),
-    '',
-    'หากไม่สะดวกวันไหน พิมพ์แจ้งในแชทนี้ได้เลยค่ะ 🙏',
   ].join('\n')
 }

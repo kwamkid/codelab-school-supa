@@ -34,6 +34,14 @@ export function thaiWeekdayDateLabel(ymd: string): string {
   return `${THAI_WEEKDAYS_SHORT[new Date(Date.UTC(y, m - 1, d)).getUTCDay()]} ${d} ${THAI_MONTHS_SHORT[m - 1]}`
 }
 
+export const THAI_WEEKDAYS_FULL = ['อาทิตย์', 'จันทร์', 'อังคาร', 'พุธ', 'พฤหัสบดี', 'ศุกร์', 'เสาร์']
+
+/** 'YYYY-MM-DD' → 'วันเสาร์ที่ 9 ม.ค.' (for sentences) */
+export function thaiFullWeekdayDateLabel(ymd: string): string {
+  const [y, m, d] = ymd.slice(0, 10).split('-').map(Number)
+  return `วัน${THAI_WEEKDAYS_FULL[new Date(Date.UTC(y, m - 1, d)).getUTCDay()]}ที่ ${d} ${THAI_MONTHS_SHORT[m - 1]}`
+}
+
 /** Today's date in Bangkok as 'YYYY-MM-DD', whatever the device/server timezone. */
 export function bangkokToday(): string {
   return new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Bangkok' })
