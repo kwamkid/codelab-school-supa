@@ -318,14 +318,14 @@ function SceneTab({ scene }: { scene: MarketingPlan['scene'] }) {
   return (
     <div className="space-y-8">
       <Block tone="yellow" title="ทำตามลำดับนี้" icon={ClipboardList} items={scene.steps} ordered />
-      <Section title="ไฟล์ส่งร้านพิมพ์" description="PDF ขนาดจริง เส้นสีชมพูคือเส้นตัด">
+      <Section title="แบบและขนาดที่ต้องพิมพ์" description="PDF ขนาดจริงทั้ง 2 ไฟล์">
         <div className="grid gap-6 lg:grid-cols-2">
           {scene.prints.map((p) => (
             <div key={p.file} className="space-y-3">
-              <Image src={p.image} alt={p.alt} width={1680} height={840} sizes="(min-width: 1024px) 50vw, 100vw" className="h-auto w-full rounded-2xl" />
+              <Image src={p.image} alt={p.alt} width={p.width} height={p.height} sizes="(min-width: 1024px) 50vw, 100vw" className="h-auto w-full rounded-2xl" />
               <h3 className="text-lg font-semibold">{p.title}</h3>
               <ul data-tone="violet" className="tone-list">{p.spec.map((s) => <li key={s}>{s}</li>)}</ul>
-              <Button asChild variant="outline"><a href={p.file} download><Download className="h-4 w-4" /> โหลด PDF {p.title}</a></Button>
+              <Button asChild variant="outline"><a href={p.file} download><Download className="h-4 w-4" /> โหลด PDF ขนาดจริง</a></Button>
             </div>
           ))}
         </div>
