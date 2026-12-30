@@ -64,16 +64,16 @@ def tower(cx,w,top,roof,seed,win,fl):
 def wall(x,w,top,k,ch,seed,dark=False):
     top_=cren(x,top,w,k,ch);pts=[(x,H)]+top_+[(x+w,H)];sil.append(Polygon(pts))
     art.append(stones(x,top-ch,w,H-top+ch,13,7,seed,P(pts,'#000','none',0),dark)+P(pts,'none',INK,.9))
-logo=re.search(r'(?s)<g>.*</g>',open('public/logo-white.svg').read()).group().replace('class="st0"','fill="#ef443a"').replace('class="st1"','fill="#ffffff"')
-LW=47;LK=LW/140.89                 # real logo, white text version, straight on the dark keep: no plate behind it
+logo=re.search(r'(?s)<g id="Layer_1-2">.*</g>',open('public/logo-just-logo.svg').read()).group().replace('class="cls-1"','fill="#ef443a"')
+LW=20;LK=LW/1200                   # symbol only (owner), straight on the dark keep: no plate behind it
 tower(150,20,40,24,7,(53,),-1)
 wall(24,192,66,14,6,9)             # curtain wall
 for x in(134,177):art.append(window(x,84,7,12))
-KX,KT,SY,SR=86,31,65,12            # keep left of the middle seam, above what the boxes hide
+KX,KT,SY,SR=86,31,71,10            # keep left of the middle seam, above what the boxes hide
 wall(KX-29,58,KT,5,6,5,True)
-art.append(f'<g transform="translate({KX-LW/2} 36.5) scale({LK})">{logo}</g>')
+art.append(f'<g transform="translate({KX-LW/2} 33.4) scale({LK})">{logo}</g>')
 art.append(star(KX,SY,SR))
-for d in(-20,20):art.append(window(KX+d,66,6.5,11)+window(KX+d,90,6.5,11))
+for d in(-20,20):art.append(window(KX+d,70,6.5,11)+window(KX+d,94,6.5,11))
 tower(26,28,46,33.7,11,(64,90),1);tower(214,28,46,33.7,12,(64,90),-1)
 bush=unary_union([Point(x,y).buffer(r,48) for x,y,r in((4,120,14),(20,124,13),(36,126,10),(204,126,10),(220,124,13),(236,120,14))]).intersection(box(0,90,W,H));sil.append(bush);art.append(path(bush,'#2F8F6B'))
 cut=unary_union(sil).buffer(2,join_style=1).buffer(15,64).buffer(-15,64)
