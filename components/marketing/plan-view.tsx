@@ -236,7 +236,7 @@ function Track({ track: t, when, cards }: { track: PlanTrack; when: string; card
           <p className="text-xl font-bold leading-relaxed">{t.mission.task}</p>
           <div className="grid gap-4 lg:grid-cols-2">
             <div>
-              <div className="tone-block-title"><CheckCircle2 className="h-5 w-5" /> เครื่องต้องทำได้</div>
+              <div className="tone-block-title"><CheckCircle2 className="h-5 w-5" />{t.launch.drive ? 'หุ่นต้องทำได้' : 'เครื่องต้องทำได้'}</div>
               <ul className="tone-list">{t.mission.must.map((i) => <li key={i}>{i}</li>)}</ul>
             </div>
             <div className="space-y-4">
@@ -255,16 +255,16 @@ function Track({ track: t, when, cards }: { track: PlanTrack; when: string; card
       <Section title="โต๊ะตัวอย่าง" description="จัดแบบในรูป เด็กเดินมาดูได้ตลอดตอนต่อ รูปเป็นภาพจำลอง ไม่ใช่แบบต่อจริง">
         <div className="space-y-6">
           <Photos photos={[t.sample.photo]} />
-          {t.sample.build && <CatapultSteps build={t.sample.build} />}
+          {t.sample.build && <CatapultSteps build={t.sample.build} drive={t.launch.drive} />}
           <ul data-tone={t.tone} className="tone-list">{t.sample.items.map((i) => <li key={i}>{i}</li>)}</ul>
         </div>
       </Section>
       <Section title="บรรยากาศที่อยากได้" description="ภาพจำลองให้ครูเห็นแนวทาง ไม่ใช่แบบต่อจริง">
         <Photos photos={t.photos} />
       </Section>
-      <Section title="โหลดแล้วกดปุ่มยิง" description={t.launch.handLatch ? 'ภาพหลักการมองจากด้านข้าง เป้าอยู่ทางขวา ครูต้องต่อต้นแบบก่อนถึงจะรู้ตำแหน่งรูจริง' : undefined}>
+      <Section title={t.launch.drive ? 'เติมลูก ขับไป แล้วกดยิง' : 'โหลดแล้วกดปุ่มยิง'} description={t.launch.handLatch ? 'ภาพหลักการมองจากด้านข้าง เป้าอยู่ทางขวา ครูต้องต่อต้นแบบก่อนถึงจะรู้ตำแหน่งรูจริง' : undefined}>
         <div className="space-y-6">
-          {t.launch.handLatch && <CatapultSteps />}
+          {t.launch.handLatch && <CatapultSteps drive={t.launch.drive} />}
           <ul data-tone={t.tone} className="tone-list">{t.launch.items.map((i) => <li key={i}>{i}</li>)}</ul>
         </div>
       </Section>

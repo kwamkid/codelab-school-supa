@@ -40,10 +40,10 @@ const html = renderToStaticMarkup(
       <section key={t.key} className="page" style={{ '--ink': INK[t.key] } as React.CSSProperties}>
         <header><img className="vex" src={pub(t.logo)} /><span>อายุ {t.ages}</span><img className="cl" src={pub('/logo.svg')} /></header>
         <div className="task"><small>โจทย์</small><h1>{t.mission.task}</h1></div>
-        <div><h2>เครื่องต้องทำได้</h2><ul className="must">{t.mission.must.map((m) => <li key={m}>{m}</li>)}</ul></div>
-        {t.sample.build && <div className="row"><h2>ต่อ 3 ขั้น</h2><CatapultSteps build={t.sample.build} /></div>}
+        <div><h2>{t.launch.drive ? 'หุ่นต้องทำได้' : 'เครื่องต้องทำได้'}</h2><ul className="must">{t.mission.must.map((m) => <li key={m}>{m}</li>)}</ul></div>
+        {t.sample.build && <div className="row"><h2>ต่อ 3 ขั้น</h2><CatapultSteps build={t.sample.build} drive={t.launch.drive} /></div>}
         {t.launch.handLatch
-          ? <div className="row"><h2>ยิง 3 จังหวะ</h2><CatapultSteps /></div>
+          ? <div className="row"><h2>ยิง 3 จังหวะ</h2><CatapultSteps drive={t.launch.drive} /></div>
           : <div><h2>ตารางจดผลยิง</h2><table><thead><tr><th>ลูกที่</th><th>หนังยางกี่เส้น</th><th>ตำแหน่งแขน</th><th>โดนหรือไม่</th></tr></thead><tbody>{[1, 2, 3, 4, 5].map((n) => <tr key={n}><td>{n}</td><td /><td /><td /></tr>)}</tbody></table></div>}
         <div className="foot"><div><h2>ผ่านเมื่อ</h2>{t.mission.pass}</div><div className="stuck"><h2>ติดตรงไหน</h2>{t.mission.stuck}</div></div>
       </section>
