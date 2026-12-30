@@ -19,8 +19,18 @@ function filterAndSort(
   search: string,
   funnelMap: Record<string, ChatFunnelInfo>,
   funnelDbIds: Set<string> | null,
+  topBranchId: string | null,
 ): ChatConversation[] {
   let result = list;
+
+  // Branch picked in the app's top bar: hide chats that belong only to another branch.
+  // Most chats have no branch yet, so those stay visible in every branch.
+  if (topBranchId) {
+    result = result.filter((c) => {
+      const ids = c.contact?.branchIds;
+      return !ids?.length || ids.includes(topBranchId);
+    });
+  }
 
   // funnel stage / ad campaign: a row matches if its loaded funnel info matches,
   // or (info not loaded yet) the DB query returned it
@@ -98,7 +108,8 @@ interface ConversationListProps {
   onPrefetch?: (id: string) => void;
   loading: boolean;
   branches: Branch[];
-  defaultBranchId?: string | null;
+  /** branch picked in the app's top bar (null = all) */
+  topBranchId?: string | null;
   onLoadMore?: () => void;
   hasMore?: boolean;
   loadingMore?: boolean;
@@ -116,7 +127,7 @@ export default function ConversationList({
   onPrefetch,
   loading,
   branches,
-  defaultBranchId,
+  topBranchId = null,
   onLoadMore,
   hasMore,
   loadingMore,
@@ -125,10 +136,7 @@ export default function ConversationList({
 }: ConversationListProps) {
   const activeId = selectedId ?? activeConversationId ?? null;
   const [search, setSearch] = useState('');
-  const [filters, setFilters] = useState<ChatFilters>({
-    ...DEFAULT_FILTERS,
-    branchId: defaultBranchId || null,
-  });
+  const [filters, setFilters] = useState<ChatFilters>(DEFAULT_FILTERS);
 
   // DB augmentation pools (merged with the loaded conversations for display)
   const [tagResults, setTagResults] = useState<ChatConversation[]>([]);   // tag filter → auto from DB
@@ -176,8 +184,8 @@ export default function ConversationList({
     [filters.funnelStage, filters.adCampaign, funnelResults]
   );
   const filtered = useMemo(
-    () => filterAndSort(pool, filters, search, funnelMap, funnelDbIds),
-    [pool, filters, search, funnelMap, funnelDbIds]
+    () => filterAndSort(pool, filters, search, funnelMap, funnelDbIds, topBranchId),
+    [pool, filters, search, funnelMap, funnelDbIds, topBranchId]
   );
 
   // Tag filter → fetch matching conversations from the whole DB automatically

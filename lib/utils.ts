@@ -335,6 +335,7 @@ export function getStatusColor(status: string): string {
     'active': 'bg-green-100 text-green-700',
     'dropped': 'bg-red-100 text-red-700',
     'transferred': 'bg-yellow-100 text-yellow-700',
+    'paused': 'bg-amber-100 text-amber-700',
     
     // Payment status
     'pending': 'bg-yellow-100 text-yellow-700',
@@ -363,6 +364,7 @@ export function getStatusText(status: string): string {
     'active': 'กำลังเรียน',
     'dropped': 'ยกเลิก',
     'transferred': 'ย้ายคลาส',
+    'paused': 'พักเรียน',
     
     // Payment status
     'pending': 'รอชำระ',

@@ -723,7 +723,7 @@ export default function EnrollmentEditForm({ enrollment }: EnrollmentEditFormPro
         <Alert>
           <AlertCircle className="h-4 w-4" />
           <AlertDescription>
-            การลงทะเบียนนี้มีสถานะ "{enrollment.status === 'dropped' ? 'ยกเลิก' : enrollment.status === 'transferred' ? 'ย้ายคลาส' : 'จบแล้ว'}" 
+            การลงทะเบียนนี้มีสถานะ "{enrollment.status === 'dropped' ? 'ยกเลิก' : enrollment.status === 'transferred' ? 'ย้ายคลาส' : enrollment.status === 'paused' ? 'พักเรียน' : 'จบแล้ว'}" 
             สามารถแก้ไขได้เฉพาะข้อมูลการชำระเงินเท่านั้น
           </AlertDescription>
         </Alert>

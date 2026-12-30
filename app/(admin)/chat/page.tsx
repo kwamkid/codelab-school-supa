@@ -831,7 +831,7 @@ export default function ChatPage() {
             onPrefetch={handlePrefetchMessages}
             loading={loadingConversations}
             branches={branches}
-            defaultBranchId={null}
+            topBranchId={selectedBranchId}
             onLoadMore={handleLoadMoreConversations}
             funnelMap={funnelMap}
             onNeedFunnel={loadFunnelIfMissing}

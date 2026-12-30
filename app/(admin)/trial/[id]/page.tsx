@@ -89,6 +89,7 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { BranchBadge } from '@/components/ui/branch-badge';
+import { FormSelect } from '@/components/ui/form-select';
 import { SubjectBadge } from '@/components/ui/subject-badge';
 import { ParentInfo, StudentInfo } from '@/components/ui/person-info';
 import { DetailPanel, DetailSection, DetailRows, DetailRow } from '@/components/ui/detail-panel';
@@ -129,7 +130,7 @@ export default function TrialBookingDetailPage({ params }: { params: { id: strin
   // Edit states
   const [editingParent, setEditingParent] = useState(false);
   const [editingStudent, setEditingStudent] = useState<number | null>(null);
-  const [editingBranch, setEditingBranch] = useState(false);
+  const [savingBranch, setSavingBranch] = useState(false);
   const [tempParentData, setTempParentData] = useState({ name: '', phone: '' });
   const [tempStudentData, setTempStudentData] = useState<any>({});
   const [tempBranchId, setTempBranchId] = useState<string>('');
@@ -315,23 +316,19 @@ export default function TrialBookingDetailPage({ params }: { params: { id: strin
     }
   };
 
-  const handleBranchEdit = () => {
-    if (!booking) return;
-    setTempBranchId(booking.branchId || '');
-    setEditingBranch(true);
-  };
-
   const handleBranchSave = async () => {
-    if (!booking || !tempBranchId) return;
-    
+    if (!booking || !tempBranchId || savingBranch) return;
+
+    setSavingBranch(true);
     try {
       await updateBookingBranch(booking.id, tempBranchId);
       setBooking({ ...booking, branchId: tempBranchId });
-      setEditingBranch(false);
       toast.success('บันทึกข้อมูลสาขาเรียบร้อย');
     } catch (error) {
       console.error('Error updating branch:', error);
       toast.error('ไม่สามารถบันทึกข้อมูลได้');
+    } finally {
+      setSavingBranch(false);
     }
   };
 
@@ -574,6 +571,17 @@ export default function TrialBookingDetailPage({ params }: { params: { id: strin
                   กรุณาเลือกสาขาก่อนจึงจะสามารถนัดหมายทดลองเรียนได้
                 </AlertDescription>
               </Alert>
+              <div className="mt-4 flex max-w-xl gap-2">
+                <div className="min-w-0 flex-1">
+                  <FormSelect
+                    value={tempBranchId}
+                    onValueChange={setTempBranchId}
+                    placeholder="เลือกสาขา"
+                    options={branches.map((b) => ({ value: b.id, label: b.name }))}
+                  />
+                </div>
+                <Button onClick={handleBranchSave} disabled={!tempBranchId || savingBranch}>บันทึกสาขา</Button>
+              </div>
             </DetailSection>
           )}
 

@@ -103,6 +103,7 @@ const statusTones: Record<string, PillTone> = {
   'completed': 'gray',
   'dropped': 'red',
   'transferred': 'blue',
+  'paused': 'amber',
 };
 
 const statusLabels = {
@@ -110,6 +111,7 @@ const statusLabels = {
   'completed': 'จบแล้ว',
   'dropped': 'ยกเลิก',
   'transferred': 'ย้ายคลาส',
+  'paused': 'พักเรียน',
 };
 
 const paymentStatusTones: Record<string, PillTone> = {

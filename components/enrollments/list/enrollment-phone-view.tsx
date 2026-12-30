@@ -201,7 +201,7 @@ function EnrollmentCard({
       <Link href={`/enrollments/${e.id}`} className="class-card-main m-pressable">
         <span className="class-card-tags">
           {!dropped && <Pill tone={PAYMENT_TONE[e.payment.status]} size="sm">{paymentLabels[e.payment.status]}</Pill>}
-          <Pill tone={info.upcoming ? 'amber' : STATUS_TONE[e.status]} size="sm">{info.upcoming ? 'รอเริ่มเรียน' : statusLabels[e.status] ?? 'พักเรียน'}</Pill>
+          <Pill tone={info.upcoming ? 'amber' : STATUS_TONE[e.status]} size="sm">{info.upcoming ? 'รอเริ่มเรียน' : statusLabels[e.status]}</Pill>
           {showBranch && <BranchBadge branchId={e.branchId} name={info.branchName} size="sm" />}
         </span>
 

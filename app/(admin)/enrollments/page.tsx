@@ -75,6 +75,7 @@ const statusColors = {
   'completed': 'bg-gray-100 text-gray-700',
   'dropped': 'bg-red-100 text-red-700',
   'transferred': 'bg-blue-100 text-blue-700',
+  'paused': 'bg-amber-100 text-amber-700',
 };
 
 const statusLabels = {
@@ -82,6 +83,7 @@ const statusLabels = {
   'completed': 'จบแล้ว',
   'dropped': 'ยกเลิก',
   'transferred': 'ย้ายคลาส',
+  'paused': 'พักเรียน',
 };
 
 const paymentStatusColors = {
