@@ -75,7 +75,8 @@ Content folder `~/Projects/codelab/codelab-content/2027-01/`.
 - [ ] Pre-Com post 27 Jan: `pre-com-2570.jpg` shows wrong ages, fix before use
 
 ## 🗓️ Sessions left on holidays — 2026-12-30
-- [ ] รอคุณแอม: 64 class sessions between 24 Dec 2026 and 4 Jan 2027 are still `scheduled` although all 12 days are national holidays in `holidays` (เมืองทองธานี 41, พระราม 2 23; none checked in). Were they taught? If not, move or cancel them; `get_class_reminders` and the reminders route have no holiday check, and class reminders were logged during these days (latest 29 Dec), so parents may be reminded of closed days: fix that, and decide whether adding a holiday should shift existing sessions.
+- [x] Owner 2026-12-31: closed until 4 Jan, move the classes. 25 started classes / 107 sessions re-dated in place past the closure (first lesson from 5 Jan, end_date updated); old dates in DB table `backup_newyear_shift_20261231`. Cancelled/completed classes (0 students) left alone. No LINE sent to parents.
+- [ ] `get_class_reminders`, `get_teacher_daily_digest` and the reminders route have no holiday check, and adding a holiday does not move sessions already booked: same problem on the next closure.
 
 ## 🔐 Supabase advisor leftovers — 2026-12-30
 - [ ] 102 warnings + 44 info left after the one RLS error was fixed (a618ccd). Not urgent; go through them by type.
