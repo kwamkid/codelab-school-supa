@@ -2,7 +2,7 @@
 > Work not yet picked up by any chat, grouped by topic.
 
 <!-- toc -->
-**Contents** (9)
+**Contents** (10)
 - 📊 Teacher attendance data — 2026-11-20
 - 💬 Chat upgrade (aoo parity, no funnel) — 2026-12-07
 - 🧪 Admin test mode for every parent form — 2026-12-10
@@ -12,6 +12,7 @@
 - 📣 Social content leftovers — 2026-12-30
 - 🗓️ Sessions left on holidays — 2026-12-30
 - 🔐 Supabase advisor leftovers — 2026-12-30
+- 🧹 Leftovers seen during the phone redesign — 2026-12-30
 <!-- /toc -->
 
 ---
@@ -78,3 +79,11 @@ Content folder `~/Projects/codelab/codelab-content/2027-01/`.
 
 ## 🔐 Supabase advisor leftovers — 2026-12-30
 - [ ] 102 warnings + 44 info left after the one RLS error was fixed (a618ccd). Not urgent; go through them by type.
+
+## 🧹 Leftovers seen during the phone redesign — 2026-12-30
+- [ ] `/reports/availability` is slow (7–10 s under load): `getDayConflicts` in `lib/utils/availability.ts` reads all classes, makeups and trials on every date change
+- [ ] `useAdminJson`: a failed load shows only a toast, the page then looks like "no data"
+- [ ] Dark mode on desktop: `CHART_COLORS.ink` line nearly invisible (`lib/chart-theme.ts`), selected `Tabs` bright white
+- [ ] Date picker "x" does nothing on chat-funnel, chat-admins, chat-export
+- [ ] `components/reports/report-phone.tsx` and `components/reports/phone/report-blocks.tsx` overlap: merge into one
+- [ ] `components/classes/makeup-class-dialog.tsx` is not imported anywhere: delete

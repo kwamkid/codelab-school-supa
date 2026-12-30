@@ -82,5 +82,5 @@ Limits: content is edited in the source file, not in the page. Uses private stor
 Super admin only. "แผนการตลาด" (`/marketing/plans`) lists the year's camps in school breaks (Thai / international schools, draft weeks) and 18 special days with a draft idea, when to start and a status (has a plan / not done yet). A finished plan opens as tabs: overview with rounds to switch on per branch, one tab per theme (mission, sample table, how to build and shoot), scene and shopping list, giveaway with 3D model and print files, promotion with a ready post. Limits: list and plans are written in code, only the chosen rounds are saved from the page.
 
 ## Phone app look — 2026-12-30
-On a phone the staff app works like a native app: tabs at the bottom, a full menu page, pull down to refresh, forms opening as sheets from the bottom. Pages in the new look: Today, trial bookings, follow-up calls, classes and attendance, chat, teacher home, enrollments (list, detail, new) and leave/makeup. The computer layout is unchanged.
-Limits: other pages (parents, students, reports, class detail …) still use the older phone layout.
+On a phone the staff app works like a native app: tabs at the bottom, a full menu page, pull down to refresh, forms opening as sheets from the bottom. Pages in the new look: Today, trial bookings, follow-up calls, classes and attendance, chat, teacher home, enrollments, leave/makeup, parents, students and all reports. The computer layout is unchanged.
+Limits: settings, basic data, VEX, events, quiz and marketing pages still use the older phone layout.
