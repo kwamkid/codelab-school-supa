@@ -6,11 +6,12 @@
 import { useState } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
-import { AlertTriangle, CalendarDays, CalendarHeart, CheckCircle2, ClipboardList, Copy, Gift, Hammer, HelpCircle, Megaphone, Package, ShieldCheck, Target, Timer, Trophy, Users, Wrench } from 'lucide-react'
+import { AlertTriangle, CalendarDays, CalendarHeart, CheckCircle2, ClipboardList, Copy, Download, Gift, Hammer, HelpCircle, Megaphone, Package, Printer, ShieldCheck, Target, Timer, Trophy, Users, Wrench } from 'lucide-react'
 import { toast } from 'sonner'
 import { PageHeader } from '@/components/ui/page-header'
 import { Section } from '@/components/ui/section'
 import { Button } from '@/components/ui/button'
+import { ModelSpinner } from '@/components/ui/model-spinner'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { thaiDateLabel } from '@/lib/format'
@@ -18,7 +19,7 @@ import type { Tone } from '@/lib/marketing/content'
 import { useAdminJson } from '@/hooks/useAdminJson'
 import { authFetch } from '@/lib/auth-fetch'
 import { optimistic } from '@/lib/optimistic'
-import { MARKETING_PLANS, roundKey, slotText, type MarketingPlan, type PlanRounds, type PlanTrack } from '@/lib/marketing/plans'
+import { MARKETING_PLANS, giftFileUrl, roundKey, slotText, type MarketingPlan, type PlanRounds, type PlanTrack } from '@/lib/marketing/plans'
 
 export function PlanView({ slug }: { slug: string }) {
   const plan = MARKETING_PLANS.find((p) => p.slug === slug)
@@ -89,10 +90,12 @@ function PlanTabs({ plan }: { plan: MarketingPlan }) {
             <TrackLogo track={t} />
           </TabsTrigger>
         ))}
+        <TabsTrigger value="gift">ของแจก</TabsTrigger>
         <TabsTrigger value="promo">โปรโมต</TabsTrigger>
       </TabsList>
       <TabsContent value="overview" variant="line"><Overview plan={plan} rounds={rounds} onToggle={toggle} disabled={!data} /></TabsContent>
       {plan.tracks.map((t) => <TabsContent key={t.key} value={t.key} variant="line"><Track track={t} when={slotText(plan, rounds, t.key)} /></TabsContent>)}
+      <TabsContent value="gift" variant="line"><GiftTab plan={plan} /></TabsContent>
       <TabsContent value="promo" variant="line"><Promo plan={plan} rounds={rounds} /></TabsContent>
     </Tabs>
   )
@@ -196,7 +199,7 @@ function Overview({ plan, rounds, onToggle, disabled }: { plan: MarketingPlan; r
       </Section>
       <div className="grid gap-4 lg:grid-cols-2">
         <Block tone="yellow" title="คิดแต้มแบบเดียวกันทุกธีม" icon={Trophy} items={plan.rules.map((r) => `${r.points}: ${r.label}`)} />
-        <Block tone="violet" title="ของแจก: ฟิดเจ็ตตัวป่วน" icon={Gift} items={plan.gift} />
+        <Block tone="violet" title={`ของแจก: ${plan.gift.name}`} icon={Gift} items={plan.gift.notes} />
       </div>
       <Block tone="green" title="ทำไปเพื่ออะไร" icon={CheckCircle2} items={plan.goals} />
       <Block tone="red" title="ต้องสรุปก่อนประกาศ" icon={HelpCircle} items={plan.decide} ordered />
@@ -243,6 +246,84 @@ function Track({ track: t, when }: { track: PlanTrack; when: string }) {
         <Block tone="orange" title="ของที่ต้องใช้" icon={Package} items={t.kit} />
         <Block tone="green" title="ห้องและครูที่เสนอ" icon={Users} items={[...t.branches.map((b) => `${b.name}: รอบละ ${b.seats} คน · ห้อง ${b.room} · ครู ${b.teachers}`), ...(t.branchNote ? [t.branchNote] : [])]} />
         <Block tone="yellow" title="ความปลอดภัย" icon={ShieldCheck} items={[t.safety]} />
+      </div>
+    </div>
+  )
+}
+
+/** Fidget cut through the middle: hub bulges, body hugs it, the gap lets it turn (gap drawn wider than real) */
+function SpinnerCut() {
+  return (
+    <svg viewBox="0 0 640 250" role="img" aria-label="ภาพผ่ากลางฟิดเจ็ต แกนกลางป่องอยู่ในร่องของตัวมอนสเตอร์ มีช่องว่างคั่นรอบวง" className="cut-view">
+      <text x="320" y="28">นิ้วโป้งจับตรงนี้</text>
+      <path d="M320 38v26m-8-9 8 9 8-9M320 218v-26m-8 9 8-9 8 9" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+      <g fill="var(--tone-green)">
+        <path d="M34 72H172L146 128L176 184H34Q20 184 20 170V86Q20 72 34 72Z" />
+        <path d="M606 72H468L494 128L464 184H606Q620 184 620 170V86Q620 72 606 72Z" />
+      </g>
+      <path d="M190 72H450L476 128L446 184H194L164 128Z" fill="var(--tone-orange)" />
+      <text x="84" y="137" className="on-part">ตัวหมุน</text>
+      <text x="556" y="137" className="on-part">ตัวหมุน</text>
+      <text x="320" y="137" className="on-part">แกนอยู่นิ่ง</text>
+      <text x="320" y="244">นิ้วชี้จับตรงนี้</text>
+    </svg>
+  )
+}
+
+/** Giveaway: turn the 3D models, see them in use, download the print files */
+function GiftTab({ plan }: { plan: MarketingPlan }) {
+  const g = plan.gift
+  const links = (list: { file: string; label: string }[]) => (
+    <div className="flex flex-wrap gap-2">
+      {list.map((f) => (
+        <Button key={f.file} asChild variant="outline">
+          <a href={giftFileUrl(plan.slug, f.file)}><Download className="h-4 w-4" /> {f.label}</a>
+        </Button>
+      ))}
+    </div>
+  )
+  return (
+    <div className="space-y-8">
+      <Section title={g.name} description="แตะตัวไหน ตัวนั้นหมุน ลากเพื่อดูรอบตัว">
+        <div data-tone="orange"><ModelSpinner models={g.models} label={`โมเดล 3 มิติของ${g.name}`} /></div>
+      </Section>
+      <Section title="ข้างในหมุนได้ยังไง" description="ภาพผ่ากลางตัว ช่องว่างวาดให้กว้างกว่าจริงเพื่อให้เห็นชัด">
+        <div className="grid items-center gap-6 lg:grid-cols-2">
+          <SpinnerCut />
+          <ul data-tone="green" className="tone-list">{g.inside.map((i) => <li key={i}>{i}</li>)}</ul>
+        </div>
+      </Section>
+      <Section title="ดาวน์โหลดไฟล์พิมพ์" description="เปิดใน Bambu Studio ตั้งค่าเครื่อง P2S ไว้ให้แล้ว ใครมีลิงก์ไฟล์ก็โหลดได้">
+        <div className="grid gap-4 lg:grid-cols-2">
+          <div data-tone="green" className="tone-block lg:col-span-2">
+            <div className="tone-block-title"><Printer className="h-5 w-5" /> พิมพ์จริง: ฐานละแบบ พร้อมกัน 10 ตัว</div>
+            {links(g.plates)}
+          </div>
+          <div data-tone="blue" className="tone-block">
+            <div className="tone-block-title"><Printer className="h-5 w-5" /> พิมพ์ลองก่อน 1 ตัว</div>
+            {links(g.test)}
+          </div>
+          <div data-tone="violet" className="tone-block">
+            <div className="tone-block-title"><Package className="h-5 w-5" /> ไฟล์ทั้งชุดและตัวกระดาษ</div>
+            {links(g.files)}
+          </div>
+        </div>
+      </Section>
+      <Section title="ลองแปะบนแก้วกระดาษ" description="ภาพจำลองทำด้วย AI จากแบบจริง ยังไม่ใช่รูปถ่ายของที่พิมพ์แล้ว">
+        <div className="plan-photos">
+          {g.mockups.map((m) => (
+            <figure key={m.src}>
+              <Image src={m.src} alt={m.alt} width={1400} height={1045} sizes="(min-width: 1024px) 50vw, 100vw" />
+              <figcaption><strong>{m.title}</strong> {m.detail}</figcaption>
+            </figure>
+          ))}
+        </div>
+      </Section>
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Block tone="violet" title="แจกยังไง" icon={Gift} items={g.notes} />
+        <Block tone="green" title="เล่นยังไง" icon={CheckCircle2} items={g.howTo} />
+        <Block tone="blue" title="ข้อมูลการพิมพ์" icon={Printer} items={g.print} />
+        <Block tone="yellow" title="ต้องตรวจก่อนแจก" icon={ShieldCheck} items={g.check} />
       </div>
     </div>
   )

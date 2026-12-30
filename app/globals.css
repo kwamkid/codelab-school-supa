@@ -938,6 +938,13 @@ html.keyboard-open .pb-safe { padding-bottom: 0.5rem; }
   .plan-photos { @apply grid gap-3 lg:grid-cols-2; }
   .plan-photos:has(> :nth-child(3)) { @apply lg:grid-cols-3; }
   .plan-photos img { @apply h-auto w-full rounded-2xl; }
+  .plan-photos figcaption { @apply mt-2 text-base leading-relaxed; }
+  .model-stage { @apply relative h-[26rem] cursor-grab overflow-hidden rounded-2xl active:cursor-grabbing lg:h-[30rem]; background: var(--tone-soft); touch-action: pan-y; }
+  .model-stage canvas { @apply block; }
+  .model-stage-note { @apply absolute inset-0 grid place-items-center text-base text-gray-700 dark:text-muted-foreground; }
+  .cut-view { @apply h-auto w-full max-w-3xl; }
+  .cut-view text { @apply font-semibold; font-size: 26px; text-anchor: middle; fill: currentColor; }
+  .cut-view .on-part { fill: #fff; }
   .round-chip { @apply min-h-11 rounded-xl bg-white px-4 text-base font-semibold text-gray-600 transition-colors disabled:opacity-60 dark:bg-card dark:text-muted-foreground; }
   .round-chip:hover { background: var(--tone-mid); }
   .round-chip[aria-pressed='true'] { background: var(--tone-ink); @apply text-white dark:text-gray-900; }
