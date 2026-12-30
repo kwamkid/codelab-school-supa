@@ -77,7 +77,7 @@ Content folder `~/Projects/codelab/codelab-content/2027-01/`.
 ## 🗓️ Sessions left on holidays — 2026-12-30
 - [x] Owner 2026-12-31: closed until 4 Jan, move the classes. 25 started classes / 107 sessions re-dated in place past the closure (first lesson from 5 Jan, end_date updated); old dates in DB table `backup_newyear_shift_20261231`. Cancelled/completed classes (0 students) left alone. No LINE sent to parents.
 - [x] Reminders + teacher digest skip holidays (migration `20261231_holiday_sessions`, applied) and /holidays offers to move sessions booked on a holiday (`components/holidays/holiday-session-moves.tsx`). Not pressed in a browser yet.
-- [ ] รอคุณแอม: approve the New Year LINE text, then send to 57 families / 62 LINE accounts (classes in `backup_newyear_shift_20261231`, text from `lib/class-move-message.ts`, recipients from `get_class_move_families`).
+- [x] New Year LINE sent 2026-12-31 after the owner approved the text: 57 families / 62 LINE accounts, all accepted by LINE. 5 families have no LINE linked, staff must tell them.
 - [ ] Old button "จัดตารางใหม่ทั้งหมด" on /holidays (`lib/services/reschedule.ts`) rebuilds every class from its start date: it undoes earlier class shifts and drops per-session teacher/room changes. Remove it or rebuild it on `holiday_session_moves`.
 
 ## 🔐 Supabase advisor leftovers — 2026-12-30
