@@ -19,6 +19,13 @@ export function thaiDateLabel(ymd: string | null | undefined, opts: { year?: boo
   return opts.year === false ? base : `${base} ${(y + 543) % 100}`
 }
 
+/** Two 'YYYY-MM-DD' → '7–9 เม.ย. 70' · '28 มิ.ย. – 2 ก.ค. 70' */
+export function thaiDateRangeLabel(from: string, to: string, opts: { year?: boolean } = {}): string {
+  if (from === to) return thaiDateLabel(from, opts)
+  if (from.slice(0, 7) === to.slice(0, 7)) return `${+from.slice(8, 10)}–${thaiDateLabel(to, opts)}`
+  return `${thaiDateLabel(from, { year: opts.year !== false && from.slice(0, 4) !== to.slice(0, 4) })} – ${thaiDateLabel(to, opts)}`
+}
+
 export const THAI_WEEKDAYS_SHORT = ['อา.', 'จ.', 'อ.', 'พ.', 'พฤ.', 'ศ.', 'ส.']
 
 /** 'YYYY-MM-DD' → 'ศ. 18 ธ.ค.' (weekday from pure calendar math, no timezone) */

@@ -1,6 +1,12 @@
-import { redirect } from 'next/navigation'
-import { MARKETING_PLANS } from '@/lib/marketing/plans'
+'use client'
+
+import { RoleGate } from '@/components/auth/role-gate'
+import { PlanList } from '@/components/marketing/plan-list'
 
 export default function PlansIndex() {
-  redirect(`/marketing/plans/${MARKETING_PLANS[0].slug}`)
+  return (
+    <RoleGate roles={['super_admin']}>
+      <PlanList />
+    </RoleGate>
+  )
 }

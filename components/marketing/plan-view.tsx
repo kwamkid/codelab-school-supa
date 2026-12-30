@@ -6,9 +6,9 @@
 import { useState } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
-import { AlertTriangle, CalendarDays, CalendarHeart, CheckCircle2, ClipboardList, Copy, Download, Gift, Hammer, HelpCircle, Megaphone, Package, Printer, ShieldCheck, ShoppingCart, Target, Timer, Trophy, Users, Wrench } from 'lucide-react'
+import { AlertTriangle, CalendarHeart, CheckCircle2, ClipboardList, Copy, Download, Gift, Hammer, HelpCircle, Megaphone, Package, Printer, ShieldCheck, ShoppingCart, Target, Timer, Trophy, Users, Wrench } from 'lucide-react'
 import { toast } from 'sonner'
-import { PageHeader } from '@/components/ui/page-header'
+import { PlanHeader } from '@/components/marketing/plan-header'
 import { Section } from '@/components/ui/section'
 import { Button } from '@/components/ui/button'
 import { ModelSpinner } from '@/components/ui/model-spinner'
@@ -27,19 +27,12 @@ export function PlanView({ slug }: { slug: string }) {
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        title="แผนการตลาด"
-        icon={CalendarHeart}
-        iconColor="text-orange-500"
-        description="แผนกิจกรรมและโปรโมตตามวันสำคัญ"
-        action={
-          <Button asChild variant="outline">
-            <Link href="/marketing/calendar"><CalendarDays className="h-4 w-4" /> ปฏิทินคอนเทนต์</Link>
-          </Button>
-        }
-      />
+      <PlanHeader backHref="/marketing/plans" />
       <div className="plan-layout">
         <nav aria-label="แผนรายวัน" className="plan-menu">
+          <Link href="/marketing/plans" data-tone="orange" className="plan-menu-item">
+            <span className="font-semibold">วันสำคัญทั้งหมด</span>
+          </Link>
           {MARKETING_PLANS.map((p) => (
             <Link key={p.slug} href={`/marketing/plans/${p.slug}`} aria-current={p.slug === slug ? 'page' : undefined} data-tone="orange" className="plan-menu-item">
               <span className="font-semibold">{p.menu}</span>
