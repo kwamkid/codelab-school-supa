@@ -6,10 +6,12 @@
 import { createServiceClient } from '../server';
 import { getLineSettings } from './line-settings';
 import { sendMakeupNotification, getParentLineIds } from './line-notifications';
-import { logNotification } from '@/lib/services/notification-logger';
+import { logNotification, type NotificationLog } from '@/lib/services/notification-logger';
 
 const LINE_PUSH_URL = 'https://api.line.me/v2/bot/message/push';
 const MAX_RETRY = 5;
+// A row being sent carries sent_at while still 'pending'; after this long the sender is taken for dead
+const CLAIM_MS = 10 * 60_000;
 
 interface ProcessResult {
   processed: number;
@@ -27,12 +29,14 @@ export async function processLineQueue(limit = 100): Promise<ProcessResult> {
 
   const supabase = createServiceClient() as any;
 
-  // Pending rows that still have retries left, oldest first
+  // Pending rows that still have retries left and nobody is sending, oldest first
+  const free = `sent_at.is.null,sent_at.lt.${new Date(Date.now() - CLAIM_MS).toISOString()}`;
   const { data: rows } = await supabase
     .from('line_notification_queue')
     .select('*')
     .eq('status', 'pending')
     .lt('retry_count', MAX_RETRY)
+    .or(free)
     .order('created_at', { ascending: true })
     .limit(limit);
 
@@ -48,6 +52,26 @@ export async function processLineQueue(limit = 100): Promise<ProcessResult> {
 
   for (const row of rows) {
     try {
+      // Claim first: the hourly cron and a staff save can run at the same moment
+      const { data: claimed } = await supabase
+        .from('line_notification_queue')
+        .update({ sent_at: new Date().toISOString() })
+        .eq('id', row.id)
+        .eq('status', 'pending')
+        .or(free)
+        .select('id');
+      if (!claimed?.length) continue;
+
+      // Too late to be useful ("tomorrow's schedule" after that day began): never send it
+      if (row.payload?.expiresAt && Date.parse(row.payload.expiresAt) <= Date.now()) {
+        await supabase
+          .from('line_notification_queue')
+          .update({ status: 'failed', sent_at: null, last_error: 'expired before it could be sent' })
+          .eq('id', row.id);
+        failed++;
+        continue;
+      }
+
       // Dispatch by type → 'sent' (delivered), 'noop' (nothing to send), or { error }
       let outcome: 'sent' | 'noop' | { error: string };
 
@@ -91,6 +115,14 @@ export async function processLineQueue(limit = 100): Promise<ProcessResult> {
         const to = row.payload?.to;
         const messages = row.payload?.messages;
         outcome = to && Array.isArray(messages) && messages.length ? await pushLine(token, to, messages) : 'noop';
+        if (row.payload?.log && outcome !== 'noop') {
+          await logNotification({
+            ...(row.payload.log as NotificationLog),
+            lineUserId: to,
+            status: outcome === 'sent' ? 'success' : 'failed',
+            errorMessage: outcome === 'sent' ? undefined : outcome.error,
+          });
+        }
       } else {
         outcome = { error: `unknown type: ${row.type}` };
       }
@@ -119,27 +151,43 @@ export async function processLineQueue(limit = 100): Promise<ProcessResult> {
  * เป็นตาข่ายรอง ไม่มีทางหาย). `messages` ส่งตรงเข้า LINE push API จึงใส่ได้ทั้ง
  * text / image / flex. ใช้โดยทุก sender ที่ประกอบข้อความเอง.
  */
-export async function enqueueLineMessages(lineUserIds: string[], messages: any[]): Promise<void> {
+export async function enqueueLineMessages(
+  lineUserIds: string[],
+  messages: any[],
+  opts: { expiresAt?: string } = {}
+): Promise<void> {
   const targets = Array.from(new Set(lineUserIds.filter(Boolean)))
-  if (targets.length === 0 || messages.length === 0) return
+  await enqueueLineBatch(targets.map((to) => ({ to, messages, ...opts })))
+}
+
+export interface LineQueueItem {
+  to: string
+  messages: any[]
+  /** ISO time after which the message is pointless and must not be sent */
+  expiresAt?: string
+  /** also write a notification_logs row (shows in Reports → Notification Logs) */
+  log?: Omit<NotificationLog, 'status' | 'lineUserId' | 'errorMessage'>
+}
+
+/** A different message per recipient: one insert, one send run. Returns how many were queued. */
+export async function enqueueLineBatch(items: LineQueueItem[]): Promise<number> {
+  const rows = items.filter((i) => i.to && i.messages.length)
+  if (rows.length === 0) return 0
 
   const supabase = createServiceClient() as any
-  const { error } = await supabase.from('line_notification_queue').insert(
-    targets.map((to) => ({
-      type: 'custom',
-      status: 'pending',
-      payload: { to, messages },
-    }))
-  )
+  const { error } = await supabase
+    .from('line_notification_queue')
+    .insert(rows.map((payload) => ({ type: 'custom', status: 'pending', payload })))
   if (error) {
-    console.error('[enqueueLineMessages] enqueue failed:', error.message)
-    return
+    console.error('[enqueueLineBatch] enqueue failed:', error.message)
+    return 0
   }
   try {
     await processLineQueue()
   } catch (e) {
-    console.error('[enqueueLineMessages] immediate process failed (cron will retry):', e)
+    console.error('[enqueueLineBatch] immediate process failed (cron will retry):', e)
   }
+  return rows.length
 }
 
 /** ข้อความ text ล้วน (shortcut ของ enqueueLineMessages) */
@@ -167,6 +215,7 @@ async function markFailed(supabase: any, row: any, error: string) {
     .update({
       status: nextRetry >= MAX_RETRY ? 'failed' : 'pending',
       retry_count: nextRetry,
+      sent_at: null,
       last_error: error,
     })
     .eq('id', row.id);

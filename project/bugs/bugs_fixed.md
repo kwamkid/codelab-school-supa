@@ -15,6 +15,11 @@
 - 2026-12-26 — Trip hotel maps: route line missing after unfolding a card
 <!-- /toc -->
 
+## 2026-12-31 — Teacher "tomorrow" LINE messages stuck or a day late; parents reminded on holidays
+- Root cause 1: Next 14.2 caches `fetch` for good in GET-only route handlers even with `dynamic = 'force-dynamic'` (`revalidate ??= false` in app-route/module.js). The cron routes kept reading a cached empty `line_notification_queue`; rows only left when a staff save hit the POST route. Fix: `noStoreFetch` in `lib/supabase/server.ts`, used by `createServiceClient` and `lib/server/admin-auth.ts`. Every new server-side Supabase client must pass it.
+- Root cause 2: `get_class_reminders` / `get_teacher_daily_digest` had no holiday check. Fix: `is_branch_holiday()` in migration `20261231_holiday_sessions`.
+- Also: queue rows are claimed before sending (`sent_at` while pending), and the digest carries `payload.expiresAt`. 21 stale digests (22–29 Dec) were set to failed.
+
 ## 2026-12-30 — Small bugs found while redoing the phone pages (abee4c3)
 - Student form: an emptied field (allergies, school, emergency contact …) was left out of the update, so the old value stayed → edit mode always sends them.
 - `/attendance/[classId]` compared the class teacher with the auth user id → every teacher was sent back; now `adminUser.teacherId`, substitutes included.

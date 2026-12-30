@@ -39,6 +39,7 @@ import { PermissionGuard } from '@/components/auth/permission-guard';
 import { ActionButton } from '@/components/ui/action-button';
 import type { ReschedulePreview } from '@/lib/services/reschedule';
 import { BranchBadge } from '@/components/ui/branch-badge';
+import { HolidaySessionMoves } from '@/components/holidays/holiday-session-moves';
 
 export default function HolidaysPage() {
   const { selectedBranchId, isAllBranches } = useBranch();
@@ -48,6 +49,8 @@ export default function HolidaysPage() {
   const [selectedYear, setSelectedYear] = useState(new Date().getFullYear());
   const [selectedFilterBranch, setSelectedFilterBranch] = useState<string>('all');
   const [dialogOpen, setDialogOpen] = useState(false);
+  // +1 after a holiday is saved: re-check booked sessions and open the move dialog
+  const [savedCount, setSavedCount] = useState(0);
   const [selectedHoliday, setSelectedHoliday] = useState<Holiday | null>(null);
   const [deleteAllDialogOpen, setDeleteAllDialogOpen] = useState(false);
   const [rescheduleAllDialogOpen, setRescheduleAllDialogOpen] = useState(false);
@@ -171,6 +174,7 @@ export default function HolidaysPage() {
   const handleHolidaySaved = () => {
     loadData();
     setDialogOpen(false);
+    setSavedCount((n) => n + 1);
   };
 
   // Filter holidays - ถ้าเลือกสาขาเฉพาะ จะแสดงเฉพาะวันหยุดที่เกี่ยวข้องกับสาขานั้น
@@ -323,6 +327,8 @@ export default function HolidaysPage() {
           </>
         }
       />
+
+      <HolidaySessionMoves savedCount={savedCount} />
 
       {/* Filters */}
       <div className="flex gap-4 mb-6">
