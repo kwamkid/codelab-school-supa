@@ -2,7 +2,7 @@
 > Work not yet picked up by any chat, grouped by topic.
 
 <!-- toc -->
-**Contents** (7)
+**Contents** (9)
 - 📊 Teacher attendance data — 2026-11-20
 - 💬 Chat upgrade (aoo parity, no funnel) — 2026-12-07
 - 🧪 Admin test mode for every parent form — 2026-12-10
@@ -10,6 +10,8 @@
 - 🎨 Apply the brand book to web + app — 2026-12-29
 - 📅 Marketing plans for the other special days and camps — 2026-12-30
 - 📣 Social content leftovers — 2026-12-30
+- 🗓️ Sessions left on holidays — 2026-12-30
+- 🔐 Supabase advisor leftovers — 2026-12-30
 <!-- /toc -->
 
 ---
@@ -70,3 +72,9 @@ Content folder `~/Projects/codelab/codelab-content/2027-01/`.
 - [ ] รอคุณแอม: remove family photos from the public St. Andrews album/zip?
 - [ ] รอคุณแอม: VEX IQ China photos for the China album
 - [ ] Pre-Com post 27 Jan: `pre-com-2570.jpg` shows wrong ages, fix before use
+
+## 🗓️ Sessions left on holidays — 2026-12-30
+- [ ] รอคุณแอม: 64 class sessions between 24 Dec 2026 and 4 Jan 2027 are still `scheduled` although all 12 days are national holidays in `holidays` (เมืองทองธานี 41, พระราม 2 23; none checked in). Were they taught? If not, move or cancel them; `get_class_reminders` and the reminders route have no holiday check, and class reminders were logged during these days (latest 29 Dec), so parents may be reminded of closed days: fix that, and decide whether adding a holiday should shift existing sessions.
+
+## 🔐 Supabase advisor leftovers — 2026-12-30
+- [ ] 102 warnings + 44 info left after the one RLS error was fixed (a618ccd). Not urgent; go through them by type.

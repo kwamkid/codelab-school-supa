@@ -14,12 +14,12 @@
 ### bugs/
 | File | KB | Sections | About |
 |---|---|---|---|
-| [bugs_fixed.md](bugs/bugs_fixed.md) | 2 | 4 | Fixed bugs, newest on top: symptom → root cause → fix → links. |
+| [bugs_fixed.md](bugs/bugs_fixed.md) | 4 | 8 | Fixed bugs, newest on top: symptom → root cause → fix → links. |
 
 ### features/
 | File | KB | Sections | About |
 |---|---|---|---|
-| [app-features.md](features/app-features.md) | 10 | 17 | What the app can do, in customer wording: what it does · what it uses/connects · limits · date. |
+| [app-features.md](features/app-features.md) | 11 | 18 | What the app can do, in customer wording: what it does · what it uses/connects · limits · date. |
 | [platforms.md](features/platforms.md) | 1 | 0 | Outside systems the app connects to, with status live / partial / planned / none. |
 
 ### jobs/
@@ -28,14 +28,14 @@
 | [followups.md](jobs/followups.md) | 1 | 0 | Dated checks: `- [ ] YYYY-MM-DD · <topic> · <check> → <action>` |
 | [ideas.md](jobs/ideas.md) | 1 | 5 | Loose ideas not committed to: `## YYYY-MM-DD — <title>`. |
 | [owner-checks.md](jobs/owner-checks.md) | 4 | 0 | Checks only the owner can do (real device, real shop, money). Never blocks closing a topic. |
-| [todo.md](jobs/todo.md) | 8 | 7 | Work not yet picked up by any chat, grouped by topic. |
+| [todo.md](jobs/todo.md) | 9 | 9 | Work not yet picked up by any chat, grouped by topic. |
 
 ### jobs/doing/
 | File | KB | Sections | About |
 |---|---|---|---|
 | [childrens-day-2570.md](jobs/doing/childrens-day-2570.md) | 3 | 2 | Page https://app.codelabthailand.com/marketing/plans/childrens-day-2570 (data `lib/marketing/plans.ts`). Decis |
 | [loopbook.md](jobs/doing/loopbook.md) | 8 | 3 | Repo `~/Projects/codelab/loopbook` → github codelabthailand/loopbook-codelab → loopbook.codelabthailand.com. D |
-| [phone-app-redesign.md](jobs/doing/phone-app-redesign.md) | 1 | 2 | Design approved by the owner 30 Dec 2026: https://claude.ai/artifact/ArKPjWLScUxtoP7uAsDYCZ (11 screens, click |
+| [phone-app-redesign.md](jobs/doing/phone-app-redesign.md) | 3 | 3 | Design approved by the owner 30 Dec 2026: https://claude.ai/artifact/ArKPjWLScUxtoP7uAsDYCZ (11 screens, click |
 | [vex-iq-national-pages.md](jobs/doing/vex-iq-national-pages.md) | 2 | 2 | Static pages in `public/` (no login needed) for the 2999Z / VEX IQ class before Thailand VEX IQ National (23–2 |
 
 ### jobs/done/
@@ -55,7 +55,7 @@
 |---|---|---|---|
 | [competitor-ads-research.md](knowledge/learning/competitor-ads-research.md) | 2 | 1 | How to collect competitor ads for CodeLab and where they go. |
 | [customer-source-attribution.md](knowledge/learning/customer-source-attribution.md) | 2 | 2 | How to measure where enrolling families came from, and how to pull year stats quickly. |
-| [dev-server.md](knowledge/learning/dev-server.md) | 2 | 3 | Local `next dev` (Turbopack, port 3012) traps. |
+| [dev-server.md](knowledge/learning/dev-server.md) | 3 | 4 | Local `next dev` (Turbopack, port 3012) traps. |
 | [loopbook.md](knowledge/learning/loopbook.md) | 6 | 2 | Lessons from building the LoopBook prototype (repo `~/Projects/codelab/loopbook`). Spec: `dev-plan/loopbook.md |
 | [pwa-ios.md](knowledge/learning/pwa-ios.md) | 2 | 0 | Installed web app (Add to Home Screen) on iPhone: what broke and why. Full blueprint: aoo-techstack/pwa-push/P |
 | [scripting.md](knowledge/learning/scripting.md) | 3 | 2 | Ad-hoc test scripts against this repo. |

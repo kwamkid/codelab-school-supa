@@ -2,10 +2,11 @@
 > Local `next dev` (Turbopack, port 3012) traps.
 
 <!-- toc -->
-**Contents** (3)
+**Contents** (4)
 - 2026-12-26 — Opening the parent LIFF portal locally without LINE
 - 2026-12-27 — Checking phone width without a phone, and a one-off useContext error
 - 2026-12-30 — Checking exactly what a push will build while other chats edit
+- 2026-12-30 — Testing a save button on real data without saving
 <!-- /toc -->
 
 ---
@@ -22,3 +23,7 @@
 
 ## 2026-12-30 — Checking exactly what a push will build while other chats edit
 - `git worktree add --detach <scratch>/wt HEAD`, symlink `node_modules` and `.env.local`, run `node node_modules/next/dist/bin/next build` there: ~50 s, tests the committed code only. Cleanup: `rm` the two symlinks first, then `git worktree remove --force`, from outside that folder.
+
+## 2026-12-30 — Testing a save button on real data without saving
+- In the test tab replace `window.fetch`: record every non-GET `/api/` call whose body is not `"operation":"select"` and return a fake success. The page runs its full save path and the recorded payload shows what would be written (and whether a LINE row would be queued). Read the row in the DB afterwards to confirm nothing changed. It does not cover flows that need ids back from an insert (new enrollment).
+- Vercel MCP has no access to the CodeLab team: read the deploy result with `gh api repos/kwamkid/codelab-school-supa/commits/<sha>/status`.

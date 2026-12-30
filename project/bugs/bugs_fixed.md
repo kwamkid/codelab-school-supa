@@ -3,12 +3,30 @@
 > Fixed bugs, newest on top: symptom → root cause → fix → links.
 
 <!-- toc -->
-**Contents** (4)
+**Contents** (8)
+- 2026-12-30 — New enrollment recorded the deposit as the full payment
+- 2026-12-30 — Makeup detail page button always said "already requested"
+- 2026-12-30 — Tapping a second bank account did nothing
+- 2026-12-30 — Enrollment payment tabs listed cancelled enrollments
 - 2026-12-26 — Parent LIFF team page squeezed into two overlapping columns on a computer
 - 2026-12-26 — Toasts showed a system font although `.app-toaster { font-family: inherit }` existed
 - 2026-12-26 — Parent LIFF: opening a trip link in a browser and logging in landed on /liff home
 - 2026-12-26 — Trip hotel maps: route line missing after unfolding a card
 <!-- /toc -->
+
+## 2026-12-30 — New enrollment recorded the deposit as the full payment
+- Cause: one `paymentAmount` state held both the class price and the typed deposit; switching back to เต็มจำนวน kept the deposit.
+- Fix: price derived from class + discount, deposit in its own state (must be filled, 0 allowed, not above the total) — `components/shared/compact-enrollment-form.tsx`, 97558f1.
+
+## 2026-12-30 — Makeup detail page button always said "already requested"
+- Cause: `/makeup/[id]/edit` shares the create form and its save handler called `createMakeupRequest` for the same row.
+- Fix: edit mode updates the row (`updateMakeupDetails`) and calls `scheduleMakeupClass` only when the appointment changed, so LINE is not re-sent for a reason edit — 97558f1. Trap: `TimeRangePicker` fills 09:00–10:00 by itself, so a time alone must not count as "scheduled".
+
+## 2026-12-30 — Tapping a second bank account did nothing
+- Cause: `PaymentMethodSelector` was controlled by `selectedBankIndex` but no caller passed it. Fix: it keeps its own choice — 97558f1. The chosen account is still NOT stored with the payment (both branches have one account today).
+
+## 2026-12-30 — Enrollment payment tabs listed cancelled enrollments
+- Fix: payment-status tabs leave out cancelled ones — b458dd6.
 
 ## 2026-12-26 — Parent LIFF team page squeezed into two overlapping columns on a computer
 - Cause: portal pages were put in a phone-width column (`.liff-frame`, max-w-md) but `lg:` breakpoints follow the window, not the column, so `PracticeCalendar` still split calendar + request list into `lg:grid-cols-[1fr_360px]` inside ~448px.
