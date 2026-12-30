@@ -132,7 +132,7 @@
   }
 
   /* Fix for form pages to prevent extra scroll space */
-  main > div {
+  main > div:not(.ptr-gap) {
     min-height: 100%;
   }
 
@@ -326,8 +326,8 @@
 /* Force active state animation */
 button:active,
 .inline-flex:active {
-  transform: scale(0.95) !important;
-  transition: transform 75ms !important;
+  transform: scale(var(--m-press-scale)) !important;
+  transition: transform var(--m-instant) var(--m-ease-out) !important;
 }
 
 /* Full-width toggle rows (collapsible headers): a 5% shrink pulls the far edge ~40px away
@@ -400,7 +400,7 @@ button[aria-busy="true"]::after,
 /* App frame (admin layout) — height = what the user really sees, set by hooks/useAppShellViewport.ts
    (iOS keyboard). Phone + open chat room: the room header is the top bar, the app top bar hides
    (class chat-room-open on <html>, toggled by the chat page) — like aoocommerce. */
-:root { --topbar-h: calc(3.5rem + env(safe-area-inset-top, 0px)); }
+:root { --topbar-h: calc(3.5rem + 1px + env(safe-area-inset-top, 0px)); } /* 1px = its bottom border */
 /* viewportFit:'cover' (root layout) → anything touching the top edge clears the notch/status bar itself */
 .pt-safe { padding-top: env(safe-area-inset-top, 0px); }
 /* iOS 26 home-screen app frosts the top ~105pt unless top-centre hits a FULL-WIDTH, OPAQUE,
@@ -408,11 +408,83 @@ button[aria-busy="true"]::after,
    every top header is sticky + opaque. Keep statusBarStyle 'default' (black-translucent keeps the blur). */
 .admin-topbar { box-sizing: content-box; padding-top: env(safe-area-inset-top, 0px); position: sticky; top: 0; z-index: 20; }
 .app-shell { height: var(--app-shell-h, 100dvh); }
-.admin-main { height: calc(100% - var(--topbar-h)); }
-.chat-shell { height: calc(var(--app-shell-h, 100dvh) - var(--topbar-h)); }
+.admin-main { height: calc(100% - var(--topbar-h) - var(--tabbar-h, 0px)); }
+.chat-shell { height: calc(var(--app-shell-h, 100dvh) - var(--topbar-h) - var(--tabbar-h, 0px)); }
+
+/* Shared motion library (@kwamkid/ui/motion.css) in CodeLab colours — light + dark follow the tokens above */
+:root {
+  --m-surface: hsl(var(--card));
+  --m-fg: hsl(var(--foreground));
+  --m-fg-muted: hsl(var(--muted-foreground));
+  --m-border: hsl(var(--border));
+  --m-handle: hsl(var(--muted-foreground) / 0.35);
+  --m-accent: hsl(var(--primary));
+  --m-skeleton: hsl(var(--muted));
+  --m-control-off: hsl(var(--input));
+  --m-danger: #dc2626; /* white digits on the count badge need this darker red in both themes */
+  --m-success: var(--cl-success);
+  --m-confetti-1: hsl(var(--primary));
+  --m-radius-sheet: 1.625rem;
+}
+
+/* Bottom tabs (components/layout/app-tab-bar.tsx) — phone + tablet, top-level pages. In flow under <main>,
+   so nothing hides behind it; gone while typing and inside a chat room. */
+:root { --tabbar-base: 4rem; --tab-icon: 1.4375rem; --tab-label: 0.8125rem; }
+.app-tabbar { display: none; }
+@media (max-width: 1023px) {
+  .app-shell[data-tabbar='true'] { --tabbar-h: calc(var(--tabbar-base) + env(safe-area-inset-bottom, 0px)); }
+  html:has(.app-shell[data-tabbar='true']) { --m-toast-bottom: calc(var(--tabbar-base) + env(safe-area-inset-bottom, 0px)); }
+  html.keyboard-open .app-shell[data-tabbar] { --tabbar-h: 0px; }
+  .app-tabbar {
+    @apply grid shrink-0 border-t border-border bg-card;
+    grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr);
+    height: var(--tabbar-h); padding-bottom: env(safe-area-inset-bottom, 0px); overflow: hidden;
+  }
+  html.keyboard-open .app-tabbar { display: none; }
+  /* the page title row's own arrow would be a second one under the top bar's */
+  .app-shell .page-header-back { display: none; }
+  /* the tab bar already clears the iPhone home bar */
+  .app-shell[data-tabbar='true'] .admin-main .pb-safe { padding-bottom: 0.5rem; }
+}
+.app-tab { @apply flex flex-col items-center justify-center gap-0.5 text-muted-foreground; }
+.app-tab-icon {
+  @apply relative inline-flex h-[1.875rem] w-14 items-center justify-center rounded-full;
+  transition: background-color var(--m-base) var(--m-ease-out);
+}
+.app-tab-icon svg { width: var(--tab-icon); height: var(--tab-icon); }
+.app-tab-label { @apply max-w-full truncate font-medium leading-tight; font-size: var(--tab-label); }
+.app-tab[aria-current='page'] { @apply text-primary; }
+.app-tab[aria-current='page'] .app-tab-icon { @apply bg-primary/10; }
+.app-tab[aria-current='page'] .app-tab-label { @apply font-semibold; }
+.app-tab-count { position: absolute; top: -0.25rem; left: 55%; }
+
+/* Pull to refresh (components/layout/pull-to-refresh.tsx) — in-flow gap at the top of <main>;
+   `--pull` (px, no unit) is written on the element while the finger moves */
+.ptr-gap {
+  --pull: 0;
+  @apply flex shrink-0 items-center justify-center overflow-hidden;
+  height: calc(var(--pull) * 1px); opacity: clamp(0, calc(var(--pull) / 40), 1);
+  transition: height var(--m-base) var(--m-ease-out), opacity var(--m-base) var(--m-ease-out);
+}
+.ptr-gap[data-phase='pull'], .ptr-gap[data-phase='ready'] { transition: none; }
+.ptr-mark { @apply size-10; scale: 0.7; transform: rotate(calc(var(--pull) * 4deg)); transition: scale var(--m-fast) var(--m-ease-out); }
+.ptr-gap[data-phase='ready'] .ptr-mark, .ptr-gap[data-phase='refreshing'] .ptr-mark { scale: 1; }
+.ptr-gap[data-phase='refreshing'] .ptr-mark { animation: spinner 0.7s linear infinite; }
+/* living refresh: opacity only — a transform would re-anchor fixed bars inside the box */
+.ptr-gap[data-phase='refreshing'] ~ * { animation: ptr-pulse 1s ease-in-out infinite; }
+.ptr-gap[data-phase='done'] ~ * { animation: ptr-in 400ms var(--m-ease-out); }
+@keyframes ptr-pulse { 50% { opacity: 0.35; } }
+@keyframes ptr-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .ptr-gap, .ptr-mark { transition: none; }
+  .ptr-gap[data-phase] ~ * { animation: none; }
+  .ptr-gap[data-phase='refreshing'] .ptr-mark { animation-duration: 2.4s; }
+}
 @media (max-width: 767px) {
   html.chat-room-open { --topbar-h: 0px; }
   html.chat-room-open .admin-topbar { display: none; }
+  html.chat-room-open .app-shell[data-tabbar] { --tabbar-h: 0px; }
+  html.chat-room-open .app-tabbar { display: none; }
   html.chat-room-open .chat-room-header { padding-top: env(safe-area-inset-top, 0px); box-sizing: content-box; position: sticky; top: 0; z-index: 20; }
 }
 /* bottom safe area (iPhone home bar) under the chat composer — not while the keyboard covers it */
@@ -421,14 +493,45 @@ button[aria-busy="true"]::after,
 .chat-head-brand { background-color: var(--chat-brand, #6b7280); color: #fff; }
 .pb-safe { padding-bottom: max(0.5rem, env(safe-area-inset-bottom)); }
 html.keyboard-open .pb-safe { padding-bottom: 0.5rem; }
-/* Keyboard up on a phone: a centred dialog sits behind it (fixed = layout viewport). Re-centre it in
-   the visible area and cap its height to it, so a search field + list stay above the keyboard. */
+/* Phone: every dialog / confirm of the admin app is a sheet from the bottom (html.app-sheets, set by
+   useAppShellViewport). !important = beats the desktop size classes each dialog passes in.
+   --sheet-drag = finger offset (useSheetDrag, components/ui/dialog.tsx). */
+.sheet-handle { display: none; }
 @media (max-width: 767px) {
-  html.keyboard-open [data-slot="dialog-content"] {
-    top: calc(var(--app-shell-h, 100dvh) / 2);
-    max-height: calc(var(--app-shell-h, 100dvh) - 1rem) !important;
+  html.app-sheets :is([data-slot='dialog-content'], [data-slot='alert-dialog-content']) {
+    inset: auto 0 0 0 !important; width: 100% !important; max-width: none !important;
+    max-height: calc(var(--app-shell-h, 100dvh) - env(safe-area-inset-top, 0px) - 1.5rem) !important;
+    transform: translateY(var(--sheet-drag, 0px)) !important;
+    /* see-through bottom border = room for the iPhone home bar, whatever padding the dialog uses */
+    border: 0 solid transparent !important; border-bottom-width: env(safe-area-inset-bottom, 0px) !important;
+    border-radius: var(--m-radius-sheet) var(--m-radius-sheet) 0 0 !important;
+    transition: transform var(--m-base) var(--m-ease-sheet);
+    animation-duration: var(--m-slow) !important; animation-timing-function: var(--m-ease-sheet) !important;
+    --tw-enter-opacity: 1 !important; --tw-enter-scale: 1 !important; --tw-enter-translate-x: 0 !important; --tw-enter-translate-y: 100% !important;
+    --tw-exit-opacity: 1 !important; --tw-exit-scale: 1 !important; --tw-exit-translate-x: 0 !important; --tw-exit-translate-y: 100% !important;
+  }
+  html.app-sheets [data-slot='dialog-content'][data-dragging] { transition: none; }
+  /* keyboard up: the sheet stands on it, inside the visible area */
+  html.app-sheets.keyboard-open :is([data-slot='dialog-content'], [data-slot='alert-dialog-content']) {
+    top: var(--app-shell-h, 100dvh) !important; bottom: auto !important; border-bottom-width: 0 !important;
+    transform: translateY(calc(-100% + var(--sheet-drag, 0px))) !important;
+  }
+  html.app-sheets .sheet-handle {
+    @apply absolute inset-x-0 top-0 z-10 flex h-6 justify-center pt-2; touch-action: none;
+  }
+  html.app-sheets .sheet-handle::before { content: ''; @apply h-1 w-10 rounded-full; background: var(--m-handle); }
+  html.app-sheets [data-slot='dialog-header'] { touch-action: pan-x; }
+}
+@media (max-width: 767px) and (prefers-reduced-motion: reduce) {
+  html.app-sheets :is([data-slot='dialog-content'], [data-slot='alert-dialog-content']) { animation-duration: 1ms !important; }
+}
+@layer components {
+  @media (max-width: 767px) {
+    /* :where = a dialog may still choose its own overflow (utilities win) */
+    :where(html.app-sheets) :is([data-slot='dialog-content'], [data-slot='alert-dialog-content']) { overflow-y: auto; }
   }
 }
+
 
 @layer components {
   /* digits that line up in tables / KPI numbers */
@@ -557,6 +660,20 @@ html.keyboard-open .pb-safe { padding-bottom: 0.5rem; }
     touch-action: none;
   }
   .data-th:hover .dt-reorder-grip, .dt-reorder-grip:focus-visible { @apply opacity-100; }
+}
+
+/* ===== All-pages menu (app/(admin)/menu) ===== */
+@layer components {
+  .menu-page { @apply mx-auto max-w-3xl space-y-6; }
+  .menu-profile { @apply flex items-center gap-3 rounded-2xl bg-muted/60 p-4; }
+  .menu-group-title { @apply mb-3 text-base font-semibold text-muted-foreground; }
+  .menu-tiles { @apply grid grid-cols-4 gap-x-2 gap-y-4 sm:grid-cols-6; }
+  .menu-tile { @apply flex min-w-0 flex-col items-center gap-1.5 text-center; }
+  /* tint = the menu item's own icon colour */
+  .menu-tile-icon { @apply relative inline-flex size-[3.25rem] items-center justify-center rounded-2xl; background: color-mix(in srgb, currentColor 12%, transparent); }
+  .menu-tile-icon svg { @apply size-6; }
+  .menu-tile-count { position: absolute; top: -0.375rem; right: -0.375rem; }
+  .menu-tile-label { @apply w-full break-words text-sm font-medium leading-snug text-foreground; }
 }
 
 /* ===== Page title row (components/ui/page-header.tsx) — owner re-design 10 Dec 2026 =====

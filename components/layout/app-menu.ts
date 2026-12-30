@@ -1,0 +1,583 @@
+// components/layout/app-menu.ts
+// The ONE menu of the admin app: desktop sidebar, phone tab bar and the /menu page all read it
+// (same items, same permissions, same badge numbers). New page = one entry here.
+import {
+  Activity,
+  Award,
+  BarChart3,
+  Bell,
+  BookOpen,
+  Bot,
+  Building,
+  Calendar,
+  CalendarClock,
+  CalendarDays,
+  CalendarHeart,
+  ClipboardCheck,
+  CreditCard,
+  Crown,
+  FileText,
+  FileWarning,
+  GraduationCap,
+  Headset,
+  Home,
+  Layers,
+  Lightbulb,
+  Megaphone,
+  MessageCircle,
+  PhoneCall,
+  Plane,
+  Play,
+  Receipt,
+  Repeat,
+  School,
+  Settings,
+  Target,
+  TestTube,
+  Trophy,
+  UserCheck,
+  UserCog,
+  Users,
+  type LucideIcon,
+} from 'lucide-react'
+import type { StaffRole } from '@/lib/auth/route-access'
+import type { NavCounts } from '@/contexts/NavCountsContext'
+
+export interface NavigationItem {
+  name: string;
+  href?: string;
+  icon?: LucideIcon;
+  iconColor?: string;
+  badge?: number;
+  subItems?: NavigationItem[];
+  requiredRole?: StaffRole[];
+  requiredPermission?: 'canManageSettings';
+  isDivider?: boolean;
+  sectionLabel?: string;
+  /** divider only: group title on the /menu page (sidebar shows just the line) */
+  groupLabel?: string;
+}
+
+export interface MenuCounts extends NavCounts {
+  vexRequests: number
+  tripSlips: number
+}
+
+export function buildNavigation(counts: MenuCounts): NavigationItem[] {
+  return [
+    // Teacher home — today's classes for the logged-in teacher
+    {
+      name: 'หน้าหลัก',
+      href: '/teacher',
+      icon: Home,
+      iconColor: 'text-orange-500',
+      requiredRole: ['teacher']
+    },
+    {
+      name: 'Dashboard',
+      href: '/dashboard',
+      icon: Home,
+      iconColor: 'text-blue-500',
+      requiredRole: ['super_admin', 'branch_admin']
+    },
+    {
+      name: 'divider-1',
+      isDivider: true,
+      groupLabel: 'งานเรียน'
+    },
+    // --- งานเรียน: ทดลอง / ลงทะเบียน / ลาและชดเชย ---
+    {
+      name: 'ทดลองเรียน',
+      href: '/trial',
+      icon: TestTube,
+      iconColor: 'text-cyan-600',
+      badge: counts.trial || undefined,
+      requiredRole: ['super_admin', 'branch_admin']
+    },
+    {
+      name: 'ลงทะเบียนเรียน',
+      href: '/enrollments',
+      icon: Calendar,
+      iconColor: 'text-green-600',
+      requiredRole: ['super_admin', 'branch_admin']
+    },
+    {
+      name: 'ลาและชดเชย',
+      href: '/makeup',
+      icon: Repeat,
+      iconColor: 'text-yellow-600',
+      badge: counts.makeup || undefined,
+      requiredRole: ['super_admin', 'branch_admin']
+    },
+    {
+      name: 'divider-1b',
+      isDivider: true,
+      groupLabel: 'ลูกค้า'
+    },
+    // --- ลูกค้า: แชท / ติดตาม / รายชื่อ ---
+    {
+      name: 'แชท',
+      href: '/chat',
+      icon: MessageCircle,
+      iconColor: 'text-purple-500',
+      badge: counts.chat || undefined,
+      requiredRole: ['super_admin', 'branch_admin']
+    },
+    {
+      name: 'ติดตามลูกค้า',
+      href: '/followups',
+      icon: PhoneCall,
+      iconColor: 'text-rose-500',
+      badge: counts.followups || undefined,
+      requiredRole: ['super_admin', 'branch_admin']
+    },
+    {
+      name: 'ลูกค้า',
+      icon: Users,
+      iconColor: 'text-blue-600',
+      subItems: [
+        {
+          name: 'ผู้ปกครอง',
+          href: '/parents',
+          icon: Users,
+          iconColor: 'text-sky-500',
+          requiredRole: ['super_admin', 'branch_admin']
+        },
+        {
+          name: 'นักเรียน',
+          href: '/students',
+          icon: UserCheck,
+          iconColor: 'text-purple-600',
+          requiredRole: ['super_admin', 'branch_admin']
+        },
+      ]
+    },
+    {
+      name: 'divider-2',
+      isDivider: true,
+      groupLabel: 'ข้อมูลโรงเรียน'
+    },
+    // --- ข้อมูลพื้นฐาน & จัดการ ---
+    {
+      name: 'คลาสเรียน',
+      href: '/classes',
+      icon: GraduationCap,
+      iconColor: 'text-orange-600',
+      requiredRole: ['super_admin', 'branch_admin']
+    },
+    {
+      name: 'ผู้ช่วยจัดตาราง',
+      href: '/classes/assistant',
+      icon: CalendarDays,
+      iconColor: 'text-violet-500',
+      requiredRole: ['super_admin', 'branch_admin']
+    },
+    {
+      name: 'ข้อมูลพื้นฐาน',
+      icon: Building,
+      iconColor: 'text-cyan-500',
+      subItems: [
+        {
+          name: 'ห้องเรียน',
+          href: '/rooms',
+          icon: School,
+          iconColor: 'text-indigo-500',
+          requiredRole: ['super_admin', 'branch_admin']
+        },
+        {
+          name: 'วันหยุด',
+          href: '/holidays',
+          icon: CalendarDays,
+          iconColor: 'text-pink-500',
+          requiredRole: ['super_admin', 'branch_admin']
+        },
+        {
+          name: 'วิชา',
+          href: '/subjects',
+          icon: BookOpen,
+          iconColor: 'text-green-500',
+          requiredRole: ['super_admin', 'branch_admin']
+        },
+      ]
+    },
+    // Super admin: single unified page (admins + teachers + invites)
+    {
+      name: 'ผู้ใช้งาน และครู',
+      href: '/users',
+      icon: Users,
+      iconColor: 'text-orange-500',
+      requiredRole: ['super_admin']
+    },
+    // Branch admin: teacher profile management only (cannot access /users)
+    {
+      name: 'ครูผู้สอน',
+      href: '/teachers',
+      icon: UserCog,
+      iconColor: 'text-purple-500',
+      requiredRole: ['branch_admin']
+    },
+    {
+      name: 'กิจกรรม',
+      href: '/events',
+      icon: CalendarDays,
+      iconColor: 'text-pink-600',
+      requiredRole: ['super_admin', 'branch_admin']
+    },
+    {
+      name: 'divider-3',
+      isDivider: true,
+      sectionLabel: 'สำหรับครู'
+    },
+    // --- สำหรับครู ---
+    {
+      name: 'การสอน',
+      icon: GraduationCap,
+      iconColor: 'text-amber-500',
+      requiredRole: ['super_admin', 'teacher'],
+      subItems: [
+        {
+          name: 'สื่อการสอน',
+          href: '/teaching-materials',
+          icon: Layers,
+          iconColor: 'text-violet-500',
+          requiredRole: ['super_admin']
+        },
+        {
+          name: 'Slides & เนื้อหา',
+          href: '/teaching/slides',
+          icon: Play,
+          iconColor: 'text-rose-500',
+          requiredRole: ['super_admin', 'teacher']
+        },
+      ]
+    },
+    {
+      name: 'เช็คชื่อ',
+      href: '/attendance',
+      icon: UserCheck,
+      iconColor: 'text-emerald-500',
+      requiredRole: ['super_admin', 'branch_admin']
+    },
+    {
+      name: 'Quiz',
+      href: '/quizzes',
+      icon: FileText,
+      iconColor: 'text-sky-500',
+      requiredRole: ['super_admin', 'teacher']
+    },
+    {
+      name: 'คะแนนนักเรียน',
+      href: '/quizzes/scores',
+      icon: BarChart3,
+      iconColor: 'text-indigo-500',
+      requiredRole: ['super_admin', 'teacher']
+    },
+    {
+      name: 'divider-4',
+      isDivider: true,
+      groupLabel: 'อื่น ๆ'
+    },
+    // แบรนด์บุ๊ก สำหรับแอดมินสาขา/ครู (super_admin เห็นในกลุ่มผู้บริหาร)
+    {
+      name: 'แบรนด์บุ๊ก',
+      href: '/marketing/brand-book',
+      icon: BookOpen,
+      iconColor: 'text-red-500',
+      requiredRole: ['branch_admin', 'teacher']
+    },
+    // --- ผู้บริหาร (super_admin) / รายงาน & ตั้งค่า ---
+    {
+      name: 'ผู้บริหาร',
+      icon: Crown,
+      iconColor: 'text-amber-500',
+      requiredRole: ['super_admin'],
+      subItems: [
+        {
+          name: 'รายงานผู้บริหาร',
+          href: '/reports/business',
+          icon: BarChart3,
+          iconColor: 'text-indigo-600'
+        },
+        {
+          name: 'หน้าครู',
+          href: '/teacher',
+          icon: GraduationCap,
+          iconColor: 'text-orange-500'
+        },
+        {
+          name: 'กรวยขายจากแชท',
+          href: '/reports/chat-funnel',
+          icon: Target,
+          iconColor: 'text-pink-600'
+        },
+        {
+          name: 'Customer Insight',
+          href: '/marketing/insights',
+          icon: Lightbulb,
+          iconColor: 'text-amber-500'
+        },
+        {
+          name: 'แผนการตลาด',
+          href: '/marketing/plans',
+          icon: Megaphone,
+          iconColor: 'text-orange-500'
+        },
+        {
+          name: 'ปฏิทินคอนเทนต์',
+          href: '/marketing/calendar',
+          icon: CalendarHeart,
+          iconColor: 'text-pink-500'
+        },
+        {
+          name: 'แบรนด์บุ๊ก',
+          href: '/marketing/brand-book',
+          icon: BookOpen,
+          iconColor: 'text-red-500'
+        },
+        {
+          name: 'ประสิทธิภาพแอดมินแชท',
+          href: '/reports/chat-admins',
+          icon: Headset,
+          iconColor: 'text-sky-600'
+        },
+        {
+          name: 'Export แชทให้ AI',
+          href: '/reports/chat-export',
+          icon: Bot,
+          iconColor: 'text-violet-600'
+        },
+        {
+          name: 'ยอดที่ยังไม่ได้ลง',
+          href: '/reports/payment-gaps',
+          icon: FileWarning,
+          iconColor: 'text-orange-500'
+        },
+        {
+          name: 'สถิติการใช้งาน',
+          href: '/reports/usage',
+          icon: Activity,
+          iconColor: 'text-teal-600'
+        },
+      ]
+    },
+    {
+      name: 'รายงาน',
+      icon: BarChart3,
+      iconColor: 'text-indigo-600',
+      requiredRole: ['super_admin', 'branch_admin'],
+      subItems: [
+        {
+          name: 'ทดลองเรียน',
+          href: '/reports/trial',
+          icon: TestTube,
+          iconColor: 'text-cyan-600'
+        },
+        {
+          name: 'สมัครเรียน',
+          href: '/reports/enrollment',
+          icon: UserCheck,
+          iconColor: 'text-green-600'
+        },
+        {
+          name: 'ตารางสอน',
+          href: '/reports/schedule',
+          icon: CalendarDays,
+          iconColor: 'text-orange-600'
+        },
+        {
+          name: 'ห้องและครูว่าง',
+          href: '/reports/availability',
+          icon: Calendar,
+          iconColor: 'text-teal-600'
+        },
+        {
+          name: 'นักเรียน',
+          href: '/reports/students',
+          icon: Users,
+          iconColor: 'text-blue-600'
+        },
+        {
+          name: 'ประเมินครู',
+          href: '/reports/teacher-monthly',
+          icon: ClipboardCheck,
+          iconColor: 'text-indigo-600'
+        },
+        {
+          name: 'VEX Team',
+          href: '/reports/vex-team',
+          icon: Trophy,
+          iconColor: 'text-amber-500'
+        },
+        {
+          name: 'Notification Logs',
+          href: '/reports/notification-logs',
+          icon: Bell,
+          iconColor: 'text-purple-600'
+        },
+        {
+          name: 'ใบประกาศนียบัตร',
+          href: '/certificates',
+          icon: Award,
+          iconColor: 'text-orange-500'
+        },
+      ]
+    },
+    {
+      name: 'บัญชี',
+      icon: FileText,
+      iconColor: 'text-emerald-600',
+      requiredRole: ['super_admin', 'branch_admin'],
+      subItems: [
+        {
+          name: 'ใบเสร็จรับเงิน',
+          href: '/accounting/receipts',
+          icon: Receipt,
+          iconColor: 'text-emerald-500'
+        },
+        {
+          name: 'ใบกำกับภาษี',
+          href: '/accounting/invoices',
+          icon: FileText,
+          iconColor: 'text-blue-500'
+        },
+        {
+          name: 'ใบลดหนี้',
+          href: '/accounting/credit-notes',
+          icon: CreditCard,
+          iconColor: 'text-red-500'
+        },
+        {
+          name: 'ใบบันทึกคืนเงิน',
+          href: '/accounting/refund-notes',
+          icon: CreditCard,
+          iconColor: 'text-orange-500'
+        },
+      ]
+    },
+    {
+      name: 'ตั้งค่า',
+      icon: Settings,
+      iconColor: 'text-gray-600',
+      requiredPermission: 'canManageSettings',
+      subItems: [
+        { name: 'สาขา', href: '/settings/branches' },
+        { name: 'ทั่วไป', href: '/settings/general' },
+        { name: 'ลาและชดเชย', href: '/settings/makeup' },
+        { name: 'การชำระเงิน', href: '/settings/payment' },
+        { name: 'บริษัท (ออกบิล)', href: '/settings/invoice-company' },
+        { name: 'เชื่อมแชท', href: '/settings/chat' },
+        { name: 'Facebook Ads', href: '/settings/facebook' },
+        { name: 'จัดการโรงเรียน', href: '/settings/schools' },
+        { name: 'Backup', href: '/settings/backup' },
+        // Data Cleaning — hidden (dev/testing tool, no longer used). Route still exists at /data-cleaning.
+        // { name: 'Data Cleaning', href: '/data-cleaning' },
+      ]
+    },
+    // --- VEX Team (bottom-most, below settings) ---
+    // ครูดูตารางซ้อม/การแข่งขันได้ (view-only) — จัดการทีม/อนุมัติคำขอ เป็นของแอดมิน
+    {
+      name: 'VEX Team',
+      icon: Trophy,
+      iconColor: 'text-red-600',
+      requiredRole: ['super_admin', 'branch_admin', 'teacher'],
+      subItems: [
+        {
+          name: 'ทีม',
+          href: '/vexteam',
+          icon: Users,
+          iconColor: 'text-red-500',
+          // ครูเข้าดูได้แบบ view-only (รายชื่อทีม + Engineering Notebook);
+          // ปุ่มสร้าง/แก้/ลบ/ลิงก์ทีม ถูกซ่อนในหน้าเอง
+          requiredRole: ['super_admin', 'branch_admin', 'teacher']
+        },
+        {
+          name: 'การแข่งขัน',
+          href: '/vexteam/events',
+          icon: CalendarDays,
+          iconColor: 'text-red-500',
+          requiredRole: ['super_admin', 'branch_admin', 'teacher']
+        },
+        {
+          name: 'ตารางซ้อม',
+          href: '/vexteam/practices',
+          icon: CalendarClock,
+          iconColor: 'text-red-500',
+          requiredRole: ['super_admin', 'branch_admin', 'teacher']
+        },
+        {
+          name: 'คำขอซ้อม',
+          href: '/vexteam/practices/requests',
+          icon: CalendarClock,
+          iconColor: 'text-red-500',
+          badge: counts.vexRequests || undefined,
+          requiredRole: ['super_admin', 'branch_admin']
+        },
+        {
+          // ฟอร์มทริปแข่งต่างประเทศ (โรงแรม/รถ/อาหาร/พาสปอร์ต/แจ้งโอน) — badge = สลิปรอตรวจ
+          name: 'ทริปต่างประเทศ',
+          href: '/vexteam/trips',
+          icon: Plane,
+          iconColor: 'text-red-500',
+          badge: counts.tripSlips || undefined,
+          requiredRole: ['super_admin', 'branch_admin']
+        },
+      ]
+    },
+  ];
+}
+
+/** Drops what this person may not open, then dividers left with nothing around them. */
+export function filterNavigation(
+  items: NavigationItem[],
+  who: { role: StaffRole; canManageSettings: boolean },
+): NavigationItem[] {
+  const allowed: NavigationItem[] = [];
+  for (const item of items) {
+    if (item.requiredRole && !item.requiredRole.includes(who.role)) continue;
+    if (item.requiredPermission === 'canManageSettings' && who.role !== 'super_admin' && !who.canManageSettings) continue;
+    if (item.subItems) {
+      const subItems = filterNavigation(item.subItems, who);
+      if (subItems.length) allowed.push({ ...item, subItems });
+      continue;
+    }
+    // no divider first, or right after another divider
+    if (item.isDivider && (!allowed.length || allowed[allowed.length - 1].isDivider)) continue;
+    allowed.push(item);
+  }
+  while (allowed.length && allowed[allowed.length - 1].isDivider) allowed.pop();
+  return allowed;
+}
+
+/** Every page the menu links to (= top-level pages of the app) */
+export function menuHrefs(items: NavigationItem[]): string[] {
+  return items.flatMap((it) => [...(it.href ? [it.href] : []), ...(it.subItems ? menuHrefs(it.subItems) : [])]);
+}
+
+export interface MenuGroup {
+  label: string;
+  tiles: (NavigationItem & { href: string })[];
+}
+
+/** Sidebar order → titled groups for the /menu page. A folder is its own group; a page listed twice shows once. */
+export function groupMenu(items: NavigationItem[]): MenuGroup[] {
+  const groups = new Map<string, MenuGroup['tiles']>();
+  const seen = new Set<string>();
+  const add = (label: string, item: NavigationItem, folder?: NavigationItem) => {
+    if (!item.href || seen.has(item.href)) return;
+    seen.add(item.href);
+    if (!groups.has(label)) groups.set(label, []);
+    groups.get(label)!.push({
+      ...item,
+      href: item.href,
+      icon: item.icon ?? folder?.icon,
+      iconColor: item.iconColor ?? folder?.iconColor,
+    });
+  };
+  let label = 'งานเรียน'; // the home page sits with the first group
+  for (const item of items) {
+    if (item.isDivider) label = item.groupLabel ?? item.sectionLabel ?? label;
+    else if (item.subItems) item.subItems.forEach((sub) => add(item.name, sub, item));
+    else add(label, item);
+  }
+  return Array.from(groups, ([name, tiles]) => ({ label: name, tiles }));
+}

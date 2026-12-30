@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { IBM_Plex_Sans_Thai } from "next/font/google";
+import "./motion.generated.css"; // @kwamkid/ui/motion.css (scripts/sync-motion-css.mjs) — before globals.css: the app maps the --m-* colours there
 import "./globals.css";
 import { AuthProvider } from "@/hooks/useSupabaseAuth";
 import { Toaster } from "@/components/ui/sonner";
@@ -34,7 +35,7 @@ export default function RootLayout({
 }) {
   return (
     <html lang="th" suppressHydrationWarning>
-      <body className={ibmPlexSansThai.className}>
+      <body className={`${ibmPlexSansThai.className} m-app`}>
         <ThemeProvider
           attribute="class"
           defaultTheme="light"

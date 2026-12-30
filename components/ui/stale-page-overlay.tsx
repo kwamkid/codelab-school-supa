@@ -35,7 +35,7 @@ export function setStaleReloadUrl(fn: (() => string) | null): void {
 export const OPEN_URL_EVENT = 'app:open-url';
 
 /** Something typed that a reload would throw away */
-function hasDraft(): boolean {
+export function hasDraft(): boolean {
   const fields = document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(
     'textarea, input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=file])',
   );

@@ -11,6 +11,7 @@ import { AlertTriangle } from 'lucide-react'
 import { StudentInfo } from '@/components/ui/person-info'
 import { Pill } from '@/components/ui/pill'
 import { useBranch } from '@/contexts/BranchContext'
+import { useRefreshTick } from '@/hooks/usePageRefresh'
 import { authFetch } from '@/lib/auth-fetch'
 import { bangkokToday, thaiDateLabel } from '@/lib/format'
 
@@ -29,6 +30,7 @@ interface AllergyRow {
 /** Allergy list body — a tab of CareTabs (opened first when it has kids). Reports its count. */
 export function AllergyTodayList({ teacherId, date, onCount }: { teacherId?: string; date?: string; onCount?: (n: number) => void }) {
   const { selectedBranchId } = useBranch()
+  const refreshTick = useRefreshTick()
   const [rows, setRows] = useState<AllergyRow[]>([])
   const day = date || bangkokToday()
   const isToday = day === bangkokToday()
@@ -43,7 +45,7 @@ export function AllergyTodayList({ teacherId, date, onCount }: { teacherId?: str
       .then((j) => { if (alive) setRows(j?.rows || []) })
       .catch((e) => console.error('[allergy-today] load error:', e))
     return () => { alive = false }
-  }, [day, teacherId, selectedBranchId])
+  }, [day, teacherId, selectedBranchId, refreshTick])
 
   const kids = new Set(rows.map((r) => r.studentId)).size
   useEffect(() => { onCount?.(kids) }, [kids, onCount])

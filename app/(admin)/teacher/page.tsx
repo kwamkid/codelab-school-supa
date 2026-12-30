@@ -4,6 +4,7 @@ import { useState, useCallback, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import { useAuth } from '@/hooks/useAuth';
 import { useBranch } from '@/contexts/BranchContext';
+import { usePageRefresh } from '@/hooks/usePageRefresh';
 import { getClient } from '@/lib/supabase/client';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -370,6 +371,7 @@ export default function TeacherHomePage() {
   useEffect(() => {
     loadSchedule();
   }, [loadSchedule]);
+  usePageRefresh(loadSchedule);
 
   const totalStudents = useMemo(
     () => items.reduce((sum, it) => sum + it.students.length, 0),

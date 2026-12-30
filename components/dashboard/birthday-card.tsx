@@ -11,6 +11,7 @@
 import { useEffect, useState } from 'react'
 import { getClient } from '@/lib/supabase/client'
 import { useBranch } from '@/contexts/BranchContext'
+import { useRefreshTick } from '@/hooks/usePageRefresh'
 import { StudentInfo } from '@/components/ui/person-info'
 
 interface BirthdayEntry {
@@ -39,6 +40,7 @@ function thaiShort(dateStr: string): string {
 /** Birthday list body — shown inside CareTabs (dashboard + /teacher). Reports its count. */
 export function BirthdayList({ teacherId, onCount }: { teacherId?: string; onCount?: (n: number) => void }) {
   const { selectedBranchId } = useBranch()
+  const refreshTick = useRefreshTick()
   const branchId = teacherId ? null : selectedBranchId || null
   const [entries, setEntries] = useState<BirthdayEntry[]>([])
 
@@ -58,7 +60,7 @@ export function BirthdayList({ teacherId, onCount }: { teacherId?: string; onCou
       }
     })()
     return () => { active = false }
-  }, [branchId, teacherId])
+  }, [branchId, teacherId, refreshTick])
 
   useEffect(() => { onCount?.(entries.length) }, [entries.length, onCount])
 

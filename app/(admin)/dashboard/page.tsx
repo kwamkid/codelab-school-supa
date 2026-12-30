@@ -2,6 +2,7 @@
 
 import { useState, useCallback, useEffect } from 'react';
 import { useBranch } from '@/contexts/BranchContext';
+import { usePageRefresh } from '@/hooks/usePageRefresh';
 import DailyTimetable, { TimetableEvent, TimetableRoom } from '@/components/dashboard/daily-timetable';
 import CareTabs from '@/components/dashboard/care-tabs';
 import { TodayTasks } from '@/components/dashboard/today-tasks';
@@ -70,6 +71,7 @@ export default function DashboardPage() {
   useEffect(() => {
     loadTimetable(selectedDate);
   }, [selectedDate, selectedBranchId]); // eslint-disable-line react-hooks/exhaustive-deps
+  usePageRefresh(() => loadTimetable(selectedDate));
 
   // Convert TimetableEvent to CalendarEvent for the existing ClassDetailDialog
   const handleEventClick = (event: TimetableEvent) => {

@@ -207,7 +207,7 @@ export function MessageList({
         />
       )}
 
-      <div className="relative flex-1">
+      <div className="relative flex-1" data-ptr-ignore>
       <div
         ref={scrollRef}
         className="absolute inset-0 overflow-y-auto px-4 py-4 bg-gray-50 dark:bg-slate-900"

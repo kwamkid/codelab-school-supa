@@ -7,6 +7,7 @@
 
 import { useEffect, useState } from 'react'
 import { authFetch } from '@/lib/auth-fetch'
+import { useRefreshTick } from '@/hooks/usePageRefresh'
 import { InfoTip } from '@/components/ui/info-tip'
 import { KpiCard } from '@/components/ui/kpi-card'
 import { Pill } from '@/components/ui/pill'
@@ -64,6 +65,7 @@ function AdviceItem({ a, onPickDate }: { a: Advice; onPickDate?: (date: string) 
 export function useTeacherKpi(teacherId: string | undefined, month: string) {
   const [data, setData] = useState<MyKpi | null>(null)
   const [loading, setLoading] = useState(true)
+  const refreshTick = useRefreshTick()
 
   useEffect(() => {
     let active = true
@@ -81,7 +83,7 @@ export function useTeacherKpi(teacherId: string | undefined, month: string) {
       }
     })()
     return () => { active = false }
-  }, [month, teacherId])
+  }, [month, teacherId, refreshTick])
 
   return { data, loading }
 }

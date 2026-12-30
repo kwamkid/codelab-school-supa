@@ -16,6 +16,8 @@ const Toaster = ({ ...props }: ToasterProps) => {
       theme={theme as ToasterProps["theme"]}
       className="toaster group app-toaster"
       position="bottom-right"
+      // phone: above the bottom tab bar (--m-toast-bottom, globals.css)
+      mobileOffset={{ bottom: "calc(var(--m-toast-bottom) + 1rem)" }}
       icons={{
         success: <CircleCheck />,
         error: <TriangleAlert />,

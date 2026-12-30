@@ -81,6 +81,53 @@ function useTouchFocusGuard(ref: React.RefObject<HTMLElement | null>) {
   }, [ref])
 }
 
+/**
+ * Phone sheet (`html.app-sheets`, .sheet-* in globals.css): pull the handle or the title down to close.
+ * Only the finger offset is written here (`--sheet-drag`); far or fast enough → `close()`.
+ */
+function useSheetDrag(el: HTMLElement | null, close: () => void) {
+  const closeRef = React.useRef(close)
+  closeRef.current = close
+  React.useEffect(() => {
+    if (!el || !document.documentElement.classList.contains('app-sheets') || !window.matchMedia('(max-width: 767px)').matches) return
+    let startY = 0, startAt = 0, dy = 0, on = false
+    const set = (px: number) => el.style.setProperty('--sheet-drag', `${px}px`)
+    const start = (e: TouchEvent) => {
+      const t = e.target as Element
+      on = e.touches.length === 1 && el.scrollTop <= 0 && !!t.closest('.sheet-handle, [data-slot="dialog-header"]')
+        && !t.closest('input, textarea, button, a')
+      startY = e.touches[0].clientY
+      startAt = Date.now()
+      dy = 0
+    }
+    const move = (e: TouchEvent) => {
+      if (!on) return
+      dy = Math.max(0, e.touches[0].clientY - startY)
+      if (dy > 0 && e.cancelable) e.preventDefault()
+      el.dataset.dragging = 'true'
+      set(dy)
+    }
+    const end = () => {
+      if (!on) return
+      on = false
+      delete el.dataset.dragging
+      if (dy > el.offsetHeight / 3 || (dy > 40 && dy / (Date.now() - startAt) > 0.5)) closeRef.current()
+      // a dialog that refuses to close (saving …) springs back; a closing one leaves from where it is
+      window.setTimeout(() => { if (el.dataset.state !== 'closed') set(0) }, 0)
+    }
+    el.addEventListener('touchstart', start, { passive: true })
+    el.addEventListener('touchmove', move, { passive: false })
+    el.addEventListener('touchend', end)
+    el.addEventListener('touchcancel', end)
+    return () => {
+      el.removeEventListener('touchstart', start)
+      el.removeEventListener('touchmove', move)
+      el.removeEventListener('touchend', end)
+      el.removeEventListener('touchcancel', end)
+    }
+  }, [el])
+}
+
 function DialogContent({
   className,
   children,
@@ -93,13 +140,18 @@ function DialogContent({
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
   showCloseButton?: boolean
 }) {
-  const contentRef = React.useRef<HTMLDivElement>(null)
+  const contentRef = React.useRef<HTMLDivElement | null>(null)
+  const dragCloseRef = React.useRef<HTMLButtonElement>(null)
   useTouchFocusGuard(contentRef)
+  // state, not the ref: Radix mounts the portal after this component's own effects have run
+  const [sheet, setSheet] = React.useState<HTMLDivElement | null>(null)
+  const setContent = React.useCallback((el: HTMLDivElement | null) => { contentRef.current = el; setSheet(el) }, [])
+  useSheetDrag(sheet, () => dragCloseRef.current?.click())
   return (
     <DialogPortal data-slot="dialog-portal">
       <DialogOverlay />
       <DialogPrimitive.Content
-        ref={contentRef}
+        ref={setContent}
         data-slot="dialog-content"
         className={cn(
           "bg-background data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 fixed top-[50%] left-[50%] z-50 grid w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 rounded-lg border p-6 shadow-lg duration-200 sm:max-w-lg",
@@ -114,6 +166,12 @@ function DialogContent({
         onOpenAutoFocus={(e) => { if (window.matchMedia('(pointer: coarse)').matches) e.preventDefault(); onOpenAutoFocus?.(e) }}
         {...props}
       >
+        {showCloseButton && (
+          <>
+            <span className="sheet-handle" aria-hidden />
+            <DialogPrimitive.Close ref={dragCloseRef} className="hidden" tabIndex={-1} aria-hidden />
+          </>
+        )}
         {children}
         {showCloseButton && (
           <DialogPrimitive.Close

@@ -317,6 +317,7 @@ types/
 - `StatusFilterTabs` — shared status-card filter row (ชำระแล้ว/รอชำระ/ยกเลิก/ทั้งหมด style); trial, makeup, and VEX practice pages use it — don't hand-roll status cards.
 - `AutocompleteInput` supports `clearOnSelect` (multi-pick mode: picking clears the input, keeps focus for the next search) + `freeInput={false}` to only accept dropdown picks.
 - `Popover` (`components/ui/popover.tsx`) **ไม่มี border** (เจ้าของไม่ชอบเส้นขอบ — ใช้ `shadow-lg` แบ่งขอบแทน อย่าเติมกลับ) และระวัง class Tailwind v4-only ใน shadcn ที่ก๊อปมาใหม่ (repo เป็น v3 — `outline-hidden` เคยทำ focus ring ฟ้าโผล่).
+- **Phone app shell (30 Dec 2026)**: bottom tabs + `/menu` + sheet dialogs + pull to refresh; menu items live in `components/layout/app-menu.ts` only — rules in `.claude/rules/design-system.md` "Phone app shell".
 - Sidebar (`app/(admin)/layout.tsx`): desktop-collapsible to an icon rail (`sidebarCollapsed`, persisted in localStorage); toggle button lives in the top bar.
 
 ## LIFF Parent Portal (Jun 2026 redesign)

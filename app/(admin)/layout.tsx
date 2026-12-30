@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState, useMemo, Suspense, ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, useMemo, Suspense, ReactNode } from 'react';
 import { isStandalone } from '@/lib/push/client';
 import { authFetch } from '@/lib/auth-fetch';
 import { canAccessRoute, routeRuleFor } from '@/lib/auth/route-access';
@@ -19,53 +19,16 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import {
-  Home,
-  Target,
-  Users,
-  Calendar,
-  BookOpen,
-  Layers,
-  Settings,
   LogOut,
-  Menu,
-  X,
-  UserCog,
-  CalendarDays,
-  CalendarClock,
-  Plane,
-  TestTube,
-  Repeat,
   ChevronDown,
   ChevronRight,
-  School,
-  UserCheck,
-  Award,
-  GraduationCap,
-  Building,
   Loader2,
-  Bell,
-  Play,
-  BarChart3,
   Key,
   User as UserIcon,
-  FileText,
-  Receipt,
-  CreditCard,
-  MessageCircle,
   PanelLeftClose,
   PanelLeftOpen,
-  Trophy,
-  ClipboardCheck,
-  FileWarning,
-  Crown,
-  Activity,
-  PhoneCall,
-  LucideIcon,
-  Headset,
-  Bot,
-  Lightbulb,
-  CalendarHeart,
-  Megaphone,
+  ArrowLeft,
+  LayoutGrid,
 } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { cn } from '@/lib/utils';
@@ -83,25 +46,16 @@ import { useChatUnreadTotal } from '@/hooks/useChatRealtime';
 import { getClient } from '@/lib/supabase/client';
 import { Badge } from '@/components/ui/badge';
 import { NavCountsProvider } from '@/contexts/NavCountsContext';
+import { AppMenuProvider } from '@/contexts/AppMenuContext';
+import { buildNavigation, filterNavigation, menuHrefs, type NavigationItem } from '@/components/layout/app-menu';
+import { AppTabBar } from '@/components/layout/app-tab-bar';
+import { PullToRefresh } from '@/components/layout/pull-to-refresh';
+import { useAppBack } from '@/hooks/useAppBack';
 import { ThemeToggle } from '@/components/ui/theme-toggle';
 import { StalePageOverlay } from '@/components/ui/stale-page-overlay';
 import { PrioritySection } from '@/components/layout/priority-section';
 import { TeacherLineGate } from '@/components/teacher/line-gate';
 import { useTeacherLineStatus } from '@/components/teacher/use-line-status';
-
-// Navigation types
-interface NavigationItem {
-  name: string;
-  href?: string;
-  icon?: LucideIcon;
-  iconColor?: string;
-  badge?: number;
-  subItems?: NavigationItem[];
-  requiredRole?: ('super_admin' | 'branch_admin' | 'teacher')[];
-  requiredPermission?: string;
-  isDivider?: boolean;
-  sectionLabel?: string;
-}
 
 // MenuLink props type
 interface MenuLinkProps {
@@ -168,7 +122,6 @@ function AdminLayoutContent({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   // เช็คเฉพาะบัญชีครู — แอดมินไม่ต้องผูก LINE
   const lineStatus = useTeacherLineStatus(adminUser?.role === 'teacher');
-  const [sidebarOpen, setSidebarOpen] = useState(false);
   // Desktop: collapse sidebar to an icon rail (persisted)
   const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(() => {
     if (typeof window !== 'undefined') return localStorage.getItem('sidebarCollapsed') === 'true';
@@ -380,521 +333,11 @@ function AdminLayoutContent({ children }: { children: ReactNode }) {
   }, [adminUser, pathname, router]);
 
 
-  // Filter navigation based on role
-  const filterNavigation = (items: NavigationItem[]): NavigationItem[] => {
-    // ถ้า adminUser ยังไม่โหลด → return array ว่าง (ไม่แสดงเมนูจนกว่าจะรู้ role)
-    if (!adminUser) return [];
 
-    const filtered = items.filter(item => {
-      if (item.isDivider) return true;
-
-      if (item.requiredRole) {
-        if (!item.requiredRole.includes(adminUser.role)) {
-          return false;
-        }
-      }
-      
-      if (item.requiredPermission) {
-        if (item.requiredPermission === 'canManageSettings') {
-          if (adminUser?.role === 'super_admin') return true;
-          if (!canManageSettings()) return false;
-        }
-      }
-      
-      if (item.subItems) {
-        const filteredSubItems = filterNavigation(item.subItems);
-        if (filteredSubItems.length === 0) return false;
-        // สร้าง object ใหม่แทนการ mutate
-        return true;
-      }
-      
-      return true;
-    }).map(item => {
-      // สร้าง copy ของ item และ filter subItems
-      if (item.subItems) {
-        return {
-          ...item,
-          subItems: filterNavigation(item.subItems)
-        };
-      }
-      return item;
-    });
-
-    // ลบ divider ที่ไม่จำเป็นออก (อยู่ต้น/ท้ายลิสต์ หรือซ้อนกันหลายอัน)
-    // เช่น teacher ที่ section ระหว่าง divider ถูกซ่อนหมด จะเหลือเส้นค้างเป็นแถบ
-    const cleaned: NavigationItem[] = [];
-    for (const item of filtered) {
-      if (item.isDivider) {
-        // ข้าม divider ถ้ายังไม่มีเมนูจริงก่อนหน้า หรือก่อนหน้าเป็น divider อยู่แล้ว
-        const prev = cleaned[cleaned.length - 1];
-        if (!prev || prev.isDivider) continue;
-      }
-      cleaned.push(item);
-    }
-    // ลบ divider ที่ค้างท้ายลิสต์
-    while (cleaned.length && cleaned[cleaned.length - 1].isDivider) {
-      cleaned.pop();
-    }
-    return cleaned;
-  };
-
-  // ใช้ useMemo สำหรับ navigation array
-  const navigation = useMemo<NavigationItem[]>(() => [
-    // Teacher home — today's classes for the logged-in teacher
-    {
-      name: 'หน้าหลัก',
-      href: '/teacher',
-      icon: Home,
-      iconColor: 'text-orange-500',
-      requiredRole: ['teacher']
-    },
-    {
-      name: 'Dashboard',
-      href: '/dashboard',
-      icon: Home,
-      iconColor: 'text-blue-500',
-      requiredRole: ['super_admin', 'branch_admin']
-    },
-    {
-      name: 'divider-1',
-      isDivider: true
-    },
-    // --- งานเรียน: ทดลอง / ลงทะเบียน / ลาและชดเชย ---
-    {
-      name: 'ทดลองเรียน',
-      href: '/trial',
-      icon: TestTube,
-      iconColor: 'text-cyan-600',
-      badge: newTrialCount > 0 ? newTrialCount : undefined,
-      requiredRole: ['super_admin', 'branch_admin']
-    },
-    {
-      name: 'ลงทะเบียนเรียน',
-      href: '/enrollments',
-      icon: Calendar,
-      iconColor: 'text-green-600',
-      requiredRole: ['super_admin', 'branch_admin']
-    },
-    {
-      name: 'ลาและชดเชย',
-      href: '/makeup',
-      icon: Repeat,
-      iconColor: 'text-yellow-600',
-      badge: pendingMakeupCount > 0 ? pendingMakeupCount : undefined,
-      requiredRole: ['super_admin', 'branch_admin']
-    },
-    {
-      name: 'divider-1b',
-      isDivider: true
-    },
-    // --- ลูกค้า: แชท / ติดตาม / รายชื่อ ---
-    {
-      name: 'แชท',
-      href: '/chat',
-      icon: MessageCircle,
-      iconColor: 'text-purple-500',
-      badge: chatUnreadCount > 0 ? chatUnreadCount : undefined,
-      requiredRole: ['super_admin', 'branch_admin']
-    },
-    {
-      name: 'ติดตามลูกค้า',
-      href: '/followups',
-      icon: PhoneCall,
-      iconColor: 'text-rose-500',
-      badge: followupCount > 0 ? followupCount : undefined,
-      requiredRole: ['super_admin', 'branch_admin']
-    },
-    {
-      name: 'ลูกค้า',
-      icon: Users,
-      iconColor: 'text-blue-600',
-      subItems: [
-        {
-          name: 'ผู้ปกครอง',
-          href: '/parents',
-          icon: Users,
-          iconColor: 'text-sky-500',
-          requiredRole: ['super_admin', 'branch_admin']
-        },
-        {
-          name: 'นักเรียน',
-          href: '/students',
-          icon: UserCheck,
-          iconColor: 'text-purple-600',
-          requiredRole: ['super_admin', 'branch_admin']
-        },
-      ]
-    },
-    {
-      name: 'divider-2',
-      isDivider: true
-    },
-    // --- ข้อมูลพื้นฐาน & จัดการ ---
-    {
-      name: 'คลาสเรียน',
-      href: '/classes',
-      icon: GraduationCap,
-      iconColor: 'text-orange-600',
-      requiredRole: ['super_admin', 'branch_admin']
-    },
-    {
-      name: 'ผู้ช่วยจัดตาราง',
-      href: '/classes/assistant',
-      icon: CalendarDays,
-      iconColor: 'text-violet-500',
-      requiredRole: ['super_admin', 'branch_admin']
-    },
-    {
-      name: 'ข้อมูลพื้นฐาน',
-      icon: Building,
-      iconColor: 'text-cyan-500',
-      subItems: [
-        {
-          name: 'ห้องเรียน',
-          href: '/rooms',
-          icon: School,
-          iconColor: 'text-indigo-500',
-          requiredRole: ['super_admin', 'branch_admin']
-        },
-        {
-          name: 'วันหยุด',
-          href: '/holidays',
-          icon: CalendarDays,
-          iconColor: 'text-pink-500',
-          requiredRole: ['super_admin', 'branch_admin']
-        },
-        {
-          name: 'วิชา',
-          href: '/subjects',
-          icon: BookOpen,
-          iconColor: 'text-green-500',
-          requiredRole: ['super_admin', 'branch_admin']
-        },
-      ]
-    },
-    // Super admin: single unified page (admins + teachers + invites)
-    {
-      name: 'ผู้ใช้งาน และครู',
-      href: '/users',
-      icon: Users,
-      iconColor: 'text-orange-500',
-      requiredRole: ['super_admin']
-    },
-    // Branch admin: teacher profile management only (cannot access /users)
-    {
-      name: 'ครูผู้สอน',
-      href: '/teachers',
-      icon: UserCog,
-      iconColor: 'text-purple-500',
-      requiredRole: ['branch_admin']
-    },
-    {
-      name: 'กิจกรรม',
-      href: '/events',
-      icon: CalendarDays,
-      iconColor: 'text-pink-600',
-      requiredRole: ['super_admin', 'branch_admin']
-    },
-    {
-      name: 'divider-3',
-      isDivider: true,
-      sectionLabel: 'สำหรับครู'
-    },
-    // --- สำหรับครู ---
-    {
-      name: 'การสอน',
-      icon: GraduationCap,
-      iconColor: 'text-amber-500',
-      requiredRole: ['super_admin', 'teacher'],
-      subItems: [
-        {
-          name: 'สื่อการสอน',
-          href: '/teaching-materials',
-          icon: Layers,
-          iconColor: 'text-violet-500',
-          requiredRole: ['super_admin']
-        },
-        {
-          name: 'Slides & เนื้อหา',
-          href: '/teaching/slides',
-          icon: Play,
-          iconColor: 'text-rose-500',
-          requiredRole: ['super_admin', 'teacher']
-        },
-      ]
-    },
-    {
-      name: 'เช็คชื่อ',
-      href: '/attendance',
-      icon: UserCheck,
-      iconColor: 'text-emerald-500',
-      requiredRole: ['super_admin', 'branch_admin']
-    },
-    {
-      name: 'Quiz',
-      href: '/quizzes',
-      icon: FileText,
-      iconColor: 'text-sky-500',
-      requiredRole: ['super_admin', 'teacher']
-    },
-    {
-      name: 'คะแนนนักเรียน',
-      href: '/quizzes/scores',
-      icon: BarChart3,
-      iconColor: 'text-indigo-500',
-      requiredRole: ['super_admin', 'teacher']
-    },
-    {
-      name: 'divider-4',
-      isDivider: true
-    },
-    // แบรนด์บุ๊ก สำหรับแอดมินสาขา/ครู (super_admin เห็นในกลุ่มผู้บริหาร)
-    {
-      name: 'แบรนด์บุ๊ก',
-      href: '/marketing/brand-book',
-      icon: BookOpen,
-      iconColor: 'text-red-500',
-      requiredRole: ['branch_admin', 'teacher']
-    },
-    // --- ผู้บริหาร (super_admin) / รายงาน & ตั้งค่า ---
-    {
-      name: 'ผู้บริหาร',
-      icon: Crown,
-      iconColor: 'text-amber-500',
-      requiredRole: ['super_admin'],
-      subItems: [
-        {
-          name: 'รายงานผู้บริหาร',
-          href: '/reports/business',
-          icon: BarChart3,
-          iconColor: 'text-indigo-600'
-        },
-        {
-          name: 'หน้าครู',
-          href: '/teacher',
-          icon: GraduationCap,
-          iconColor: 'text-orange-500'
-        },
-        {
-          name: 'กรวยขายจากแชท',
-          href: '/reports/chat-funnel',
-          icon: Target,
-          iconColor: 'text-pink-600'
-        },
-        {
-          name: 'Customer Insight',
-          href: '/marketing/insights',
-          icon: Lightbulb,
-          iconColor: 'text-amber-500'
-        },
-        {
-          name: 'แผนการตลาด',
-          href: '/marketing/plans',
-          icon: Megaphone,
-          iconColor: 'text-orange-500'
-        },
-        {
-          name: 'ปฏิทินคอนเทนต์',
-          href: '/marketing/calendar',
-          icon: CalendarHeart,
-          iconColor: 'text-pink-500'
-        },
-        {
-          name: 'แบรนด์บุ๊ก',
-          href: '/marketing/brand-book',
-          icon: BookOpen,
-          iconColor: 'text-red-500'
-        },
-        {
-          name: 'ประสิทธิภาพแอดมินแชท',
-          href: '/reports/chat-admins',
-          icon: Headset,
-          iconColor: 'text-sky-600'
-        },
-        {
-          name: 'Export แชทให้ AI',
-          href: '/reports/chat-export',
-          icon: Bot,
-          iconColor: 'text-violet-600'
-        },
-        {
-          name: 'ยอดที่ยังไม่ได้ลง',
-          href: '/reports/payment-gaps',
-          icon: FileWarning,
-          iconColor: 'text-orange-500'
-        },
-        {
-          name: 'สถิติการใช้งาน',
-          href: '/reports/usage',
-          icon: Activity,
-          iconColor: 'text-teal-600'
-        },
-      ]
-    },
-    {
-      name: 'รายงาน',
-      icon: BarChart3,
-      iconColor: 'text-indigo-600',
-      requiredRole: ['super_admin', 'branch_admin'],
-      subItems: [
-        {
-          name: 'ทดลองเรียน',
-          href: '/reports/trial',
-          icon: TestTube,
-          iconColor: 'text-cyan-600'
-        },
-        {
-          name: 'สมัครเรียน',
-          href: '/reports/enrollment',
-          icon: UserCheck,
-          iconColor: 'text-green-600'
-        },
-        {
-          name: 'ตารางสอน',
-          href: '/reports/schedule',
-          icon: CalendarDays,
-          iconColor: 'text-orange-600'
-        },
-        {
-          name: 'ห้องและครูว่าง',
-          href: '/reports/availability',
-          icon: Calendar,
-          iconColor: 'text-teal-600'
-        },
-        {
-          name: 'นักเรียน',
-          href: '/reports/students',
-          icon: Users,
-          iconColor: 'text-blue-600'
-        },
-        {
-          name: 'ประเมินครู',
-          href: '/reports/teacher-monthly',
-          icon: ClipboardCheck,
-          iconColor: 'text-indigo-600'
-        },
-        {
-          name: 'VEX Team',
-          href: '/reports/vex-team',
-          icon: Trophy,
-          iconColor: 'text-amber-500'
-        },
-        {
-          name: 'Notification Logs',
-          href: '/reports/notification-logs',
-          icon: Bell,
-          iconColor: 'text-purple-600'
-        },
-        {
-          name: 'ใบประกาศนียบัตร',
-          href: '/certificates',
-          icon: Award,
-          iconColor: 'text-orange-500'
-        },
-      ]
-    },
-    {
-      name: 'บัญชี',
-      icon: FileText,
-      iconColor: 'text-emerald-600',
-      requiredRole: ['super_admin', 'branch_admin'],
-      subItems: [
-        {
-          name: 'ใบเสร็จรับเงิน',
-          href: '/accounting/receipts',
-          icon: Receipt,
-          iconColor: 'text-emerald-500'
-        },
-        {
-          name: 'ใบกำกับภาษี',
-          href: '/accounting/invoices',
-          icon: FileText,
-          iconColor: 'text-blue-500'
-        },
-        {
-          name: 'ใบลดหนี้',
-          href: '/accounting/credit-notes',
-          icon: CreditCard,
-          iconColor: 'text-red-500'
-        },
-        {
-          name: 'ใบบันทึกคืนเงิน',
-          href: '/accounting/refund-notes',
-          icon: CreditCard,
-          iconColor: 'text-orange-500'
-        },
-      ]
-    },
-    {
-      name: 'ตั้งค่า',
-      icon: Settings,
-      iconColor: 'text-gray-600',
-      requiredPermission: 'canManageSettings',
-      subItems: [
-        { name: 'สาขา', href: '/settings/branches' },
-        { name: 'ทั่วไป', href: '/settings/general' },
-        { name: 'ลาและชดเชย', href: '/settings/makeup' },
-        { name: 'การชำระเงิน', href: '/settings/payment' },
-        { name: 'บริษัท (ออกบิล)', href: '/settings/invoice-company' },
-        { name: 'เชื่อมแชท', href: '/settings/chat' },
-        { name: 'Facebook Ads', href: '/settings/facebook' },
-        { name: 'จัดการโรงเรียน', href: '/settings/schools' },
-        { name: 'Backup', href: '/settings/backup' },
-        // Data Cleaning — hidden (dev/testing tool, no longer used). Route still exists at /data-cleaning.
-        // { name: 'Data Cleaning', href: '/data-cleaning' },
-      ]
-    },
-    // --- VEX Team (bottom-most, below settings) ---
-    // ครูดูตารางซ้อม/การแข่งขันได้ (view-only) — จัดการทีม/อนุมัติคำขอ เป็นของแอดมิน
-    {
-      name: 'VEX Team',
-      icon: Trophy,
-      iconColor: 'text-red-600',
-      requiredRole: ['super_admin', 'branch_admin', 'teacher'],
-      subItems: [
-        {
-          name: 'ทีม',
-          href: '/vexteam',
-          icon: Users,
-          iconColor: 'text-red-500',
-          // ครูเข้าดูได้แบบ view-only (รายชื่อทีม + Engineering Notebook);
-          // ปุ่มสร้าง/แก้/ลบ/ลิงก์ทีม ถูกซ่อนในหน้าเอง
-          requiredRole: ['super_admin', 'branch_admin', 'teacher']
-        },
-        {
-          name: 'การแข่งขัน',
-          href: '/vexteam/events',
-          icon: CalendarDays,
-          iconColor: 'text-red-500',
-          requiredRole: ['super_admin', 'branch_admin', 'teacher']
-        },
-        {
-          name: 'ตารางซ้อม',
-          href: '/vexteam/practices',
-          icon: CalendarClock,
-          iconColor: 'text-red-500',
-          requiredRole: ['super_admin', 'branch_admin', 'teacher']
-        },
-        {
-          name: 'คำขอซ้อม',
-          href: '/vexteam/practices/requests',
-          icon: CalendarClock,
-          iconColor: 'text-red-500',
-          badge: vexPendingCount > 0 ? vexPendingCount : undefined,
-          requiredRole: ['super_admin', 'branch_admin']
-        },
-        {
-          // ฟอร์มทริปแข่งต่างประเทศ (โรงแรม/รถ/อาหาร/พาสปอร์ต/แจ้งโอน) — badge = สลิปรอตรวจ
-          name: 'ทริปต่างประเทศ',
-          href: '/vexteam/trips',
-          icon: Plane,
-          iconColor: 'text-red-500',
-          badge: tripSlipCount > 0 ? tripSlipCount : undefined,
-          requiredRole: ['super_admin', 'branch_admin']
-        },
-      ]
-    },
-  ], [pendingMakeupCount, newTrialCount, chatUnreadCount, vexPendingCount, tripSlipCount, followupCount]); // dependencies สำหรับ badges
+  const navigation = useMemo(
+    () => buildNavigation({ ...navCounts, vexRequests: vexPendingCount, tripSlips: tripSlipCount }),
+    [navCounts, vexPendingCount, tripSlipCount],
+  );
 
   // สถิติการใช้งานเมนู (/reports/usage) — log 1 แถวต่อการเปิดหน้า ผ่าน /api/admin/track-view
   // (best-effort ไม่รอผล) · path เดิมซ้ำภายใน 30 วินาทีไม่นับ · uuid ใน path → [id]
@@ -928,10 +371,20 @@ function AdminLayoutContent({ children }: { children: ReactNode }) {
   }, [pathname, adminUser?.id]);
 
   // ใช้ useMemo เพื่อ filter navigation
+  const mayManageSettings = canManageSettings();
   const filteredNavigation = useMemo(
-    () => filterNavigation(navigation), 
-    [navigation, adminUser?.role]
+    () => (adminUser ? filterNavigation(navigation, { role: adminUser.role, canManageSettings: mayManageSettings }) : []),
+    [navigation, adminUser?.role, mayManageSettings] // eslint-disable-line react-hooks/exhaustive-deps
   );
+
+  // Phone / tablet (below lg): top-level pages show the bottom tabs, everything deeper shows a back arrow
+  const mainRef = useRef<HTMLElement>(null);
+  const topLevelHrefs = useMemo(() => ['/menu', ...menuHrefs(filteredNavigation)], [filteredNavigation]);
+  const isTopLevel = topLevelHrefs.includes(pathname);
+  const parentHref = topLevelHrefs
+    .filter((h) => pathname.startsWith(h + '/'))
+    .sort((x, y) => y.length - x.length)[0] ?? '/menu';
+  const goBack = useAppBack(parentHref);
 
   // Auto-expand menu items based on current path
   useEffect(() => {
@@ -966,10 +419,11 @@ function AdminLayoutContent({ children }: { children: ReactNode }) {
     );
   };
 
-  const handleSignOut = async () => {
+  const handleSignOut = useCallback(async () => {
     await signOut();
     router.push('/login');
-  };
+  }, [signOut, router]);
+  const appMenu = useMemo(() => ({ items: filteredNavigation, signOut: handleSignOut }), [filteredNavigation, handleSignOut]);
 
   if (authLoading) {
     return <PageLoading />;
@@ -1044,24 +498,15 @@ function AdminLayoutContent({ children }: { children: ReactNode }) {
 
 
   return (
-    <div className="app-shell overflow-hidden bg-background">
+    <div className="app-shell overflow-hidden bg-background" data-tabbar={isTopLevel}>
       <div className="flex h-full">
         {/* Loading overlay — z-[100] to cover sidebar (z-50) */}
         {navigating && <Loading fullScreen size="lg" className="z-[100]" />}
         
-        {/* Mobile menu overlay */}
-        {sidebarOpen && (
-          <div
-            className="fixed inset-0 bg-black bg-opacity-50 z-40 lg:hidden"
-            onClick={() => setSidebarOpen(false)}
-          />
-        )}
-        
-        {/* Sidebar */}
+        {/* Sidebar — desktop only; phones use the bottom tabs + /menu */}
         <div
           className={cn(
-            'fixed inset-y-0 left-0 z-50 w-64 pt-safe transform bg-[#faf7f5] dark:bg-card shadow-lg transition-all duration-200 ease-in-out lg:static lg:translate-x-0',
-            sidebarOpen ? 'translate-x-0' : '-translate-x-full',
+            'hidden lg:block pt-safe bg-[#faf7f5] dark:bg-card shadow-lg transition-all duration-200 ease-in-out',
             sidebarCollapsed ? 'lg:w-20' : 'lg:w-64'
           )}
         >
@@ -1112,13 +557,6 @@ function AdminLayoutContent({ children }: { children: ReactNode }) {
                   {sidebarCollapsed ? <PanelLeftOpen className="h-5 w-5" /> : <PanelLeftClose className="h-5 w-5" />}
                 </Button>
               </Tooltip>
-              {/* Mobile close */}
-              <button
-                onClick={() => setSidebarOpen(false)}
-                className="lg:hidden ml-2"
-              >
-                <X className="h-6 w-6 text-[#6b5f5a] dark:text-muted-foreground" />
-              </button>
             </div>
 
             {/* Navigation */}
@@ -1189,7 +627,6 @@ function AdminLayoutContent({ children }: { children: ReactNode }) {
                                   onClick={() => {
                                     // เช็คว่าถ้ากำลังอยู่ที่หน้านี้อยู่แล้ว ไม่ต้องทำอะไร
                                     if (pathname !== subItem.href) {
-                                      setSidebarOpen(false);
                                       setNavigating(true);
                                     }
                                   }}
@@ -1220,7 +657,6 @@ function AdminLayoutContent({ children }: { children: ReactNode }) {
                             : 'text-[#6b5f5a] hover:bg-[#f3ede9] dark:text-foreground/80 dark:hover:bg-muted'
                         )}
                         onClick={() => {
-                          setSidebarOpen(false);
                           setNavigating(true);
                         }}
                       >
@@ -1263,15 +699,16 @@ function AdminLayoutContent({ children }: { children: ReactNode }) {
           {/* Top bar */}
           <header className="admin-topbar h-14 bg-card border-b border-border px-4 lg:px-6 flex items-center justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
-              <Button
-                variant="bare"
-                size="icon"
-                onClick={() => setSidebarOpen(true)}
-                className="lg:hidden w-10 -ml-2 mr-1 hover:text-foreground"
-                aria-label="เปิดเมนู"
-              >
-                <Menu className="h-6 w-6" />
-              </Button>
+              {/* Phone: back arrow on every page that is not a tab / menu page */}
+              {!isTopLevel && (
+                <Button variant="bare" size="icon" onClick={goBack} className="lg:hidden w-10 -ml-2 hover:text-foreground" aria-label="ย้อนกลับ">
+                  <ArrowLeft className="h-6 w-6" />
+                </Button>
+              )}
+              {/* Branch Selector - Mobile */}
+              <div className="lg:hidden min-w-0">
+                <BranchSelector />
+              </div>
 
               {/* Branch Selector - Desktop */}
               <div className="hidden lg:flex items-center gap-2">
@@ -1279,26 +716,28 @@ function AdminLayoutContent({ children }: { children: ReactNode }) {
               </div>
             </div>
 
-            {/* Mobile Branch Selector and Right Side Items */}
+            {/* Right side */}
             <div className="flex items-center gap-1 ml-auto">
-              {/* Branch Selector - Mobile */}
-              <div className="lg:hidden">
-                <BranchSelector />
-              </div>
-
-              {/* Theme + bell: frameless icons side by side */}
+              {/* Theme + bell: frameless icons side by side (phone: theme + profile live on /menu) */}
               <div className="flex items-center">
-                <ThemeToggle />
+                <div className="hidden lg:block"><ThemeToggle /></div>
                 {/* Notification Bell — list + phone push (components/layout/notification-bell.tsx) */}
                 {user && <NotificationBell authUserId={user.uid} chatUnread={chatUnreadCount} />}
               </div>
+
+              {/* Phone: all pages (teachers have it as a tab) */}
+              {adminUser.role !== 'teacher' && (
+                <Button asChild variant="bare" size="icon" className="lg:hidden w-10 -mr-2 hover:text-foreground">
+                  <Link href="/menu" aria-label="เมนูทั้งหมด"><LayoutGrid className="h-6 w-6" /></Link>
+                </Button>
+              )}
 
               {/* User Dropdown */}
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button
                     variant="ghost"
-                    className="relative h-10 w-10 rounded-full"
+                    className="relative hidden h-10 w-10 rounded-full lg:inline-flex"
                   >
                     <Avatar>
                       <AvatarImage
@@ -1363,7 +802,9 @@ function AdminLayoutContent({ children }: { children: ReactNode }) {
           </header>
 
           {/* Page content */}
-          <main className="admin-main overflow-y-auto overflow-x-hidden overscroll-contain">
+          <main ref={mainRef} className="admin-main overflow-y-auto overflow-x-hidden overscroll-contain">
+            {/* must stay the first child of <main>: the content after it moves and pulses */}
+            <PullToRefresh scrollRef={mainRef} />
             <div className="p-4 md:p-6 pb-12">
               {/* เรื่องด่วน/ต้องรู้ — บนสุดของทุกหน้า ว่างแล้วยุบเอง.
                   วางในนี้ไม่ใช่ข้าง <main> เพราะ main คิดความสูงจาก h-4rem ของ header.
@@ -1374,9 +815,14 @@ function AdminLayoutContent({ children }: { children: ReactNode }) {
               {/* route guard — lib/auth/route-access.ts (หน้าที่ role นี้เข้าไม่ได้ แม้พิมพ์ URL ตรง) */}
               {adminUser && !canAccessRoute(pathname, adminUser.role)
                 ? <AccessDenied roles={routeRuleFor(pathname)?.roles} />
-                : <NavCountsProvider value={navCounts}>{children}</NavCountsProvider>}
+                : (
+                  <NavCountsProvider value={navCounts}>
+                    <AppMenuProvider value={appMenu}>{children}</AppMenuProvider>
+                  </NavCountsProvider>
+                )}
             </div>
           </main>
+          {isTopLevel && <AppTabBar role={adminUser.role} counts={navCounts} />}
           {/* เปิดค้างไว้นาน (≥10 นาที) → ชวนโหลดใหม่ — realtime ตายเงียบตอนแท็บซ่อน/คอมหลับ */}
           <StalePageOverlay />
         </div>

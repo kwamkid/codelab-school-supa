@@ -29,7 +29,7 @@ export function PageHeader({ title, description, icon: Icon, iconColor = 'text-b
     <div className={cn('page-header', className)}>
       <div className="page-header-main">
         {backHref && (
-          <Button asChild variant="ghost" size="icon" className="shrink-0 -ml-2">
+          <Button asChild variant="ghost" size="icon" className="page-header-back shrink-0 -ml-2">
             <Link href={backHref} aria-label="ย้อนกลับ">
               <ArrowLeft className="h-5 w-5" />
             </Link>

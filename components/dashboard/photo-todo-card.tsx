@@ -16,6 +16,7 @@ import { StudentInfo } from '@/components/ui/person-info'
 import { Pill } from '@/components/ui/pill'
 import { StudentPhotoDialog, type PhotoDialogStudent } from '@/components/students/student-photo-picker'
 import { useBranch } from '@/contexts/BranchContext'
+import { useRefreshTick } from '@/hooks/usePageRefresh'
 import { authFetch } from '@/lib/auth-fetch'
 import { bangkokToday } from '@/lib/format'
 import { useStudentPhotoChanges, type StudentPhotoChange } from '@/lib/student-photos'
@@ -36,6 +37,7 @@ interface PhotoTodoRow {
 /** `date` = the day to list (YYYY-MM-DD, default today) — dashboard passes its selected date. */
 export function PhotoTodoList({ date, onCount }: { date?: string; onCount?: (n: number) => void }) {
   const { selectedBranchId } = useBranch()
+  const refreshTick = useRefreshTick()
   const [rows, setRows] = useState<PhotoTodoRow[]>([])
   const [total, setTotal] = useState(0)
   const [picking, setPicking] = useState<PhotoDialogStudent | null>(null)
@@ -53,7 +55,7 @@ export function PhotoTodoList({ date, onCount }: { date?: string; onCount?: (n: 
       })
       .catch((e) => console.error('[photo-todo] load error:', e))
     return () => { alive = false }
-  }, [selectedBranchId, date])
+  }, [selectedBranchId, date, refreshTick])
 
   const onPhoto = useCallback((c: StudentPhotoChange) => {
     if (!c.path) return

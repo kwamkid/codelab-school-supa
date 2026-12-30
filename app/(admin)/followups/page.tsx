@@ -16,6 +16,7 @@ import { toast } from 'sonner'
 import { authFetch } from '@/lib/auth-fetch'
 import { useAdminJson } from '@/hooks/useAdminJson'
 import { useBranch } from '@/contexts/BranchContext'
+import { usePageRefresh } from '@/hooks/usePageRefresh'
 import { RoleGate } from '@/components/auth/role-gate'
 import { PageHeader } from '@/components/ui/page-header'
 import { Button } from '@/components/ui/button'
@@ -162,6 +163,7 @@ function Followups() {
 
   const qs = new URLSearchParams({ trialDays: windows.trial, minStreak: windows.at_risk, endingDays: windows.ending })
   if (selectedBranchId) qs.set('branchId', selectedBranchId)
+  usePageRefresh() // the list is useAdminJson → refreshes by itself
   const { data, loading, reload } = useAdminJson<Data>(`/api/admin/followups?${qs}`, 'โหลดรายชื่อไม่สำเร็จ')
 
   const lists: Record<Kind, AnyRow[]> = useMemo(() => ({

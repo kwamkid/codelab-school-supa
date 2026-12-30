@@ -12,6 +12,7 @@ export function useAppShellViewport() {
     const vv = window.visualViewport
     if (!vv) return
     const root = document.documentElement
+    root.classList.add('app-sheets') // phone dialogs of the admin app = bottom sheets (globals.css)
     // tallest height seen = screen without keyboard (iOS standalone shrinks innerHeight with the keyboard too)
     let maxH = 0
     let lastW = window.innerWidth
@@ -40,7 +41,7 @@ export function useAppShellViewport() {
       document.removeEventListener('focusout', later)
       document.removeEventListener('visibilitychange', apply)
       root.style.removeProperty('--app-shell-h')
-      root.classList.remove('keyboard-open')
+      root.classList.remove('keyboard-open', 'app-sheets')
     }
   }, [])
 }

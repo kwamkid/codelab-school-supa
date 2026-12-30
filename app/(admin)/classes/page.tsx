@@ -28,6 +28,7 @@ import { StatusFilterTabs } from '@/components/ui/status-filter-tabs';
 import { DataTable, type DataTableColumn } from '@/components/ui/data-table';
 import { SectionLoading, InlineLoading } from '@/components/ui/loading';
 import { useBranch } from '@/contexts/BranchContext';
+import { usePageRefresh } from '@/hooks/usePageRefresh';
 import { ActionButton } from '@/components/ui/action-button';
 import { PermissionGuard } from '@/components/auth/permission-guard';
 import { useAuth } from '@/hooks/useAuth';
@@ -55,6 +56,7 @@ export default function ClassesPage() {
   const { isSuperAdmin } = useAuth();
   const router = useRouter();
   const queryClient = useQueryClient();
+  usePageRefresh(); // all React Query
   
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState('');

@@ -8,6 +8,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { authFetch } from '@/lib/auth-fetch'
+import { useRefreshPart } from '@/hooks/usePageRefresh'
 
 export function useAdminJson<T>(url: string | null, errorText = 'โหลดข้อมูลไม่สำเร็จ') {
   const [data, setData] = useState<T | null>(null)
@@ -31,6 +32,7 @@ export function useAdminJson<T>(url: string | null, errorText = 'โหลดข
   }, [url, errorText])
 
   useEffect(() => { reload() }, [reload])
+  useRefreshPart(reload) // pull to refresh
 
   return { data, loading, reload }
 }

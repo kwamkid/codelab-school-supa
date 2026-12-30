@@ -56,6 +56,7 @@ import { getTeachers } from '@/lib/services/teachers';
 import { formatDate, getShortDayName } from '@/lib/utils';
 import { toast } from 'sonner';
 import { useBranch } from '@/contexts/BranchContext';
+import { usePageRefresh } from '@/hooks/usePageRefresh';
 import { PermissionGuard } from '@/components/auth/permission-guard';
 import { SearchInput } from '@/components/ui/search-input';
 import { SectionLoading } from '@/components/ui/loading';
@@ -116,6 +117,7 @@ export default function TrialBookingsPage() {
   const [contactDialogOpen, setContactDialogOpen] = useState(false);
   const { summary: contactSummary, reload: reloadContactSummary } = useTrialContactSummary();
   const { matches: enrolledMatches, reload: reloadEnrolled } = useTrialEnrolledAfter();
+  usePageRefresh(() => Promise.all([reloadContactSummary(), reloadEnrolled()]));
   const confirm = useConfirm();
 
   // เรียนแล้ว + family enrolled after the trial → admin confirms the move to ลงทะเบียนแล้ว

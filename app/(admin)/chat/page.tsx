@@ -19,6 +19,7 @@ import { getParent, getStudentsByParent } from '@/lib/services/parents';
 import { getEnrollmentsByParent } from '@/lib/services/enrollments';
 import { getClass } from '@/lib/services/classes';
 import { useBranch } from '@/contexts/BranchContext';
+import { usePageRefresh } from '@/hooks/usePageRefresh';
 import { toast } from 'sonner';
 import ConversationList from '@/components/chat/conversation-list';
 import MessageArea from '@/components/chat/message-area';
@@ -476,6 +477,7 @@ export default function ChatPage() {
   }, [selectedConversationId]);
 
   useChatResync(handleResync);
+  usePageRefresh(handleResync);
 
   // ── รอคำตอบจากผู้ปกครอง ──
   const selectedPendingCount = selectedConversation?.openPendingCount ?? 0;
