@@ -708,6 +708,12 @@ html.keyboard-open .pb-safe { padding-bottom: 0.5rem; }
   .app-chip { @apply inline-flex h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-card px-4 text-base font-medium text-foreground; }
   .app-chip[aria-pressed='true'] { @apply bg-foreground font-semibold text-background; }
 
+  /* deeper pages (back arrow, no tabs): `app-page` on the page root = warm ground, `app-foot` = last child, sticky action bar */
+  @media (max-width: 1023px) { .admin-main:has(.app-page) { background: hsl(var(--app-ground)); }
+    html:has(.app-foot) { --m-toast-bottom: calc(4.5rem + env(safe-area-inset-bottom, 0px)); } } /* toast sits above the action bar */
+  .app-foot { @apply sticky bottom-0 z-10 -mx-4 mt-4 -mb-12 flex gap-2.5 border-t border-border bg-card px-4 pt-3 md:-mx-6 md:-mb-6 md:px-6 lg:hidden; padding-bottom: max(0.75rem, env(safe-area-inset-bottom)); }
+  html.keyboard-open .app-foot { display: none; }
+
   .task-tiles { @apply grid grid-cols-4 gap-2; }
   .task-tile { @apply flex min-w-0 flex-col items-center px-0.5 pb-2 pt-3 text-center; border-radius: var(--app-radius); background: var(--tone-soft); color: var(--tone-ink); }
   .task-tile svg { @apply size-5; }
@@ -737,6 +743,58 @@ html.keyboard-open .pb-safe { padding-bottom: 0.5rem; }
 }
 html.keyboard-open .app-fab { display: none; }
 @layer components {
+  /* app look · enroll-list */
+  .enroll-money { @apply flex min-w-0 items-center gap-3 border-t border-border py-3; }
+  .enroll-unpaid { @apply text-lg font-bold leading-snug; color: var(--tone-ink); }
+  /* app look · enroll-detail */
+  .enroll-due { @apply flex items-center justify-between gap-3 px-4 py-3 text-base; border-radius: var(--app-radius); background: var(--tone-soft); color: var(--tone-ink); }
+  .enroll-note { @apply flex items-start gap-2 px-3.5 py-3 text-base; border-radius: var(--app-radius); background: var(--tone-soft); color: var(--tone-ink); }
+  .enroll-note svg { @apply mt-0.5 size-5 shrink-0; }
+  .enroll-stats { @apply grid grid-cols-3 gap-2 py-3 text-center; }
+  .enroll-stats dt { @apply whitespace-nowrap text-sm text-muted-foreground; }
+  .enroll-stats dd { @apply text-xl font-bold leading-8; }
+  @media (max-width: 1023px) {
+    .enroll-page .enroll-panel { border-width: 0; border-radius: var(--app-radius); background: hsl(var(--card)); box-shadow: var(--app-shadow); }
+    .enroll-page .enroll-card { @apply gap-3 py-4; }
+    .enroll-page .enroll-card > [data-slot] { @apply px-3.5; }
+  }
+  /* app look · enroll-new */
+  .enroll-pick { @apply gap-3 py-3.5 text-base; }
+  .enroll-pick:disabled { @apply cursor-not-allowed opacity-60; }
+  .enroll-pick-mark { @apply size-6 shrink-0 text-muted-foreground/50; }
+  .enroll-pick[aria-pressed='true'] .enroll-pick-mark { @apply text-primary; }
+  .soft-card.enroll-steps { @apply px-0; }
+  @media (max-width: 1023px) {
+    /* fills <main> (its inner box pads 1rem + 3rem) so the foot bar sits at the screen bottom on short steps too */
+    .enroll-new { @apply flex flex-col; min-height: calc(var(--app-shell-h, 100dvh) - var(--topbar-h) - var(--tabbar-h, 0px) - 4rem); }
+    .enroll-body { @apply min-w-0 flex-1; }
+    .enroll-new [data-slot='card'] { @apply gap-3 border-0 py-4; border-radius: var(--app-radius); box-shadow: var(--app-shadow); }
+    .enroll-new [data-slot='card-header'], .enroll-new [data-slot='card-content'] { @apply px-3.5; }
+    .enroll-new [data-slot='card-header'] { @apply pb-0; }
+    .enroll-new .enroll-flat { @apply border-0 !bg-transparent p-0; } /* ! = also beats the dark: tint */
+  }
+  @media (min-width: 768px) and (max-width: 1023px) {
+    .enroll-new { min-height: calc(var(--app-shell-h, 100dvh) - var(--topbar-h) - var(--tabbar-h, 0px) - 3rem); }
+  }
+  /* app look · makeup */
+  .makeup-appt { @apply block min-w-0 rounded-xl px-3 py-2; background: var(--tone-soft); color: var(--tone-ink); }
+  /* teacher + room, date + time: one column on phones, 5:7 from lg (the time pair needs more room) */
+  .makeup-pair { @apply grid gap-4; }
+  @media (min-width: 1024px) {
+    .makeup-pair { grid-template-columns: 5fr 7fr; }
+    /* FormActions inside the dialogs = the plain button row they always had */
+    .makeup-foot.makeup-foot { @apply static mx-0 bg-transparent px-0 pb-0; backdrop-filter: none; }
+  }
+  @media (max-width: 1023px) {
+    /* column instead of the dialog's grid: a sticky bar cannot leave its own grid row */
+    .makeup-sheet.makeup-sheet { @apply flex flex-col; }
+    .makeup-sheet > * { @apply shrink-0; }
+    .makeup-foot.makeup-foot { @apply -bottom-6 -mx-6 -mb-6 gap-2.5 bg-background px-6 pb-5 pt-3; }
+    .makeup-foot > :last-child, .makeup-page .app-foot > :last-child { @apply min-w-0 flex-1; }
+    .makeup-student input { @apply min-h-11; }
+    .makeup-page .makeup-panel { border-width: 0; border-radius: var(--app-radius); box-shadow: var(--app-shadow); }
+    .makeup-page .makeup-readonly { @apply rounded-xl border-0 bg-muted; }
+  }
   /* app look · trial */
   .trial-card { @apply flex flex-col gap-3 py-3.5; }
   .trial-card-main { @apply block min-w-0 flex-1 space-y-2; }
@@ -757,10 +815,7 @@ html.keyboard-open .app-fab { display: none; }
   .trial-step[data-state='next'] { @apply font-bold text-foreground; }
   .trial-step[data-state='next'] .trial-step-dot { @apply border-2 border-primary bg-card; }
   /* foot bar: main's inner box has pb-12 (md: 1.5rem) — the negative margin lets it reach the bottom edge */
-  .trial-foot { @apply sticky bottom-0 z-10 -mx-4 mt-4 -mb-12 flex gap-2.5 border-t border-border bg-card px-4 pt-3 md:-mx-6 md:-mb-6 md:px-6 lg:hidden; padding-bottom: max(0.75rem, env(safe-area-inset-bottom)); }
-  html.keyboard-open .trial-foot { display: none; }
   @media (max-width: 1023px) {
-    .admin-main:has(.trial-detail) { background: hsl(var(--app-ground)); }
     .trial-detail .trial-panel { border-width: 0; border-radius: var(--app-radius); box-shadow: var(--app-shadow); }
   }
   /* app look · followups */

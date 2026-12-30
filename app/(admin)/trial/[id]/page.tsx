@@ -441,7 +441,7 @@ export default function TrialBookingDetailPage({ params }: { params: { id: strin
   const branchName = booking.branchId ? branches.find(b => b.id === booking.branchId)?.name : undefined;
 
   return (
-    <div className="trial-detail max-w-7xl mx-auto">
+    <div className="trial-detail app-page max-w-7xl mx-auto">
       <div className="space-y-4 lg:space-y-6">
       {/* Header: who + where we are + what to do next */}
       <PageHeader
@@ -817,7 +817,7 @@ export default function TrialBookingDetailPage({ params }: { params: { id: strin
       </div>
 
       {/* Phone: note + next step, always in reach */}
-      <div className="trial-foot">
+      <div className="app-foot">
         <Button variant="outline" size="lg" className={mainStep ? 'px-4' : 'flex-1 px-4'} onClick={goToContactLog}>
           <Pencil className="size-5" />
           จดบันทึก

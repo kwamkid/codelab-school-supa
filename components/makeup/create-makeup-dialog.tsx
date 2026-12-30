@@ -38,6 +38,7 @@ import {
 } from 'lucide-react';
 import { formatDate } from '@/lib/utils';
 import { toast } from 'sonner';
+import { FormActions } from '@/components/ui/form-layout';
 import StudentSearchSelect from '@/components/ui/student-search-select';
 import { useBranch } from '@/contexts/BranchContext';
 import { useAuth } from '@/hooks/useAuth';
@@ -337,7 +338,7 @@ export default function CreateMakeupDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto" onOpenAutoFocus={(e) => e.preventDefault()}>
+      <DialogContent className="makeup-sheet max-w-2xl max-h-[90vh] overflow-y-auto" onOpenAutoFocus={(e) => e.preventDefault()}>
         <DialogHeader>
           <DialogTitle>สร้าง Makeup Request</DialogTitle>
           <DialogDescription>
@@ -356,6 +357,7 @@ export default function CreateMakeupDialog({
           {/* Tab 1: Absence Info */}
           <TabsContent value="info" className="space-y-4 mt-4">
             {/* Student Selection */}
+            <div className="makeup-student">
             <StudentSearchSelect
               students={activeStudents}
               value={formData.studentId}
@@ -366,6 +368,7 @@ export default function CreateMakeupDialog({
               required
               placeholder="ค้นหาด้วยชื่อนักเรียน, ชื่อผู้ปกครอง, LINE, เบอร์โทร..."
             />
+            </div>
 
             {/* Class Selection */}
             <div className="space-y-2">
@@ -394,7 +397,7 @@ export default function CreateMakeupDialog({
                       <SelectItem key={cls.id} value={cls.id}>
                         <div>
                           <p className="font-medium">{cls.name}</p>
-                          <p className="text-xs text-gray-500">{cls.code}</p>
+                          <p className="text-sm lg:text-xs text-gray-500">{cls.code}</p>
                         </div>
                       </SelectItem>
                     ))
@@ -421,7 +424,7 @@ export default function CreateMakeupDialog({
                       )}
                     </div>
                     {!makeupLimit.allowed && canBypassLimit && (
-                      <p className="text-xs text-amber-700 mt-1">Admin สามารถสร้างเพิ่มได้</p>
+                      <p className="text-sm lg:text-xs text-amber-700 mt-1">Admin สามารถสร้างเพิ่มได้</p>
                     )}
                   </div>
                 </div>
@@ -460,7 +463,7 @@ export default function CreateMakeupDialog({
 
                       return Object.entries(schedulesByMonth).map(([monthKey, { label, schedules: monthSchedules }]) => (
                         <div key={monthKey}>
-                          <div className="sticky top-0 bg-gray-100 px-2 py-1.5 text-xs font-semibold text-gray-700 border-b">
+                          <div className="sticky top-0 bg-gray-100 px-2 py-1.5 text-sm lg:text-xs font-semibold text-gray-700 border-b">
                             {label} ({monthSchedules.length} วัน)
                           </div>
                           {monthSchedules.map(schedule => {
@@ -563,7 +566,7 @@ export default function CreateMakeupDialog({
         </Tabs>
 
         {/* Actions */}
-        <div className="flex justify-end gap-3 pt-4 border-t">
+        <FormActions className="makeup-foot gap-3 lg:pt-4">
           <Button
             variant="outline"
             onClick={() => onOpenChange(false)}
@@ -588,7 +591,7 @@ export default function CreateMakeupDialog({
               </>
             )}
           </Button>
-        </div>
+        </FormActions>
       </DialogContent>
     </Dialog>
   );

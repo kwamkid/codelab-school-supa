@@ -16,7 +16,6 @@ import { getClasses } from '@/lib/services/classes';
 import { getActiveBranches } from '@/lib/services/branches';
 import { getAllStudentsWithParents } from '@/lib/services/parents';
 import { getSubjects } from '@/lib/services/subjects';
-import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/ui/page-header';
 import { Input } from '@/components/ui/input';
@@ -64,6 +63,12 @@ import { usePagination } from '@/components/ui/pagination';
 import { DataTable, type DataTableColumn } from '@/components/ui/data-table';
 import { Tooltip } from '@/components/ui/tooltip';
 import { BranchBadge } from '@/components/ui/branch-badge';
+import { AppFab } from '@/components/layout/app-fab';
+import { EnrollmentPhoneView, type EnrollmentFilters } from '@/components/enrollments/list/enrollment-phone-view';
+import { useIsAppShell } from '@/hooks/useMediaQuery';
+import { usePageRefresh } from '@/hooks/usePageRefresh';
+
+const PHONE_STEP = 20; // same as the desktop page size, so both layouts share the first query
 
 const statusColors = {
   'active': 'bg-green-100 text-green-700',
@@ -112,6 +117,8 @@ export default function EnrollmentsPage() {
   const { adminUser, isSuperAdmin, isBranchAdmin, loading: authLoading } = useAuth();
   const router = useRouter();
   const queryClient = useQueryClient();
+  const isPhone = useIsAppShell();
+  usePageRefresh(); // all React Query
 
   // Permission check - redirect if not super_admin or branch_admin
   useEffect(() => {
@@ -164,27 +171,34 @@ export default function EnrollmentsPage() {
   // ============================================
   // 🎯 Query 2: Paginated Enrollments (Normal Mode)
   // ============================================
-  const offset = (currentPage - 1) * pageSize;
+  // Phone: one growing list ("ดูเพิ่ม") instead of pages; any filter change starts it over
+  const phoneKey = [selectedBranchId, selectedStatus, selectedPaymentStatus, selectedSubject, debouncedSearchTerm, dateRange?.from, dateRange?.to].join('|');
+  const [phoneList, setPhoneList] = useState({ key: '', limit: PHONE_STEP });
+  const phoneLimit = phoneList.key === phoneKey ? phoneList.limit : PHONE_STEP;
+  const queryPage = isPhone ? 1 : currentPage;
+  const querySize = isPhone ? phoneLimit : pageSize;
+  const offset = (queryPage - 1) * querySize;
 
   const {
     data: paginatedData,
     isLoading: loadingEnrollments,
-    isFetching: fetchingEnrollments
+    isFetching: fetchingEnrollments,
+    isPlaceholderData: showingPreviousList
   } = useQuery<PaginatedEnrollments>({
     queryKey: [
       'enrollments-paginated',
       selectedBranchId,
       selectedStatus,
       selectedPaymentStatus,
-      pageSize,
-      currentPage
+      querySize,
+      queryPage
     ],
     queryFn: async () => {
       return await getEnrollmentsPaginated({
         branchId: selectedBranchId,
         status: selectedStatus,
         paymentStatus: selectedPaymentStatus,
-        limit: pageSize,
+        limit: querySize,
         offset: offset,
       });
     },
@@ -275,6 +289,7 @@ export default function EnrollmentsPage() {
       return allEnrollments.filter(enrollment => {
         if (selectedStatus !== 'all' && enrollment.status !== selectedStatus) return false;
         if (selectedPaymentStatus !== 'all' && enrollment.payment.status !== selectedPaymentStatus) return false;
+        if (selectedPaymentStatus !== 'all' && selectedStatus === 'all' && enrollment.status === 'dropped') return false;
         if (!isInDateRange(enrollment.enrolledAt)) return false;
         if (selectedSubject && getClassInfo(enrollment.classId)?.subjectId !== selectedSubject) return false;
 
@@ -428,6 +443,12 @@ export default function EnrollmentsPage() {
     );
   };
 
+  const openCancelDialog = (enrollment: Enrollment) => {
+    setSelectedEnrollment(enrollment);
+    setCancelReason('');
+    setShowCancelDialog(true);
+  };
+
   const renderActions = (enrollment: Enrollment) => {
     const student = getStudentInfo(enrollment.studentId);
     return (
@@ -449,11 +470,7 @@ export default function EnrollmentsPage() {
             <RowAction
               kind="cancel"
               label="ยกเลิกการลงทะเบียน"
-              onClick={() => {
-                setSelectedEnrollment(enrollment);
-                setCancelReason('');
-                setShowCancelDialog(true);
-              }}
+              onClick={() => openCancelDialog(enrollment)}
             />
           )}
 
@@ -610,50 +627,6 @@ export default function EnrollmentsPage() {
     },
   ];
 
-  // Phone card — compact layout kept from the old md:hidden list
-  const renderMobileCard = (enrollment: Enrollment) => {
-    const student = getStudentInfo(enrollment.studentId);
-    const classInfo = getClassInfo(enrollment.classId);
-    const subject = classInfo ? subjectsMap.get(classInfo.subjectId) : undefined;
-    return (
-      <div>
-        <div className="flex items-start justify-between gap-2">
-          <div className="min-w-0 flex-1">
-            <p className="font-semibold text-base truncate">
-              {student?.nickname || student?.name || 'Unknown'}
-            </p>
-            <p className="text-sm text-gray-500 truncate">
-              {subject?.name || ''} {classInfo ? `${classInfo.daysOfWeek.map(d => dayLabels[d]).join(',')} ${classInfo.startTime?.substring(0, 5)}-${classInfo.endTime?.substring(0, 5)}` : ''}
-            </p>
-            {student && (student.schoolName || student.gradeLevel) && (
-              <p className="text-sm text-gray-400 truncate">
-                {[student.schoolName, student.gradeLevel].filter(Boolean).join(' / ')}
-              </p>
-            )}
-          </div>
-          <div className="text-right shrink-0">
-            <p className="font-semibold text-sm">{formatCurrency(enrollment.pricing.finalPrice)}</p>
-            <p className="text-sm text-gray-400">{formatDate(enrollment.enrolledAt)}</p>
-          </div>
-        </div>
-        <div className="flex items-center gap-2 mt-1.5">
-          {renderPaymentBadge(enrollment)}
-          {renderStatusBadge(enrollment)}
-          {isAllBranches && (
-            <BranchBadge branchId={enrollment.branchId} name={getBranchName(enrollment.branchId)} size="sm" />
-          )}
-        </div>
-        {enrollment.status !== 'dropped' && enrollment.payment.status === 'partial' && (
-          <div className="mt-1 text-sm text-gray-500">
-            จ่าย <span className="tabular-nums">{formatCurrency(enrollment.payment.paidAmount)}</span>
-            {' · '}
-            ค้าง <span className="tabular-nums text-orange-600">{formatCurrency(Math.max(0, enrollment.pricing.finalPrice - enrollment.payment.paidAmount))}</span>
-          </div>
-        )}
-      </div>
-    );
-  };
-
   // ============================================
   // 🎨 Loading States
   // ============================================
@@ -665,12 +638,41 @@ export default function EnrollmentsPage() {
 
   const isLoadingTable = isSearchMode ? loadingAllEnrollments : loadingEnrollments;
 
+  // "ยกเลิก" filters by enrollment status (dropped); the rest filter by payment status.
+  // Map both states to one active value.
+  const activeTab = selectedStatus === 'dropped' ? 'dropped' : selectedPaymentStatus;
+  const changeTab = (value: string) => {
+    if (value === 'dropped') {
+      setSelectedStatus('dropped');
+      setSelectedPaymentStatus('all');
+    } else {
+      setSelectedStatus('all');
+      setSelectedPaymentStatus(value);
+    }
+  };
+
+  const changePhoneFilters = (patch: Partial<EnrollmentFilters>) => {
+    if (patch.search !== undefined) setSearchTerm(patch.search);
+    if (patch.status !== undefined) setSelectedStatus(patch.status);
+    if (patch.subject !== undefined) setSelectedSubject(patch.subject);
+    if ('dateRange' in patch) setDateRange(patch.dateRange);
+  };
+
+  // Money totals come from the branch-wide stats, so they only show while no filter narrows the list
+  const phoneSummary = hasActiveFilters ? [] : (
+    activeTab === 'pending' ? [{ label: 'ค้างรวม', amount: stats?.pendingAmount ?? 0 }]
+    : activeTab === 'partial' ? [
+      { label: 'จ่ายแล้วรวม', amount: stats?.partialPaidAmount ?? 0 },
+      { label: 'ค้างรวม', amount: stats?.partialRemainingAmount ?? 0 },
+    ] : []
+  ).filter((s) => s.amount > 0);
+
   return (
     <div>
       {/* Header */}
       <PageHeader
         title="ลงทะเบียน"
-        className="mb-6"
+        className="mb-6 hidden lg:flex"
         badge={!isAllBranches && <span className="text-red-600 text-base sm:text-lg">(เฉพาะสาขาที่เลือก)</span>}
         description={
           <span className="text-sm">
@@ -690,20 +692,62 @@ export default function EnrollmentsPage() {
         }
       />
 
-      {/* Payment Status Tabs — "ยกเลิก" filters by enrollment status (dropped);
-          the rest filter by payment status. Map both states to one active value. */}
+      {isPhone ? (
+        <>
+          <EnrollmentPhoneView
+            rows={hasActiveFilters ? enrollmentsToDisplay.slice(0, phoneLimit) : enrollmentsToDisplay}
+            total={hasActiveFilters ? enrollmentsToDisplay.length : paginatedData?.total ?? 0}
+            loading={hasActiveFilters
+              ? loadingAllEnrollments || loadingStudents || loadingClasses
+              : loadingEnrollments || (showingPreviousList && phoneLimit === PHONE_STEP)}
+            loadingMore={!hasActiveFilters && showingPreviousList}
+            onMore={() => setPhoneList({ key: phoneKey, limit: phoneLimit + PHONE_STEP })}
+            loadingStudents={loadingStudents}
+            loadingClasses={loadingClasses}
+            info={(e) => {
+              const student = getStudentInfo(e.studentId);
+              const cls = getClassInfo(e.classId);
+              return {
+                student: student && { ...student, imageUrl: student.profileImage },
+                cls,
+                subjectName: cls && subjectsMap.get(cls.subjectId)?.name,
+                branchName: loadingBranches ? '' : getBranchName(e.branchId),
+                upcoming: isUpcomingEnrollment(e),
+              };
+            }}
+            showBranch={isAllBranches}
+            chips={[
+              { value: 'pending', label: 'รอชำระ', count: filteredStats?.pendingCount ?? stats?.pendingCount ?? 0 },
+              { value: 'partial', label: 'ชำระบางส่วน', count: filteredStats?.partialCount ?? stats?.partialCount ?? 0 },
+              { value: 'paid', label: 'ชำระแล้ว', count: filteredStats?.paidCount ?? stats?.paidCount ?? 0 },
+              { value: 'dropped', label: 'ยกเลิก', count: filteredStats?.droppedCount ?? stats?.dropped ?? 0 },
+              { value: 'all', label: 'ทั้งหมด', count: filteredStats?.total ?? stats?.total ?? 0 },
+            ]}
+            activeChip={activeTab}
+            onChip={changeTab}
+            summary={phoneSummary}
+            filters={{ search: searchTerm, status: selectedStatus, subject: selectedSubject, dateRange }}
+            onFilters={changePhoneFilters}
+            subjects={subjects}
+            statusLabels={statusLabels}
+            paymentLabels={paymentStatusLabels}
+            emptyText="ไม่พบข้อมูลการลงทะเบียน"
+            deletingId={deletingId}
+            onPrint={handlePrintReceipt}
+            onCancel={openCancelDialog}
+            onDelete={handleDeleteEnrollment}
+          />
+          <PermissionGuard requiredRole={['super_admin', 'branch_admin']}>
+            <AppFab href="/enrollments/new" icon={Plus} label="ลงทะเบียน" />
+          </PermissionGuard>
+        </>
+      ) : (
+      <>
+      {/* Payment Status Tabs */}
       <StatusFilterTabs
         className="mb-6"
-        value={selectedStatus === 'dropped' ? 'dropped' : selectedPaymentStatus}
-        onChange={(value) => {
-          if (value === 'dropped') {
-            setSelectedStatus('dropped');
-            setSelectedPaymentStatus('all');
-          } else {
-            setSelectedStatus('all');
-            setSelectedPaymentStatus(value);
-          }
-        }}
+        value={activeTab}
+        onChange={changeTab}
         tabs={[
           { value: 'paid', label: 'ชำระแล้ว', count: filteredStats?.paidCount ?? stats?.paidCount ?? 0, activeBg: 'bg-green-500', inactiveBg: 'bg-green-50', inactiveLabel: 'text-green-600', inactiveCount: 'text-green-700', always: true },
           { value: 'pending', label: 'รอชำระ', count: filteredStats?.pendingCount ?? stats?.pendingCount ?? 0, activeBg: 'bg-yellow-400', inactiveBg: 'bg-yellow-50', inactiveLabel: 'text-yellow-600', inactiveCount: 'text-yellow-700', always: true,
@@ -777,7 +821,6 @@ export default function EnrollmentsPage() {
         loading={isLoadingTable}
         refreshing={!hasActiveFilters && fetchingEnrollments && !loadingEnrollments}
         onRowClick={(e) => router.push(`/enrollments/${e.id}`)}
-        mobileCardRender={(e) => renderMobileCard(e)}
         pageSize={hasActiveFilters ? 20 : undefined}
         pageSizeOptions={[10, 20, 50, 100]}
         serverPaging={hasActiveFilters ? undefined : {
@@ -793,7 +836,8 @@ export default function EnrollmentsPage() {
           ? 'ลองปรับเงื่อนไขการค้นหา'
           : 'เริ่มต้นด้วยการลงทะเบียนนักเรียนคนแรก'}
       />
-
+      </>
+      )}
 
       {/* Cancel Dialog */}
       <Dialog open={showCancelDialog} onOpenChange={setShowCancelDialog}>

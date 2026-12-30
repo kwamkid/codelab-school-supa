@@ -87,6 +87,7 @@ export default function AddPaymentDialog({
             <Label className="text-base">จำนวนเงิน (บาท)</Label>
             <Input
               type="number"
+              inputMode="decimal"
               value={amount}
               onChange={e => setAmount(e.target.value)}
               placeholder="0"
@@ -98,7 +99,7 @@ export default function AddPaymentDialog({
               <Button
                 variant="link"
                 size="sm"
-                className="text-sm p-0 h-auto mt-1"
+                className="text-sm p-0 h-auto mt-1 max-lg:h-11 max-lg:text-base"
                 onClick={() => setAmount(remaining.toString())}
               >
                 ชำระเต็มจำนวน ({formatCurrency(remaining)})

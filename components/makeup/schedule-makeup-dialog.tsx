@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { Loader2, CalendarCheck, User, BookOpen, MessageSquare } from 'lucide-react';
+import { Loader2, CalendarCheck, User, BookOpen, MessageSquare, Phone } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
@@ -16,6 +16,7 @@ import { scheduleMakeupClass } from '@/lib/services/makeup';
 import { useAuth } from '@/hooks/useAuth';
 import { formatDate } from '@/lib/utils';
 import MakeupScheduleFields, { ScheduleFormData } from './makeup-schedule-fields';
+import { FormActions } from '@/components/ui/form-layout';
 import { BranchBadge } from '@/components/ui/branch-badge';
 
 interface ScheduleMakeupDialogProps {
@@ -114,7 +115,7 @@ export default function ScheduleMakeupDialog({
         });
       }
     }}>
-      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto" onOpenAutoFocus={(e) => e.preventDefault()}>
+      <DialogContent className="makeup-sheet max-w-2xl max-h-[90vh] overflow-y-auto" onOpenAutoFocus={(e) => e.preventDefault()}>
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <CalendarCheck className="h-5 w-5" />
@@ -126,7 +127,7 @@ export default function ScheduleMakeupDialog({
         </DialogHeader>
 
         {/* Student & Class Info — compact */}
-        <div className="bg-gray-50 rounded-lg px-4 py-3 text-sm space-y-1.5">
+        <div className="bg-gray-50 rounded-lg px-4 py-3 text-base lg:text-sm space-y-1.5">
           <div className="flex items-center gap-2">
             <User className="h-3.5 w-3.5 text-gray-400 shrink-0" />
             <span className="font-medium truncate">
@@ -136,10 +137,10 @@ export default function ScheduleMakeupDialog({
             </span>
             <BranchBadge branchId={makeupRequest.branchId} name={makeupRequest.branchName} size="sm" className="ml-auto shrink-0" />
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 lg:flex-nowrap">
             <BookOpen className="h-3.5 w-3.5 text-gray-400 shrink-0" />
-            <span className="truncate">{makeupRequest.className}</span>
-            <span className="text-gray-400 shrink-0">{makeupRequest.subjectName}</span>
+            <span className="min-w-0 truncate">{makeupRequest.className}</span>
+            <span className="text-gray-400 max-w-full truncate lg:max-w-none lg:shrink-0 lg:overflow-visible">{makeupRequest.subjectName}</span>
             {makeupRequest.originalSessionNumber && (
               <span className="text-gray-500 shrink-0">
                 ครั้งที่ {makeupRequest.originalSessionNumber}
@@ -147,11 +148,24 @@ export default function ScheduleMakeupDialog({
               </span>
             )}
           </div>
-          <div className="flex items-center gap-2 text-gray-600">
-            <MessageSquare className="h-3.5 w-3.5 text-gray-400 shrink-0" />
-            <span className="truncate">{makeupRequest.reason}</span>
+          <div className="flex items-start gap-2 text-gray-600 lg:items-center">
+            <MessageSquare className="mt-1.5 h-3.5 w-3.5 text-gray-400 shrink-0 lg:mt-0" />
+            <span className="min-w-0 break-words lg:truncate">{makeupRequest.reason}</span>
           </div>
         </div>
+
+        {/* Phone: agree on the day with the parent while filling this in */}
+        {makeupRequest.parentPhone && (
+          <div className="flex items-center gap-3 lg:hidden">
+            <div className="min-w-0 flex-1">
+              <p className="truncate">{makeupRequest.parentName || 'ผู้ปกครอง'}</p>
+              <p className="num text-muted-foreground">{makeupRequest.parentPhone}</p>
+            </div>
+            <a href={`tel:${makeupRequest.parentPhone}`} className="tone-btn m-pressable gap-2" data-tone="green">
+              <Phone className="size-5" />โทร
+            </a>
+          </div>
+        )}
 
         {/* Schedule Fields — shared component */}
         <MakeupScheduleFields
@@ -163,7 +177,7 @@ export default function ScheduleMakeupDialog({
         />
 
         {/* Actions */}
-        <div className="flex justify-end gap-3 pt-2 border-t">
+        <FormActions className="makeup-foot gap-3 lg:pt-2">
           <Button
             variant="outline"
             onClick={() => onOpenChange(false)}
@@ -194,7 +208,7 @@ export default function ScheduleMakeupDialog({
               'จัดตาราง'
             )}
           </Button>
-        </div>
+        </FormActions>
       </DialogContent>
     </Dialog>
   );

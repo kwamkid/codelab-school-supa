@@ -101,6 +101,7 @@ export function buildNavigation(counts: MenuCounts): NavigationItem[] {
     },
     {
       name: 'ลงทะเบียนเรียน',
+      phoneTitle: 'ลงทะเบียนเรียน',
       href: '/enrollments',
       icon: Calendar,
       iconColor: 'text-green-600',
@@ -108,6 +109,7 @@ export function buildNavigation(counts: MenuCounts): NavigationItem[] {
     },
     {
       name: 'ลาและชดเชย',
+      phoneTitle: 'ลาและชดเชย',
       href: '/makeup',
       icon: Repeat,
       iconColor: 'text-yellow-600',

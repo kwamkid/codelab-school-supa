@@ -66,7 +66,7 @@ export default function EditEnrollmentPage() {
   }
 
   return (
-    <div>
+    <div className="enroll-page app-page">
       <PageHeader backHref="/enrollments" title="แก้ไขข้อมูลการลงทะเบียน" description="แก้ไขข้อมูลการลงทะเบียนและการชำระเงิน" />
 
       <EnrollmentEditForm enrollment={enrollment} />

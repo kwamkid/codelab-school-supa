@@ -96,6 +96,7 @@ import { InvoiceCompany } from '@/types/models';
 import { Tooltip } from '@/components/ui/tooltip';
 import { authFetch } from '@/lib/auth-fetch';
 import { BranchBadge } from '@/components/ui/branch-badge';
+import { usePageRefresh } from '@/hooks/usePageRefresh';
 
 const statusTones: Record<string, PillTone> = {
   'active': 'green',
@@ -295,6 +296,8 @@ export default function EnrollmentDetailPage() {
       setLoading(false);
     }
   };
+
+  usePageRefresh(loadEnrollmentDetails);
 
   const handleCancelEnrollment = async () => {
     if (!cancelReason.trim()) {
@@ -574,7 +577,8 @@ export default function EnrollmentDetailPage() {
   const canAddPayment = enrollment.payment.status !== 'paid' && enrollment.status !== 'dropped';
 
   return (
-    <div className="max-w-7xl mx-auto space-y-6">
+    <div className="enroll-page app-page max-w-7xl mx-auto">
+      <div className="space-y-4 lg:space-y-6">
       <PageHeader
         title={student.nickname && student.nickname !== student.name ? `${student.name} (${student.nickname})` : student.name}
         backHref="/enrollments"
@@ -591,7 +595,7 @@ export default function EnrollmentDetailPage() {
             {canAddPayment && (
               <PermissionGuard requiredRole={['super_admin', 'branch_admin']}>
                 <Button
-                  className="bg-green-600 hover:bg-green-700"
+                  className="bg-green-600 hover:bg-green-700 max-lg:hidden"
                   onClick={() => setShowAddPaymentDialog(true)}
                 >
                   <CreditCard className="h-4 w-4" />
@@ -828,9 +832,23 @@ export default function EnrollmentDetailPage() {
         }
       />
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+      {/* Phone: what is still due, first thing on the screen */}
+      {canAddPayment && paymentRemaining > 0 && (
+        <div className="enroll-due lg:hidden" data-tone="red">
+          <span className="min-w-0">
+            <span className="block font-medium">ค้างชำระ</span>
+            <span className="num block text-2xl font-bold">{formatCurrency(paymentRemaining)}</span>
+          </span>
+          <span className="shrink-0 text-right text-foreground">
+            <span className="block">ชำระแล้ว <span className="num">{formatCurrency(paymentTotalPaid)}</span></span>
+            <span className="block">จาก <span className="num">{formatCurrency(enrollment.pricing.finalPrice)}</span></span>
+          </span>
+        </div>
+      )}
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 lg:gap-6 items-start">
         {/* Main sheet: who + which class + history */}
-        <DetailPanel className="lg:col-span-2">
+        <DetailPanel className="enroll-panel lg:col-span-2">
           <DetailSection title="นักเรียน" icon={GraduationCap}>
             <div className="flex flex-wrap items-center gap-x-8 gap-y-2">
               <StudentInfo
@@ -883,7 +901,7 @@ export default function EnrollmentDetailPage() {
               {parent.email && (
                 <span className="flex items-center gap-1.5 text-gray-600">
                   <Mail className="h-4 w-4 text-gray-400" />
-                  {parent.email}
+                  <span className="min-w-0 max-lg:break-all">{parent.email}</span>
                 </span>
               )}
             </div>
@@ -951,7 +969,7 @@ export default function EnrollmentDetailPage() {
         </DetailPanel>
 
         {/* Side sheet: money + documents */}
-        <DetailPanel>
+        <DetailPanel className="enroll-panel">
           <DetailSection
             title="การชำระเงิน"
             icon={DollarSign}
@@ -1203,6 +1221,7 @@ export default function EnrollmentDetailPage() {
           )}
         </DetailPanel>
       </div>
+      </div>
 
       {/* Add Payment Dialog */}
       <AddPaymentDialog
@@ -1257,6 +1276,18 @@ export default function EnrollmentDetailPage() {
             loadEnrollmentDetails();
           }}
         />
+      )}
+
+      {/* Phone: the next step, always in reach */}
+      {canAddPayment && (
+        <PermissionGuard requiredRole={['super_admin', 'branch_admin']}>
+          <div className="app-foot">
+            <Button size="lg" className="min-w-0 flex-1" onClick={() => setShowAddPaymentDialog(true)}>
+              <CreditCard className="size-5" />
+              รับชำระเพิ่ม
+            </Button>
+          </div>
+        </PermissionGuard>
       )}
     </div>
   );

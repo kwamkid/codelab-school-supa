@@ -122,6 +122,8 @@ export async function getEnrollmentsPaginated(
     // Payment status filter
     if (paymentStatus && paymentStatus !== 'all') {
       query = query.eq('payment_status', paymentStatus as any);
+      // a cancelled row keeps its old payment status — it owes nothing and the tab counts leave it out
+      if (!status || status === 'all') query = query.neq('status', 'dropped' as any);
     }
 
     // Order by

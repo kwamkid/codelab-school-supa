@@ -20,7 +20,8 @@ import {
   Download,
   Printer,
   UserCheck,
-  AlertCircle
+  AlertCircle,
+  MoreVertical
 } from 'lucide-react';
 import Link from 'next/link';
 import { PageHeader } from '@/components/ui/page-header';
@@ -31,6 +32,15 @@ import { calculateAge } from '@/lib/utils';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { useBranch } from '@/contexts/BranchContext';
 import { PermissionGuard } from '@/components/auth/permission-guard';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { ClassRosterPhone } from '@/components/enrollments/class-roster-phone';
+import { useIsAppShell } from '@/hooks/useMediaQuery';
+import { usePageRefresh } from '@/hooks/usePageRefresh';
 
 interface StudentWithParent extends Student {
   parent?: Parent;
@@ -42,6 +52,7 @@ export default function EnrollmentsByClassPage() {
   const router = useRouter();
   const classId = params.classId as string;
   const { canViewBranch } = useBranch();
+  const isPhone = useIsAppShell();
   
   const [classData, setClassData] = useState<Class | null>(null);
   const [students, setStudents] = useState<StudentWithParent[]>([]);
@@ -100,6 +111,8 @@ export default function EnrollmentsByClassPage() {
       setLoading(false);
     }
   };
+
+  usePageRefresh(loadData);
 
   // Filter students
   const filteredStudents = students.filter(student => {
@@ -248,27 +261,56 @@ export default function EnrollmentsByClassPage() {
   }
 
   const availableSeats = classData.maxStudents - classData.enrolledCount;
+  const ages = students.map(s => calculateAge(s.birthdate));
+  const ageRange = ages.length > 0 ? `${Math.min(...ages)}-${Math.max(...ages)}` : '-';
 
   return (
-    <div>
+    <div className="app-page">
       <PageHeader
         backHref="/classes"
         title={classData.name}
         description={<>รหัสคลาส: {classData.code}</>}
         action={
           <PermissionGuard requiredRole={['super_admin', 'branch_admin']}>
-            <Button variant="outline" onClick={handlePrintList}>
+            <Button variant="outline" className="max-lg:hidden" onClick={handlePrintList}>
               <Printer className="h-4 w-4 mr-2" />
               พิมพ์รายชื่อ
             </Button>
-            <Button variant="outline" onClick={handleExportList}>
+            <Button variant="outline" className="max-lg:hidden" onClick={handleExportList}>
               <Download className="h-4 w-4 mr-2" />
               ส่งออก Excel
             </Button>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline" size="icon" className="lg:hidden" aria-label="จัดการ">
+                  <MoreVertical className="h-4 w-4" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem className="min-h-11 text-base" onSelect={handlePrintList}>
+                  <Printer />พิมพ์รายชื่อ
+                </DropdownMenuItem>
+                <DropdownMenuItem className="min-h-11 text-base" onSelect={handleExportList}>
+                  <Download />ส่งออก Excel
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </PermissionGuard>
         }
       />
 
+      {isPhone ? (
+        <ClassRosterPhone
+          classData={classData}
+          students={filteredStudents}
+          total={students.length}
+          ageRange={ageRange}
+          paymentLabel={paymentLabel}
+          search={searchTerm}
+          onSearch={setSearchTerm}
+        />
+      ) : (
+      <>
       {/* Summary Cards */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
         <Card>
@@ -311,10 +353,7 @@ export default function EnrollmentsByClassPage() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
-              {students.length > 0 
-                ? `${Math.min(...students.map(s => calculateAge(s.birthdate)))}-${Math.max(...students.map(s => calculateAge(s.birthdate)))}`
-                : '-'
-              }
+              {ageRange}
             </div>
             <p className="text-xs text-gray-500 mt-1">ปี</p>
           </CardContent>
@@ -366,6 +405,8 @@ export default function EnrollmentsByClassPage() {
           ) : undefined}
         />
       </Section>
+      </>
+      )}
     </div>
   );
 }

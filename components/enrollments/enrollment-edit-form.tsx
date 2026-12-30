@@ -285,9 +285,10 @@ export default function EnrollmentEditForm({ enrollment }: EnrollmentEditFormPro
   const displayClasses = showOnlyEligible ? eligibleFiltered : allFiltered;
 
   return (
-    <div className="max-w-4xl mx-auto space-y-6">
+    <div className="lg:max-w-4xl mx-auto">
+      <div className="space-y-4 lg:space-y-6">
       {/* Student and Class Info (Read-only) */}
-      <Card className="bg-gray-50">
+      <Card className="enroll-panel enroll-card bg-gray-50">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <User className="h-5 w-5" />
@@ -320,7 +321,7 @@ export default function EnrollmentEditForm({ enrollment }: EnrollmentEditFormPro
 
       {/* Transfer History */}
       {transferHistory.length > 0 && (
-        <Card>
+        <Card className="enroll-panel enroll-card">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <History className="h-5 w-5" />
@@ -334,9 +335,9 @@ export default function EnrollmentEditForm({ enrollment }: EnrollmentEditFormPro
                 const toClass = getClassInfo(transfer.toClassId);
                 
                 return (
-                  <div key={index} className="flex items-center gap-3 text-sm">
+                  <div key={index} className="flex items-center gap-3 text-sm max-lg:flex-wrap max-lg:gap-y-1 max-lg:text-base">
                     <Badge variant="outline">{formatDate(transfer.transferredAt)}</Badge>
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2 max-lg:min-w-0 max-lg:flex-wrap">
                       <span>{fromClass?.name || transfer.fromClassId}</span>
                       <ArrowRight className="h-4 w-4" />
                       <span className="font-medium">{toClass?.name || transfer.toClassId}</span>
@@ -354,7 +355,7 @@ export default function EnrollmentEditForm({ enrollment }: EnrollmentEditFormPro
 
       {/* Transfer Class Option */}
       {isActive && (
-        <Card>
+        <Card className="enroll-panel enroll-card">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <School className="h-5 w-5" />
@@ -364,7 +365,7 @@ export default function EnrollmentEditForm({ enrollment }: EnrollmentEditFormPro
           <CardContent>
             <Dialog open={showTransferDialog} onOpenChange={setShowTransferDialog}>
               <DialogTrigger asChild>
-                <Button variant="outline">ย้ายไปคลาสอื่น</Button>
+                <Button variant="outline" className="max-lg:w-full">ย้ายไปคลาสอื่น</Button>
               </DialogTrigger>
               <DialogContent className="max-w-3xl max-h-[80vh] overflow-hidden flex flex-col">
                 <DialogHeader>
@@ -389,10 +390,10 @@ export default function EnrollmentEditForm({ enrollment }: EnrollmentEditFormPro
 
                   <Tabs defaultValue="eligible" onValueChange={(value) => setShowOnlyEligible(value === 'eligible')}>
                     <TabsList className="grid w-full grid-cols-2">
-                      <TabsTrigger value="eligible">
+                      <TabsTrigger value="eligible" className="max-lg:px-1">
                         คลาสที่เหมาะกับอายุ ({eligibleFiltered.length})
                       </TabsTrigger>
-                      <TabsTrigger value="all">
+                      <TabsTrigger value="all" className="max-lg:px-1">
                         คลาสทั้งหมด ({allFiltered.length})
                       </TabsTrigger>
                     </TabsList>
@@ -445,9 +446,9 @@ export default function EnrollmentEditForm({ enrollment }: EnrollmentEditFormPro
                           onClick={() => setSelectedNewClassId(cls.id)}
                         >
                           <div className="flex justify-between items-start">
-                            <div className="flex-1">
-                              <div className="flex items-center gap-2 mb-1">
-                                <h4 className="font-medium">{cls.name}</h4>
+                            <div className="flex-1 max-lg:min-w-0">
+                              <div className="flex items-center gap-2 mb-1 max-lg:flex-wrap">
+                                <h4 className="font-medium max-lg:min-w-0 max-lg:break-words">{cls.name}</h4>
                                 <Badge className={statusColor}>
                                   {cls.status === 'published' ? 'เปิดรับสมัคร' :
                                    cls.status === 'started' ? 'กำลังเรียน' :
@@ -460,13 +461,13 @@ export default function EnrollmentEditForm({ enrollment }: EnrollmentEditFormPro
                                   </Badge>
                                 )}
                               </div>
-                              <div className="grid grid-cols-2 gap-4 text-sm text-gray-600">
+                              <div className="grid grid-cols-2 gap-4 text-sm text-gray-600 max-lg:grid-cols-1 max-lg:gap-1">
                                 <div>
                                   <span className="flex items-center gap-1">
                                     <Calendar className="h-3 w-3" />
                                     {getDayName(cls.daysOfWeek[0])} {cls.startTime?.slice(0, 5)} - {cls.endTime?.slice(0, 5)}
                                   </span>
-                                  <span className="text-xs">
+                                  <span className="text-xs max-lg:text-sm">
                                     {formatDate(cls.startDate)} - {formatDate(cls.endDate)}
                                   </span>
                                 </div>
@@ -475,10 +476,10 @@ export default function EnrollmentEditForm({ enrollment }: EnrollmentEditFormPro
                                     <Users className="h-3 w-3" />
                                     {cls.enrolledCount}/{cls.maxStudents} คน
                                     {cls.enrolledCount >= cls.maxStudents && (
-                                      <Badge variant="destructive" className="text-xs ml-1">เต็ม</Badge>
+                                      <Badge variant="destructive" className="text-xs max-lg:text-sm ml-1">เต็ม</Badge>
                                     )}
                                   </span>
-                                  <span className="text-xs">
+                                  <span className="text-xs max-lg:text-sm">
                                     ราคา: {formatCurrency(cls.pricing.totalPrice)}
                                   </span>
                                 </div>
@@ -525,7 +526,7 @@ export default function EnrollmentEditForm({ enrollment }: EnrollmentEditFormPro
       )}
 
       {/* Pricing Information */}
-      <Card>
+      <Card className="enroll-panel enroll-card">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <DollarSign className="h-5 w-5" />
@@ -610,7 +611,7 @@ export default function EnrollmentEditForm({ enrollment }: EnrollmentEditFormPro
       </Card>
 
       {/* Payment Information */}
-      <Card>
+      <Card className="enroll-panel enroll-card">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <CreditCard className="h-5 w-5" />
@@ -729,7 +730,7 @@ export default function EnrollmentEditForm({ enrollment }: EnrollmentEditFormPro
       )}
 
       {/* Action Buttons */}
-      <div className="flex justify-end gap-2">
+      <div className="hidden justify-end gap-2 lg:flex">
         <Button
           variant="outline"
           onClick={() => router.push(`/enrollments`)}
@@ -753,6 +754,18 @@ export default function EnrollmentEditForm({ enrollment }: EnrollmentEditFormPro
               บันทึกการเปลี่ยนแปลง
             </>
           )}
+        </Button>
+      </div>
+      </div>
+
+      {/* Phone: same two actions, always in reach */}
+      <div className="app-foot">
+        <Button variant="outline" size="lg" className="px-4" onClick={() => router.push(`/enrollments`)}>
+          ยกเลิก
+        </Button>
+        <Button size="lg" className="min-w-0 flex-1 px-4" onClick={handleSubmit} disabled={submitting}>
+          <Save className="size-5" />
+          {submitting ? 'กำลังบันทึก...' : 'บันทึกการเปลี่ยนแปลง'}
         </Button>
       </div>
     </div>

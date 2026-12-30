@@ -149,7 +149,7 @@ export default function MakeupScheduleFields({
   return (
     <div className="space-y-4">
       {/* Teacher and Room — same 5:7 ratio as date/time row for alignment */}
-      <div className="grid gap-4" style={{ gridTemplateColumns: '5fr 7fr' }}>
+      <div className="makeup-pair">
         <div className="space-y-2 min-w-0">
           <Label>ครูผู้สอน *</Label>
           <FormSelect
@@ -175,7 +175,7 @@ export default function MakeupScheduleFields({
             onValueChange={(v) => update({ roomId: v })}
             disabled={disabled || loadingData || rooms.length === 0}
           >
-            <SelectTrigger className="truncate">
+            <SelectTrigger className="w-full truncate lg:w-fit">
               <SelectValue placeholder={loadingData ? 'กำลังโหลด...' : 'เลือกห้อง'} />
             </SelectTrigger>
             <SelectContent>
@@ -190,8 +190,8 @@ export default function MakeupScheduleFields({
       </div>
 
       {/* Date and Time — give time picker more space (5fr vs 7fr) */}
-      <div className="grid gap-4" style={{ gridTemplateColumns: '5fr 7fr' }}>
-        <div className="space-y-2">
+      <div className="makeup-pair">
+        <div className="space-y-2 min-w-0">
           <Label>วันที่นัด Makeup *</Label>
           <DateRangePicker
             mode="single"
@@ -203,7 +203,7 @@ export default function MakeupScheduleFields({
             popoverDirection={popoverDirection}
           />
         </div>
-        <div className="space-y-2">
+        <div className="space-y-2 min-w-0">
           <Label>ช่วงเวลา *</Label>
           <TimeRangePicker
             startTime={value.startTime}
@@ -251,7 +251,7 @@ export default function MakeupScheduleFields({
                             <span>{warning.message}</span>
                           </div>
                         ))}
-                        <p className="text-xs text-amber-600 mt-2">* สามารถจัด Makeup Class ร่วมกันได้</p>
+                        <p className="text-sm lg:text-xs text-amber-600 mt-2">* สามารถจัด Makeup Class ร่วมกันได้</p>
                       </div>
                     </AlertDescription>
                   </Alert>
@@ -268,7 +268,7 @@ export default function MakeupScheduleFields({
                             <span>{warning.message}</span>
                           </div>
                         ))}
-                        <p className="text-xs text-amber-600 mt-2">* กรุณาพิจารณาเลือกครูท่านอื่น</p>
+                        <p className="text-sm lg:text-xs text-amber-600 mt-2">* กรุณาพิจารณาเลือกครูท่านอื่น</p>
                       </div>
                     </AlertDescription>
                   </Alert>

@@ -24,7 +24,7 @@ import { TimeRangePicker } from '@/components/ui/time-range-picker';
 import { Textarea } from "@/components/ui/textarea";
 import {
   Save, X, User, AlertCircle, CalendarPlus, CheckCircle, Clock,
-  Info, AlertTriangle, Users, CheckCircle2, ChevronLeft
+  Info, AlertTriangle, Users, CheckCircle2, ChevronLeft, Phone
 } from 'lucide-react';
 import { formatDate } from '@/lib/utils';
 import { toast } from 'sonner';
@@ -465,16 +465,51 @@ export default function CreateMakeupForm({ mode, makeupId }: CreateMakeupFormPro
     return <SectionLoading text="กำลังโหลดข้อมูล Makeup..." />;
   }
 
+  const actions = (
+    <>
+      <Button
+        variant="outline"
+        onClick={() => router.push('/makeup')}
+        disabled={loading}
+      >
+        ยกเลิก
+      </Button>
+      <Button
+        onClick={handleSubmit}
+        disabled={
+          loading ||
+          !formData.studentId ||
+          !formData.classId ||
+          !formData.scheduleId ||
+          !formData.reason.trim() ||
+          (mode === 'create' && formData.scheduleId && !!existingMakeups[formData.scheduleId]) ||
+          (hasScheduleData && availabilityIssues.some(issue => issue.type === 'holiday')) ||
+          (makeupLimit && !makeupLimit.allowed && !canBypassLimit)
+        }
+        className="bg-red-500 hover:bg-red-600"
+      >
+        {loading ? (
+          <>กำลังบันทึก...</>
+        ) : (
+          <>
+            <Save className="h-4 w-4 mr-2" />
+            {hasScheduleData ? 'สร้างและนัด' : 'สร้าง Request'}
+          </>
+        )}
+      </Button>
+    </>
+  );
+
   return (
-    <div>
-      {/* Header */}
-      <div className="mb-4">
+    <div className="makeup-page app-page">
+      {/* Header — phone: the back arrow is in the app top bar */}
+      <div className="mb-4 hidden lg:block">
         <Link href="/makeup" className="inline-flex items-center text-base text-gray-600 hover:text-gray-900">
           <ChevronLeft className="h-4 w-4 mr-1" />
           กลับ
         </Link>
       </div>
-      <div className="mb-6">
+      <div className="mb-4 lg:mb-6">
         <h1 className="text-xl sm:text-3xl font-bold text-gray-900">
           {mode === 'create' ? 'สร้าง Makeup Request' : 'รายละเอียด Makeup'}
         </h1>
@@ -487,9 +522,9 @@ export default function CreateMakeupForm({ mode, makeupId }: CreateMakeupFormPro
       </div>
 
       {/* 2-Column Layout */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 lg:gap-6">
         {/* Left Column: Absence Info */}
-        <Card>
+        <Card className="makeup-panel">
           <CardHeader>
             <CardTitle>ข้อมูลการขาด</CardTitle>
           </CardHeader>
@@ -498,13 +533,24 @@ export default function CreateMakeupForm({ mode, makeupId }: CreateMakeupFormPro
             {isEditMode && existingMakeup ? (
               <div className="space-y-2">
                 <Label>นักเรียน</Label>
-                <div className="flex items-center gap-2 px-3 py-2 bg-gray-50 border rounded-md">
+                <div className="flex items-center gap-2 makeup-readonly px-3 py-2 bg-gray-50 border rounded-md">
                   <User className="h-4 w-4 text-gray-500" />
                   <span className="font-medium text-base">
                     {existingMakeup.studentNickname || existingMakeup.studentName}
                   </span>
                   <span className="text-gray-500 text-base">({existingMakeup.studentName})</span>
                 </div>
+                {existingMakeup.parentPhone && (
+                  <div className="flex items-center gap-3 pt-1 lg:hidden">
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate">{existingMakeup.parentName || 'ผู้ปกครอง'}</p>
+                      <p className="num text-muted-foreground">{existingMakeup.parentPhone}</p>
+                    </div>
+                    <a href={`tel:${existingMakeup.parentPhone}`} className="tone-btn m-pressable gap-2" data-tone="green">
+                      <Phone className="size-5" />โทร
+                    </a>
+                  </div>
+                )}
               </div>
             ) : (
               <StudentSearchSelect
@@ -526,7 +572,7 @@ export default function CreateMakeupForm({ mode, makeupId }: CreateMakeupFormPro
             {isEditMode && existingMakeup ? (
               <div className="space-y-2">
                 <Label>คลาส</Label>
-                <div className="px-3 py-2 bg-gray-50 border rounded-md text-base">
+                <div className="makeup-readonly px-3 py-2 bg-gray-50 border rounded-md text-base">
                   <p className="font-medium">{existingMakeup.className}</p>
                   <p className="text-gray-500">{existingMakeup.classCode} - {existingMakeup.subjectName}</p>
                 </div>
@@ -561,7 +607,7 @@ export default function CreateMakeupForm({ mode, makeupId }: CreateMakeupFormPro
                         <SelectItem key={cls.id} value={cls.id}>
                           <div>
                             <p className="font-medium">{cls.name}</p>
-                            <p className="text-xs text-gray-500">{cls.code}</p>
+                            <p className="text-sm lg:text-xs text-gray-500">{cls.code}</p>
                           </div>
                         </SelectItem>
                       ))
@@ -589,7 +635,7 @@ export default function CreateMakeupForm({ mode, makeupId }: CreateMakeupFormPro
                       )}
                     </div>
                     {!makeupLimit.allowed && canBypassLimit && (
-                      <p className="text-xs text-amber-700 mt-1">Admin สามารถสร้างเพิ่มได้</p>
+                      <p className="text-sm lg:text-xs text-amber-700 mt-1">Admin สามารถสร้างเพิ่มได้</p>
                     )}
                   </div>
                 </div>
@@ -600,7 +646,7 @@ export default function CreateMakeupForm({ mode, makeupId }: CreateMakeupFormPro
             {isEditMode && existingMakeup ? (
               <div className="space-y-2">
                 <Label>วันที่ขาด</Label>
-                <div className="px-3 py-2 bg-gray-50 border rounded-md text-base">
+                <div className="makeup-readonly px-3 py-2 bg-gray-50 border rounded-md text-base">
                   {existingMakeup.originalSessionNumber
                     ? `ครั้งที่ ${existingMakeup.originalSessionNumber} - ${existingMakeup.originalSessionDate ? formatDate(existingMakeup.originalSessionDate, 'long') : ''}`
                     : '-'
@@ -642,7 +688,7 @@ export default function CreateMakeupForm({ mode, makeupId }: CreateMakeupFormPro
 
                         return Object.entries(schedulesByMonth).map(([monthKey, { label, schedules: monthSchedules }]) => (
                           <div key={monthKey}>
-                            <div className="sticky top-0 bg-gray-100 px-2 py-1.5 text-xs font-semibold text-gray-700 border-b">
+                            <div className="sticky top-0 bg-gray-100 px-2 py-1.5 text-sm lg:text-xs font-semibold text-gray-700 border-b">
                               {label} ({monthSchedules.length} วัน)
                             </div>
                             {monthSchedules.map(schedule => {
@@ -738,7 +784,7 @@ export default function CreateMakeupForm({ mode, makeupId }: CreateMakeupFormPro
         </Card>
 
         {/* Right Column: Schedule Makeup */}
-        <Card className={isRightColumnDisabled ? 'opacity-60' : ''}>
+        <Card className={isRightColumnDisabled ? 'makeup-panel opacity-60' : 'makeup-panel'}>
           <CardHeader>
             <CardTitle>นัด Makeup</CardTitle>
           </CardHeader>
@@ -855,7 +901,7 @@ export default function CreateMakeupForm({ mode, makeupId }: CreateMakeupFormPro
                                   </div>
                                 );
                               })}
-                              <p className="text-xs text-amber-600 mt-2">* สามารถจัด Makeup Class ร่วมกันได้</p>
+                              <p className="text-sm lg:text-xs text-amber-600 mt-2">* สามารถจัด Makeup Class ร่วมกันได้</p>
                             </div>
                           </AlertDescription>
                         </Alert>
@@ -872,7 +918,7 @@ export default function CreateMakeupForm({ mode, makeupId }: CreateMakeupFormPro
                                   <span>{warning.message}</span>
                                 </div>
                               ))}
-                              <p className="text-xs text-amber-600 mt-2">* กรุณาพิจารณาเลือกครูท่านอื่น</p>
+                              <p className="text-sm lg:text-xs text-amber-600 mt-2">* กรุณาพิจารณาเลือกครูท่านอื่น</p>
                             </div>
                           </AlertDescription>
                         </Alert>
@@ -896,40 +942,12 @@ export default function CreateMakeupForm({ mode, makeupId }: CreateMakeupFormPro
         </Card>
       </div>
 
-      {/* Actions */}
+      {/* Actions — phone: sticky bar at the bottom of the screen */}
       {!isCompleteOrCancelled && (
-        <div className="flex justify-end gap-2 mt-6 pt-4 border-t">
-          <Button
-            variant="outline"
-            onClick={() => router.push('/makeup')}
-            disabled={loading}
-          >
-            ยกเลิก
-          </Button>
-          <Button
-            onClick={handleSubmit}
-            disabled={
-              loading ||
-              !formData.studentId ||
-              !formData.classId ||
-              !formData.scheduleId ||
-              !formData.reason.trim() ||
-              (mode === 'create' && formData.scheduleId && !!existingMakeups[formData.scheduleId]) ||
-              (hasScheduleData && availabilityIssues.some(issue => issue.type === 'holiday')) ||
-              (makeupLimit && !makeupLimit.allowed && !canBypassLimit)
-            }
-            className="bg-red-500 hover:bg-red-600"
-          >
-            {loading ? (
-              <>กำลังบันทึก...</>
-            ) : (
-              <>
-                <Save className="h-4 w-4 mr-2" />
-                {hasScheduleData ? 'สร้างและนัด' : 'สร้าง Request'}
-              </>
-            )}
-          </Button>
-        </div>
+        <>
+          <div className="hidden lg:flex justify-end gap-2 mt-6 pt-4 border-t">{actions}</div>
+          <div className="app-foot">{actions}</div>
+        </>
       )}
     </div>
   );

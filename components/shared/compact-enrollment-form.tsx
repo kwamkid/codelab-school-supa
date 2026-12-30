@@ -36,6 +36,10 @@ import PaymentMethodSelector from '@/components/enrollments/payment/payment-meth
 import { BranchPaymentSettings } from '@/types/models';
 import { useAuth } from '@/hooks/useAuth';
 import { SubjectBadge } from '@/components/ui/subject-badge';
+import { StepBar } from '@/components/ui/step-bar';
+import { EnrollClassRow, EnrollStudentRow } from '@/components/enrollments/enroll-pick-rows';
+import { useIsAppShell } from '@/hooks/useMediaQuery';
+import { usePageRefresh } from '@/hooks/usePageRefresh';
 
 // Section wrapper — defined outside the component to keep stable reference (prevents input focus loss)
 function EnrollmentSection({ title, isChat, children }: { title: string; isChat: boolean; children: React.ReactNode }) {
@@ -55,6 +59,13 @@ function EnrollmentSection({ title, isChat, children }: { title: string; isChat:
       <CardContent>{children}</CardContent>
     </Card>
   );
+}
+
+// Pull to refresh inside the admin wizard: re-read lists in place, never reload (picked parent/class would be lost).
+// A component, not a hook call in the form: the chat page renders the same form and has its own refresh.
+function WizardRefresh({ onRefresh }: { onRefresh: () => unknown }) {
+  usePageRefresh(onRefresh);
+  return null;
 }
 
 export interface CompactEnrollmentFormProps {
@@ -84,6 +95,8 @@ export function CompactEnrollmentForm({ context, prefill, onSuccess, onCancel }:
   const { adminUser } = useAuth();
   const submitGuardRef = useRef(false);
   const parentSearchRef = useRef<ParentSearchInputRef>(null);
+  const isPhone = useIsAppShell();
+  const wizardRef = useRef<HTMLDivElement>(null);
 
   // Loading
   const [loading, setLoading] = useState(true);
@@ -415,6 +428,27 @@ export function CompactEnrollmentForm({ context, prefill, onSuccess, onCancel }:
       delete next[key];
       return next;
     });
+  };
+
+  // Phone: the next button sits under a long list, so every step starts from its top
+  const shownStepRef = useRef(step);
+  useEffect(() => {
+    if (shownStepRef.current === step) return;
+    shownStepRef.current = step;
+    if (isPhone) wizardRef.current?.closest('.admin-main')?.scrollTo({ top: 0 });
+  }, [step, isPhone]);
+
+  const refreshWizard = async () => {
+    if (step === 2 && selectedParentId) {
+      const students = await getStudentsByParent(selectedParentId);
+      if (shownStepRef.current === 2) setExistingStudents(students);
+    }
+    // new class rows recalculate the amount to pay, so leave them alone once a deposit is being entered
+    if (step === 3 && selectedBranch && paymentType !== 'deposit') {
+      const data = await getClasses(selectedBranch);
+      if (shownStepRef.current !== 3) return; // moved on while loading
+      setClasses(data.filter((c) => c.status === 'published' || c.status === 'started'));
+    }
   };
 
   const goNext = () => { if (validateStep(step)) setStep(step + 1); };
@@ -966,16 +1000,18 @@ export function CompactEnrollmentForm({ context, prefill, onSuccess, onCancel }:
     ? Math.round((classInfo?.cls.pricing?.totalPrice || 0) * discount / 100)
     : discount;
 
+  const rowText = isAdmin ? 'text-sm max-lg:text-base' : 'text-sm';
+
   const priceSummary = classInfo && (
-    <div className="p-3 bg-gray-50 dark:bg-slate-800 rounded-lg space-y-2">
+    <div className="enroll-flat p-3 bg-gray-50 dark:bg-slate-800 rounded-lg space-y-2">
       {/* Class info: dates + session progress */}
-      <div className="space-y-1 text-sm">
+      <div className={cn('space-y-1', rowText)}>
         <div className="flex items-center gap-2 text-gray-600 dark:text-gray-300">
           <Calendar className="h-3.5 w-3.5 shrink-0" />
           <span>{formatDateCompact(classInfo.cls.startDate)} - {formatDateCompact(classInfo.cls.endDate)}</span>
         </div>
         {classStats && (
-          <div className="flex items-center gap-4 text-gray-600 dark:text-gray-300">
+          <div className={cn('flex items-center gap-4 text-gray-600 dark:text-gray-300', isAdmin && 'max-lg:flex-wrap max-lg:gap-y-1')}>
             <span className="flex items-center gap-1.5">
               <CheckCircle className="h-3.5 w-3.5 text-green-500" />
               เรียนไปแล้ว {classStats.completedSessions}/{classStats.totalSessions} ครั้ง
@@ -991,12 +1027,12 @@ export function CompactEnrollmentForm({ context, prefill, onSuccess, onCancel }:
       </div>
       <div className="border-t dark:border-slate-700" />
       {/* Price breakdown */}
-      <div className="flex justify-between text-sm">
+      <div className={cn('flex justify-between', rowText, isAdmin && 'max-lg:gap-3')}>
         <span className="text-gray-500 dark:text-gray-400">ราคาคลาส ({classInfo.cls.name})</span>
         <span className="dark:text-white">{formatCurrency(classInfo.cls.pricing?.totalPrice || 0)}</span>
       </div>
       {/* Discount input - enter it here so the total updates inline */}
-      <div className="flex items-center justify-between gap-2 text-sm">
+      <div className={cn('flex items-center justify-between gap-2', rowText)}>
         <span className="text-gray-500 dark:text-gray-400 shrink-0">ส่วนลด</span>
         <div className="flex items-center gap-0 w-40">
           <Input
@@ -1006,14 +1042,15 @@ export function CompactEnrollmentForm({ context, prefill, onSuccess, onCancel }:
             placeholder="0"
             min={0}
             max={discountType === 'percent' ? 100 : undefined}
-            className="h-8 text-right rounded-r-none border-r-0"
+            className={cn('h-8 text-right rounded-r-none border-r-0', isAdmin && 'max-lg:h-11')}
           />
-          <div className="inline-flex h-8 shrink-0 rounded-r-md border border-gray-300 dark:border-slate-600 overflow-hidden">
+          <div className={cn('inline-flex h-8 shrink-0 rounded-r-md border border-gray-300 dark:border-slate-600 overflow-hidden', isAdmin && 'max-lg:h-11')}>
             <button
               type="button"
               onClick={() => { setDiscountType('fixed'); setDiscount(0); }}
               className={cn(
                 'px-2.5 h-full text-sm font-medium transition-colors',
+                isAdmin && 'max-lg:px-3.5 max-lg:text-base',
                 discountType === 'fixed'
                   ? 'bg-blue-500 text-white'
                   : 'bg-white text-gray-500 hover:bg-gray-50 dark:bg-slate-800 dark:text-gray-400'
@@ -1026,6 +1063,7 @@ export function CompactEnrollmentForm({ context, prefill, onSuccess, onCancel }:
               onClick={() => { setDiscountType('percent'); setDiscount(0); }}
               className={cn(
                 'px-2.5 h-full text-sm font-medium transition-colors border-l border-gray-300 dark:border-slate-600',
+                isAdmin && 'max-lg:px-3.5 max-lg:text-base',
                 discountType === 'percent'
                   ? 'bg-blue-500 text-white'
                   : 'bg-white text-gray-500 hover:bg-gray-50 dark:bg-slate-800 dark:text-gray-400'
@@ -1037,12 +1075,12 @@ export function CompactEnrollmentForm({ context, prefill, onSuccess, onCancel }:
         </div>
       </div>
       {actualDiscountAmount > 0 && (
-        <div className="flex justify-between text-sm text-green-600">
+        <div className={cn('flex justify-between text-green-600', rowText)}>
           <span>ส่วนลดที่ได้รับ{discountType === 'percent' ? ` (${discount}%)` : ''}</span>
           <span>-{formatCurrency(actualDiscountAmount)}</span>
         </div>
       )}
-      <div className="flex justify-between font-semibold border-t dark:border-slate-700 pt-1">
+      <div className={cn('flex justify-between font-semibold border-t dark:border-slate-700 pt-1', isAdmin && 'max-lg:pt-3 max-lg:text-lg')}>
         <span className="dark:text-white">รวมทั้งสิ้น</span>
         <span className="text-blue-600">{formatCurrency(paymentAmount)}</span>
       </div>
@@ -1062,14 +1100,14 @@ export function CompactEnrollmentForm({ context, prefill, onSuccess, onCancel }:
         onMethodChange={setPaymentMethod}
         paymentSettings={branchPaymentSettings || defaultPaymentSettings}
         colorScheme="green"
-        gridCols="grid-cols-4"
+        gridCols={isAdmin ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-4'}
         label="วิธีชำระ *"
       />
 
       {/* Payment Type - Inline button group with icons */}
       <div className="space-y-1.5">
         <Label className="text-sm">ประเภท</Label>
-        <div className="inline-flex gap-2">
+        <div className={cn('inline-flex gap-2', isAdmin && 'max-lg:flex')}>
           {[
             { value: 'full' as PaymentType, label: 'เต็มจำนวน', icon: <Banknote className="h-4 w-4" /> },
             { value: 'deposit' as PaymentType, label: 'มัดจำ', icon: <Wallet className="h-4 w-4" /> },
@@ -1080,6 +1118,7 @@ export function CompactEnrollmentForm({ context, prefill, onSuccess, onCancel }:
               onClick={() => setPaymentType(t.value)}
               className={cn(
                 'flex items-center gap-1.5 rounded-lg border-2 py-2 px-4 text-sm font-medium transition-all',
+                isAdmin && 'max-lg:h-12 max-lg:flex-1 max-lg:justify-center max-lg:text-base',
                 paymentType === t.value
                   ? 'border-blue-500 bg-blue-50 text-blue-700 dark:bg-blue-950 dark:text-blue-300 dark:border-blue-400'
                   : 'border-gray-200 bg-white text-gray-600 hover:border-gray-300 hover:bg-gray-50 dark:border-slate-700 dark:bg-slate-900 dark:text-gray-400 dark:hover:border-slate-600'
@@ -1093,7 +1132,7 @@ export function CompactEnrollmentForm({ context, prefill, onSuccess, onCancel }:
       </div>
 
       {paymentType === 'deposit' && (
-        <div className="space-y-1.5 max-w-xs">
+        <div className={cn('space-y-1.5 max-w-xs', isAdmin && 'max-lg:max-w-none')}>
           <Label className="text-sm">จำนวนเงินมัดจำ (บาท)</Label>
           <Input
             type="number"
@@ -1139,20 +1178,20 @@ export function CompactEnrollmentForm({ context, prefill, onSuccess, onCancel }:
   const billingSection = (
     <div className="space-y-3">
       {/* Tax invoice toggle */}
-      <div className="flex items-center gap-2">
+      <div className={cn('flex items-center gap-2', isAdmin && 'max-lg:min-h-11')}>
         <Checkbox
           id="wantTaxInvoice"
           checked={wantTaxInvoice}
           onCheckedChange={(checked) => setWantTaxInvoice(!!checked)}
         />
-        <Label htmlFor="wantTaxInvoice" className="text-sm font-medium cursor-pointer">
+        <Label htmlFor="wantTaxInvoice" className={cn('font-medium cursor-pointer', rowText)}>
           ต้องการใบกำกับภาษี
         </Label>
       </div>
 
       {/* Tax invoice fields (inline) */}
       {wantTaxInvoice && (
-        <div className="space-y-3 p-3 bg-blue-50 dark:bg-blue-900/10 rounded-lg border border-blue-200 dark:border-blue-800">
+        <div className="enroll-flat space-y-3 p-3 bg-blue-50 dark:bg-blue-900/10 rounded-lg border border-blue-200 dark:border-blue-800">
           {/* Billing type toggle */}
           <div className="flex gap-2">
             <Button
@@ -1277,7 +1316,7 @@ export function CompactEnrollmentForm({ context, prefill, onSuccess, onCancel }:
     const totalSteps = stepLabels.length;
 
     const stepIndicator = (
-      <div className="flex items-center gap-1.5">
+      <div className="hidden items-center gap-1.5 lg:flex">
         {stepLabels.map((label, i) => {
           const stepNum = i + 1;
           const isActive = step === stepNum;
@@ -1305,7 +1344,7 @@ export function CompactEnrollmentForm({ context, prefill, onSuccess, onCancel }:
     );
 
     const stepActions = (
-      <div className="flex justify-between gap-3 pt-4">
+      <div className="hidden justify-between gap-3 pt-4 lg:flex">
         <div>
           {step > 1 && (
             <Button type="button" variant="outline" onClick={goPrev}>
@@ -1336,8 +1375,39 @@ export function CompactEnrollmentForm({ context, prefill, onSuccess, onCancel }:
       </div>
     );
 
+    // Phone: same steps, handlers and disabled rule as above, in the sticky bar
+    const phoneFoot = (
+      <div className="app-foot">
+        {step > 1 ? (
+          <Button type="button" variant="outline" size="lg" className="px-4" onClick={goPrev}>
+            <ChevronLeft className="size-5" /> กลับ
+          </Button>
+        ) : onCancel && (
+          <Button type="button" variant="outline" size="lg" className="px-4" onClick={onCancel}>
+            <ArrowLeft className="size-5" /> กลับ
+          </Button>
+        )}
+        {step === totalSteps ? (
+          <Button
+            size="lg"
+            className="min-w-0 flex-1 px-4"
+            onClick={handleSubmit}
+            disabled={submitting || !selectedClassId || (!selectedParentId && !parentName.trim())}
+          >
+            {submitting ? <><Loader2 className="size-5 animate-spin" />กำลังลงทะเบียน...</> : <><Save className="size-5" />ลงทะเบียน</>}
+          </Button>
+        ) : (
+          <Button size="lg" className="min-w-0 flex-1 px-4" onClick={goNext}>
+            ถัดไป <ChevronRight className="size-5" />
+          </Button>
+        )}
+      </div>
+    );
+
     return (
-      <div className="space-y-5 max-w-4xl">
+      <div ref={wizardRef} className="enroll-new app-page">
+      <WizardRefresh onRefresh={refreshWizard} />
+      <div className="enroll-body space-y-4 lg:max-w-4xl lg:space-y-5">
         {/* Page header */}
         <div className="mb-2">
           <h1 className="text-xl sm:text-3xl font-bold text-gray-900">ลงทะเบียนเรียน</h1>
@@ -1352,6 +1422,14 @@ export function CompactEnrollmentForm({ context, prefill, onSuccess, onCancel }:
         </div>
 
         {stepIndicator}
+        <div className="soft-card enroll-steps lg:hidden">
+          <StepBar
+            steps={stepLabels.map((label, i) => ({ key: String(i + 1), label }))}
+            current={String(step)}
+            done={new Set(stepLabels.map((_, i) => i + 1).filter((n) => n < step).map(String))}
+            onPick={(key) => { if (Number(key) < step) setStep(Number(key)); }}
+          />
+        </div>
 
         {/* Step 1: Branch + Parent */}
         {step === 1 && (
@@ -1383,7 +1461,7 @@ export function CompactEnrollmentForm({ context, prefill, onSuccess, onCancel }:
                     ผู้ปกครอง
                   </Label>
                   {parentMode === 'linked' ? (
-                    <div className="flex items-center gap-3 p-3 bg-green-50 rounded-lg border border-green-200">
+                    <div className="enroll-flat flex items-center gap-3 p-3 bg-green-50 rounded-lg border border-green-200">
                       <ParentInfo name={parentName} phone={parentPhone} className="flex-1" />
                       <Badge className="bg-green-100 text-green-700 shrink-0">เชื่อมแล้ว</Badge>
                       <Button variant="ghost" size="sm" onClick={() => { setParentMode('search'); setSelectedParentId(''); setParentName(''); setParentPhone(''); setExistingStudents([]); setStudentMode('new'); setFocusSearchOnMount(true); }}>
@@ -1394,7 +1472,7 @@ export function CompactEnrollmentForm({ context, prefill, onSuccess, onCancel }:
                     <>
                       <ParentSearchInput ref={parentSearchRef} onSelect={handleParentSelect} autoFocus={focusSearchOnMount} />
                       {!selectedParentId && (
-                        <div className="grid grid-cols-2 gap-3">
+                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                           <div className="space-y-1.5">
                             <Label>ชื่อผู้ปกครอง <span className="text-red-500">*</span></Label>
                             <Input value={parentName} onChange={(e) => { setParentName(e.target.value); clearError('parentName'); }} placeholder="ชื่อ-นามสกุล" className={errCls('parentName')} />
@@ -1433,7 +1511,19 @@ export function CompactEnrollmentForm({ context, prefill, onSuccess, onCancel }:
             </CardHeader>
             <CardContent>
               {/* Existing students list */}
-              {existingStudents.length > 0 && studentMode !== 'new' && (
+              {existingStudents.length > 0 && studentMode !== 'new' && isPhone && (
+                <div>
+                  {existingStudents.map((s) => (
+                    <EnrollStudentRow
+                      key={s.id}
+                      student={s}
+                      selected={studentMode === 'existing' && selectedStudentId === s.id}
+                      onPick={() => { setStudentMode('existing'); setSelectedStudentId(s.id); clearError('student'); }}
+                    />
+                  ))}
+                </div>
+              )}
+              {existingStudents.length > 0 && studentMode !== 'new' && !isPhone && (
                 <div className="border rounded-lg divide-y">
                   {existingStudents.map((s, idx) => {
                     const isSelected = studentMode === 'existing' && selectedStudentId === s.id;
@@ -1490,7 +1580,7 @@ export function CompactEnrollmentForm({ context, prefill, onSuccess, onCancel }:
                       ← เลือกนักเรียนที่มีอยู่
                     </Button>
                   )}
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <div className="space-y-1.5">
                       <Label>ชื่อ-นามสกุล <span className="text-red-500">*</span></Label>
                       <Input value={studentName} onChange={(e) => { setStudentName(e.target.value); clearError('studentName'); }} placeholder="ชื่อ-นามสกุล" className={errCls('studentName')} />
@@ -1525,7 +1615,7 @@ export function CompactEnrollmentForm({ context, prefill, onSuccess, onCancel }:
 
               {/* No students yet — show new student form */}
               {existingStudents.length === 0 && studentMode !== 'new' && (
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div className="space-y-1.5">
                     <Label>ชื่อ-นามสกุล <span className="text-red-500">*</span></Label>
                     <Input value={studentName} onChange={(e) => { setStudentName(e.target.value); clearError('studentName'); }} placeholder="ชื่อ-นามสกุล" className={errCls('studentName')} />
@@ -1568,7 +1658,7 @@ export function CompactEnrollmentForm({ context, prefill, onSuccess, onCancel }:
             </CardHeader>
             <CardContent>
               <div className="space-y-3">
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div className="relative">
                     <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
                     <Input
@@ -1595,6 +1685,24 @@ export function CompactEnrollmentForm({ context, prefill, onSuccess, onCancel }:
                   <div className="text-center py-6 text-gray-400 text-sm">
                     <AlertCircle className="h-5 w-5 mx-auto mb-2" />
                     กรุณาเลือกสาขาก่อน (กลับไป Step 1)
+                  </div>
+                ) : isPhone ? (
+                  <div>
+                    {filteredClasses.length === 0 ? (
+                      <div className="soft-card-note">ไม่พบคลาส</div>
+                    ) : (
+                      filteredClasses.map((cls) => (
+                        <EnrollClassRow
+                          key={cls.id}
+                          cls={cls}
+                          subject={subjects.find((s) => s.id === cls.subjectId)}
+                          teacher={teachers.find((t) => t.id === cls.teacherId)}
+                          selected={selectedClassId === cls.id}
+                          stats={selectedClassId === cls.id && classInfo ? classStats : null}
+                          onPick={() => { setSelectedClassId(cls.id); clearError('classId'); }}
+                        />
+                      ))
+                    )}
                   </div>
                 ) : (
                   <div className="border rounded-lg max-h-80 overflow-y-auto">
@@ -1664,8 +1772,8 @@ export function CompactEnrollmentForm({ context, prefill, onSuccess, onCancel }:
                   </div>
                 )}
 
-                {/* Selected class detail - session progress */}
-                {classInfo && classStats && (
+                {/* Selected class detail - session progress (phone: inside the picked row) */}
+                {!isPhone && classInfo && classStats && (
                   <div className="mt-3 p-3 bg-blue-50 border border-blue-200 rounded-lg">
                     <div className="flex items-center gap-2 text-sm font-medium text-blue-800 mb-2">
                       <CheckCircle className="h-4 w-4" />
@@ -1726,6 +1834,8 @@ export function CompactEnrollmentForm({ context, prefill, onSuccess, onCancel }:
         )}
 
         {stepActions}
+      </div>
+      {phoneFoot}
       </div>
     );
   }

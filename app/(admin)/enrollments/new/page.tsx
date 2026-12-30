@@ -25,7 +25,7 @@ function EnrollmentPageContent() {
   };
 
   return (
-    <div className="p-6">
+    <div className="lg:p-6">
       <CompactEnrollmentForm
         context="admin"
         prefill={prefill}
