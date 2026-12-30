@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import { Banknote, CreditCard, QrCode, Smartphone, Globe } from 'lucide-react';
 import { Label } from '@/components/ui/label';
 import { PaymentMethod, BranchPaymentSettings } from '@/types/models';
@@ -59,7 +60,7 @@ interface PaymentMethodSelectorProps {
   colorScheme?: ColorScheme;
   /** Grid columns class, e.g. "grid-cols-3" or "grid-cols-3 sm:grid-cols-5" */
   gridCols?: string;
-  /** Selected bank account index (for multi-account display) */
+  /** Selected bank account index; leave out and the selector keeps the choice itself */
   selectedBankIndex?: number;
   onBankIndexChange?: (index: number) => void;
   /** Label text above the method grid */
@@ -72,12 +73,16 @@ export default function PaymentMethodSelector({
   paymentSettings,
   colorScheme = 'green',
   gridCols = 'grid-cols-3',
-  selectedBankIndex = 0,
+  selectedBankIndex,
   onBankIndexChange,
   label = 'วิธีชำระเงิน',
 }: PaymentMethodSelectorProps) {
   const enabledMethods = paymentSettings.enabledMethods || ['cash', 'bank_transfer'];
   const colors = COLOR_MAP[colorScheme];
+  const [ownBankIndex, setOwnBankIndex] = useState(0);
+  // another branch can have fewer accounts than the one the choice was made in
+  const wantedIndex = selectedBankIndex ?? ownBankIndex;
+  const bankIndex = wantedIndex < (paymentSettings.bankAccounts?.length ?? 0) ? wantedIndex : 0;
 
   return (
     <div className="space-y-3">
@@ -113,13 +118,13 @@ export default function PaymentMethodSelector({
             {paymentSettings.bankAccounts.length > 1 ? 'เลือกบัญชีรับโอน' : 'บัญชีรับโอน'}
           </p>
           {paymentSettings.bankAccounts.map((acc, i) => {
-            const isSelected = selectedBankIndex === i;
+            const isSelected = bankIndex === i;
             const isSingle = paymentSettings.bankAccounts.length === 1;
             return (
               <button
                 key={i}
                 type="button"
-                onClick={() => onBankIndexChange?.(i)}
+                onClick={() => { setOwnBankIndex(i); onBankIndexChange?.(i); }}
                 className={`w-full flex items-center gap-3 p-3 rounded-lg text-left transition-all ${
                   isSingle
                     ? colors.infoBg

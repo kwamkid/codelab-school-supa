@@ -7,6 +7,7 @@ import { Student, Class, ClassSchedule, Teacher, Room, Enrollment, MakeupClass }
 import {
   createMakeupRequest,
   scheduleMakeupClass,
+  updateMakeupDetails,
   getMakeupRequestsBySchedules,
   canCreateMakeup,
   getMakeupClass
@@ -319,6 +320,7 @@ export default function CreateMakeupForm({ mode, makeupId }: CreateMakeupFormPro
         roomId: formData.makeupRoomId,
         teacherId: formData.makeupTeacherId,
         excludeType: 'makeup',
+        excludeId: makeupId,
         allowConflicts: true
       });
       setAvailabilityIssues(result.reasons);
@@ -332,12 +334,103 @@ export default function CreateMakeupForm({ mode, makeupId }: CreateMakeupFormPro
 
   const hasScheduleData = formData.makeupDate && formData.makeupTeacherId && formData.makeupRoomId;
 
+  // Edit mode: what differs from the saved request
+  const savedSchedule = existingMakeup?.makeupSchedule;
+  const savedDate = savedSchedule?.date ? new Date(savedSchedule.date).toISOString().split('T')[0] : '';
+  const scheduleFields = [formData.makeupDate, formData.makeupStartTime, formData.makeupEndTime,
+    formData.makeupTeacherId, formData.makeupRoomId];
+  // The time picker fills itself in, so a time alone does not count as making an appointment
+  const scheduleChanged = isEditMode && (!!savedSchedule || !!(formData.makeupDate || formData.makeupTeacherId || formData.makeupRoomId)) && (
+    formData.makeupDate !== savedDate ||
+    formData.makeupStartTime.slice(0, 5) !== (savedSchedule?.startTime || '').slice(0, 5) ||
+    formData.makeupEndTime.slice(0, 5) !== (savedSchedule?.endTime || '').slice(0, 5) ||
+    formData.makeupTeacherId !== (savedSchedule?.teacherId || '') ||
+    formData.makeupRoomId !== (savedSchedule?.roomId || '')
+  );
+  const detailsChanged = isEditMode && !!existingMakeup &&
+    (formData.reason !== existingMakeup.reason || formData.type !== existingMakeup.type);
+
+  const submitLabel = !isEditMode
+    ? (hasScheduleData ? 'สร้างและนัด' : 'สร้าง Request')
+    : existingMakeup?.status === 'scheduled'
+      ? 'บันทึกการเปลี่ยนแปลง'
+      : scheduleChanged ? 'นัดวันชดเชย' : 'บันทึก';
+
+  // Holiday blocks; other clashes ask first
+  const confirmSchedule = async () => {
+    if (availabilityIssues.some(issue => issue.type === 'holiday')) {
+      toast.error('ไม่สามารถจัด Makeup Class ในวันหยุดได้');
+      return false;
+    }
+    if (availabilityWarnings.length > 0) {
+      const confirmMessage = `มีคลาส/กิจกรรมอื่นในช่วงเวลานี้:\n${availabilityWarnings.map(w => `- ${w.message}`).join('\n')}\n\nคุณต้องการจัด Makeup Class ในเวลานี้หรือไม่?`;
+      return await confirm(confirmMessage);
+    }
+    return true;
+  };
+
+  const afterSave = async () => {
+    await queryClient.invalidateQueries({ queryKey: ['makeupClasses'] });
+    window.dispatchEvent(new CustomEvent('makeup-changed'));
+    router.push('/makeup');
+  };
+
+  const handleUpdate = async () => {
+    if (!existingMakeup || isCompleteOrCancelled) return;
+    if (!formData.reason.trim()) {
+      toast.error('กรุณากรอกเหตุผล');
+      return;
+    }
+    if (!scheduleChanged && !detailsChanged) {
+      toast.info('ยังไม่มีการเปลี่ยนแปลง');
+      return;
+    }
+    if (scheduleChanged) {
+      if (scheduleFields.some(v => !v)) {
+        toast.error('กรุณาเลือกวัน เวลา ครู และห้องให้ครบ');
+        return;
+      }
+      if (!await confirmSchedule()) return;
+    }
+    if (!user) {
+      toast.error('กรุณาเข้าสู่ระบบ');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      if (detailsChanged) {
+        await updateMakeupDetails(existingMakeup.id, { type: formData.type, reason: formData.reason });
+      }
+      // Scheduling notifies the parents, so only when the appointment itself changed
+      if (scheduleChanged) {
+        await scheduleMakeupClass(existingMakeup.id, {
+          date: new Date(formData.makeupDate),
+          startTime: formData.makeupStartTime,
+          endTime: formData.makeupEndTime,
+          teacherId: formData.makeupTeacherId,
+          branchId: existingMakeup.branchId,
+          roomId: formData.makeupRoomId,
+          confirmedBy: user.uid
+        });
+      }
+      toast.success(scheduleChanged ? 'นัดวันชดเชยเรียบร้อยแล้ว' : 'บันทึกเรียบร้อยแล้ว');
+      await afterSave();
+    } catch (error) {
+      console.error('Error updating makeup:', error);
+      toast.error('บันทึกไม่สำเร็จ กรุณาลองใหม่');
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const handleSubmit = async () => {
+    if (isEditMode) return handleUpdate();
     if (!formData.studentId || !formData.classId || !formData.scheduleId || !formData.reason.trim()) {
       toast.error('กรุณากรอกข้อมูลให้ครบถ้วน');
       return;
     }
-    if (mode === 'create' && existingMakeups[formData.scheduleId]) {
+    if (existingMakeups[formData.scheduleId]) {
       toast.error('มีการขอ Makeup สำหรับวันนี้แล้ว');
       return;
     }
@@ -345,17 +438,7 @@ export default function CreateMakeupForm({ mode, makeupId }: CreateMakeupFormPro
       toast.error(`เกินจำนวนครั้งที่ชดเชยได้ (${makeupLimit.currentCount}/${makeupLimit.limit})`);
       return;
     }
-    if (hasScheduleData) {
-      const holidayIssue = availabilityIssues.find(issue => issue.type === 'holiday');
-      if (holidayIssue) {
-        toast.error('ไม่สามารถจัด Makeup Class ในวันหยุดได้');
-        return;
-      }
-      if (availabilityWarnings.length > 0) {
-        const confirmMessage = `มีคลาส/กิจกรรมอื่นในช่วงเวลานี้:\n${availabilityWarnings.map(w => `- ${w.message}`).join('\n')}\n\nคุณต้องการจัด Makeup Class ในเวลานี้หรือไม่?`;
-        if (!await confirm(confirmMessage)) return;
-      }
-    }
+    if (hasScheduleData && !await confirmSchedule()) return;
     if (!user) {
       toast.error('กรุณาเข้าสู่ระบบ');
       return;
@@ -396,9 +479,7 @@ export default function CreateMakeupForm({ mode, makeupId }: CreateMakeupFormPro
         toast.success('สร้าง Makeup Request เรียบร้อยแล้ว');
       }
 
-      await queryClient.invalidateQueries({ queryKey: ['makeupClasses'] });
-      window.dispatchEvent(new CustomEvent('makeup-changed'));
-      router.push('/makeup');
+      await afterSave();
     } catch (error: any) {
       console.error('Error creating makeup request:', error);
       if (error.message === 'Makeup request already exists for this schedule') {
@@ -478,12 +559,11 @@ export default function CreateMakeupForm({ mode, makeupId }: CreateMakeupFormPro
         onClick={handleSubmit}
         disabled={
           loading ||
-          !formData.studentId ||
-          !formData.classId ||
-          !formData.scheduleId ||
+          (!isEditMode && (!formData.studentId || !formData.classId || !formData.scheduleId)) ||
           !formData.reason.trim() ||
           (mode === 'create' && formData.scheduleId && !!existingMakeups[formData.scheduleId]) ||
-          (hasScheduleData && availabilityIssues.some(issue => issue.type === 'holiday')) ||
+          checkingAvailability ||
+          (hasScheduleData && (!isEditMode || scheduleChanged) && availabilityIssues.some(issue => issue.type === 'holiday')) ||
           (makeupLimit && !makeupLimit.allowed && !canBypassLimit)
         }
         className="bg-red-500 hover:bg-red-600"
@@ -493,7 +573,7 @@ export default function CreateMakeupForm({ mode, makeupId }: CreateMakeupFormPro
         ) : (
           <>
             <Save className="h-4 w-4 mr-2" />
-            {hasScheduleData ? 'สร้างและนัด' : 'สร้าง Request'}
+            {submitLabel}
           </>
         )}
       </Button>

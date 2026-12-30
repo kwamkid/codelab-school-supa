@@ -139,7 +139,7 @@ export function CompactEnrollmentForm({ context, prefill, onSuccess, onCancel }:
   // Payment section
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('' as PaymentMethod);
   const [paymentType, setPaymentType] = useState<PaymentType>('full');
-  const [paymentAmount, setPaymentAmount] = useState(0);
+  const [depositInput, setDepositInput] = useState('');
   const [discount, setDiscount] = useState(0);
   const [discountType, setDiscountType] = useState<'fixed' | 'percent'>('fixed');
   const [branchPaymentSettings, setBranchPaymentSettings] = useState<BranchPaymentSettings | null>(null);
@@ -302,12 +302,13 @@ export function CompactEnrollmentForm({ context, prefill, onSuccess, onCancel }:
     const subject = subjects.find((s) => s.id === cls.subjectId) || null;
     const teacher = teachers.find((t) => t.id === cls.teacherId) || null;
     setClassInfo({ cls, subject, teacher });
-    // Auto-set payment amount from class pricing
-    const price = cls.pricing?.totalPrice || 0;
-    const discountAmount = discountType === 'percent' ? Math.round(price * discount / 100) : discount;
-    const finalPrice = discountAmount > 0 ? Math.max(0, price - discountAmount) : price;
-    setPaymentAmount(finalPrice);
-  }, [selectedClassId, classes, subjects, teachers, discount, discountType]);
+  }, [selectedClassId, classes, subjects, teachers]);
+
+  // The price comes from the class and discount; a deposit is typed separately and never replaces it
+  const totalPrice = classInfo?.cls.pricing?.totalPrice || 0;
+  const actualDiscountAmount = discountType === 'percent' ? Math.round(totalPrice * discount / 100) : discount;
+  const finalPrice = actualDiscountAmount > 0 ? Math.max(0, totalPrice - actualDiscountAmount) : totalPrice;
+  const amountToPay = paymentType === 'deposit' ? Number(depositInput) || 0 : finalPrice;
 
   // Load enrolled class IDs when existing student is selected
   useEffect(() => {
@@ -443,8 +444,7 @@ export function CompactEnrollmentForm({ context, prefill, onSuccess, onCancel }:
       const students = await getStudentsByParent(selectedParentId);
       if (shownStepRef.current === 2) setExistingStudents(students);
     }
-    // new class rows recalculate the amount to pay, so leave them alone once a deposit is being entered
-    if (step === 3 && selectedBranch && paymentType !== 'deposit') {
+    if (step === 3 && selectedBranch) {
       const data = await getClasses(selectedBranch);
       if (shownStepRef.current !== 3) return; // moved on while loading
       setClasses(data.filter((c) => c.status === 'published' || c.status === 'started'));
@@ -486,6 +486,11 @@ export function CompactEnrollmentForm({ context, prefill, onSuccess, onCancel }:
     if (!selectedClassId) { toast.error('กรุณาเลือกคลาส'); return; }
     if (!selectedBranch) { toast.error('กรุณาเลือกสาขา'); return; }
     if (!paymentMethod) { toast.error('กรุณาเลือกวิธีชำระเงิน'); return; }
+    if (paymentType === 'deposit') {
+      if (depositInput.trim() === '') { toast.error('กรุณากรอกจำนวนเงินมัดจำ (ใส่ 0 ถ้ายังไม่ได้รับเงิน)'); return; }
+      if (amountToPay < 0) { toast.error('จำนวนเงินมัดจำต้องไม่ติดลบ'); return; }
+      if (amountToPay > finalPrice) { toast.error(`เงินมัดจำมากกว่ายอดรวม ${formatCurrency(finalPrice)}`); return; }
+    }
 
     submitGuardRef.current = true;
     setSubmitting(true);
@@ -534,11 +539,11 @@ export function CompactEnrollmentForm({ context, prefill, onSuccess, onCancel }:
               classId: selectedClassId,
             },
           ],
-          discount: discountType === 'percent' ? Math.round((classInfo?.cls.pricing?.totalPrice || 0) * discount / 100) : discount,
+          discount: actualDiscountAmount,
           discountType: 'fixed',
           paymentMethod,
           paymentType,
-          initialPaymentAmount: paymentAmount,
+          initialPaymentAmount: amountToPay,
           chatContactId: prefill?.contactId,
           // Billing (always send name/phone for receipt)
           billingName: billingName || parentName || undefined,
@@ -996,10 +1001,6 @@ export function CompactEnrollmentForm({ context, prefill, onSuccess, onCancel }:
     </Card>
   );
 
-  const actualDiscountAmount = discountType === 'percent'
-    ? Math.round((classInfo?.cls.pricing?.totalPrice || 0) * discount / 100)
-    : discount;
-
   const rowText = isAdmin ? 'text-sm max-lg:text-base' : 'text-sm';
 
   const priceSummary = classInfo && (
@@ -1082,7 +1083,7 @@ export function CompactEnrollmentForm({ context, prefill, onSuccess, onCancel }:
       )}
       <div className={cn('flex justify-between font-semibold border-t dark:border-slate-700 pt-1', isAdmin && 'max-lg:pt-3 max-lg:text-lg')}>
         <span className="dark:text-white">รวมทั้งสิ้น</span>
-        <span className="text-blue-600">{formatCurrency(paymentAmount)}</span>
+        <span className="text-blue-600">{formatCurrency(finalPrice)}</span>
       </div>
     </div>
   );
@@ -1136,8 +1137,9 @@ export function CompactEnrollmentForm({ context, prefill, onSuccess, onCancel }:
           <Label className="text-sm">จำนวนเงินมัดจำ (บาท)</Label>
           <Input
             type="number"
-            value={paymentAmount || ''}
-            onChange={(e) => setPaymentAmount(Number(e.target.value) || 0)}
+            inputMode="decimal"
+            value={depositInput}
+            onChange={(e) => setDepositInput(e.target.value)}
             placeholder="0"
             min={0}
           />

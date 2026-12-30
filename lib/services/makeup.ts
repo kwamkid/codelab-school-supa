@@ -459,6 +459,19 @@ export async function createMakeupRequest(
   }
 }
 
+// Edit why the student missed the session (no notification)
+export async function updateMakeupDetails(
+  makeupId: string,
+  details: Pick<MakeupClass, 'type' | 'reason'>
+): Promise<void> {
+  await adminMutation({
+    table: 'makeup_classes',
+    operation: 'update',
+    data: { type: details.type, reason: details.reason, updated_at: new Date().toISOString() },
+    match: { id: makeupId },
+  });
+}
+
 // Schedule makeup class with LINE notification
 export async function scheduleMakeupClass(
   makeupId: string,

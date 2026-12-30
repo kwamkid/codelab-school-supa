@@ -20,9 +20,7 @@ Rules of what is built: `.claude/rules/design-system.md` → "Phone app shell".
 - Known gaps: the top-bar branch picker does not filter the chat list; full-page checker `/attendance/[classId]/[sessionId]` keeps the old PageHeader; a trial booking without a branch has no control to set one on the detail page.
 - Not yet tried on a real iPhone (home bar gap, keyboard under a sheet, pull gesture) nor with a teacher login.
 - Next 15+/React 19 upgrade → page slide transitions; then drop `scripts/sync-motion-css.mjs`.
+- Fixed 30 Dec 2026: deposit no longer leaks into full payment (price is derived, deposit typed separately) · `/makeup/[id]/edit` now updates/schedules the row (LINE only when the appointment changed) · bank account choice moves, but WHICH account received the money is not stored anywhere (both branches have 1 account).
 - Old bugs found, not fixed (owner to decide):
-  - New enrollment: typing a deposit then switching back to เต็มจำนวน keeps the deposit as `initialPaymentAmount` (compact-enrollment-form.tsx, one `paymentAmount` state for both).
-  - `/makeup/[id]/edit`: the main button calls `createMakeupRequest` for the same row → always "already requested"; should call `scheduleMakeupClass`. Scheduling from the list works.
-  - Several bank accounts: tapping one does nothing (`onBankIndexChange` never passed).
   - Enrollment status `paused` has no label on desktop list/detail.
   - Dead code: unified-enrollment-form.tsx + its steps, makeup-detail-dialog.tsx, edit-makeup-schedule-dialog.tsx.
