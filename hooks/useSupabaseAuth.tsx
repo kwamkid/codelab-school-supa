@@ -106,6 +106,8 @@ interface AuthContextType {
   isTeacher: () => boolean;
 }
 
+type AccessStatus = 'ok' | 'inactive' | 'not_found';
+
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 // Helper to map Supabase admin user to our AdminUser type
@@ -155,8 +157,10 @@ export function SupabaseAuthProvider({ children }: { children: React.ReactNode }
   const [loading, setLoading] = useState(true);
   const router = useRouter();
 
-  // Prevent duplicate loadAdminUser calls
-  const loadingAdminRef = useRef(false);
+  // The lookup in flight. getSession() and onAuthStateChange both ask on every page load:
+  // the second caller must wait for the same answer, not report 'ok' before adminUser is set
+  // (that ended `loading` early and flashed "no permission").
+  const lookupRef = useRef<{ email: string; result: Promise<AccessStatus> } | null>(null);
   const loadedEmailRef = useRef<string | null>(null);
 
   // Load teacher data helper
@@ -186,7 +190,7 @@ export function SupabaseAuthProvider({ children }: { children: React.ReactNode }
     authUserId: string,
     userEmail?: string,
     accessToken?: string
-  ): Promise<'ok' | 'inactive' | 'not_found'> => {
+  ): Promise<AccessStatus> => {
     try {
       // Use provided email or fetch it
       let email = userEmail;
@@ -208,16 +212,11 @@ export function SupabaseAuthProvider({ children }: { children: React.ReactNode }
         return 'ok';
       }
 
-      // Prevent duplicate concurrent calls
-      if (loadingAdminRef.current) {
-        return 'ok';
+      if (lookupRef.current?.email === emailLower) {
+        return await lookupRef.current.result;
       }
 
-      loadingAdminRef.current = true;
-
-      let adminDataArray;
-
-      try {
+      const lookup = async (): Promise<AccessStatus> => {
         // Token passed explicitly: this runs inside onAuthStateChange, where
         // awaiting supabase.auth.getSession() (authFetch) can deadlock.
         const response = await fetch(
@@ -227,60 +226,57 @@ export function SupabaseAuthProvider({ children }: { children: React.ReactNode }
 
         if (!response.ok) {
           console.error('[loadAdminUser] Fetch error:', response.status);
-          loadingAdminRef.current = false;
           return 'not_found';
         }
 
-        adminDataArray = await response.json();
-      } catch (queryError) {
-        console.error('[loadAdminUser] Query exception:', queryError);
-        loadingAdminRef.current = false;
-        return 'not_found';
+        const adminData = (await response.json())?.[0];
+        if (!adminData) {
+          console.error('[loadAdminUser] No admin user found for email:', emailLower);
+          return 'not_found';
+        }
+
+        // Reject deactivated accounts — do not expose admin data
+        if (adminData.is_active === false) return 'inactive';
+
+        // Signed out (or another account signed in) while waiting: drop this answer
+        if (lookupRef.current !== entry) return 'ok';
+
+        const mappedAdmin = mapAdminUser(adminData as unknown as AdminUserData);
+
+        // Add default permissions for super_admin
+        if (mappedAdmin.role === 'super_admin') {
+          mappedAdmin.permissions = {
+            canManageUsers: true,
+            canManageSettings: true,
+            canViewReports: true,
+            canManageAllBranches: true,
+            ...mappedAdmin.permissions
+          };
+        }
+
+        setAdminUser(mappedAdmin);
+
+        // Mark as successfully loaded only after setting admin user
+        loadedEmailRef.current = emailLower;
+
+        // Load teacher profile in the background — it's display-only data and must
+        // never block auth init (a slow/blocked query here would hang the whole app).
+        if (adminData.role === 'teacher' && adminData.teacher_id) {
+          loadTeacherData(client, adminData.teacher_id).catch(() => {});
+        }
+        return 'ok';
+      };
+
+      const entry: { email: string; result: Promise<AccessStatus> } = { email: emailLower, result: Promise.resolve('ok') };
+      lookupRef.current = entry;
+      entry.result = lookup();
+      try {
+        return await entry.result;
+      } finally {
+        if (lookupRef.current === entry) lookupRef.current = null;
       }
-
-      if (!adminDataArray || adminDataArray.length === 0) {
-        console.error('[loadAdminUser] No admin user found for email:', emailLower);
-        loadingAdminRef.current = false;
-        return 'not_found';
-      }
-
-      const adminData = adminDataArray[0];
-
-      // Reject deactivated accounts — do not expose admin data
-      if (adminData.is_active === false) {
-        loadingAdminRef.current = false;
-        return 'inactive';
-      }
-
-      const mappedAdmin = mapAdminUser(adminData as unknown as AdminUserData);
-
-      // Add default permissions for super_admin
-      if (mappedAdmin.role === 'super_admin') {
-        mappedAdmin.permissions = {
-          canManageUsers: true,
-          canManageSettings: true,
-          canViewReports: true,
-          canManageAllBranches: true,
-          ...mappedAdmin.permissions
-        };
-      }
-
-      setAdminUser(mappedAdmin);
-
-      // Mark as successfully loaded only after setting admin user
-      loadedEmailRef.current = emailLower;
-
-      // Load teacher profile in the background — it's display-only data and must
-      // never block auth init (a slow/blocked query here would hang the whole app).
-      if (adminData.role === 'teacher' && adminData.teacher_id) {
-        loadTeacherData(client, adminData.teacher_id).catch(() => {});
-      }
-
-      loadingAdminRef.current = false;
-      return 'ok';
     } catch (error) {
       console.error('Exception in loadAdminUser:', error);
-      loadingAdminRef.current = false;
       return 'not_found';
     }
   }, [loadTeacherData]);
@@ -291,7 +287,7 @@ export function SupabaseAuthProvider({ children }: { children: React.ReactNode }
   // page is responsible for creating the admin_users record first.
   const enforceAccess = useCallback(async (
     client: SupabaseClient<Database>,
-    status: 'ok' | 'inactive' | 'not_found'
+    status: AccessStatus
   ): Promise<boolean> => {
     if (status === 'ok') return true;
 
@@ -304,7 +300,7 @@ export function SupabaseAuthProvider({ children }: { children: React.ReactNode }
     } catch { /* ignore */ }
 
     loadedEmailRef.current = null;
-    loadingAdminRef.current = false;
+    lookupRef.current = null;
     setAdminUser(null);
     setTeacher(null);
     setUser(null);
@@ -323,7 +319,7 @@ export function SupabaseAuthProvider({ children }: { children: React.ReactNode }
     let supabase;
 
     // Reset refs on mount
-    loadingAdminRef.current = false;
+    lookupRef.current = null;
     loadedEmailRef.current = null;
 
     try {
@@ -451,7 +447,7 @@ export function SupabaseAuthProvider({ children }: { children: React.ReactNode }
     try {
       // Reset refs so next login will reload admin data
       loadedEmailRef.current = null;
-      loadingAdminRef.current = false;
+      lookupRef.current = null;
 
       // Clear local state
       setAdminUser(null);
@@ -469,7 +465,7 @@ export function SupabaseAuthProvider({ children }: { children: React.ReactNode }
       console.error('Sign out error:', error);
       // Reset refs even on error
       loadedEmailRef.current = null;
-      loadingAdminRef.current = false;
+      lookupRef.current = null;
       // Even if there's an error, still clear state and redirect
       setAdminUser(null);
       setTeacher(null);
