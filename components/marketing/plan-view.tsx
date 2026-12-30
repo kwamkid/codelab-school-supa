@@ -95,7 +95,7 @@ function PlanTabs({ plan }: { plan: MarketingPlan }) {
         <TabsTrigger value="promo">โปรโมต</TabsTrigger>
       </TabsList>
       <TabsContent value="overview" variant="line"><Overview plan={plan} rounds={rounds} onToggle={toggle} disabled={!data} /></TabsContent>
-      {plan.tracks.map((t) => <TabsContent key={t.key} value={t.key} variant="line"><Track track={t} when={slotText(plan, rounds, t.key)} /></TabsContent>)}
+      {plan.tracks.map((t) => <TabsContent key={t.key} value={t.key} variant="line"><Track track={t} cards={plan.missionCards} when={slotText(plan, rounds, t.key)} /></TabsContent>)}
       <TabsContent value="gift" variant="line"><GiftTab plan={plan} /></TabsContent>
       <TabsContent value="promo" variant="line"><Promo plan={plan} rounds={rounds} /></TabsContent>
     </Tabs>
@@ -216,7 +216,7 @@ function Photos({ photos }: { photos: PlanTrack['photos'] }) {
   )
 }
 
-function Track({ track: t, when }: { track: PlanTrack; when: string }) {
+function Track({ track: t, when, cards }: { track: PlanTrack; when: string; cards: string }) {
   const total = t.timing.reduce((sum, x) => sum + x.minutes, 0)
   return (
     <div className="space-y-8">
@@ -225,6 +225,38 @@ function Track({ track: t, when }: { track: PlanTrack; when: string }) {
         <p className="tone-ink text-lg font-semibold">อายุ {t.ages} · {when}</p>
         <p className="text-base leading-relaxed">{t.easy}</p>
       </div>
+      <Section
+        title="โจทย์ของเด็ก"
+        description="ครูอ่านให้ฟังก่อนเริ่ม แล้วตั้งใบโจทย์ไว้ข้างเครื่องตัวอย่าง"
+        action={<Button asChild variant="outline"><a href={cards} target="_blank" rel="noreferrer"><Printer className="h-4 w-4" /> พิมพ์ใบโจทย์ A4</a></Button>}
+      >
+        <div data-tone={t.tone} className="tone-block space-y-4">
+          <p className="text-xl font-bold leading-relaxed">{t.mission.task}</p>
+          <div className="grid gap-4 lg:grid-cols-2">
+            <div>
+              <div className="tone-block-title"><CheckCircle2 className="h-5 w-5" /> เครื่องต้องทำได้</div>
+              <ul className="tone-list">{t.mission.must.map((i) => <li key={i}>{i}</li>)}</ul>
+            </div>
+            <div className="space-y-4">
+              <div>
+                <div className="tone-block-title"><Trophy className="h-5 w-5" /> ผ่านเมื่อ</div>
+                <p className="text-base leading-relaxed">{t.mission.pass}</p>
+              </div>
+              <div>
+                <div className="tone-block-title"><HelpCircle className="h-5 w-5" /> ติดตรงไหน</div>
+                <p className="text-base leading-relaxed">{t.mission.stuck}</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </Section>
+      <Section title="โต๊ะตัวอย่าง" description="จัดแบบในรูป เด็กเดินมาดูได้ตลอดตอนต่อ รูปเป็นภาพจำลอง ไม่ใช่แบบต่อจริง">
+        <div className="space-y-6">
+          <Photos photos={[t.sample.photo]} />
+          {t.sample.build && <CatapultSteps build={t.sample.build} />}
+          <ul data-tone={t.tone} className="tone-list">{t.sample.items.map((i) => <li key={i}>{i}</li>)}</ul>
+        </div>
+      </Section>
       <Section title="บรรยากาศที่อยากได้" description="ภาพจำลองให้ครูเห็นแนวทาง ไม่ใช่แบบต่อจริง">
         <Photos photos={t.photos} />
       </Section>
