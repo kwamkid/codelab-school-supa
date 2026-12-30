@@ -14,8 +14,8 @@ function NewStudentContent() {
   const returnTo = searchParams.get('returnTo') || `/parents/${parentId}`;
 
   return (
-    <div>
-      <PageHeader backHref={returnTo} title="เพิ่มข้อมูลนักเรียน" description="กรอกข้อมูลนักเรียนใหม่" />
+    <div className="app-page">
+      <PageHeader className="max-lg:mb-4" backHref={returnTo} title="เพิ่มข้อมูลนักเรียน" description="กรอกข้อมูลนักเรียนใหม่" />
 
       <StudentForm parentId={parentId} returnTo={returnTo} />
     </div>

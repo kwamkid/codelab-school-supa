@@ -50,8 +50,8 @@ export default function EditStudentPage() {
   }
 
   return (
-    <div>
-      <PageHeader backHref={`/parents/${parentId}`} title="แก้ไขข้อมูลนักเรียน" description={<>แก้ไขข้อมูล {student.nickname || student.name} {student.studentCode && <> · รหัส <span className="num font-medium text-gray-900">{student.studentCode}</span></>}</>} />
+    <div className="app-page">
+      <PageHeader className="max-lg:mb-4" backHref={`/parents/${parentId}`} title="แก้ไขข้อมูลนักเรียน" description={<>แก้ไขข้อมูล {student.nickname || student.name} {student.studentCode && <> · รหัส <span className="num font-medium text-gray-900">{student.studentCode}</span></>}</>} />
 
       <StudentForm parentId={parentId} student={student} isEdit />
     </div>

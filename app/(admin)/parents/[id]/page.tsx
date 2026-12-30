@@ -39,6 +39,7 @@ import {
   Unlink,
   Loader2,
   QrCode,
+  Phone,
   Save,
   X
 } from 'lucide-react';
@@ -307,7 +308,8 @@ export default function ParentDetailPage() {
   ];
 
   return (
-    <div className="max-w-7xl mx-auto space-y-6">
+    <div className="app-page max-w-7xl mx-auto">
+      <div className="space-y-4 lg:space-y-6">
       <PageHeader
         title={parent.displayName || 'ผู้ปกครอง'}
         backHref="/parents"
@@ -325,11 +327,17 @@ export default function ParentDetailPage() {
         }
         action={
           <>
-            <Button variant="outline" onClick={cancelEdit} disabled={saving}>
+            {parent.phone && (
+              <a href={`tel:${parent.phone}`} className="tone-btn m-pressable gap-2 lg:hidden" data-tone="green">
+                <Phone className="size-5" />
+                โทรหาผู้ปกครอง
+              </a>
+            )}
+            <Button variant="outline" className="max-lg:hidden" onClick={cancelEdit} disabled={saving}>
               <X className="h-4 w-4" />
               ยกเลิก
             </Button>
-            <Button onClick={handleSave} disabled={saving}>
+            <Button className="max-lg:hidden" onClick={handleSave} disabled={saving}>
               {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
               บันทึก
             </Button>
@@ -337,9 +345,9 @@ export default function ParentDetailPage() {
         }
       />
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 lg:gap-6 items-start">
         {/* Main sheet: contact → address → children */}
-        <DetailPanel className="lg:col-span-2">
+        <DetailPanel className="app-panel lg:col-span-2">
           <DetailSection title="ข้อมูลติดต่อ" icon={User}>
             <ParentInfo
               name={parent.displayName}
@@ -348,6 +356,7 @@ export default function ParentDetailPage() {
               lineLinked={!!parent.lineUserId}
               show={['phone', 'line']}
               size="lg"
+              className="max-lg:hidden"
             />
             {isEditing ? (
               <div className="space-y-4">
@@ -360,13 +369,13 @@ export default function ParentDetailPage() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-1">
                     <Label htmlFor="phone">เบอร์โทรหลัก *</Label>
-                    <Input id="phone" value={formData.phone}
+                    <Input id="phone" inputMode="tel" value={formData.phone}
                       onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
                       placeholder="08x-xxx-xxxx" />
                   </div>
                   <div className="space-y-1">
                     <Label htmlFor="emergencyPhone">เบอร์โทรฉุกเฉิน</Label>
-                    <Input id="emergencyPhone" value={formData.emergencyPhone}
+                    <Input id="emergencyPhone" inputMode="tel" value={formData.emergencyPhone}
                       onChange={(e) => setFormData({ ...formData, emergencyPhone: e.target.value })}
                       placeholder="08x-xxx-xxxx" />
                   </div>
@@ -518,8 +527,8 @@ export default function ParentDetailPage() {
         </DetailPanel>
 
         {/* Side: LINE link + extra recipients, then ad source */}
-        <div className="min-w-0 space-y-6">
-          <DetailPanel>
+        <div className="min-w-0 space-y-4 lg:space-y-6">
+          <DetailPanel className="app-panel">
             <DetailSection title="การเชื่อมต่อ LINE" icon={LinkIcon}>
               {parent.lineUserId ? (
                 <div className="space-y-3">
@@ -583,6 +592,16 @@ export default function ParentDetailPage() {
           {/* มาจากโฆษณาไหน (ซ่อนเองถ้าไม่มี) */}
           <AdSourceCard parentId={parentId} />
         </div>
+      </div>
+      </div>
+
+      {/* Phone: save and cancel, always in reach */}
+      <div className="app-foot">
+        <Button variant="outline" size="lg" className="px-4" onClick={cancelEdit} disabled={saving}>ยกเลิก</Button>
+        <Button size="lg" className="min-w-0 flex-1 px-4" onClick={handleSave} disabled={saving}>
+          {saving ? <Loader2 className="size-5 animate-spin" /> : <Save className="size-5" />}
+          บันทึก
+        </Button>
       </div>
 
       {/* QR Code Dialog */}

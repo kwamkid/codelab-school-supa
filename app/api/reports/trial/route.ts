@@ -40,6 +40,7 @@ interface TrialStats {
 
 interface TrialSession {
   id: string
+  booking_id: string
   student_name: string
   scheduled_date: string
   start_time: string
@@ -76,6 +77,7 @@ export async function GET(request: NextRequest) {
       .from('trial_sessions')
       .select(`
         id,
+        booking_id,
         student_name,
         scheduled_date,
         start_time,
@@ -264,6 +266,7 @@ export async function GET(request: NextRequest) {
 
       return {
         id: session.id,
+        booking_id: session.booking_id,
         student_name: session.student_name,
         scheduled_date: session.scheduled_date,
         start_time: session.start_time,

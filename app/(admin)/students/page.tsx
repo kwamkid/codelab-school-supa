@@ -43,6 +43,9 @@ import SubjectSearchSelect from '@/components/ui/subject-search-select';
 import { getSubjects } from '@/lib/services/subjects';
 import type { Subject } from '@/types/models';
 import { useRouter } from 'next/navigation';
+import { StudentPhoneView, type StudentSheetFilters } from '@/components/students/student-phone-view';
+import { useIsAppShell } from '@/hooks/useMediaQuery';
+import { usePageRefresh } from '@/hooks/usePageRefresh';
 import { Mars, Venus, CameraOff, Image as ImageIcon, SlidersHorizontal, UserX, UserCheck as UserOn } from 'lucide-react';
 
 type StudentWithInfo = Student & { 
@@ -91,6 +94,29 @@ function groupStudentClasses(rows: StudentClassRow[]): Map<string, StudentClasse
   return out;
 }
 
+const SHEET_DEFAULTS: StudentSheetFilters = { subject: '', gender: 'all', status: 'active', photo: 'all' };
+const PHONE_CHIPS = [
+  { value: 'all', label: 'ทั้งหมด' },
+  { value: 'studying', label: 'กำลังเรียน' },
+  { value: 'upcoming', label: 'รอเริ่มเรียน' },
+  { value: 'finished', label: 'เรียนจบแล้ว' },
+  { value: 'none', label: 'ยังไม่เคยลงเรียน' },
+];
+const GENDER_OPTIONS = [
+  { value: 'all', label: 'ทุกเพศ', icon: <Users className="h-4 w-4 text-gray-500" /> },
+  { value: 'M', label: 'ชาย', icon: <Mars className="h-4 w-4 text-blue-500" /> },
+  { value: 'F', label: 'หญิง', icon: <Venus className="h-4 w-4 text-pink-500" /> },
+];
+const STATUS_OPTIONS = [
+  { value: 'active', label: 'บัญชีใช้งาน', icon: <UserOn className="h-4 w-4 text-green-600" /> },
+  { value: 'inactive', label: 'ไม่ใช้งาน', icon: <UserX className="h-4 w-4 text-gray-500" /> },
+  { value: 'all', label: 'ทุกบัญชี', icon: <Users className="h-4 w-4 text-gray-500" /> },
+];
+const PHOTO_OPTIONS = [
+  { value: 'all', label: 'รูปถ่าย: ทั้งหมด', icon: <ImageIcon className="h-4 w-4 text-gray-500" /> },
+  { value: 'missing', label: 'ยังไม่มีรูป (กำลังเรียน)', icon: <CameraOff className="h-4 w-4 text-amber-600" /> },
+];
+
 // Cache keys
 const QUERY_KEYS = {
   students: ['students'],
@@ -114,6 +140,8 @@ export default function StudentsPage() {
   const [filterPhoto, setFilterPhoto] = useState<string>('all');
   const [missingIds, setMissingIds] = useState<Set<string> | null>(null);
   const [photoStudent, setPhotoStudent] = useState<StudentWithInfo | null>(null);
+  const isPhone = useIsAppShell();
+  usePageRefresh(() => setMissingIds(null)); // the rest is React Query
 
   useEffect(() => {
     if (new URLSearchParams(window.location.search).get('photo') === 'missing') setFilterPhoto('missing');
@@ -154,7 +182,7 @@ export default function StudentsPage() {
   // 🎯 Query 2: Branches (Load After - Optional)
   // ============================================
   // each student's classes (class · start · status · end columns)
-  const { data: classRows = [] } = useQuery<StudentClassRow[]>({
+  const { data: classRows = [], isLoading: loadingClassRows } = useQuery<StudentClassRow[]>({
     queryKey: ['students', 'class-rows'],
     queryFn: getStudentClassRows,
     staleTime: 5 * 60 * 1000,
@@ -201,8 +229,8 @@ export default function StudentsPage() {
     return out;
   }, [filterSubject, classRows, classesByStudent]);
 
-  // Filter students
-  const filteredStudents = useMemo(() => {
+  // Every filter except สถานะเรียน (the phone chips count over this)
+  const scopedStudents = useMemo(() => {
     let filtered = [...students];
     
     if (searchTerm) {
@@ -232,13 +260,6 @@ export default function StudentsPage() {
       filtered = filtered.filter((student) => ids?.has(student.id));
     }
 
-    if (filterClass !== 'all') {
-      filtered = filtered.filter((student) => {
-        const key = viewClasses.get(student.id)?.main.statusKey;
-        return filterClass === 'none' ? !key : key === filterClass;
-      });
-    }
-    
     if (filterPhoto === 'missing') {
       filtered = missingIds ? filtered.filter((student) => missingIds.has(student.id) && !student.profileImage) : [];
     }
@@ -252,7 +273,15 @@ export default function StudentsPage() {
       .map((student, i) => ({ student, i, k: rank(student.id) }))
       .sort((a, b) => a.k - b.k || a.i - b.i)
       .map((x) => x.student);
-  }, [students, searchTerm, filterGender, filterStatus, filterSubject, filterClass, filterPhoto, missingIds, studentsBySubject, viewClasses]);
+  }, [students, searchTerm, filterGender, filterStatus, filterSubject, filterPhoto, missingIds, studentsBySubject, viewClasses]);
+  const inClassFilter = useCallback((id: string, filter: string) => {
+    const key = viewClasses.get(id)?.main.statusKey;
+    return filter === 'all' || (filter === 'none' ? !key : key === filter);
+  }, [viewClasses]);
+  const filteredStudents = useMemo(
+    () => scopedStudents.filter((student) => inClassFilter(student.id, filterClass)),
+    [scopedStudents, inClassFilter, filterClass],
+  );
   const advancedCount = [filterGender !== 'all', filterStatus !== 'active', filterPhoto !== 'all'].filter(Boolean).length;
 
   // Statistics - นับจากข้อมูลจริง ไม่ขึ้นกับ filter
@@ -446,6 +475,7 @@ export default function StudentsPage() {
     <div>
       <PageHeader
         title="นักเรียนทั้งหมด"
+        className="hidden lg:flex"
         icon={Globe}
         iconColor="text-blue-500"
         description={loadingStudents || fetchingStudents ? 'กำลังโหลดข้อมูล...' : 'รายชื่อนักเรียนทั้งหมดในระบบ'}
@@ -459,6 +489,38 @@ export default function StudentsPage() {
         }
       />
 
+      {isPhone ? (
+        <StudentPhoneView
+          students={filteredStudents}
+          loading={loadingStudents || loadingClassRows || (filterPhoto === 'missing' && !missingIds)}
+          search={searchTerm}
+          onSearch={setSearchTerm}
+          chips={PHONE_CHIPS.map((c) => ({ ...c, count: scopedStudents.filter((s) => inClassFilter(s.id, c.value)).length }))}
+          activeChip={filterClass}
+          onChip={setFilterClass}
+          filters={{ subject: filterSubject, gender: filterGender, status: filterStatus, photo: filterPhoto }}
+          onFilters={(f) => {
+            if (f.subject !== undefined) setFilterSubject(f.subject);
+            if (f.gender !== undefined) setFilterGender(f.gender);
+            if (f.status !== undefined) setFilterStatus(f.status);
+            if (f.photo !== undefined) setFilterPhoto(f.photo);
+          }}
+          defaults={SHEET_DEFAULTS}
+          subjects={subjectOptions}
+          genderOptions={GENDER_OPTIONS}
+          statusOptions={STATUS_OPTIONS}
+          photoOptions={PHOTO_OPTIONS}
+          allergyCount={stats.withAllergies}
+          info={(s) => {
+            const c = viewClasses.get(s.id);
+            return c && { ...c.main, status: CLASS_STATUS[c.main.statusKey], others: c.others.length };
+          }}
+          deletingId={deletingId}
+          onPhoto={setPhotoStudent}
+          onDelete={isSuperAdmin ? handleDeleteStudent : undefined}
+        />
+      ) : (
+      <>
       {/* Summary Cards — full-colour (matches the parents list) */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
         {[
@@ -535,32 +597,21 @@ export default function StudentsPage() {
               onValueChange={setFilterGender}
               disabled={loadingStudents}
               className="w-[160px]"
-              options={[
-                { value: 'all', label: 'ทุกเพศ', icon: <Users className="h-4 w-4 text-gray-500" /> },
-                { value: 'M', label: 'ชาย', icon: <Mars className="h-4 w-4 text-blue-500" /> },
-                { value: 'F', label: 'หญิง', icon: <Venus className="h-4 w-4 text-pink-500" /> },
-              ]}
+              options={GENDER_OPTIONS}
             />
             <FormSelect
               value={filterStatus}
               onValueChange={setFilterStatus}
               disabled={loadingStudents}
               className="w-[180px]"
-              options={[
-                { value: 'active', label: 'บัญชีใช้งาน', icon: <UserOn className="h-4 w-4 text-green-600" /> },
-                { value: 'inactive', label: 'ไม่ใช้งาน', icon: <UserX className="h-4 w-4 text-gray-500" /> },
-                { value: 'all', label: 'ทุกบัญชี', icon: <Users className="h-4 w-4 text-gray-500" /> },
-              ]}
+              options={STATUS_OPTIONS}
             />
             <FormSelect
               value={filterPhoto}
               onValueChange={setFilterPhoto}
               disabled={loadingStudents}
               className="w-[230px]"
-              options={[
-                { value: 'all', label: 'รูปถ่าย: ทั้งหมด', icon: <ImageIcon className="h-4 w-4 text-gray-500" /> },
-                { value: 'missing', label: 'ยังไม่มีรูป (กำลังเรียน)', icon: <CameraOff className="h-4 w-4 text-amber-600" /> },
-              ]}
+              options={PHOTO_OPTIONS}
             />
           </div>
         )}
@@ -599,6 +650,9 @@ export default function StudentsPage() {
           }
         />
       </Section>
+
+      </>
+      )}
 
       <StudentPhotoDialog
         open={!!photoStudent}

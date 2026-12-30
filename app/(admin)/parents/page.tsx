@@ -44,6 +44,10 @@ import { SectionLoading, InlineLoading } from '@/components/ui/loading';
 import { toast } from 'sonner';
 import { RowActions, RowAction } from '@/components/ui/row-actions';
 import { BranchBadge } from '@/components/ui/branch-badge';
+import { AppFab } from '@/components/layout/app-fab';
+import { ParentPhoneView } from '@/components/parents/parent-phone-view';
+import { useIsAppShell } from '@/hooks/useMediaQuery';
+import { usePageRefresh } from '@/hooks/usePageRefresh';
 
 interface StudentEnrollment {
   id: string;
@@ -78,6 +82,8 @@ export default function ParentsPage() {
   const [deletingParentId, setDeletingParentId] = useState<string | null>(null);
   const [deletingStudentId, setDeletingStudentId] = useState<string | null>(null);
   const queryClient = useQueryClient();
+  const isPhone = useIsAppShell();
+  usePageRefresh(); // all React Query
 
   // ============================================
   // 🎯 Query 1: Parents with Students & Enrollments (Single Query)
@@ -590,7 +596,7 @@ export default function ParentsPage() {
   // ============================================
   
   // Phase 1: Parents Loading
-  if (loadingParents) {
+  if (loadingParents && !isPhone) {
     return <SectionLoading />;
   }
 
@@ -599,6 +605,7 @@ export default function ParentsPage() {
       <PageHeader
         title="ผู้ปกครอง"
         icon={Globe}
+        className="hidden lg:flex"
         description={
           <>
             ข้อมูลผู้ปกครองและนักเรียนทั้งหมด
@@ -635,6 +642,40 @@ export default function ParentsPage() {
         }
       />
 
+      {isPhone ? (
+        <>
+          <ParentPhoneView
+            parents={filteredParents}
+            loading={loadingParents || loadingClasses}
+            search={searchTerm}
+            onSearch={setSearchTerm}
+            chips={[
+              { value: 'all', label: 'ทั้งหมด', count: stats.totalParents },
+              { value: 'active', label: 'มีลูกกำลังเรียน', count: stats.activeEnrollment },
+              { value: 'completed', label: 'จบคอร์สแล้ว', count: stats.completedEnrollment },
+              { value: 'never', label: 'ยังไม่ลงคอร์ส', count: stats.neverEnrolled },
+              { value: 'line_not_friend', label: 'ยังไม่แอด LINE OA', count: stats.notFriend },
+              { value: 'line_connected', label: 'ผูก LINE แล้ว', count: stats.withLineId },
+              ...(testParents.length ? [{ value: 'test', label: 'ข้อมูลทดสอบ', count: testParents.length }] : []),
+            ]}
+            activeChip={filterStatus}
+            onChip={setFilterStatus}
+            branch={filterBranch}
+            branchOptions={[{ value: 'all', label: 'ทุกสาขา' }, ...branches.map((b) => ({ value: b.id, label: b.name }))]}
+            onBranch={setFilterBranch}
+            emptyText={searchTerm ? 'ไม่พบข้อมูลที่ค้นหา' : 'ไม่มีผู้ปกครองในกลุ่มนี้'}
+            canManage={isSuperAdmin || adminUser?.role === 'branch_admin'}
+            deletingId={deletingParentId}
+            onDelete={isSuperAdmin ? handleDeleteParent : undefined}
+            onScanLine={scanFriendship}
+            scanning={scanning}
+          />
+          <PermissionGuard requiredRole={['super_admin', 'branch_admin']}>
+            <AppFab href="/parents/new" icon={Plus} label="เพิ่มผู้ปกครอง" />
+          </PermissionGuard>
+        </>
+      ) : (
+      <>
       {/* Summary Cards — คลิกเพื่อกรอง (กดใบเดิมซ้ำ = ล้างตัวกรอง).
           ใบที่ไม่มี filter (นักเรียนทั้งหมด) เป็นตัวเลขอย่างเดียว กดไม่ได้ */}
       <div className="grid grid-cols-2 md:grid-cols-6 gap-4 mb-6">
@@ -751,6 +792,9 @@ export default function ParentsPage() {
           ) : undefined}
         />
       </Section>
+
+      </>
+      )}
 
       <ParentViewDialog
         parentId={viewParentId}

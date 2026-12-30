@@ -7,12 +7,15 @@
 import { useState } from 'react'
 import { Activity, RefreshCw } from 'lucide-react'
 import { useAdminJson } from '@/hooks/useAdminJson'
+import { usePageRefresh } from '@/hooks/usePageRefresh'
 import { RoleGate } from '@/components/auth/role-gate'
 import { PageHeader } from '@/components/ui/page-header'
 import { Button } from '@/components/ui/button'
 import { FormSelect } from '@/components/ui/form-select'
 import { ChartCard } from '@/components/ui/chart-card'
-import { DataTable, type DataTableColumn } from '@/components/ui/data-table'
+import type { DataTableColumn } from '@/components/ui/data-table'
+import { StickyBar } from '@/components/ui/sticky-bar'
+import { ReportChips, ReportTable } from '@/components/reports/report-phone'
 import { EmptyState } from '@/components/ui/empty-state'
 import { PageLoading } from '@/components/ui/loading'
 import { formatNumber } from '@/lib/format'
@@ -59,6 +62,7 @@ export default function UsagePage() {
 }
 
 function Usage() {
+  usePageRefresh()
   const [days, setDays] = useState('30')
   const { data, loading, reload: load } = useAdminJson<UsageData>(`/api/admin/reports/usage?days=${days}`, 'โหลดสถิติไม่สำเร็จ')
 
@@ -97,8 +101,9 @@ function Usage() {
   ]
 
   return (
-    <div className="p-4 sm:p-6 text-base min-w-0">
+    <div className="lg:p-6 text-base min-w-0">
       <PageHeader
+        className="hidden lg:flex"
         title="สถิติการใช้งาน"
         icon={Activity}
         iconColor="text-teal-600"
@@ -110,15 +115,18 @@ function Usage() {
         }
       />
 
-      <div className="space-y-6 min-w-0">
+      <div className="space-y-4 lg:space-y-6 min-w-0">
+        <StickyBar className="report-bar lg:hidden">
+          <ReportChips label="ช่วงเวลา" options={DAY_OPTIONS.map((o) => ({ value: o.value, label: `${o.value} วัน` }))} value={days} onChange={setDays} />
+        </StickyBar>
         <div className="flex flex-wrap items-center gap-3">
-          <FormSelect value={days} onValueChange={setDays} options={DAY_OPTIONS} className="w-[200px]" />
+          <FormSelect value={days} onValueChange={setDays} options={DAY_OPTIONS} className="w-[200px] max-lg:hidden" />
           <span className="text-gray-500">
             {sinceText ? `เริ่มเก็บสถิติ ${sinceText}` : 'เพิ่งเริ่มเก็บสถิติ'} · เปิดหน้าทั้งหมด {formatNumber(data?.totalViews ?? 0)} ครั้ง
           </span>
         </div>
 
-        <ChartCard
+        <ChartCard className="report-card"
           title="การใช้งานแต่ละเมนู"
           description="นับทุกครั้งที่เปิดหน้า (เปิดหน้าเดิมซ้ำภายใน 30 วินาทีไม่นับ) · หน้าย่อย เช่น รายละเอียดนักเรียน นับรวมกับเมนูหลัก · เมนูที่ไม่มีในตาราง = ไม่มีใครเปิดเลยในช่วงนี้"
           contentClassName="overflow-x-auto"
@@ -126,15 +134,32 @@ function Usage() {
             {!data?.menus.length ? (
               <EmptyState icon={Activity} title="ยังไม่มีข้อมูล" description="ระบบเพิ่งเริ่มเก็บสถิติ ลองกลับมาดูอีก 1–2 สัปดาห์" />
             ) : (
-              <DataTable storageKey="rpt-usage-menus" columns={menuColumns} data={data.menus} getRowId={(m) => m.key} hideFooter />
+              <ReportTable
+                storageKey="rpt-usage-menus" columns={menuColumns} data={data.menus} getRowId={(m) => m.key} hideFooter
+                phone={{
+                  title: (m) => m.menu,
+                  note: (m) => <><span className="num">{m.users}</span> คน · ล่าสุด {ago(m.lastAt)}</>,
+                  value: (m) => <><span className="num">{formatNumber(m.views)}</span> ครั้ง</>,
+                  hide: ['menu', 'views', 'users', 'lastAt'],
+                  limit: 15,
+                }}
+              />
             )}
         </ChartCard>
 
-        <ChartCard title="การใช้งานรายคน" contentClassName="overflow-x-auto">
+        <ChartCard className="report-card" title="การใช้งานรายคน" contentClassName="overflow-x-auto">
             {!data?.users.length ? (
               <EmptyState icon={Activity} title="ยังไม่มีข้อมูล" />
             ) : (
-              <DataTable storageKey="rpt-usage-users" columns={userColumns} data={data.users} getRowId={(u) => u.id ?? 'unknown'} hideFooter />
+              <ReportTable
+                storageKey="rpt-usage-users" columns={userColumns} data={data.users} getRowId={(u) => u.id ?? 'unknown'} hideFooter
+                phone={{
+                  title: (u) => u.name || 'ไม่ทราบชื่อ',
+                  note: (u) => <>{(u.role && ROLE_LABEL[u.role]) || u.role || '—'} · ล่าสุด {ago(u.lastAt)}</>,
+                  value: (u) => <><span className="num">{formatNumber(u.views)}</span> ครั้ง</>,
+                  hide: ['name', 'role', 'views', 'lastAt'],
+                }}
+              />
             )}
         </ChartCard>
       </div>

@@ -713,6 +713,12 @@ html.keyboard-open .pb-safe { padding-bottom: 0.5rem; }
     html:has(.app-foot) { --m-toast-bottom: calc(4.5rem + env(safe-area-inset-bottom, 0px)); } } /* toast sits above the action bar */
   .app-foot { @apply sticky bottom-0 z-10 -mx-4 mt-4 -mb-12 flex gap-2.5 border-t border-border bg-card px-4 pt-3 md:-mx-6 md:-mb-6 md:px-6 lg:hidden; padding-bottom: max(0.75rem, env(safe-area-inset-bottom)); }
   html.keyboard-open .app-foot { display: none; }
+  /* on a framed block (DetailPanel, FormSheet, Card, .pick-list): soft white card on phones, its own look from lg. Doubled class = beats its utilities */
+  @media (max-width: 1023px) {
+    .app-panel.app-panel { border-width: 0; border-radius: var(--app-radius); box-shadow: var(--app-shadow); }
+    .app-panel.app-panel[data-slot='card'] { @apply py-4; }
+    .app-panel.app-panel > [data-slot='card-content'] { @apply px-3.5 py-0; }
+  }
 
   .task-tiles { @apply grid grid-cols-4 gap-2; }
   .task-tile { @apply flex min-w-0 flex-col items-center px-0.5 pb-2 pt-3 text-center; border-radius: var(--app-radius); background: var(--tone-soft); color: var(--tone-ink); }
@@ -836,6 +842,38 @@ html.keyboard-open .app-fab { display: none; }
   .follow-result { @apply min-h-14 rounded-2xl bg-muted px-3 text-base font-semibold text-foreground; }
   .follow-reason { @apply min-h-11 rounded-full bg-muted px-4 text-left text-base font-medium text-foreground; }
   .follow-result[aria-checked='true'], .follow-reason[aria-checked='true'] { @apply bg-foreground text-background; }
+  /* app look · reports (components/reports/report-phone.tsx) */
+  .report-row { @apply flex min-h-14 w-full items-center gap-2.5 py-2.5 text-left; }
+  .report-row-box + .report-row-box { @apply border-t border-border; }
+  .report-row-title { @apply block break-words text-base font-semibold leading-snug; }
+  .report-row-note { @apply mt-0.5 block text-sm text-muted-foreground; }
+  .report-row-value { @apply shrink-0 text-right text-base font-semibold; }
+  .report-details { @apply mb-3 space-y-2 rounded-2xl bg-muted/60 px-3.5 py-3; }
+  .report-detail { @apply flex items-start justify-between gap-3 text-base; }
+  .report-detail-label { @apply shrink-0 text-muted-foreground; }
+  @media (max-width: 1023px) {
+    .sticky-bar.report-bar { @apply -mx-4 flex-col flex-nowrap items-stretch gap-2 border-0 px-4 py-2 md:-mx-6 md:px-6; background: hsl(var(--app-ground)); }
+    .report-bar button[role='combobox'] { @apply bg-card; }
+    .report-kpis.grid { @apply gap-2.5; }
+    .report-kpis > * { @apply px-3 py-3; border-radius: var(--app-radius); }
+    /* full label and note instead of "…"; the number steps down so ฿12,345,678 fits half a 360px screen */
+    .report-kpis > * > :first-child { @apply items-start leading-snug; }
+    .report-kpis > * > :first-child > svg { @apply mt-1; }
+    .report-kpis > * > :first-child > span { @apply whitespace-normal; }
+    .report-kpis > * > :nth-child(2) { @apply text-xl md:text-2xl; }
+    .report-kpis > * > :nth-child(3) { @apply whitespace-normal text-sm leading-snug; }
+    .report-card[data-slot='card'] { @apply gap-3 border-0 py-4; border-radius: var(--app-radius); box-shadow: var(--app-shadow); }
+    .report-card > [data-slot] { @apply px-3.5; }
+    .report-card > [data-slot='card-header'] { @apply pb-0; }
+    .report-card > [data-slot='card-header'] > div { @apply flex-wrap; }
+    .report-card > [data-slot='card-header'] > div > :first-child { @apply flex-[1_1_14rem]; }
+    .dark .report-card .recharts-cartesian-grid line { stroke: hsl(var(--border)); }
+    .dark .report-card .chart-ink :is(path, circle) { stroke: hsl(var(--foreground)); }
+    /* legend words in ink: pale series (grey, light indigo) were unreadable; the marker keeps the colour */
+    .report-card .recharts-legend-item-text { color: hsl(var(--foreground)) !important; }
+    .report-card [data-slot='card-title'] { @apply leading-snug; }
+    .report-card [data-slot='card-description'] { @apply text-sm leading-snug; }
+  }
   /* app look · classes */
   .class-filter-btn { @apply relative inline-flex size-12 shrink-0 items-center justify-center bg-card text-foreground; border-radius: var(--app-radius); box-shadow: var(--app-shadow); }
   .class-filter-btn svg { @apply size-5; }
@@ -848,6 +886,9 @@ html.keyboard-open .app-fab { display: none; }
   .class-meter-label { @apply mb-1 flex items-baseline justify-between gap-2 whitespace-nowrap text-sm; }
   .class-meter-bar { @apply block h-1.5 overflow-hidden rounded-full bg-muted; }
   .class-meter-bar > span { @apply block h-full rounded-full; background: var(--tone); }
+  /* class detail: seats + progress card, two number tiles */
+  .class-hero { @apply space-y-3 py-3.5; }
+  .class-tile { @apply min-w-0 py-3; }
 
   /* attendance checker on phones (components/attendance/attendance-checker.tsx): one soft card per child, in a sheet or a full page */
   .check-kids { @apply space-y-2.5; }
@@ -865,6 +906,7 @@ html.keyboard-open .app-fab { display: none; }
     .check-text.check-text { @apply min-h-11 rounded-xl; }
     .check-text.check-text:not(:placeholder-shown) { @apply min-h-20; }
     .check-foot.check-foot { @apply -mx-4 px-4 md:-mx-6 md:px-6; background: hsl(var(--background)); }
+    .app-page .check-foot.check-foot { @apply -mb-12 md:-mb-6; } /* full page: reaches the bottom edge like .app-foot */
     [data-slot='dialog-content'] .check-foot.check-foot { @apply -mx-6 px-6; }
     [data-slot='dialog-content']:has(.check-root) { background: hsl(var(--app-ground)); }
     /* home-bar strip of the sheet = same white as the save bar above it */

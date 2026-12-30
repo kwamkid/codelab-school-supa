@@ -14,6 +14,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { useAuth } from '@/hooks/useAuth';
+import { usePageRefresh } from '@/hooks/usePageRefresh';
 import { getClass, getClassSchedules } from '@/lib/services/classes';
 import { getSubject } from '@/lib/services/subjects';
 // Removed: getEnrollmentsByClass - use cls.enrolledCount instead to reduce egress
@@ -47,7 +48,7 @@ export default function AttendanceSessionSelectPage() {
   const router = useRouter();
   const params = useParams();
   const classId = params.classId as string;
-  const { user, isTeacher } = useAuth();
+  const { adminUser, isTeacher } = useAuth();
   
   const [loading, setLoading] = useState(true);
   const [classData, setClassData] = useState<Class | null>(null);
@@ -72,9 +73,11 @@ export default function AttendanceSessionSelectPage() {
     }
   }, [showQR, classId]);
 
-  const loadClassAndSessions = async () => {
+  usePageRefresh(() => loadClassAndSessions(true));
+
+  const loadClassAndSessions = async (quiet = false) => {
     try {
-      setLoading(true);
+      if (!quiet) setLoading(true);
 
       // Load class data
       const cls = await getClass(classId);
@@ -84,10 +87,11 @@ export default function AttendanceSessionSelectPage() {
       }
       setClassData(cls);
 
-      // Check permission for teachers
-      if (isTeacher() && cls.teacherId !== user?.uid) {
-        // Teacher can only check attendance for their own classes
-        // Unless they are assigned as substitute teacher
+      const schedules = await getClassSchedules(classId);
+
+      // Teachers: their own classes, or classes where they substitute in at least one session
+      const myTeacherId = adminUser?.teacherId;
+      if (isTeacher() && !(myTeacherId && (cls.teacherId === myTeacherId || schedules.some(s => s.actualTeacherId === myTeacherId)))) {
         router.push('/attendance');
         return;
       }
@@ -99,9 +103,6 @@ export default function AttendanceSessionSelectPage() {
       // Use cached enrolled count from class data instead of fetching all enrollments
       setTotalEnrolled(cls.enrolledCount);
 
-      // Load all schedules
-      const schedules = await getClassSchedules(classId);
-      
       // Process schedules with status
       const today = new Date();
       today.setHours(0, 0, 0, 0);
@@ -129,7 +130,8 @@ export default function AttendanceSessionSelectPage() {
       setSessions(processedSessions);
     } catch (error) {
       console.error('Error loading class sessions:', error);
-      router.push('/attendance');
+      if (quiet) toast.error('โหลดข้อมูลใหม่ไม่สำเร็จ');
+      else router.push('/attendance');
     } finally {
       setLoading(false);
     }
@@ -319,7 +321,7 @@ export default function AttendanceSessionSelectPage() {
   if (!classData) return null;
 
   return (
-    <div className="space-y-6">
+    <div className="app-page space-y-6">
       <PageHeader
         title={classData.name}
         backHref="/attendance"
@@ -329,10 +331,11 @@ export default function AttendanceSessionSelectPage() {
           <Button
             variant="outline"
             onClick={() => setShowQR(true)}
-            className="gap-2"
+            className="gap-2 max-lg:size-11 max-lg:p-0"
+            aria-label="QR Code สำหรับเช็คชื่อ"
           >
             <QrCodeIcon className="h-4 w-4" />
-            QR Code
+            <span className="max-lg:hidden">QR Code</span>
           </Button>
         }
       />
@@ -342,7 +345,7 @@ export default function AttendanceSessionSelectPage() {
         count={sessions.length}
         description="เช็คชื่อได้เฉพาะคาบที่ผ่านมาแล้ว หรือคาบของวันนี้"
       >
-        <div className="pick-list">
+        <div className="pick-list app-panel">
           {sessions.map((session) => {
             const status = getSessionStatus(session);
             const StatusIcon = status.icon;
@@ -355,7 +358,7 @@ export default function AttendanceSessionSelectPage() {
                 className="press-flat pick-row"
               >
                 <div className="flex min-w-0 items-center gap-3">
-                  <span className={`shrink-0 rounded-lg p-2 ${status.bgColor}`}>
+                  <span className={`shrink-0 rounded-lg p-2 max-lg:hidden ${status.bgColor}`}>
                     <StatusIcon className={`h-5 w-5 ${status.color}`} />
                   </span>
                   <div className="min-w-0">
@@ -385,7 +388,7 @@ export default function AttendanceSessionSelectPage() {
           <DialogHeader>
             <DialogTitle>QR Code สำหรับเช็คชื่อ</DialogTitle>
           </DialogHeader>
-          <div className="space-y-4">
+          <div className="space-y-4 max-lg:min-w-0">
             {qrCodeUrl && (
               <>
                 <div className="flex justify-center">
@@ -404,18 +407,18 @@ export default function AttendanceSessionSelectPage() {
                 </div>
                 
                 <div className="p-3 bg-gray-50 rounded-lg">
-                  <p className="text-xs text-muted-foreground mb-1">URL สำหรับเช็คชื่อ:</p>
-                  <code className="text-xs bg-white px-2 py-1 rounded border block overflow-x-auto">
+                  <p className="text-sm lg:text-xs text-muted-foreground mb-1">URL สำหรับเช็คชื่อ:</p>
+                  <code className="text-sm lg:text-xs bg-white px-2 py-1 rounded border block overflow-x-auto max-lg:break-all">
                     {window.location.origin}/attendance/{classId}
                   </code>
                 </div>
                 
-                <div className="flex flex-wrap gap-2 justify-center">
-                  <Button onClick={handleDownload} variant="outline" size="sm">
+                <div className="flex flex-wrap gap-2 justify-center max-lg:[&>*]:flex-auto">
+                  <Button onClick={handleDownload} variant="outline" size="sm" className="max-lg:h-11">
                     <Download className="h-4 w-4 mr-2" />
                     ดาวน์โหลด
                   </Button>
-                  <Button onClick={handlePrint} variant="outline" size="sm">
+                  <Button onClick={handlePrint} variant="outline" size="sm" className="max-lg:h-11">
                     <Printer className="h-4 w-4 mr-2" />
                     พิมพ์
                   </Button>
@@ -423,7 +426,7 @@ export default function AttendanceSessionSelectPage() {
                     onClick={handleCopyLink} 
                     variant="outline" 
                     size="sm"
-                    className={copied ? 'text-green-600' : ''}
+                    className={copied ? 'max-lg:h-11 text-green-600' : 'max-lg:h-11'}
                   >
                     {copied ? (
                       <>

@@ -27,6 +27,9 @@ import {
 import { useBranch } from '@/contexts/BranchContext'
 import { RowActions, RowAction } from '@/components/ui/row-actions'
 import { BranchBadge } from '@/components/ui/branch-badge'
+import { useIsAppShell } from '@/hooks/useMediaQuery'
+import { usePageRefresh } from '@/hooks/usePageRefresh'
+import { EnrollmentReportPhone, type Enrollment, type EnrollmentStats } from '@/components/reports/phone/enrollment-report-phone'
 
 // Default: last 7 days
 const getDefault7Days = () => {
@@ -47,58 +50,9 @@ const formatCurrency = (amount: number) => {
 }
 
 
-interface EnrollmentStats {
-  total: number
-  fromTrial: number
-  walkIn: number
-  byPaymentStatus: {
-    paid: number
-    partial: number
-    pending: number
-  }
-  byStatus: {
-    active: number
-    completed: number
-    dropped: number
-    transferred: number
-  }
-  totalRevenue: number
-  paidRevenue: number
-  pendingRevenue: number
-  bySubject: Array<{
-    subjectId: string
-    subjectName: string
-    total: number
-    revenue: number
-  }>
-  byBranch: Array<{
-    branchId: string
-    branchName: string
-    total: number
-    fromTrial: number
-    revenue: number
-  }>
-}
-
-interface Enrollment {
-  id: string
-  student_name: string
-  student_nickname: string | null
-  class_name: string
-  subject_name: string | null
-  branch_name: string | null
-  enrolled_at: string
-  status: string
-  payment_status: string
-  final_price: number
-  paid_amount: number
-  from_trial: boolean
-  parent_name: string | null
-  parent_phone: string | null
-}
-
 export default function EnrollmentReportPage() {
   const { selectedBranchId } = useBranch()
+  const isPhone = useIsAppShell()
   const [loading, setLoading] = useState(true)
   const [stats, setStats] = useState<EnrollmentStats | null>(null)
   const [enrollments, setEnrollments] = useState<Enrollment[]>([])
@@ -142,6 +96,8 @@ export default function EnrollmentReportPage() {
   useEffect(() => {
     loadData()
   }, [dateRange, selectedBranchId, currentPage, pageSize])
+
+  usePageRefresh(loadData)
 
   const handleDateRangeChange = (range: { from: string; to: string } | undefined) => {
     setDateRange(range)
@@ -259,8 +215,25 @@ export default function EnrollmentReportPage() {
     },
   ]
 
+  // phone: tiles, bars and cards instead of the table
+  if (isPhone) {
+    return (
+      <EnrollmentReportPhone
+        loading={loading}
+        stats={stats}
+        enrollments={enrollments}
+        total={total}
+        dateRange={dateRange}
+        onDateRange={handleDateRangeChange}
+        subjectSort={subjectSortBy}
+        onSubjectSort={setSubjectSortBy}
+        onMore={() => handlePageSizeChange(pageSize + 50)}
+      />
+    )
+  }
+
   return (
-    <div className="space-y-6 p-6">
+    <div className="hidden space-y-6 p-6 lg:block">
       {/* Header */}
       <div>
         <h1 className="text-xl sm:text-3xl font-bold flex items-center gap-2">

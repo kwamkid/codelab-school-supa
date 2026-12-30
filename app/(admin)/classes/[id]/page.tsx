@@ -40,6 +40,8 @@ import {
   CalendarClock,
   Undo2,
   Info,
+  FileText,
+  Award,
 } from 'lucide-react';
 import Link from 'next/link';
 import { toast } from 'sonner';
@@ -47,8 +49,11 @@ import { ChangeResourceDialog } from '@/components/classes/change-resource-dialo
 import { PauseClassDialog } from '@/components/classes/pause-class-dialog';
 import { ResumeClassDialog } from '@/components/classes/resume-class-dialog';
 import { AttendanceDialog } from '@/components/attendance/attendance-dialog';
-import { ClassPrintMenu } from '@/components/classes/class-print-menu';
-import { formatDate, formatCurrency, getDayName } from '@/lib/utils';
+import { ClassPrintMenu, type ClassPrintDoc } from '@/components/classes/class-print-menu';
+import { ClassDetailPhone } from '@/components/classes/class-detail-phone';
+import { useIsAppShell } from '@/hooks/useMediaQuery';
+import { usePageRefresh } from '@/hooks/usePageRefresh';
+import { cn, formatDate, formatCurrency, getDayName } from '@/lib/utils';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -97,10 +102,10 @@ const statusLabels = {
   'cancelled': 'ยกเลิก',
 };
 
-/** One label + value in the class facts grid. */
-function Fact({ label, children }: { label: string; children: React.ReactNode }) {
+/** One label + value in the class facts grid. `onHead` = the phone already shows it at the top of the page. */
+function Fact({ label, onHead, children }: { label: string; onHead?: boolean; children: React.ReactNode }) {
   return (
-    <div className="min-w-0">
+    <div className={cn('min-w-0', onHead && 'max-lg:hidden')}>
       <dt className="text-sm text-gray-500">{label}</dt>
       <dd className="mt-0.5 font-medium">{children}</dd>
     </div>
@@ -119,6 +124,8 @@ export default function ClassDetailPage() {
   const [teacher, setTeacher] = useState<Teacher | null>(null);
   const [room, setRoom] = useState<Room | null>(null);
   const [schedules, setSchedules] = useState<ClassSchedule[]>([]);
+  const isPhone = useIsAppShell();
+  const [printDoc, setPrintDoc] = useState<ClassPrintDoc | null>(null);
   const [loading, setLoading] = useState(true);
   const [deleting, setDeleting] = useState(false);
   const [changeResourceOpen, setChangeResourceOpen] = useState(false);
@@ -163,7 +170,10 @@ export default function ClassDetailPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [classId]);
 
-  const loadClassDetails = async () => {
+  // a pull never writes: the seat-count repair stays with page actions
+  usePageRefresh(() => loadClassDetails(false));
+
+  const loadClassDetails = async (repairCount = true) => {
     try {
       const classInfo = await getClass(classId);
       if (!classInfo) {
@@ -190,7 +200,7 @@ export default function ClassDetailPage() {
       setSchedules(schedulesData);
 
       // Load enrolled students (non-blocking)
-      loadEnrolledStudents();
+      loadEnrolledStudents(repairCount);
     } catch (error) {
       console.error('Error loading class details:', error);
       toast.error('ไม่สามารถโหลดข้อมูลได้');
@@ -199,7 +209,7 @@ export default function ClassDetailPage() {
     }
   };
 
-  const loadEnrolledStudents = async () => {
+  const loadEnrolledStudents = async (repairCount = true) => {
     setLoadingStudents(true);
     try {
       const enrollments = await getEnrollmentsByClass(classId);
@@ -221,7 +231,7 @@ export default function ClassDetailPage() {
       setEnrolledStudents(filtered);
 
       // Auto-fix enrolled_count if it drifted from actual enrollment count
-      if (classData && filtered.length !== classData.enrolledCount) {
+      if (repairCount && classData && filtered.length !== classData.enrolledCount) {
         console.warn(`[ClassDetail] enrolled_count mismatch: cached=${classData.enrolledCount}, actual=${filtered.length}. Auto-fixing.`);
         await fixEnrolledCount(classId, filtered.length);
         setClassData(prev => prev ? { ...prev, enrolledCount: filtered.length } : prev);
@@ -579,11 +589,97 @@ export default function ClassDetailPage() {
       : '';
   };
 
+  // phone menu rows: finger size
+  const menuItem = 'max-lg:min-h-11 max-lg:text-base';
+  const canUndoShift = !!classData.lastShiftDate && new Date(classData.lastShiftDate) >= todayStart;
+
   const time = `${classData.startTime.slice(0, 5)} - ${classData.endTime.slice(0, 5)} น.`;
   const statusKey = classData.status as keyof typeof statusLabels;
 
+  const facts = (
+    <>
+      <DetailSection title="ข้อมูลคลาส" icon={Info}>
+        <dl className="grid grid-cols-2 gap-x-4 gap-y-4 md:grid-cols-3">
+          <Fact label="วิชา" onHead>
+            <SubjectBadge name={subject.name} color={subject.color} size="sm" wrap />
+          </Fact>
+          <Fact label="ระดับ">{subject.level || '-'}</Fact>
+          <Fact label="ช่วงอายุ">{subject.ageRange.min}-{subject.ageRange.max} ปี</Fact>
+          <Fact label="ครูผู้สอน" onHead>
+            <TeacherBadge name={teacher.nickname || teacher.name} imageUrl={teacher.profileImage} size="md" />
+          </Fact>
+          <Fact label="สาขา" onHead>
+            <BranchBadge branchId={branch.id} name={branch.name} size="sm" />
+          </Fact>
+          <Fact label="ห้องเรียน" onHead>{room.name}</Fact>
+          <Fact label="วัน/เวลาเรียน" onHead>
+            {classData.daysOfWeek.map(d => getDayName(d)).join(', ')}
+            <span className="block text-gray-600">{time}</span>
+          </Fact>
+          <Fact label="วันเริ่ม - วันจบ" onHead>
+            {formatDate(classData.startDate, 'short')} - {formatDate(classData.endDate, 'short')}
+          </Fact>
+          <Fact label="จำนวนครั้ง">{classData.totalSessions} ครั้ง</Fact>
+          <Fact label="จำนวนนักเรียน" onHead={classData.enrolledCount >= 0}>
+            <span className="num">{classData.enrolledCount}/{classData.maxStudents} คน</span>
+            {classData.enrolledCount >= classData.maxStudents && (
+              <span className="text-red-600 text-sm ml-2">(เต็ม)</span>
+            )}
+            {classData.enrolledCount < 0 && (
+              <span className="text-red-600 text-sm ml-2">(ข้อมูลผิดพลาด)</span>
+            )}
+            {classData.enrolledCount < 0 && (
+              <Button
+                variant="outline"
+                className="mt-2"
+                onClick={async () => {
+                  try {
+                    await fixEnrolledCount(classId, 0);
+                    toast.success('แก้ไขจำนวนนักเรียนเรียบร้อยแล้ว');
+                    loadClassDetails();
+                  } catch (error) {
+                    toast.error('ไม่สามารถแก้ไขจำนวนนักเรียนได้');
+                  }
+                }}
+              >
+                รีเซ็ตจำนวนนักเรียนเป็น 0
+              </Button>
+            )}
+          </Fact>
+          <Fact label="นักเรียนขั้นต่ำ / สูงสุด">
+            <span className="num">{classData.minStudents} / {classData.maxStudents} คน</span>
+          </Fact>
+        </dl>
+        {classData.description && (
+          <div>
+            <p className="text-sm text-gray-500">คำอธิบาย</p>
+            <p className="mt-1">{classData.description}</p>
+          </div>
+        )}
+      </DetailSection>
+
+      <DetailSection title="ราคา" icon={CreditCard}>
+        <dl className="grid grid-cols-2 gap-x-4 gap-y-4 md:grid-cols-3">
+          <Fact label="ราคาคลาส">
+            <span className="num text-2xl font-bold text-green-600">{formatCurrency(classData.pricing.totalPrice)}</span>
+            <span className="num block text-sm font-normal text-gray-500">
+              ({formatCurrency(classData.pricing.pricePerSession)}/ครั้ง)
+            </span>
+          </Fact>
+          {classData.pricing.materialFee != null && classData.pricing.materialFee > 0 && (
+            <Fact label="ค่าอุปกรณ์"><span className="num">{formatCurrency(classData.pricing.materialFee)}</span></Fact>
+          )}
+          {classData.pricing.registrationFee != null && classData.pricing.registrationFee > 0 && (
+            <Fact label="ค่าลงทะเบียน"><span className="num">{formatCurrency(classData.pricing.registrationFee)}</span></Fact>
+          )}
+        </dl>
+      </DetailSection>
+    </>
+  );
+
   return (
-    <div className="max-w-7xl mx-auto space-y-6">
+    <div className="app-page max-w-7xl mx-auto">
+      <div className="space-y-4 lg:space-y-6">
       <PageHeader
         title={classData.name}
         backHref="/classes"
@@ -598,7 +694,7 @@ export default function ClassDetailPage() {
         }
         action={
           <>
-            <Button asChild className="bg-blue-600 hover:bg-blue-700 text-white">
+            <Button asChild className="bg-blue-600 hover:bg-blue-700 text-white max-lg:hidden">
               <Link href={`/attendance/${classId}`}>
                 <Calendar className="h-4 w-4" />
                 เช็คชื่อ
@@ -607,7 +703,8 @@ export default function ClassDetailPage() {
             <ClassPrintMenu
               classId={classData.id}
               teacherId={classData.teacherId}
-              isCompleted={classData.status === 'completed'}
+              open={printDoc}
+              onOpen={setPrintDoc}
               students={enrolledStudents.map((s) => ({
                 id: s.id,
                 name: s.name,
@@ -616,7 +713,7 @@ export default function ClassDetailPage() {
               }))}
             />
             {isEditable && (
-              <Button asChild variant="outline">
+              <Button asChild variant="outline" className="max-lg:hidden">
                 <Link href={`/classes/${classId}/edit`}>
                   <Edit className="h-4 w-4" />
                   แก้ไข
@@ -624,8 +721,8 @@ export default function ClassDetailPage() {
               </Button>
             )}
 
-            {/* All the infrequent actions live in one ⋯ menu */}
-            {hasMenuActions && (
+            {/* All the infrequent actions live in one ⋯ menu; on phones it also holds the print buttons */}
+            <div className={hasMenuActions ? 'contents' : 'lg:hidden'}>
               <DropdownMenu>
                 <Tooltip label="จัดการคลาส" box="inline-flex">
                   <DropdownMenuTrigger asChild>
@@ -635,8 +732,16 @@ export default function ClassDetailPage() {
                   </DropdownMenuTrigger>
                 </Tooltip>
                 <DropdownMenuContent align="end" className="w-52">
+                  <DropdownMenuItem onClick={() => setPrintDoc('report')} className={cn(menuItem, 'lg:hidden')}>
+                    <FileText className="h-4 w-4 mr-2" />
+                    พิมพ์รายงาน
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => setPrintDoc('certificate')} className={cn(menuItem, 'lg:hidden')}>
+                    <Award className="h-4 w-4 mr-2" />
+                    พิมพ์ประกาศนียบัตร
+                  </DropdownMenuItem>
                   {isActive && (
-                    <DropdownMenuItem onClick={() => setChangeResourceOpen(true)}>
+                    <DropdownMenuItem onClick={() => setChangeResourceOpen(true)} className={menuItem}>
                       <ArrowLeftRight className="h-4 w-4 mr-2" />
                       เปลี่ยนครู/ห้อง
                     </DropdownMenuItem>
@@ -644,12 +749,12 @@ export default function ClassDetailPage() {
 
                   {isActive && (
                     classData.pauseTo ? (
-                      <DropdownMenuItem onClick={() => setResumeClassOpen(true)} className="text-green-700 focus:text-green-700">
+                      <DropdownMenuItem onClick={() => setResumeClassOpen(true)} className={cn(menuItem, 'text-green-700 focus:text-green-700')}>
                         <PlayCircle className="h-4 w-4 mr-2" />
                         กลับมาเรียน
                       </DropdownMenuItem>
                     ) : (
-                      <DropdownMenuItem onClick={() => setPauseClassOpen(true)} className="text-amber-700 focus:text-amber-700">
+                      <DropdownMenuItem onClick={() => setPauseClassOpen(true)} className={cn(menuItem, 'text-amber-700 focus:text-amber-700')}>
                         <PauseCircle className="h-4 w-4 mr-2" />
                         พักทั้งคลาส
                       </DropdownMenuItem>
@@ -657,7 +762,7 @@ export default function ClassDetailPage() {
                   )}
 
                   {canEndNow && (
-                    <DropdownMenuItem onClick={handleOpenEndClassDialog} className="text-orange-600 focus:text-orange-600">
+                    <DropdownMenuItem onClick={handleOpenEndClassDialog} className={cn(menuItem, 'text-orange-600 focus:text-orange-600')}>
                       <CheckCircle className="h-4 w-4 mr-2" />
                       จบคลาสเลย
                     </DropdownMenuItem>
@@ -666,7 +771,7 @@ export default function ClassDetailPage() {
                   {canCancel && (
                     <DropdownMenuItem
                       onClick={() => setCancelClassOpen(true)}
-                      className="text-red-600 focus:text-red-600"
+                      className={cn(menuItem, 'text-red-600 focus:text-red-600')}
                     >
                       <AlertCircle className="h-4 w-4 mr-2" />
                       ยกเลิกคลาส
@@ -676,7 +781,7 @@ export default function ClassDetailPage() {
                   {isDeletable && (
                     <DropdownMenuItem
                       onClick={() => setDeleteClassOpen(true)}
-                      className="text-red-600 focus:text-red-600"
+                      className={cn(menuItem, 'text-red-600 focus:text-red-600')}
                     >
                       <Trash2 className="h-4 w-4 mr-2" />
                       ลบคลาส
@@ -684,14 +789,14 @@ export default function ClassDetailPage() {
                   )}
                 </DropdownMenuContent>
               </DropdownMenu>
-            )}
+            </div>
           </>
         }
       />
 
       {/* Paused banner */}
       {classData.pauseTo && (
-        <div className="flex items-center gap-2 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-amber-800">
+        <div className="app-panel flex items-center gap-2 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-amber-800">
           <PauseCircle className="h-4 w-4 shrink-0" />
           <span>
             คลาสนี้กำลังพักอยู่
@@ -703,6 +808,36 @@ export default function ClassDetailPage() {
         </div>
       )}
 
+      {isPhone && (
+        <>
+          <ClassDetailPhone
+            cls={classData}
+            teacherName={teacher.nickname || teacher.name}
+            roomName={room.name}
+            time={time}
+            done={completedCount}
+            total={totalForProgress}
+            students={enrolledStudents}
+            loadingStudents={loadingStudents}
+            paidCount={paidCount}
+            unpaidCount={unpaidCount}
+            collected={collected}
+            sessions={sortedSchedules}
+            flags={scheduleFlags}
+            today={todaySession}
+            next={nextSession}
+            resumingId={resumingId}
+            onPause={openPauseDialog}
+            onResume={handleResume}
+            onCheck={setAttendanceScheduleId}
+            onHistory={schedules.some(s => s.status === 'rescheduled') ? () => setShowRescheduleHistory(true) : undefined}
+            onUndoShift={canUndoShift ? () => setUndoShiftOpen(true) : undefined}
+          />
+          <DetailPanel className="app-panel">{facts}</DetailPanel>
+        </>
+      )}
+
+      {!isPhone && (
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="min-w-0 lg:col-span-2 space-y-6">
           <DetailPanel>
@@ -777,82 +912,7 @@ export default function ClassDetailPage() {
               </div>
             </section>
 
-            <DetailSection title="ข้อมูลคลาส" icon={Info}>
-              <dl className="grid grid-cols-2 gap-x-4 gap-y-4 md:grid-cols-3">
-                <Fact label="วิชา">
-                  <SubjectBadge name={subject.name} color={subject.color} size="sm" wrap />
-                </Fact>
-                <Fact label="ระดับ">{subject.level || '-'}</Fact>
-                <Fact label="ช่วงอายุ">{subject.ageRange.min}-{subject.ageRange.max} ปี</Fact>
-                <Fact label="ครูผู้สอน">
-                  <TeacherBadge name={teacher.nickname || teacher.name} imageUrl={teacher.profileImage} size="md" />
-                </Fact>
-                <Fact label="สาขา">
-                  <BranchBadge branchId={branch.id} name={branch.name} size="sm" />
-                </Fact>
-                <Fact label="ห้องเรียน">{room.name}</Fact>
-                <Fact label="วัน/เวลาเรียน">
-                  {classData.daysOfWeek.map(d => getDayName(d)).join(', ')}
-                  <span className="block text-gray-600">{time}</span>
-                </Fact>
-                <Fact label="วันเริ่ม - วันจบ">
-                  {formatDate(classData.startDate, 'short')} - {formatDate(classData.endDate, 'short')}
-                </Fact>
-                <Fact label="จำนวนครั้ง">{classData.totalSessions} ครั้ง</Fact>
-                <Fact label="จำนวนนักเรียน">
-                  <span className="num">{classData.enrolledCount}/{classData.maxStudents} คน</span>
-                  {classData.enrolledCount >= classData.maxStudents && (
-                    <span className="text-red-600 text-sm ml-2">(เต็ม)</span>
-                  )}
-                  {classData.enrolledCount < 0 && (
-                    <span className="text-red-600 text-sm ml-2">(ข้อมูลผิดพลาด)</span>
-                  )}
-                  {classData.enrolledCount < 0 && (
-                    <Button
-                      variant="outline"
-                      className="mt-2"
-                      onClick={async () => {
-                        try {
-                          await fixEnrolledCount(classId, 0);
-                          toast.success('แก้ไขจำนวนนักเรียนเรียบร้อยแล้ว');
-                          loadClassDetails();
-                        } catch (error) {
-                          toast.error('ไม่สามารถแก้ไขจำนวนนักเรียนได้');
-                        }
-                      }}
-                    >
-                      รีเซ็ตจำนวนนักเรียนเป็น 0
-                    </Button>
-                  )}
-                </Fact>
-                <Fact label="นักเรียนขั้นต่ำ / สูงสุด">
-                  <span className="num">{classData.minStudents} / {classData.maxStudents} คน</span>
-                </Fact>
-              </dl>
-              {classData.description && (
-                <div>
-                  <p className="text-sm text-gray-500">คำอธิบาย</p>
-                  <p className="mt-1">{classData.description}</p>
-                </div>
-              )}
-            </DetailSection>
-
-            <DetailSection title="ราคา" icon={CreditCard}>
-              <dl className="grid grid-cols-2 gap-x-4 gap-y-4 md:grid-cols-3">
-                <Fact label="ราคาคลาส">
-                  <span className="num text-2xl font-bold text-green-600">{formatCurrency(classData.pricing.totalPrice)}</span>
-                  <span className="num block text-sm font-normal text-gray-500">
-                    ({formatCurrency(classData.pricing.pricePerSession)}/ครั้ง)
-                  </span>
-                </Fact>
-                {classData.pricing.materialFee != null && classData.pricing.materialFee > 0 && (
-                  <Fact label="ค่าอุปกรณ์"><span className="num">{formatCurrency(classData.pricing.materialFee)}</span></Fact>
-                )}
-                {classData.pricing.registrationFee != null && classData.pricing.registrationFee > 0 && (
-                  <Fact label="ค่าลงทะเบียน"><span className="num">{formatCurrency(classData.pricing.registrationFee)}</span></Fact>
-                )}
-              </dl>
-            </DetailSection>
+            {facts}
           </DetailPanel>
 
           {/* Enrolled Students */}
@@ -903,7 +963,7 @@ export default function ClassDetailPage() {
             )}
           >
             {/* ลายกคลาสไปแล้วแต่ยังไม่ถึงวันคาบที่ถูกยก → เสนอปุ่มยกเลิก (ผปค.เปลี่ยนใจ) */}
-            {classData.lastShiftDate && new Date(classData.lastShiftDate) >= todayStart && (
+            {canUndoShift && classData.lastShiftDate && (
               <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 dark:border-amber-800 dark:bg-amber-950/40">
                 <p className="text-amber-800 dark:text-amber-200">
                   มีการลายกคลาส (คาบวันที่ {formatDate(classData.lastShiftDate, 'short')} ถูกเลื่อนออกไป)
@@ -932,6 +992,8 @@ export default function ClassDetailPage() {
             </div>
           </Section>
         </div>
+      </div>
+      )}
       </div>
 
       {/* Delete confirmation */}
@@ -1170,6 +1232,18 @@ export default function ClassDetailPage() {
           onSaved={() => { setAttendanceScheduleId(null); loadClassDetails(); }}
         />
       )}
+
+      {/* Phone: the two everyday actions, always in reach */}
+      <div className="app-foot">
+        {isEditable && (
+          <Button asChild variant="outline" size="lg" className="px-4">
+            <Link href={`/classes/${classId}/edit`}><Edit className="size-5" />แก้ไข</Link>
+          </Button>
+        )}
+        <Button asChild size="lg" className="min-w-0 flex-1">
+          <Link href={`/attendance/${classId}`}><Calendar className="size-5" />เช็คชื่อ</Link>
+        </Button>
+      </div>
     </div>
   );
 }

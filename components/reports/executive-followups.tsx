@@ -4,7 +4,7 @@
 // ให้ CEO ตามทีมได้ · กดการ์ดไปหน้า /followups#<kind> · ใช้ API เดียวกับหน้า /followups (ค่าเริ่มต้นของหน้า)
 
 import Link from 'next/link'
-import { CalendarX2, TestTube, UserX } from 'lucide-react'
+import { CalendarX2, ChevronRight, TestTube, UserX } from 'lucide-react'
 import { useAdminJson } from '@/hooks/useAdminJson'
 import { cn } from '@/lib/utils'
 
@@ -40,9 +40,29 @@ export function ExecutiveFollowups({ branch }: { branch: string }) {
     <div className="space-y-3 min-w-0">
       <div className="flex items-baseline justify-between gap-3 flex-wrap">
         <h2 className="text-xl font-semibold text-gray-900">งานติดตามลูกค้า</h2>
-        <Link href="/followups" className="text-blue-600 hover:underline">เปิดหน้าติดตามลูกค้า</Link>
+        <Link href="/followups" className="max-lg:hidden text-blue-600 hover:underline">เปิดหน้าติดตามลูกค้า</Link>
       </div>
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div className="soft-card lg:hidden">
+        {(['trial', 'at_risk', 'ending'] as Kind[]).map((k) => {
+          const t = tally(lists[k])
+          const Icon = META[k].icon
+          return (
+            <Link key={k} href={`/followups#${k}`} className="soft-row">
+              <Icon className="size-5 shrink-0 text-rose-500" />
+              <span className="min-w-0 flex-1">
+                <span className="report-row-title">{META[k].label}</span>
+                <span className="report-row-note">ทั้งหมด <span className="num">{t.total}</span> · ติดต่อแล้ว <span className="num">{t.contacted}</span>{k === 'ending' && <> · ลงต่อ <span className="num">{t.renewed}</span></>}</span>
+              </span>
+              <span className="shrink-0 text-right">
+                <span className={cn('num block text-2xl font-bold leading-7', t.pending ? 'text-red-600 dark:text-red-400' : 'text-emerald-600')}>{t.pending}</span>
+                <span className="block text-sm text-muted-foreground">ยังไม่ติดต่อ</span>
+              </span>
+              <ChevronRight className="soft-row-chevron" />
+            </Link>
+          )
+        })}
+      </div>
+      <div className="hidden lg:grid lg:grid-cols-3 gap-4">
         {(['trial', 'at_risk', 'ending'] as Kind[]).map((k) => {
           const t = tally(lists[k])
           const Icon = META[k].icon

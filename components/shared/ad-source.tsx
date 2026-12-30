@@ -85,7 +85,7 @@ export function AdSourceCard({ parentId }: { parentId: string }) {
 
   if (!rows?.length) return null;
   return (
-    <Card>
+    <Card className="app-panel">
       <CardHeader>
         <CardTitle>มาจากโฆษณา</CardTitle>
       </CardHeader>

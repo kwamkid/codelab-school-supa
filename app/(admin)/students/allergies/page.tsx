@@ -15,12 +15,17 @@ import { SearchInput } from '@/components/ui/search-input';
 import { DataTable, type DataTableColumn } from '@/components/ui/data-table';
 import { ParentInfo, StudentInfo } from '@/components/ui/person-info';
 import { RowActions, RowAction } from '@/components/ui/row-actions';
+import { AllergyPhoneList } from '@/components/students/student-phone-view';
+import { useIsAppShell } from '@/hooks/useMediaQuery';
+import { usePageRefresh } from '@/hooks/usePageRefresh';
 import type { Student } from '@/types/models';
 
 type Row = Student & { parentName: string; parentPhone: string; allergy: string };
 
 export default function StudentAllergiesPage() {
   const [q, setQ] = useState('');
+  const isPhone = useIsAppShell();
+  usePageRefresh(); // all React Query
   useEffect(() => {
     const v = new URLSearchParams(window.location.search).get('q');
     if (v) setQ(v);
@@ -81,14 +86,16 @@ export default function StudentAllergiesPage() {
   ];
 
   return (
-    <div className="text-base">
+    <div className="app-page text-base">
       <PageHeader
         title="นักเรียนที่มีประวัติแพ้"
         icon={AlertTriangle}
         iconColor="text-red-500"
         backHref="/students"
+        className="max-lg:mb-4"
         description="เฉพาะนักเรียนที่ใช้งานอยู่ — ค้นหาชื่อเด็ก หรือสิ่งที่แพ้ เช่น ถั่ว · อาหารทะเล"
       />
+      {isPhone ? <AllergyPhoneList students={list} loading={isLoading} search={q} onSearch={setQ} /> : (
       <Section
         title="รายชื่อ"
         count={isLoading ? undefined : list.length}
@@ -105,6 +112,7 @@ export default function StudentAllergiesPage() {
           emptyMessage={q ? 'ไม่พบรายการ' : 'ไม่มีนักเรียนที่มีประวัติแพ้'}
         />
       </Section>
+      )}
     </div>
   );
 }

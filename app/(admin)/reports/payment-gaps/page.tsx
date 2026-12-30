@@ -11,6 +11,8 @@ import { useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { FileWarning, RefreshCw } from 'lucide-react'
 import { useAdminJson } from '@/hooks/useAdminJson'
+import { usePageRefresh } from '@/hooks/usePageRefresh'
+import { useIsAppShell } from '@/hooks/useMediaQuery'
 import { RoleGate } from '@/components/auth/role-gate'
 import { PageHeader } from '@/components/ui/page-header'
 import { Button } from '@/components/ui/button'
@@ -21,63 +23,16 @@ import { DataTable, type DataTableColumn } from '@/components/ui/data-table'
 import { EmptyState } from '@/components/ui/empty-state'
 import { PageLoading } from '@/components/ui/loading'
 import { LoadingOverlay } from '@/components/ui/loading-overlay'
-import { Pill } from '@/components/ui/pill'
+import { METHOD_LABEL, PaymentGapsPhone, ProgressCell, type GapRow, type GapTab } from '@/components/reports/payment-gaps-phone'
 import { bangkokToday, formatBaht, thaiDateLabel, thaiMonthLabel } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
-interface GapRow {
-  id: string
-  kind: 'unrecorded' | 'unpaid'
-  paymentStatus: string
-  enrollmentStatus: string
-  studentName: string
-  studentNickname: string | null
-  parentName: string | null
-  parentPhone: string | null
-  branchId: string
-  branchName: string
-  classId: string
-  classCode: string
-  subject: string
-  classStatus: string
-  enrolledAt: string
-  paidDate: string | null
-  paymentMethod: string | null
-  finalPrice: number
-  paidAmount: number
-  gap: number
-  transactions: number
-  classStart: string | null
-  classEnd: string | null
-  sessionsTotal: number
-  sessionsDone: number
-  attended: number
-}
-
-const METHOD_LABEL: Record<string, string> = {
-  cash: 'เงินสด', transfer: 'โอน', bank_transfer: 'โอน', credit: 'บัตรเครดิต', credit_card: 'บัตรเครดิต', promptpay: 'พร้อมเพย์',
-}
-
-function ProgressCell({ row, today }: { row: GapRow; today: string }) {
-  const total = row.sessionsTotal || 0
-  const done = Math.min(row.sessionsDone, total || row.sessionsDone)
-  const finished = !!row.classEnd && row.classEnd < today
-  const p = total ? Math.round((done / total) * 100) : 0
-  return (
-    <div className="min-w-[140px]">
-      <div className="flex items-center gap-2">
-        <span className="num font-medium">{done}/{total || '?'} ครั้ง</span>
-        <Pill tone={finished ? 'gray' : done === 0 ? 'blue' : 'emerald'}>
-          {finished ? 'จบแล้ว' : done === 0 ? 'ยังไม่เริ่ม' : 'กำลังเรียน'}
-        </Pill>
-      </div>
-      <div className="h-1.5 mt-1 rounded-full bg-gray-100 overflow-hidden">
-        <div className="h-full rounded-full bg-emerald-500" style={{ width: `${p}%` }} />
-      </div>
-      <div className="text-gray-500 mt-0.5">เด็กมาเรียน {row.attended} ครั้ง</div>
-    </div>
-  )
-}
+const UNRECORDED_NOTE = (
+  <>
+    รายการเหล่านี้ติดสถานะ <b>ชำระแล้ว</b> มีวันที่จ่ายและวิธีจ่าย แต่ยอดรับในระบบน้อยกว่าราคาคอร์ส (ส่วนใหญ่เป็น 0 และไม่มีรายการรับเงิน)
+    มักเป็นข้อมูลสมัยก่อนมีระบบบันทึกรับเงิน — ถ้าลูกค้าจ่ายครบจริง ให้เพิ่มรายการรับเงินในหน้าการลงทะเบียน ถ้ายังไม่ได้จ่าย ให้เปลี่ยนเป็นค้างชำระ
+  </>
+)
 
 export default function PaymentGapsPage() {
   return (
@@ -88,10 +43,12 @@ export default function PaymentGapsPage() {
 }
 
 function PaymentGaps() {
+  usePageRefresh()
+  const isPhone = useIsAppShell()
   const router = useRouter()
   const { data, loading, reload } = useAdminJson<{ rows: GapRow[] }>('/api/admin/reports/payment-gaps')
   const rows = useMemo(() => data?.rows ?? [], [data])
-  const [tab, setTab] = useState<'unrecorded' | 'unpaid' | 'all'>('unrecorded')
+  const [tab, setTab] = useState<GapTab>('unrecorded')
   const [branch, setBranch] = useState('all')
   const [search, setSearch] = useState('')
 
@@ -199,9 +156,10 @@ function PaymentGaps() {
   if (loading && !data) return <PageLoading />
 
   return (
-    <div className="p-4 sm:p-6 text-base relative min-w-0">
+    <div className="lg:p-6 text-base relative min-w-0">
       <LoadingOverlay show={loading && !!data} />
       <PageHeader
+        className="hidden lg:flex"
         title="ยอดที่ยังไม่ได้ลง"
         backHref="/reports/business"
         icon={FileWarning}
@@ -214,6 +172,15 @@ function PaymentGaps() {
         }
       />
 
+      {isPhone ? (
+        <PaymentGapsPhone
+          rows={list} today={today} tab={tab} onTab={setTab}
+          stats={{ unrecorded: sUnrec, unpaid: sUnpaid, all: sAll }}
+          branch={branch} onBranch={setBranch} branchOptions={branchOptions}
+          search={search} onSearch={setSearch} byMonth={byMonth}
+          note={tab === 'unrecorded' && <p>{UNRECORDED_NOTE}</p>}
+        />
+      ) : (
       <div className="space-y-5 min-w-0">
         <StatusFilterTabs
           value={tab}
@@ -239,8 +206,7 @@ function PaymentGaps() {
 
         {tab === 'unrecorded' && (
           <p className="text-gray-600 max-w-4xl">
-            รายการเหล่านี้ติดสถานะ <b>ชำระแล้ว</b> มีวันที่จ่ายและวิธีจ่าย แต่ยอดรับในระบบน้อยกว่าราคาคอร์ส (ส่วนใหญ่เป็น 0 และไม่มีรายการรับเงิน)
-            มักเป็นข้อมูลสมัยก่อนมีระบบบันทึกรับเงิน — ถ้าลูกค้าจ่ายครบจริง ให้เพิ่มรายการรับเงินในหน้าการลงทะเบียน ถ้ายังไม่ได้จ่าย ให้เปลี่ยนเป็นค้างชำระ
+            {UNRECORDED_NOTE}
           </p>
         )}
 
@@ -271,6 +237,7 @@ function PaymentGaps() {
           />
         )}
       </div>
+      )}
     </div>
   )
 }

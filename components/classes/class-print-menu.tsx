@@ -5,7 +5,6 @@
 //   - Teacher-feedback report → ReportPrintDialog
 //   - Certificate → CertificatePrintDialog (no completion gate — printable anytime)
 
-import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { FileText, Award } from 'lucide-react';
 import { ReportPrintDialog, type PrintStudent } from '@/components/reports/report-print-dialog';
@@ -14,34 +13,35 @@ import { CertificatePrintDialog } from '@/components/reports/certificate-print-d
 interface Props {
   classId: string;
   teacherId?: string;
-  isCompleted: boolean;
   students: PrintStudent[];
+  /** which dialog is open — lives in the page so the phone's ⋯ menu can open them too */
+  open: ClassPrintDoc | null;
+  onOpen: (doc: ClassPrintDoc | null) => void;
 }
 
-export function ClassPrintMenu({ classId, teacherId, isCompleted, students }: Props) {
-  const [reportOpen, setReportOpen] = useState(false);
-  const [certOpen, setCertOpen] = useState(false);
+export type ClassPrintDoc = 'report' | 'certificate';
 
+export function ClassPrintMenu({ classId, teacherId, students, open, onOpen }: Props) {
   return (
     <>
-      <Button variant="outline" onClick={() => setReportOpen(true)}>
+      <Button variant="outline" className="max-lg:hidden" onClick={() => onOpen('report')}>
         <FileText className="h-4 w-4 mr-2" />
         รายงาน
       </Button>
-      <Button variant="outline" onClick={() => setCertOpen(true)}>
+      <Button variant="outline" className="max-lg:hidden" onClick={() => onOpen('certificate')}>
         <Award className="h-4 w-4 mr-2" />
         ประกาศนียบัตร
       </Button>
 
       <ReportPrintDialog
-        open={reportOpen}
-        onOpenChange={setReportOpen}
+        open={open === 'report'}
+        onOpenChange={(o) => onOpen(o ? 'report' : null)}
         classId={classId}
         students={students}
       />
       <CertificatePrintDialog
-        open={certOpen}
-        onOpenChange={setCertOpen}
+        open={open === 'certificate'}
+        onOpenChange={(o) => onOpen(o ? 'certificate' : null)}
         classId={classId}
         teacherId={teacherId}
         students={students}

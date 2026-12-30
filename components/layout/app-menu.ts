@@ -147,6 +147,7 @@ export function buildNavigation(counts: MenuCounts): NavigationItem[] {
       subItems: [
         {
           name: 'ผู้ปกครอง',
+          phoneTitle: 'ผู้ปกครอง',
           href: '/parents',
           icon: Users,
           iconColor: 'text-sky-500',
@@ -154,6 +155,7 @@ export function buildNavigation(counts: MenuCounts): NavigationItem[] {
         },
         {
           name: 'นักเรียน',
+          phoneTitle: 'นักเรียน',
           href: '/students',
           icon: UserCheck,
           iconColor: 'text-purple-600',
@@ -177,6 +179,7 @@ export function buildNavigation(counts: MenuCounts): NavigationItem[] {
     },
     {
       name: 'ผู้ช่วยจัดตาราง',
+      phoneTitle: 'จัดตาราง',
       href: '/classes/assistant',
       icon: CalendarDays,
       iconColor: 'text-violet-500',
@@ -263,6 +266,7 @@ export function buildNavigation(counts: MenuCounts): NavigationItem[] {
     },
     {
       name: 'เช็คชื่อ',
+      phoneTitle: 'เช็คชื่อ',
       href: '/attendance',
       icon: UserCheck,
       iconColor: 'text-emerald-500',
@@ -304,6 +308,7 @@ export function buildNavigation(counts: MenuCounts): NavigationItem[] {
       subItems: [
         {
           name: 'รายงานผู้บริหาร',
+          phoneTitle: 'ผู้บริหาร',
           href: '/reports/business',
           icon: BarChart3,
           iconColor: 'text-indigo-600'
@@ -317,6 +322,7 @@ export function buildNavigation(counts: MenuCounts): NavigationItem[] {
         },
         {
           name: 'กรวยขายจากแชท',
+          phoneTitle: 'กรวยแชท',
           href: '/reports/chat-funnel',
           icon: Target,
           iconColor: 'text-pink-600'
@@ -347,24 +353,28 @@ export function buildNavigation(counts: MenuCounts): NavigationItem[] {
         },
         {
           name: 'ประสิทธิภาพแอดมินแชท',
+          phoneTitle: 'แอดมินแชท',
           href: '/reports/chat-admins',
           icon: Headset,
           iconColor: 'text-sky-600'
         },
         {
           name: 'Export แชทให้ AI',
+          phoneTitle: 'Export แชท',
           href: '/reports/chat-export',
           icon: Bot,
           iconColor: 'text-violet-600'
         },
         {
           name: 'ยอดที่ยังไม่ได้ลง',
+          phoneTitle: 'ยอดไม่ได้ลง',
           href: '/reports/payment-gaps',
           icon: FileWarning,
           iconColor: 'text-orange-500'
         },
         {
           name: 'สถิติการใช้งาน',
+          phoneTitle: 'สถิติใช้งาน',
           href: '/reports/usage',
           icon: Activity,
           iconColor: 'text-teal-600'
@@ -379,48 +389,56 @@ export function buildNavigation(counts: MenuCounts): NavigationItem[] {
       subItems: [
         {
           name: 'ทดลองเรียน',
+          phoneTitle: 'สถิติทดลอง',
           href: '/reports/trial',
           icon: TestTube,
           iconColor: 'text-cyan-600'
         },
         {
           name: 'สมัครเรียน',
+          phoneTitle: 'ยอดสมัคร',
           href: '/reports/enrollment',
           icon: UserCheck,
           iconColor: 'text-green-600'
         },
         {
           name: 'ตารางสอน',
+          phoneTitle: 'ตารางสอน',
           href: '/reports/schedule',
           icon: CalendarDays,
           iconColor: 'text-orange-600'
         },
         {
           name: 'ห้องและครูว่าง',
+          phoneTitle: 'ห้อง/ครูว่าง',
           href: '/reports/availability',
           icon: Calendar,
           iconColor: 'text-teal-600'
         },
         {
           name: 'นักเรียน',
+          phoneTitle: 'สถิตินักเรียน',
           href: '/reports/students',
           icon: Users,
           iconColor: 'text-blue-600'
         },
         {
           name: 'ประเมินครู',
+          phoneTitle: 'ประเมินครู',
           href: '/reports/teacher-monthly',
           icon: ClipboardCheck,
           iconColor: 'text-indigo-600'
         },
         {
           name: 'VEX Team',
+          phoneTitle: 'VEX Team',
           href: '/reports/vex-team',
           icon: Trophy,
           iconColor: 'text-amber-500'
         },
         {
           name: 'Notification Logs',
+          phoneTitle: 'Noti Logs',
           href: '/reports/notification-logs',
           icon: Bell,
           iconColor: 'text-purple-600'

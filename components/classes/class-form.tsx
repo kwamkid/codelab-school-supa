@@ -27,6 +27,7 @@ import { Loader2, Save, X, Calendar, AlertCircle, Plus, Info, CheckCircle, Lock,
 import { NumberInput } from '@/components/ui/number-input';
 import { CurrencyInput } from '@/components/ui/currency-input';
 import Link from 'next/link';
+import { usePageRefresh } from '@/hooks/usePageRefresh';
 import { generateClassCode, getDayName, cn } from '@/lib/utils';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 
@@ -107,6 +108,9 @@ export default function ClassForm({ classData, isEdit = false }: ClassFormProps)
   useEffect(() => {
     loadInitialData();
   }, []);
+
+  // pull = re-read the pick lists, never lose what was filled in
+  usePageRefresh(() => Promise.all([loadInitialData(), formData.branchId && loadBranchData(formData.branchId)]));
 
   useEffect(() => {
     // Load teachers and rooms when branch changes
@@ -448,7 +452,7 @@ export default function ClassForm({ classData, isEdit = false }: ClassFormProps)
         {/* Edit permission notice — driven by enrollment (getEditableFields).
             Has students → schedule/pricing/resources are frozen. */}
         {hasRestrictions && (
-          <Alert className="border-yellow-200 bg-yellow-50">
+          <Alert className="app-panel border-yellow-200 bg-yellow-50">
             <AlertCircle className="h-4 w-4 text-yellow-700" />
             <AlertDescription className="text-yellow-800">
               {!editableFields.schedule ? (
@@ -467,7 +471,7 @@ export default function ClassForm({ classData, isEdit = false }: ClassFormProps)
           </Alert>
         )}
 
-        <FormSheet>
+        <FormSheet className="app-panel">
           {/* Basic information */}
           <FormSection title="ข้อมูลพื้นฐาน" icon={BookOpen}>
             <FieldGrid>
@@ -848,7 +852,7 @@ export default function ClassForm({ classData, isEdit = false }: ClassFormProps)
         </FormSheet>
 
         {/* Save / cancel — sticky so save is always reachable on this long form */}
-        <FormActions>
+        <FormActions className="hidden lg:flex">
           <Button asChild variant="outline">
             <Link href="/classes">
               <X className="h-4 w-4 mr-2" />
@@ -872,6 +876,22 @@ export default function ClassForm({ classData, isEdit = false }: ClassFormProps)
             )}
           </Button>
         </FormActions>
+      </div>
+
+      {/* Phone: same two actions, always in reach (outside the space-y box, its margins would beat .app-foot) */}
+      <div className="app-foot">
+        <Button asChild variant="outline" size="lg" className="px-4">
+          <Link href="/classes">ยกเลิก</Link>
+        </Button>
+        <Button
+          type="submit"
+          size="lg"
+          className="min-w-0 flex-1 px-4"
+          disabled={loading || (!roomAvailability.available && editableFields.schedule)}
+        >
+          {loading ? <Loader2 className="size-5 animate-spin" /> : <Save className="size-5" />}
+          {loading ? 'กำลังบันทึก...' : isEdit ? 'บันทึกการแก้ไข' : 'สร้างคลาส'}
+        </Button>
       </div>
     </form>
   );

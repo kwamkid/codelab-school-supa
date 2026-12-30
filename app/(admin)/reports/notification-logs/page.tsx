@@ -27,32 +27,22 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/components/ui/dialog';
+import { useIsAppShell } from '@/hooks/useMediaQuery';
+import { usePageRefresh } from '@/hooks/usePageRefresh';
+import { NotificationLogsPhone, type NotificationLog, type NotificationStats } from '@/components/reports/phone/notification-logs-phone';
 
-
-interface NotificationLog {
-  id: string;
-  type: string;
-  recipient_type: string;
-  recipient_name: string | null;
-  line_user_id: string | null;
-  student_name: string | null;
-  class_name: string | null;
-  message_preview: string | null;
-  status: string;
-  error_message: string | null;
-  sent_at: string;
-}
-
-interface Stats {
-  total: number;
-  success: number;
-  failed: number;
-  byType: Record<string, { success: number; failed: number }>;
-}
+const TYPE_OPTIONS = [
+  { value: 'all', label: 'ประเภท: ทั้งหมด' },
+  { value: 'class-reminder', label: 'แจ้งเตือนคลาส' },
+  { value: 'makeup-reminder', label: 'แจ้งเตือน Makeup' },
+  { value: 'makeup-scheduled', label: 'ยืนยัน Makeup' },
+  { value: 'trial-confirmation', label: 'ยืนยันทดลองเรียน' },
+];
 
 export default function NotificationLogsPage() {
+  const isPhone = useIsAppShell();
   const [logs, setLogs] = useState<NotificationLog[]>([]);
-  const [stats, setStats] = useState<Stats | null>(null);
+  const [stats, setStats] = useState<NotificationStats | null>(null);
   const [loading, setLoading] = useState(true);
 
   // Default: last 7 days
@@ -103,6 +93,8 @@ export default function NotificationLogsPage() {
   useEffect(() => {
     loadLogs();
   }, [currentPage, pageSize, dateRange, filterType, filterStatus]);
+
+  usePageRefresh(loadLogs);
 
   const handleFilterChange = (key: 'type' | 'status', value: string) => {
     const apiValue = value === 'all' ? '' : value;
@@ -237,8 +229,28 @@ export default function NotificationLogsPage() {
     },
   ];
 
+  if (isPhone) {
+    return (
+      <NotificationLogsPhone
+        loading={loading}
+        stats={stats}
+        logs={logs}
+        total={total}
+        dateRange={dateRange}
+        onDateRange={handleDateRangeChange}
+        type={filterType}
+        typeOptions={TYPE_OPTIONS}
+        status={filterStatus}
+        onFilter={handleFilterChange}
+        typeLabel={getTypeLabel}
+        sentAt={formatSentAt}
+        onMore={() => handlePageSizeChange(pageSize + 50)}
+      />
+    );
+  }
+
   return (
-    <div className="space-y-6 p-6">
+    <div className="hidden space-y-6 p-6 lg:block">
       {/* Header */}
       <div>
         <h1 className="text-xl sm:text-3xl font-bold flex items-center gap-2">
@@ -307,13 +319,7 @@ export default function NotificationLogsPage() {
               onValueChange={(v) => handleFilterChange('type', v)}
               className="w-full sm:w-[180px]"
               placeholder="ประเภท: ทั้งหมด"
-              options={[
-                { value: 'all', label: 'ประเภท: ทั้งหมด' },
-                { value: 'class-reminder', label: 'แจ้งเตือนคลาส' },
-                { value: 'makeup-reminder', label: 'แจ้งเตือน Makeup' },
-                { value: 'makeup-scheduled', label: 'ยืนยัน Makeup' },
-                { value: 'trial-confirmation', label: 'ยืนยันทดลองเรียน' },
-              ]}
+              options={TYPE_OPTIONS}
             />
             <FormSelect
               value={filterStatus || 'all'}

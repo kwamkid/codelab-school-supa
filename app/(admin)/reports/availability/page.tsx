@@ -2,7 +2,7 @@
 
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { 
@@ -43,6 +43,12 @@ import { useBranch } from '@/contexts/BranchContext';
 import { Timeline } from '@/components/reports/availability/Timeline';
 import { RoomAvailability } from '@/components/reports/availability/RoomAvailability';
 import { TeacherAvailability } from '@/components/reports/availability/TeacherAvailability';
+import { RoomAvailabilityPhone, TeacherAvailabilityPhone } from '@/components/reports/availability/availability-phone';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Field } from '@/components/ui/form-layout';
+import { FormSelect } from '@/components/ui/form-select';
+import { useIsAppShell } from '@/hooks/useMediaQuery';
+import { usePageRefresh } from '@/hooks/usePageRefresh';
 
 interface TimeSlot {
   startTime: string;
@@ -104,6 +110,8 @@ export default function AvailabilityReportPage() {
 
   // Use Branch Context
   const { selectedBranchId, isAllBranches } = useBranch();
+  const isPhone = useIsAppShell();
+  const [filtersOpen, setFiltersOpen] = useState(false);
   
   const [selectedDate, setSelectedDate] = useState<Date>(getCurrentThaiDate());
   const [timeRange, setTimeRange] = useState({ start: '08:30', end: '17:30' });
@@ -129,9 +137,14 @@ export default function AvailabilityReportPage() {
 
   // Load availability when filters change or on mount
   useEffect(() => {
-    if (selectedDate) {
+    if (!selectedDate) return;
+    if (!isPhone) {
       loadAvailability();
+      return;
     }
+    // phone day stepper: one load after the last tap (a load reads every class and trial)
+    const timer = setTimeout(loadAvailability, 300);
+    return () => clearTimeout(timer);
   }, [selectedBranchId, selectedDate, timeRange, timeAlignment]);
 
   const loadSubjects = async () => {
@@ -143,7 +156,12 @@ export default function AvailabilityReportPage() {
     }
   };
 
+  // tapping through days starts several loads: only the last one may write
+  const loadId = useRef(0);
+
   const loadAvailability = async () => {
+    const id = ++loadId.current;
+    const stale = () => id !== loadId.current;
     setLoading(true);
     try {
       // For "all branches", we need to load data differently
@@ -162,26 +180,32 @@ export default function AvailabilityReportPage() {
 
       // Get day conflicts
       const conflicts = await getDayConflicts(selectedDate, selectedBranchId);
+      if (stale()) return;
       setDayInfo(conflicts);
 
       // Get rooms
       const rooms = await getRoomsByBranch(selectedBranchId);
+      if (stale()) return;
       const roomData = processRoomAvailability(rooms, conflicts.busySlots);
       setRoomAvailability(roomData);
 
       // Get teachers
       const teachers = await getTeachersByBranch(selectedBranchId);
+      if (stale()) return;
       setTeachers(teachers);
       const teacherData = await processTeacherAvailability(teachers, conflicts.busySlots);
+      if (stale()) return;
       setTeacherAvailability(teacherData);
 
     } catch (error) {
       console.error('Error loading availability:', error);
-      toast.error('เกิดข้อผิดพลาดในการโหลดข้อมูล');
+      if (!stale()) toast.error('เกิดข้อผิดพลาดในการโหลดข้อมูล');
     } finally {
-      setLoading(false);
+      if (!stale()) setLoading(false);
     }
   };
+
+  usePageRefresh(loadAvailability);
 
   const processRoomAvailability = (
     rooms: Room[], 
@@ -303,6 +327,12 @@ export default function AvailabilityReportPage() {
     return `${year}-${month}-${day}`;
   };
 
+  const pickDate = (date: string | undefined) => {
+    if (!date) return;
+    const [year, month, day] = date.split('-').map(Number);
+    setSelectedDate(new Date(year, month - 1, day));
+  };
+
   // Handle date change
   const handleDateChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value;
@@ -417,9 +447,40 @@ export default function AvailabilityReportPage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 max-lg:space-y-3">
+      {/* Phone: day stepper + time range in a sheet (title + branch are in the top bar) */}
+      <div className="flex items-center gap-2 lg:hidden">
+        <DateRangePicker mode="single" withStepper value={formatDateForInput(selectedDate)} onChange={pickDate} className="min-w-0 flex-1" />
+        <button type="button" onClick={() => setFiltersOpen(true)} className="class-filter-btn m-pressable" aria-label={`ช่วงเวลา ${timeRange.start} ถึง ${timeRange.end}`}>
+          <Clock />
+        </button>
+      </div>
+      <Dialog open={filtersOpen} onOpenChange={setFiltersOpen}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>ช่วงเวลา</DialogTitle></DialogHeader>
+          <div className="space-y-4">
+            <div className="grid grid-cols-2 gap-3">
+              <Field label="ตั้งแต่">
+                <FormSelect value={timeRange.start} onValueChange={(start) => setTimeRange(prev => ({ ...prev, start }))} options={timeOptions.map(t => ({ value: t, label: `${t} น.` }))} />
+              </Field>
+              <Field label="ถึง">
+                <FormSelect value={timeRange.end} onValueChange={(end) => setTimeRange(prev => ({ ...prev, end }))} options={timeOptions.filter(t => t > timeRange.start).map(t => ({ value: t, label: `${t} น.` }))} />
+              </Field>
+            </div>
+            <Field label="แบ่งช่องเวลาที่นาที">
+              <div className="grid grid-cols-2 gap-2">
+                {(['00', '30'] as const).map(v => (
+                  <Button key={v} type="button" variant={timeAlignment === v ? 'default' : 'outline'} aria-pressed={timeAlignment === v} onClick={() => setTimeAlignment(v)}>:{v}</Button>
+                ))}
+              </div>
+            </Field>
+            <Button className="w-full" onClick={() => setFiltersOpen(false)}>เสร็จ</Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
       {/* Header */}
-      <div>
+      <div className="max-lg:hidden">
         <div className="flex items-center gap-2">
           <h1 className="text-xl sm:text-3xl font-bold">รายงานห้องและครูว่าง</h1>
           {!isAllBranches && (
@@ -432,7 +493,7 @@ export default function AvailabilityReportPage() {
       </div>
 
       {/* Filters */}
-      <Card>
+      <Card className="max-lg:hidden">
         <CardContent className="pt-6">
           <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3 flex-wrap">
             <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
@@ -520,7 +581,7 @@ export default function AvailabilityReportPage() {
       </Card>
 
       {/* Holiday Alert */}
-      {dayInfo?.isHoliday && (
+      {dayInfo?.isHoliday && !(isPhone && loading) && (
         <div className="bg-red-50 border border-red-200 rounded-lg p-4 flex items-center gap-3">
           <AlertCircle className="h-5 w-5 text-red-600" />
           <div>
@@ -537,7 +598,7 @@ export default function AvailabilityReportPage() {
           className="space-y-4"
           onValueChange={setActiveTab}
         >
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between max-lg:gap-2">
             <TabsList>
               <TabsTrigger value="timeline">Timeline</TabsTrigger>
               <TabsTrigger value="rooms">ห้องว่าง</TabsTrigger>
@@ -547,9 +608,9 @@ export default function AvailabilityReportPage() {
             {/* Export Button */}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="outline" size="sm">
-                  <Camera className="h-4 w-4 mr-2" />
-                  Export
+                <Button variant="outline" size="sm" className="max-lg:size-11 max-lg:px-0" aria-label="Export">
+                  <Camera className="h-4 w-4 mr-2 max-lg:mr-0 max-lg:size-5" />
+                  <span className="max-lg:hidden">Export</span>
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
@@ -582,23 +643,31 @@ export default function AvailabilityReportPage() {
           {/* Rooms Tab */}
           <TabsContent value="rooms">
             <div id="export-rooms">
-              <RoomAvailability 
-                roomAvailability={roomAvailability}
-                subjects={subjects}
-              />
+              {isPhone ? (
+                <RoomAvailabilityPhone rows={roomAvailability} busySlots={dayInfo?.busySlots ?? []} teachers={teachers} subjects={subjects} />
+              ) : (
+                <RoomAvailability
+                  roomAvailability={roomAvailability}
+                  subjects={subjects}
+                />
+              )}
             </div>
           </TabsContent>
 
           {/* Teachers Tab */}
           <TabsContent value="teachers">
             <div id="export-teachers">
-              <TeacherAvailability 
-                teacherAvailability={teacherAvailability}
-                timeRange={timeRange}
-                timeAlignment={timeAlignment}
-                subjects={subjects}
-                dayInfo={dayInfo}
-              />
+              {isPhone ? (
+                <TeacherAvailabilityPhone rows={teacherAvailability} busySlots={dayInfo?.busySlots ?? []} subjects={subjects} />
+              ) : (
+                <TeacherAvailability
+                  teacherAvailability={teacherAvailability}
+                  timeRange={timeRange}
+                  timeAlignment={timeAlignment}
+                  subjects={subjects}
+                  dayInfo={dayInfo}
+                />
+              )}
             </div>
           </TabsContent>
         </Tabs>
@@ -616,8 +685,8 @@ export default function AvailabilityReportPage() {
 
       {/* Empty State */}
       {!selectedBranchId && !loading && (
-        <Card>
-          <CardContent className="p-12 text-center">
+        <Card className="max-lg:border-0 max-lg:rounded-[var(--app-radius)] max-lg:shadow-[var(--app-shadow)]">
+          <CardContent className="p-12 text-center max-lg:px-4 max-lg:py-6">
             <Building2 className="h-12 w-12 text-gray-400 mx-auto mb-4" />
             <h3 className="text-lg font-medium mb-2">
               {isAllBranches ? 'กรุณาเลือกสาขาที่ต้องการดูรายงาน' : 'เลือกสาขาเพื่อดูข้อมูล'}
@@ -637,6 +706,11 @@ export default function AvailabilityReportPage() {
         .exporting {
           padding: 20px !important;
           background: white !important;
+        }
+
+        /* phone: the timeline is wider than the screen, capture all of it */
+        @media (max-width: 1023px) {
+          #export-timeline.exporting { width: 900px !important; }
         }
         
         .exporting .overflow-x-auto {

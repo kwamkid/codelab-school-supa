@@ -47,7 +47,7 @@ export default function EditClassPage() {
   }
 
   return (
-    <div>
+    <div className="app-page">
       <PageHeader backHref="/classes" title="แก้ไขข้อมูลคลาส" description={<>แก้ไขข้อมูล {classData.name}</>} />
 
       <ClassForm classData={classData} isEdit />

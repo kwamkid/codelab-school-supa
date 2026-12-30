@@ -9,13 +9,16 @@
 import { useMemo, useState } from 'react'
 import { Megaphone, MessageCircle, CalendarCheck, UserCheck, GraduationCap, Wallet, Target } from 'lucide-react'
 import { useAdminJson } from '@/hooks/useAdminJson'
+import { usePageRefresh } from '@/hooks/usePageRefresh'
 import { RoleGate } from '@/components/auth/role-gate'
 import { PageHeader } from '@/components/ui/page-header'
 import { DateRangePicker } from '@/components/ui/date-range-picker'
 import { KpiCard } from '@/components/ui/kpi-card'
 import { ChartCard } from '@/components/ui/chart-card'
 import { rateColumn } from '@/components/ui/rate-cell'
-import { DataTable, type DataTableColumn } from '@/components/ui/data-table'
+import type { DataTableColumn } from '@/components/ui/data-table'
+import { StickyBar } from '@/components/ui/sticky-bar'
+import { ReportFold, ReportTable } from '@/components/reports/report-phone'
 import { PageLoading } from '@/components/ui/loading'
 import { LoadingOverlay } from '@/components/ui/loading-overlay'
 import { Pill } from '@/components/ui/pill'
@@ -61,6 +64,7 @@ export default function ChatFunnelReportPage() {
 }
 
 function ChatFunnelReport() {
+  usePageRefresh()
   const today = bangkokToday()
   const [range, setRange] = useState<{ from: string; to: string }>({ from: addDaysYmd(today, -29), to: today })
   const url = `/api/admin/reports/chat-funnel?from=${range.from}&to=${range.to}`
@@ -127,8 +131,16 @@ function ChatFunnelReport() {
   const t = data?.totals
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 lg:space-y-6">
+      <StickyBar className="report-bar lg:hidden">
+        <DateRangePicker
+          value={range}
+          onChange={(r) => { if (r?.from && r?.to) setRange({ from: r.from, to: r.to }) }}
+          placeholder="แชทที่เริ่มคุยระหว่าง"
+        />
+      </StickyBar>
       <PageHeader
+        className="hidden lg:flex"
         title="กรวยขายจากแชท"
         description="แชทที่เริ่มคุยในช่วงนี้ ไปถึงขั้นไหนแล้ว และมาจากโฆษณาไหน"
         icon={Target}
@@ -144,10 +156,10 @@ function ChatFunnelReport() {
       />
 
       {data && t && (
-        <div className="relative space-y-6">
+        <div className="relative space-y-4 lg:space-y-6">
           <LoadingOverlay show={loading} />
 
-          <div className="grid grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6 gap-4">
+          <div className="report-kpis grid grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6 gap-4">
             <KpiCard icon={MessageCircle} label="แชทใหม่" value={formatNumber(t.chats)} sub={`จากโฆษณา ${formatNumber(t.fromAds)}`} gradient="indigo" />
             <KpiCard icon={CalendarCheck} label="นัดทดลองเรียน" value={formatNumber(t.booked)} sub={rateText(t.booked, t.chats)} gradient="blue" />
             <KpiCard icon={UserCheck} label="มาทดลองแล้ว" value={formatNumber(t.attended)} sub={rateText(t.attended, t.booked, 'ของคนที่นัด')} gradient="violet" />
@@ -156,23 +168,23 @@ function ChatFunnelReport() {
             <KpiCard icon={Megaphone} label="ยอดขายจากแชทชุดนี้" value={formatBaht(t.revenue)} sub={t.paid ? `เฉลี่ย ${formatBaht(t.revenue / Math.max(t.enrolled, 1))} / ครอบครัว` : undefined} gradient="rose" />
           </div>
 
-          <p className="text-sm text-muted-foreground">
+          <p className="text-sm text-muted-foreground max-lg:hidden">
             ช่วงวันที่ = วันที่เริ่มแชท · ขั้นเลื่อนเองจากข้อมูลจริง (จองทดลอง · เช็คชื่อ · ลงทะเบียน · จ่ายเงิน) — แชทที่ยังไม่ได้ผูกกับผู้ปกครอง
             ระบบจะรู้ได้เฉพาะเมื่อจองทดลอง/ลงทะเบียนจากหน้าแชท หรือเบอร์ตรงกัน · ข้อมูลโฆษณาเริ่มเก็บ 20 พ.ย. 69
           </p>
 
-          <ChartCard title="กรวยขาย" description="นับสะสม — ทุกแถวเทียบกับจำนวนแชททั้งหมด">
-            <div className="space-y-2">
+          <ChartCard className="report-card" title="กรวยขาย" description="นับสะสม — ทุกแถวเทียบกับจำนวนแชททั้งหมด">
+            <div className="space-y-3.5 lg:space-y-2">
               {STEPS.map((s) => {
                 const v = Number(t[s.key] || 0)
                 const p = percent(v, t.chats) ?? 0
                 return (
-                  <div key={s.key} className="flex items-center gap-3">
-                    <span className="w-36 shrink-0 text-base">{s.label}</span>
-                    <div className="flex-1 h-8 rounded-md bg-gray-100 dark:bg-slate-800 overflow-hidden">
+                  <div key={s.key} className="flex items-center gap-x-3 gap-y-1.5 max-lg:flex-wrap">
+                    <span className="w-36 shrink-0 text-base max-lg:w-auto max-lg:flex-1">{s.label}</span>
+                    <div className="flex-1 h-8 max-lg:order-last max-lg:h-4 max-lg:basis-full rounded-md bg-gray-100 dark:bg-slate-800 overflow-hidden">
                       <div className="h-full bg-primary/80 rounded-md" style={{ width: `${Math.max(p, v > 0 ? 2 : 0)}%` }} />
                     </div>
-                    <span className="num w-28 shrink-0 text-right text-base">{formatNumber(v)} <span className="text-muted-foreground">({p}%)</span></span>
+                    <span className="num w-28 shrink-0 text-right text-base max-lg:w-auto">{formatNumber(v)} <span className="text-muted-foreground">({p}%)</span></span>
                   </div>
                 )
               })}
@@ -185,8 +197,8 @@ function ChatFunnelReport() {
             </div>
           </ChartCard>
 
-          <ChartCard title="แยกตามโฆษณา" description="แคมเปญ → แอด · % เทียบกับแชทของแอดนั้น">
-            <DataTable
+          <ChartCard className="report-card" title="แยกตามโฆษณา" description="แคมเปญ → แอด · % เทียบกับแชทของแอดนั้น">
+            <ReportTable
               storageKey="report-chat-funnel"
               columns={columns}
               data={tableRows}
@@ -195,8 +207,33 @@ function ChatFunnelReport() {
               emptyIcon={MessageCircle}
               emptyMessage="ไม่มีแชทใหม่ในช่วงนี้"
               hideFooter
+              phone={{
+                title: (r) => r.campaign || 'ไม่ได้มาจากโฆษณา',
+                note: (r) => <>ลงทะเบียน <span className="num">{formatNumber(r.c.enrolled)}</span> · <span className="num">{formatBaht(r.c.revenue)}</span>{r.ads && <> · {r.ads.length} แอด</>}</>,
+                value: (r) => <><span className="num">{formatNumber(r.c.chats)}</span> แชท</>,
+                total: <><span className="num">{formatNumber(t.chats)}</span> แชท</>,
+                hide: ['name', 'chats'],
+                more: (r) => r.ads && (
+                  <div className="space-y-2 border-t border-border pt-2">
+                    {r.ads.map((a) => (
+                      <div key={a.id}>
+                        <span className="block break-words font-medium">{a.ad || '—'}</span>
+                        <span className="block text-sm text-muted-foreground">
+                          แชท <span className="num">{formatNumber(a.c.chats)}</span> · นัด <span className="num">{formatNumber(a.c.booked)}</span> · ลงทะเบียน <span className="num">{formatNumber(a.c.enrolled)}</span> · <span className="num">{formatBaht(a.c.revenue)}</span>
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                ),
+              }}
             />
           </ChartCard>
+
+          <ReportFold title="ตัวเลขนี้นับยังไง">
+            <p>ช่วงวันที่ = วันที่เริ่มแชท · ขั้นเลื่อนเองจากข้อมูลจริง (จองทดลอง · เช็คชื่อ · ลงทะเบียน · จ่ายเงิน)</p>
+            <p>แชทที่ยังไม่ได้ผูกกับผู้ปกครอง ระบบจะรู้ได้เฉพาะเมื่อจองทดลอง/ลงทะเบียนจากหน้าแชท หรือเบอร์ตรงกัน</p>
+            <p>ข้อมูลโฆษณาเริ่มเก็บ 20 พ.ย. 69</p>
+          </ReportFold>
         </div>
       )}
     </div>

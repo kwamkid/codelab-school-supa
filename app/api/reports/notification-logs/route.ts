@@ -17,10 +17,10 @@ export async function GET(request: NextRequest) {
     const type = searchParams.get('type') || undefined;
     const status = searchParams.get('status') || undefined;
     const startDate = searchParams.get('startDate')
-      ? new Date(searchParams.get('startDate')!)
+      ? new Date(`${searchParams.get('startDate')}T00:00:00+07:00`)
       : undefined;
     const endDate = searchParams.get('endDate')
-      ? new Date(searchParams.get('endDate')!)
+      ? new Date(`${searchParams.get('endDate')}T23:59:59.999+07:00`)
       : undefined;
     const page = parseInt(searchParams.get('page') || '1');
     const pageSize = parseInt(searchParams.get('pageSize') || '50');

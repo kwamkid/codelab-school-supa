@@ -6,6 +6,9 @@ import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Loader2, CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react'
 import { useBranch } from '@/contexts/BranchContext'
+import { useIsAppShell } from '@/hooks/useMediaQuery'
+import { usePageRefresh } from '@/hooks/usePageRefresh'
+import { SchedulePhone } from '@/components/reports/phone/schedule-phone'
 
 // --- Types ---
 
@@ -299,6 +302,7 @@ function ClassCell({
 
 export default function ScheduleReportPage() {
   const { selectedBranchId } = useBranch()
+  const isPhone = useIsAppShell()
   const [data, setData] = useState<ScheduleClassItem[]>([])
   const [loading, setLoading] = useState(true)
   const [weekStart, setWeekStart] = useState<Date>(() => getWeekSaturday(new Date()))
@@ -338,12 +342,30 @@ export default function ScheduleReportPage() {
   useEffect(() => {
     loadData()
   }, [loadData])
+  usePageRefresh(loadData)
 
   const teacherColorMap = useMemo(() => buildTeacherColorMap(data), [data])
   const { timeSlots, days, grid } = useMemo(() => buildGrid(data), [data])
 
+  if (isPhone) {
+    const thisWeek = getWeekSaturday(new Date())
+    return (
+      <SchedulePhone
+        loading={loading}
+        weekLabel={formatWeekLabel(weekStart)}
+        isCurrentWeek={formatDateISO(weekStart) === formatDateISO(thisWeek)}
+        onWeek={(step) => setWeekStart(addDays(weekStart, 7 * step))}
+        onToday={() => setWeekStart(thisWeek)}
+        days={days.map((day) => ({
+          date: formatDateISO(weekDates[day]),
+          items: timeSlots.flatMap((ts) => grid.get(ts.key)?.get(day) ?? []),
+        }))}
+      />
+    )
+  }
+
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 max-lg:hidden">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>

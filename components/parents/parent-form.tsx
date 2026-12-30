@@ -167,8 +167,9 @@ export default function ParentForm({ parent, isEdit = false }: ParentFormProps) 
     setFormData({ ...formData, address: { ...formData.address, [key]: value } });
 
   return (
-    <form onSubmit={handleSubmit} className="mx-auto max-w-3xl space-y-4">
-      <FormSheet>
+    <form onSubmit={handleSubmit} className="lg:mx-auto lg:max-w-3xl">
+      <div className="space-y-4">
+      <FormSheet className="app-panel">
         <FormSection title="ข้อมูลผู้ปกครอง" icon={User}>
           <FieldGrid>
             <Field label="ชื่อ-นามสกุล" required span={2}>
@@ -183,6 +184,7 @@ export default function ParentForm({ parent, isEdit = false }: ParentFormProps) 
             <Field label="เบอร์โทรศัพท์" required hint="กรอกเบอร์โทร 9-10 หลัก">
               <Input
                 id="phone"
+                inputMode="tel"
                 value={formData.phone}
                 onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
                 placeholder="08x-xxx-xxxx"
@@ -192,6 +194,7 @@ export default function ParentForm({ parent, isEdit = false }: ParentFormProps) 
             <Field label="เบอร์โทรฉุกเฉิน" hint="กรณีติดต่อเบอร์หลักไม่ได้">
               <Input
                 id="emergencyPhone"
+                inputMode="tel"
                 value={formData.emergencyPhone}
                 onChange={(e) => setFormData({ ...formData, emergencyPhone: e.target.value })}
                 placeholder="08x-xxx-xxxx"
@@ -268,6 +271,7 @@ export default function ParentForm({ parent, isEdit = false }: ParentFormProps) 
             <Field label="รหัสไปรษณีย์">
               <Input
                 id="postalCode"
+                inputMode="numeric"
                 value={formData.address.postalCode}
                 onChange={(e) => setAddress('postalCode', e.target.value)}
                 placeholder="10110"
@@ -299,7 +303,7 @@ export default function ParentForm({ parent, isEdit = false }: ParentFormProps) 
         </FormSection>
       </FormSheet>
 
-      <FormActions>
+      <FormActions className="hidden lg:flex">
         <Button type="button" variant="outline" asChild>
           <Link href="/parents">
             <X className="h-4 w-4 mr-2" />
@@ -320,6 +324,16 @@ export default function ParentForm({ parent, isEdit = false }: ParentFormProps) 
           )}
         </Button>
       </FormActions>
+      </div>
+
+      {/* Phone: same two actions, always in reach */}
+      <div className="app-foot">
+        <Button type="button" variant="outline" size="lg" className="px-4" asChild><Link href="/parents">ยกเลิก</Link></Button>
+        <Button type="submit" size="lg" className="min-w-0 flex-1 px-4" disabled={loading}>
+          {loading ? <Loader2 className="size-5 animate-spin" /> : <Save className="size-5" />}
+          {loading ? 'กำลังบันทึก...' : isEdit ? 'บันทึกการแก้ไข' : 'เพิ่มผู้ปกครอง'}
+        </Button>
+      </div>
     </form>
   );
 }

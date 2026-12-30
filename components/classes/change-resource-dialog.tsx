@@ -145,7 +145,7 @@ export function ChangeResourceDialog({
         <div className="space-y-4 pt-2">
           {/* Teacher */}
           <div className="space-y-1.5">
-            <Label className="text-sm font-medium">ครูผู้สอน</Label>
+            <Label className="text-sm font-medium max-lg:text-base">ครูผู้สอน</Label>
             <FormSelect
               value={newTeacherId}
               onValueChange={setNewTeacherId}
@@ -153,7 +153,7 @@ export function ChangeResourceDialog({
               placeholder="เลือกครู"
             />
             {newTeacherId !== classData.teacherId && (
-              <p className="text-xs text-blue-600">
+              <p className="text-xs max-lg:text-sm text-blue-600">
                 เปลี่ยนจาก {currentTeacher.nickname || currentTeacher.name} → {teachers.find(t => t.id === newTeacherId)?.nickname || teachers.find(t => t.id === newTeacherId)?.name}
               </p>
             )}
@@ -161,7 +161,7 @@ export function ChangeResourceDialog({
 
           {/* Room */}
           <div className="space-y-1.5">
-            <Label className="text-sm font-medium">ห้องเรียน</Label>
+            <Label className="text-sm font-medium max-lg:text-base">ห้องเรียน</Label>
             <FormSelect
               value={newRoomId}
               onValueChange={setNewRoomId}
@@ -169,7 +169,7 @@ export function ChangeResourceDialog({
               placeholder="เลือกห้อง"
             />
             {newRoomId !== classData.roomId && (
-              <p className="text-xs text-blue-600">
+              <p className="text-xs max-lg:text-sm text-blue-600">
                 เปลี่ยนจาก {currentRoom.name} → {rooms.find(r => r.id === newRoomId)?.name}
               </p>
             )}
@@ -177,7 +177,7 @@ export function ChangeResourceDialog({
 
           {/* Effective date */}
           <div className="space-y-1.5">
-            <Label className="text-sm font-medium">มีผลตั้งแต่วันที่</Label>
+            <Label className="text-sm font-medium max-lg:text-base">มีผลตั้งแต่วันที่</Label>
             <DateRangePicker
               mode="single"
               value={effectiveDate}
@@ -187,7 +187,7 @@ export function ChangeResourceDialog({
             />
             {affectedCount > 0 && (
               <div className="flex items-center gap-2">
-                <Badge variant="secondary" className="text-xs">
+                <Badge variant="secondary" className="text-xs max-lg:text-sm">
                   มีผล {affectedCount} คาบที่เหลือ
                 </Badge>
               </div>
@@ -196,7 +196,7 @@ export function ChangeResourceDialog({
 
           {/* Reason */}
           <div className="space-y-1.5">
-            <Label className="text-sm font-medium">เหตุผล (ไม่บังคับ)</Label>
+            <Label className="text-sm font-medium max-lg:text-base">เหตุผล (ไม่บังคับ)</Label>
             <Textarea
               value={reason}
               onChange={(e) => setReason(e.target.value)}
@@ -206,7 +206,7 @@ export function ChangeResourceDialog({
           </div>
 
           {/* Actions */}
-          <div className="flex justify-end gap-2 pt-2">
+          <div className="flex justify-end gap-2 pt-2 max-lg:[&>*]:h-12 max-lg:[&>*]:flex-1">
             <Button variant="outline" onClick={() => onOpenChange(false)} disabled={saving}>
               ยกเลิก
             </Button>

@@ -60,7 +60,7 @@ export default function RescheduleHistoryDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="max-h-[400px] overflow-y-auto">
+        <div className="lg:max-h-[400px] lg:overflow-y-auto">
           {loading ? (
             <div className="text-center py-8">
               <div className="w-8 h-8 border-2 border-red-500 border-t-transparent rounded-full animate-spin mx-auto"></div>
@@ -72,30 +72,30 @@ export default function RescheduleHistoryDialog({
               <p className="text-gray-600">ไม่มีประวัติการเลื่อนตารางเรียน</p>
             </div>
           ) : (
-            <div className="space-y-4">
+            <div className="max-lg:divide-y lg:space-y-4">
               {history.map((schedule) => (
-                <div key={schedule.id} className="border rounded-lg p-4 space-y-2">
-                  <div className="flex items-center justify-between">
+                <div key={schedule.id} className="space-y-2 max-lg:py-3 lg:border lg:rounded-lg lg:p-4">
+                  <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
                     <div className="flex items-center gap-2">
                       <Badge variant="secondary">ครั้งที่ {schedule.sessionNumber}</Badge>
                       <Badge className="bg-orange-100 text-orange-700">เลื่อนแล้ว</Badge>
                     </div>
                     {schedule.rescheduledAt && (
-                      <p className="text-xs text-gray-500">
+                      <p className="text-xs max-lg:text-sm text-gray-500">
                         เลื่อนเมื่อ {formatDate(schedule.rescheduledAt, 'long')}
                       </p>
                     )}
                   </div>
                   
-                  <div className="flex items-center gap-3">
+                  <div className="flex items-center gap-3 max-lg:flex-wrap max-lg:gap-x-2 max-lg:gap-y-1">
                     <div className="flex items-center gap-2">
                       <CalendarDays className="h-4 w-4 text-gray-400" />
-                      <span className="text-sm">{formatDate(schedule.originalDate!, 'long')}</span>
+                      <span className="text-sm max-lg:text-base">{formatDate(schedule.originalDate!, 'long')}</span>
                     </div>
                     <ArrowRight className="h-4 w-4 text-gray-400" />
                     <div className="flex items-center gap-2">
                       <CalendarDays className="h-4 w-4 text-green-600" />
-                      <span className="text-sm font-medium">{formatDate(schedule.sessionDate, 'long')}</span>
+                      <span className="text-sm font-medium max-lg:text-base">{formatDate(schedule.sessionDate, 'long')}</span>
                     </div>
                   </div>
                   

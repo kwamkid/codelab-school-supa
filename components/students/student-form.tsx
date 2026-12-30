@@ -86,12 +86,12 @@ export default function StudentForm({ parentId, student, isEdit = false, returnT
         birthdate: new Date(formData.birthdate),
         gender: formData.gender,
         isActive: formData.isActive,
-        ...(formData.schoolName && { schoolName: formData.schoolName }),
-        ...(formData.gradeLevel && { gradeLevel: formData.gradeLevel }),
-        ...(formData.allergies && { allergies: formData.allergies }),
-        ...(formData.specialNeeds && { specialNeeds: formData.specialNeeds }),
-        ...(formData.emergencyContact && { emergencyContact: formData.emergencyContact }),
-        ...(formData.emergencyPhone && { emergencyPhone: formData.emergencyPhone.replace(/-/g, '') }),
+        ...((isEdit || formData.schoolName) && { schoolName: formData.schoolName }),
+        ...((isEdit || formData.gradeLevel) && { gradeLevel: formData.gradeLevel }),
+        ...((isEdit || formData.allergies) && { allergies: formData.allergies }),
+        ...((isEdit || formData.specialNeeds) && { specialNeeds: formData.specialNeeds }),
+        ...((isEdit || formData.emergencyContact) && { emergencyContact: formData.emergencyContact }),
+        ...((isEdit || formData.emergencyPhone) && { emergencyPhone: formData.emergencyPhone.replace(/-/g, '') }),
       };
 
       if (isEdit && student?.id) {
@@ -112,8 +112,9 @@ export default function StudentForm({ parentId, student, isEdit = false, returnT
   };
 
   return (
-    <form onSubmit={handleSubmit} className="mx-auto max-w-3xl space-y-4">
-      <FormSheet>
+    <form onSubmit={handleSubmit} className="lg:mx-auto lg:max-w-3xl">
+      <div className="space-y-4">
+      <FormSheet className="app-panel">
         <FormSection title="ข้อมูลนักเรียน" icon={User}>
           <FieldGrid>
             <Field label="ชื่อ-นามสกุล" required>
@@ -236,6 +237,7 @@ export default function StudentForm({ parentId, student, isEdit = false, returnT
             <Field label="เบอร์โทรฉุกเฉิน">
               <Input
                 id="emergencyPhone"
+                inputMode="tel"
                 value={formData.emergencyPhone}
                 onChange={(e) => setFormData({ ...formData, emergencyPhone: e.target.value })}
                 placeholder="08x-xxx-xxxx"
@@ -262,7 +264,7 @@ export default function StudentForm({ parentId, student, isEdit = false, returnT
         )}
       </FormSheet>
 
-      <FormActions>
+      <FormActions className="hidden lg:flex">
         <Button type="button" variant="outline" asChild>
           <Link href={backTo}>
             <X className="h-4 w-4 mr-2" />
@@ -283,6 +285,16 @@ export default function StudentForm({ parentId, student, isEdit = false, returnT
           )}
         </Button>
       </FormActions>
+      </div>
+
+      {/* Phone: same two actions, always in reach */}
+      <div className="app-foot">
+        <Button type="button" variant="outline" size="lg" className="px-4" asChild><Link href={backTo}>ยกเลิก</Link></Button>
+        <Button type="submit" size="lg" className="min-w-0 flex-1 px-4" disabled={loading}>
+          {loading ? <Loader2 className="size-5 animate-spin" /> : <Save className="size-5" />}
+          {loading ? 'กำลังบันทึก...' : isEdit ? 'บันทึกการแก้ไข' : 'เพิ่มนักเรียน'}
+        </Button>
+      </div>
     </form>
   );
 }

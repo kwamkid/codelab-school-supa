@@ -13,20 +13,22 @@ import {
 } from 'recharts'
 import { BarChart3, Banknote, CalendarCheck, MessageSquare, RefreshCw, TestTube, UserPlus } from 'lucide-react'
 import { useAdminJson } from '@/hooks/useAdminJson'
+import { usePageRefresh } from '@/hooks/usePageRefresh'
 import { RoleGate } from '@/components/auth/role-gate'
 import { PageHeader } from '@/components/ui/page-header'
 import { Button } from '@/components/ui/button'
 import { FormSelect } from '@/components/ui/form-select'
 import { Card, CardContent } from '@/components/ui/card'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { DataTable, type DataTableColumn } from '@/components/ui/data-table'
+import type { DataTableColumn } from '@/components/ui/data-table'
 import { EmptyState } from '@/components/ui/empty-state'
 import { PageLoading } from '@/components/ui/loading'
 import { LoadingOverlay } from '@/components/ui/loading-overlay'
 import { StickyBar } from '@/components/ui/sticky-bar'
 import { KpiCard } from '@/components/ui/kpi-card'
 import { ChartCard } from '@/components/ui/chart-card'
-import { rateColumn } from '@/components/ui/rate-cell'
+import { RateBadge, rateColumn } from '@/components/ui/rate-cell'
+import { ReportChips, ReportFold, ReportTable } from '@/components/reports/report-phone'
 import { ExecutiveClasses, type ClassesData } from '@/components/reports/executive-classes'
 import { ExecutiveFollowups } from '@/components/reports/executive-followups'
 import {
@@ -155,6 +157,7 @@ export default function BusinessDashboardPage() {
 }
 
 function BusinessDashboard() {
+  usePageRefresh() // every block reads through useAdminJson
   const [period, setPeriod] = useState<PeriodKey>('last12')
   const [branch, setBranch] = useState<string>(ALL)
   const { from, to } = periodRange(period)
@@ -341,10 +344,11 @@ function BusinessDashboard() {
   ]
 
   return (
-    <div className="p-4 sm:p-6 text-base relative min-w-0">
+    <div className="lg:p-6 text-base relative min-w-0">
       <LoadingOverlay show={loading && !!data} />
       <div className={cn('min-w-0', loading && data && 'pointer-events-none')}>
         <PageHeader
+          className="hidden lg:flex"
           title="รายงานผู้บริหาร"
           icon={BarChart3}
           iconColor="text-indigo-600"
@@ -356,9 +360,18 @@ function BusinessDashboard() {
           }
         />
 
-        <div className="space-y-6 min-w-0">
+        <div className="space-y-4 lg:space-y-6 min-w-0">
           {/* ตัวกรอง — ติดขอบบน เลื่อนลงไปดูกราฟแล้วยังสลับสาขาได้ */}
-          <StickyBar>
+          <StickyBar className="report-bar lg:hidden">
+            <FormSelect value={period} onValueChange={(v) => setPeriod(v as PeriodKey)} options={periodOptions()} />
+            <ReportChips
+              label="สาขา"
+              value={branch}
+              onChange={setBranch}
+              options={[{ value: ALL, label: 'ทุกสาขา' }, ...branches.map((b) => ({ value: b.id, label: <><BranchDot color={colorOf(b.id)} />{b.name}</> }))]}
+            />
+          </StickyBar>
+          <StickyBar className="hidden lg:flex">
             <FormSelect value={period} onValueChange={(v) => setPeriod(v as PeriodKey)} options={periodOptions()} className="w-[240px]" />
             <Tabs value={branch} onValueChange={setBranch}>
               <TabsList>
@@ -379,7 +392,7 @@ function BusinessDashboard() {
           </StickyBar>
 
           {/* KPI */}
-          <div className="grid grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6 gap-4">
+          <div className="report-kpis grid grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6 gap-4">
             <KpiCard icon={Banknote} gradient="indigo" label="ยอดขาย" value={formatBaht(totals.sales)} sub={`รับเงินจริง ${formatBaht(totals.cash)}`} />
             <KpiCard icon={UserPlus} gradient="blue" label="ลงทะเบียน (รายการ)" value={formatNumber(totals.enrollments)} sub={`ครอบครัวใหม่ ${formatNumber(totals.newFamilies)}`} />
             <KpiCard icon={TestTube} gradient="violet" label="Conversion" value={percentText(totals.trialConverted, totals.trialAttended)} sub={`สมัคร ${totals.trialConverted} / มาเรียน ${totals.trialAttended} คน`} />
@@ -392,16 +405,25 @@ function BusinessDashboard() {
           <ExecutiveFollowups branch={branch} />
 
           {/* ยอดรวมแต่ละสาขา */}
-          <ChartCard
+          <ChartCard className="report-card"
             title="ยอดรวมแต่ละสาขา"
             description={`คอร์สที่ลงทะเบียนในช่วง ${rangeText} · ยอดขาย = เก็บแล้ว + ค้างชำระ + ยังไม่ได้ลงยอด`}
             contentClassName="overflow-x-auto"
           >
-            <DataTable storageKey="rpt-business-branches" columns={branchColumns} data={branchSummary} getRowId={(r) => r.id} hideFooter />
+            <ReportTable
+              storageKey="rpt-business-branches" columns={branchColumns} data={branchSummary} getRowId={(r) => r.id} hideFooter
+              phone={{
+                title: (r) => <span className="inline-flex items-center"><BranchDot color={colorOf(r.id)} />{r.name}</span>,
+                note: (r) => <>เก็บแล้ว <span className="num">{formatBaht(r.t.collected)}</span></>,
+                value: (r) => num(formatBaht(r.t.sales)),
+                total: g ? num(formatBaht(g.sales)) : undefined,
+                hide: ['name', 'sales'],
+              }}
+            />
           </ChartCard>
 
           {/* ยอดขายรายเดือน */}
-          <ChartCard title="ยอดขายรายเดือน" description="แท่ง = ยอดขายตามวันลงทะเบียน (แยกสีตามสาขา) · เส้น = เงินที่รับจริงในเดือนนั้น · * = เดือนที่ยังไม่จบ">
+          <ChartCard className="report-card" title="ยอดขายรายเดือน" description="แท่ง = ยอดขายตามวันลงทะเบียน (แยกสีตามสาขา) · เส้น = เงินที่รับจริงในเดือนนั้น · * = เดือนที่ยังไม่จบ">
             <ResponsiveContainer width="100%" height={320}>
               <ComposedChart data={byMonth} margin={{ top: 8, right: 8, left: 8, bottom: 0 }}>
                 <CartesianGrid {...chartGridProps} />
@@ -414,13 +436,13 @@ function BusinessDashboard() {
                     <Bar key={b.id} dataKey={`sales_${b.id}`} name={b.name} stackId="s" fill={colorOf(b.id)} />
                   ))
                   : <Bar dataKey="sales" name="ยอดขาย" fill={isAll ? BRANCH_COLORS[0] : colorOf(branch)} radius={[4, 4, 0, 0]} />}
-                <Line type="linear" dataKey="cash" name="รับเงินจริง" stroke={CHART_COLORS.ink} strokeWidth={2} dot={{ r: 3 }} />
+                <Line className="chart-ink" type="linear" dataKey="cash" name="รับเงินจริง" stroke={CHART_COLORS.ink} strokeWidth={2} dot={{ r: 3 }} />
               </ComposedChart>
             </ResponsiveContainer>
           </ChartCard>
 
-          <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
-            <ChartCard title="Conversion ทดลองเรียน → สมัครคอร์ส" description="นับตามเดือนที่มาทดลองเรียน · สมัคร = ครอบครัวนั้นลงคอร์สใดก็ได้ในวันทดลองหรือหลังจากนั้น">
+          <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 lg:gap-6">
+            <ChartCard className="report-card" title="Conversion ทดลองเรียน → สมัครคอร์ส" description="นับตามเดือนที่มาทดลองเรียน · สมัคร = ครอบครัวนั้นลงคอร์สใดก็ได้ในวันทดลองหรือหลังจากนั้น">
               <ResponsiveContainer width="100%" height={300}>
                 <ComposedChart data={byMonth} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
                   <CartesianGrid {...chartGridProps} />
@@ -436,7 +458,7 @@ function BusinessDashboard() {
               </ResponsiveContainer>
             </ChartCard>
 
-            <ChartCard title="ลูกค้าใหม่ vs ลูกค้าเก่า" description="จำนวนครอบครัวที่ลงคอร์สในเดือนนั้น · ใหม่ = ลงคอร์สครั้งแรก · เส้น = จองทดลองเรียน">
+            <ChartCard className="report-card" title="ลูกค้าใหม่ vs ลูกค้าเก่า" description="จำนวนครอบครัวที่ลงคอร์สในเดือนนั้น · ใหม่ = ลงคอร์สครั้งแรก · เส้น = จองทดลองเรียน">
               <ResponsiveContainer width="100%" height={300}>
                 <ComposedChart data={byMonth} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
                   <CartesianGrid {...chartGridProps} />
@@ -464,26 +486,43 @@ function BusinessDashboard() {
           )}
 
           {/* ตารางรายเดือน */}
-          <ChartCard
+          <ChartCard className="report-card"
             title="ตัวเลขรายเดือน"
             description={`${isAll ? 'ทุกสาขา' : branches.find((b) => b.id === branch)?.name ?? ''} · เดือนล่าสุดอยู่บนสุด`}
             contentClassName="overflow-x-auto"
           >
-            <DataTable storageKey="rpt-business-monthly" columns={monthColumns} data={monthRows} getRowId={(r) => r.month} hideFooter />
+            <ReportTable
+              storageKey="rpt-business-monthly" columns={monthColumns} data={monthRows} getRowId={(r) => r.month} hideFooter
+              phone={{
+                title: (r) => r.label,
+                note: (r) => <>รับเงินจริง <span className="num">{formatBaht(r.cash)}</span></>,
+                value: (r) => num(formatBaht(r.sales)),
+                hide: ['month', 'sales', 'cash'],
+                limit: 6,
+              }}
+            />
           </ChartCard>
 
-          <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
+          <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 lg:gap-6">
             {/* คอร์สขายดี */}
-            <ChartCard title="คอร์สขายดี" description="ตามวันลงทะเบียนในช่วงที่เลือก เรียงตามยอดขาย" contentClassName="overflow-x-auto max-h-[480px] overflow-y-auto">
+            <ChartCard className="report-card" title="คอร์สขายดี" description="ตามวันลงทะเบียนในช่วงที่เลือก เรียงตามยอดขาย" contentClassName="overflow-x-auto lg:max-h-[480px] lg:overflow-y-auto">
               {courses.length === 0 ? (
                 <EmptyState icon={BarChart3} title="ไม่มียอดขายในช่วงนี้" />
               ) : (
-                <DataTable storageKey="rpt-business-courses" columns={courseColumns} data={courses} getRowId={(c) => c.subject} hideFooter />
+                <ReportTable
+                  storageKey="rpt-business-courses" columns={courseColumns} data={courses} getRowId={(c) => c.subject} hideFooter
+                  phone={{
+                    title: (c) => c.subject,
+                    note: (c) => <><span className="num">{c.enrollments}</span> คน · <span className="num">{(c.share * 100).toFixed(1)}%</span></>,
+                    value: (c) => num(formatBaht(c.sales)),
+                    hide: ['subject', 'sales'],
+                  }}
+                />
               )}
             </ChartCard>
 
             {/* เช็คชื่อ + feedback */}
-            <ChartCard title="เช็คชื่อ & Feedback" description="เช็คชื่อ = % คาบที่ถึงวันเรียนแล้วและเช็คชื่อ · Feedback = % ครั้งที่เด็กมาเรียนแล้วครูเขียน feedback">
+            <ChartCard className="report-card" title="เช็คชื่อ & Feedback" description="เช็คชื่อ = % คาบที่ถึงวันเรียนแล้วและเช็คชื่อ · Feedback = % ครั้งที่เด็กมาเรียนแล้วครูเขียน feedback">
               <ResponsiveContainer width="100%" height={300}>
                 <ComposedChart data={byMonth} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
                   <CartesianGrid {...chartGridProps} />
@@ -499,7 +538,7 @@ function BusinessDashboard() {
           </div>
 
           {/* Feedback ครูรายเดือน */}
-          <ChartCard
+          <ChartCard className="report-card"
             title="Feedback ครูรายเดือน"
             description="% ของครั้งที่เด็กมาเรียน (มา/สาย) ที่ครูเขียน feedback · นับคนที่สอนจริง (รวมสอนแทน) · เฉพาะครูที่ยังทำงานอยู่ ตั้งแต่ มิ.ย. 69 (เริ่มใช้ระบบ feedback) · – = ไม่มีคาบที่เช็คชื่อในเดือนนั้น"
             contentClassName="overflow-x-auto"
@@ -507,25 +546,45 @@ function BusinessDashboard() {
             {teacherGrid.list.length === 0 ? (
               <EmptyState icon={MessageSquare} title="ยังไม่มีข้อมูลการเช็คชื่อในช่วงนี้" />
             ) : (
-              <DataTable storageKey="rpt-business-teacher-feedback" columns={teacherColumns} data={teacherGrid.list} getRowId={(t) => t.id} hideFooter />
+              <ReportTable
+                storageKey="rpt-business-teacher-feedback" columns={teacherColumns} data={teacherGrid.list} getRowId={(t) => t.id} hideFooter
+                phone={{
+                  title: (t) => t.nickname,
+                  note: (t) => <>เขียน <span className="num">{t.feedback}</span> จาก <span className="num">{t.attended}</span> ครั้ง</>,
+                  value: (t) => <RateBadge value={t.feedback} total={t.attended} />,
+                  hide: ['nickname', 'total', 'ratio'],
+                }}
+              />
             )}
           </ChartCard>
 
           {/* วิธีนับ */}
-          <Card>
+          <Card className="hidden lg:flex">
             <CardContent className="pt-6 text-gray-600 space-y-1.5">
               <p className="font-medium text-gray-800">วิธีนับตัวเลข</p>
-              <p>• <b>ยอดขาย</b> = ราคาหลังส่วนลดของการลงทะเบียน นับตามวันลงทะเบียน ไม่รวมรายการที่ยกเลิก แบ่งเป็น <b>เก็บแล้ว</b> + <b>ค้างชำระ</b> + <b>ยังไม่ได้ลงยอด</b> (สถานะชำระแล้วแต่ยอดเงินในระบบไม่ครบ ดูรายการได้ที่เมนู &quot;ยอดที่ยังไม่ได้ลง&quot;)</p>
-              <p>• <b>รับเงินจริง</b> (เส้นในกราฟ) = เงินที่บันทึกรับในเดือนนั้น ไม่ว่าลงทะเบียนเดือนไหน จึงไม่เท่ากับ &quot;เก็บแล้ว&quot; ของเดือนเดียวกัน</p>
-              <p>• <b>ครอบครัวใหม่</b> = ผู้ปกครองที่ลงคอร์สครั้งแรกในเดือนนั้น (ดูทุกสาขา นับครอบครัวละครั้ง แม้ลงหลายสาขา) · <b>ลูกค้าเก่า</b> = เคยลงคอร์สมาก่อนแล้ว</p>
-              <p>• <b>Conversion</b> = มาทดลองเรียนแล้วครอบครัวนั้น (จับคู่ด้วยเบอร์โทร) ลงคอร์สใดก็ได้ในวันทดลองหรือหลังจากนั้น หรือแอดมินกด &quot;ปิดการขาย&quot; ไว้ — เดือนล่าสุดตัวเลขจะค่อย ๆ ขึ้น เพราะบางคนสมัครหลังทดลองหลายสัปดาห์</p>
-              <p>• <b>คลาส</b>: นักเรียน = การลงทะเบียนที่ไม่ยกเลิกจริง · เปิดใหม่ = ตามวันเริ่มคลาส · <b>เต็มห้อง</b> = นักเรียน ÷ ที่นั่ง · <b>เรียนต่อ</b> = เด็กที่จบคลาสในเดือนนั้นแล้วลงคลาสอื่นที่เริ่มภายใน 30 วันก่อน – 60 วันหลังวันจบ · กำลังเรียน/กำลังจะเริ่ม/จบเดือนนี้ = ดู ณ วันนี้ ไม่ขึ้นกับช่วงที่เลือก · <b>ยอดขายต่อคลาส</b> = ยอดลงทะเบียนของคลาสที่เปิดเดือนนั้น ÷ จำนวนคลาส · <b>รายได้ล่วงหน้า</b> = ยอดลงทะเบียนของคลาสที่ยังไม่เริ่ม · <b>เด็กเสี่ยงเลิกเรียน</b> = ไม่ได้มาเรียน (ขาด/ลา/ป่วย) ติดกันตั้งแต่ 2 คาบล่าสุดที่เช็คชื่อ — คาบที่ไม่ได้เช็คชื่อไม่นับ</p>
-              <p>• <b>เช็คชื่อ / Feedback</b> นับเฉพาะคาบที่ถึงวันเรียนแล้ว ถ้าครูไม่เช็คชื่อ คาบนั้นจะไม่ถูกนับใน Feedback</p>
-              <p>• ข้อมูลก่อน มิ.ย. 69 บันทึกไม่ครบ ใช้เทียบได้คร่าว ๆ · ตัวเลขคำนวณสดทุกครั้งที่เปิดหน้าหรือกดรีเฟรช</p>
+              <CountingNotes />
             </CardContent>
           </Card>
+          <ReportFold title="วิธีนับตัวเลข"><CountingNotes /></ReportFold>
+          {data && (
+            <p className="text-center text-sm text-muted-foreground lg:hidden">ข้อมูลสด · ดึงล่าสุด {generatedAt} น. · {rangeText}</p>
+          )}
         </div>
       </div>
     </div>
+  )
+}
+
+function CountingNotes() {
+  return (
+    <>
+      <p>• <b>ยอดขาย</b> = ราคาหลังส่วนลดของการลงทะเบียน นับตามวันลงทะเบียน ไม่รวมรายการที่ยกเลิก แบ่งเป็น <b>เก็บแล้ว</b> + <b>ค้างชำระ</b> + <b>ยังไม่ได้ลงยอด</b> (สถานะชำระแล้วแต่ยอดเงินในระบบไม่ครบ ดูรายการได้ที่เมนู &quot;ยอดที่ยังไม่ได้ลง&quot;)</p>
+      <p>• <b>รับเงินจริง</b> (เส้นในกราฟ) = เงินที่บันทึกรับในเดือนนั้น ไม่ว่าลงทะเบียนเดือนไหน จึงไม่เท่ากับ &quot;เก็บแล้ว&quot; ของเดือนเดียวกัน</p>
+      <p>• <b>ครอบครัวใหม่</b> = ผู้ปกครองที่ลงคอร์สครั้งแรกในเดือนนั้น (ดูทุกสาขา นับครอบครัวละครั้ง แม้ลงหลายสาขา) · <b>ลูกค้าเก่า</b> = เคยลงคอร์สมาก่อนแล้ว</p>
+      <p>• <b>Conversion</b> = มาทดลองเรียนแล้วครอบครัวนั้น (จับคู่ด้วยเบอร์โทร) ลงคอร์สใดก็ได้ในวันทดลองหรือหลังจากนั้น หรือแอดมินกด &quot;ปิดการขาย&quot; ไว้ — เดือนล่าสุดตัวเลขจะค่อย ๆ ขึ้น เพราะบางคนสมัครหลังทดลองหลายสัปดาห์</p>
+      <p>• <b>คลาส</b>: นักเรียน = การลงทะเบียนที่ไม่ยกเลิกจริง · เปิดใหม่ = ตามวันเริ่มคลาส · <b>เต็มห้อง</b> = นักเรียน ÷ ที่นั่ง · <b>เรียนต่อ</b> = เด็กที่จบคลาสในเดือนนั้นแล้วลงคลาสอื่นที่เริ่มภายใน 30 วันก่อน – 60 วันหลังวันจบ · กำลังเรียน/กำลังจะเริ่ม/จบเดือนนี้ = ดู ณ วันนี้ ไม่ขึ้นกับช่วงที่เลือก · <b>ยอดขายต่อคลาส</b> = ยอดลงทะเบียนของคลาสที่เปิดเดือนนั้น ÷ จำนวนคลาส · <b>รายได้ล่วงหน้า</b> = ยอดลงทะเบียนของคลาสที่ยังไม่เริ่ม · <b>เด็กเสี่ยงเลิกเรียน</b> = ไม่ได้มาเรียน (ขาด/ลา/ป่วย) ติดกันตั้งแต่ 2 คาบล่าสุดที่เช็คชื่อ — คาบที่ไม่ได้เช็คชื่อไม่นับ</p>
+      <p>• <b>เช็คชื่อ / Feedback</b> นับเฉพาะคาบที่ถึงวันเรียนแล้ว ถ้าครูไม่เช็คชื่อ คาบนั้นจะไม่ถูกนับใน Feedback</p>
+      <p>• ข้อมูลก่อน มิ.ย. 69 บันทึกไม่ครบ ใช้เทียบได้คร่าว ๆ · ตัวเลขคำนวณสดทุกครั้งที่เปิดหน้าหรือกดรีเฟรช</p>
+    </>
   )
 }

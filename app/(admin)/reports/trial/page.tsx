@@ -25,6 +25,9 @@ import {
 import { useBranch } from '@/contexts/BranchContext'
 import { RowActions, RowAction } from '@/components/ui/row-actions'
 import { BranchBadge } from '@/components/ui/branch-badge'
+import { useIsAppShell } from '@/hooks/useMediaQuery'
+import { usePageRefresh } from '@/hooks/usePageRefresh'
+import { TrialReportPhone, type TrialSession, type TrialStats } from '@/components/reports/phone/trial-report-phone'
 
 // Default: last 7 days
 const getDefault7Days = () => {
@@ -35,59 +38,9 @@ const getDefault7Days = () => {
   return { from: sevenDaysAgo.toISOString().split('T')[0], to: today }
 }
 
-interface TrialStats {
-  total: number
-  attended: number
-  absent: number
-  cancelled: number
-  converted: number
-  attendedRate: number
-  conversionRate: number
-  byInterestLevel: {
-    high: number
-    medium: number
-    low: number
-    not_interested: number
-    null: number
-  }
-  bySubject: Array<{
-    subjectId: string
-    subjectName: string
-    total: number
-    converted: number
-    conversionRate: number
-  }>
-  byBranch: Array<{
-    branchId: string
-    branchName: string
-    total: number
-    attended: number
-    converted: number
-    conversionRate: number
-  }>
-}
-
-interface TrialSession {
-  id: string
-  student_name: string
-  scheduled_date: string
-  start_time: string
-  end_time: string
-  status: string
-  attended: boolean
-  interested_level: string | null
-  converted: boolean
-  feedback: string | null
-  subject_name: string | null
-  branch_name: string | null
-  teacher_name: string | null
-  parent_name: string | null
-  parent_phone: string | null
-  source: string | null
-}
-
 export default function TrialReportPage() {
   const { selectedBranchId } = useBranch()
+  const isPhone = useIsAppShell()
   const [loading, setLoading] = useState(true)
   const [stats, setStats] = useState<TrialStats | null>(null)
   const [sessions, setSessions] = useState<TrialSession[]>([])
@@ -130,6 +83,8 @@ export default function TrialReportPage() {
   useEffect(() => {
     loadData()
   }, [dateRange, selectedBranchId, currentPage, pageSize])
+
+  usePageRefresh(loadData)
 
   const handleDateRangeChange = (range: { from: string; to: string } | undefined) => {
     setDateRange(range)
@@ -246,14 +201,29 @@ export default function TrialReportPage() {
           {s.parent_phone && (
             <RowAction icon={Phone} label="โทร" tone="success" href={`tel:${s.parent_phone}`} />
           )}
-          <RowAction kind="view" label="ดูการจอง" href={`/trial/${s.id}`} />
+          <RowAction kind="view" label="ดูการจอง" href={`/trial/${s.booking_id}`} />
         </RowActions>
       ),
     },
   ]
 
+  if (isPhone) {
+    return (
+      <TrialReportPhone
+        loading={loading}
+        stats={stats}
+        sessions={sessions}
+        total={total}
+        dateRange={dateRange}
+        onDateRange={handleDateRangeChange}
+        sourceLabel={getSourceLabel}
+        onMore={() => handlePageSizeChange(pageSize + 50)}
+      />
+    )
+  }
+
   return (
-    <div className="space-y-6 p-6">
+    <div className="hidden space-y-6 p-6 lg:block">
       {/* Header */}
       <div>
         <h1 className="text-xl sm:text-3xl font-bold flex items-center gap-2">

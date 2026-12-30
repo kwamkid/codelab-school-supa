@@ -16,16 +16,9 @@ import { Loading, SectionLoading } from '@/components/ui/loading'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Trophy, Users, School, Cake, Building2 } from 'lucide-react'
 import { toast } from 'sonner'
-
-interface ReportData {
-  totalTeams: number
-  totalKids: number
-  byLevel: { level: string; teams: number; kids: number }[]
-  byBranch: { branch: string; teams: number; kids: number }[]
-  schools: { school: string; count: number; names: string[] }[]
-  ages: { age: number; count: number; names: string[] }[]
-  courses: { name: string; color: string | null; students: number; names: string[] }[]
-}
+import { useIsAppShell } from '@/hooks/useMediaQuery'
+import { usePageRefresh } from '@/hooks/usePageRefresh'
+import { VexTeamReportPhone, type VexTeamReportData } from '@/components/reports/phone/vex-team-report-phone'
 
 // Simple horizontal bar row: label left, count right, tinted bar underneath.
 // Hovering a row pops the kids behind the number (shared StudentBadge colors).
@@ -63,7 +56,8 @@ function BarRow({ label, count, max, color, names }: {
 
 export default function VexTeamReportPage() {
   const { selectedBranchId } = useBranch()
-  const [data, setData] = useState<ReportData | null>(null)
+  const isPhone = useIsAppShell()
+  const [data, setData] = useState<VexTeamReportData | null>(null)
   const [loading, setLoading] = useState(true)
 
   const load = useCallback(async () => {
@@ -82,6 +76,7 @@ export default function VexTeamReportPage() {
   }, [selectedBranchId])
 
   useEffect(() => { load() }, [load])
+  usePageRefresh(load)
 
   if (loading && !data) return <SectionLoading />
 
@@ -96,8 +91,10 @@ export default function VexTeamReportPage() {
   const maxAge = Math.max(0, ...(data?.ages.map((a) => a.count) || []))
   const maxCourse = Math.max(0, ...(data?.courses.map((c) => c.students) || []))
 
+  if (isPhone && data) return <VexTeamReportPhone data={data} avgAge={avgAge} loading={loading} />
+
   return (
-    <div className="p-6 space-y-6 relative">
+    <div className="p-6 space-y-6 relative max-lg:hidden">
       {/* Branch-switch refetch: dim current data under the shared loader */}
       {loading && data && (
         <div className="absolute inset-0 z-20 bg-white/60 flex items-start justify-center pt-32">

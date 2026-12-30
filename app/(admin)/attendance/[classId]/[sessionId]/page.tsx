@@ -14,8 +14,8 @@ export default function AttendanceCheckPage() {
   const back = () => router.push(`/attendance/${classId}`);
 
   return (
-    <div className="space-y-4">
-      <PageHeader title="เช็คชื่อ" icon={ClipboardCheck} backHref={`/attendance/${classId}`} className="mb-0" />
+    <div className="app-page lg:space-y-4">
+      <PageHeader title="เช็คชื่อ" icon={ClipboardCheck} backHref={`/attendance/${classId}`} className="mb-0 hidden lg:flex" />
       <AttendanceChecker
         classId={classId}
         scheduleId={sessionId}

@@ -41,6 +41,9 @@ import { RowActions, RowAction } from '@/components/ui/row-actions';
 import { SectionLoading } from '@/components/ui/loading';
 import { AttendanceDialog } from '@/components/attendance/attendance-dialog';
 import { BranchBadge } from '@/components/ui/branch-badge';
+import { AttendancePhoneView } from '@/components/attendance/attendance-phone-view';
+import { useIsAppShell } from '@/hooks/useMediaQuery';
+import { usePageRefresh } from '@/hooks/usePageRefresh';
 
 interface ClassWithDetails extends Class {
   subject?: Subject;
@@ -231,6 +234,8 @@ const useAttendanceData = (selectedDate: Date, selectedBranchId: string | null, 
 
 export default function AttendancePage() {
   const router = useRouter();
+  const isPhone = useIsAppShell();
+  usePageRefresh(); // all React Query
   const { user, isTeacher, isSuperAdmin, isBranchAdmin, adminUser, loading: authLoading } = useAuth();
   const { selectedBranchId, isAllBranches } = useBranch();
 
@@ -462,7 +467,7 @@ export default function AttendancePage() {
   };
   
   // Loading state
-  if (isLoading) {
+  if (isLoading && !isPhone) {
     return <SectionLoading />;
   }
   
@@ -470,7 +475,7 @@ export default function AttendancePage() {
   if (!selectedBranchId && !isAllBranches) {
     return (
       <div className="space-y-6">
-        <PageHeader title="เช็คชื่อนักเรียน" description="เลือกสาขาเพื่อดูคลาสเรียน" className="mb-0" />
+        <PageHeader title="เช็คชื่อนักเรียน" description="เลือกสาขาเพื่อดูคลาสเรียน" className="mb-0 hidden lg:flex" />
         
         <EmptyState icon={Building2} title="กรุณาเลือกสาขาเพื่อดูคลาสเรียน" />
       </div>
@@ -484,6 +489,46 @@ export default function AttendancePage() {
     newDate.setHours(0, 0, 0, 0);
     setSelectedDate(newDate);
   };
+
+  const emptyText = hasActiveFilters ? 'ไม่พบคลาสที่ตรงกับเงื่อนไข' : `ไม่มีคลาสเรียนใน${isToday ? 'วันนี้' : 'วันที่เลือก'}`;
+
+  const attendanceModal = attClass?.todaySchedule && (
+    <AttendanceDialog
+      open={!!attClass}
+      onOpenChange={(o) => { if (!o) setAttClass(null); }}
+      classId={attClass.id}
+      className={attClass.name}
+      classCode={attClass.code}
+      scheduleId={attClass.todaySchedule.id}
+      onSaved={() => { refetchAttendance(); }}
+    />
+  );
+
+  if (isPhone) {
+    return (
+      <>
+        <AttendancePhoneView
+          rows={filteredClasses}
+          loading={isLoading}
+          date={formatDateForInput(selectedDate)}
+          onDate={pickDate}
+          stateOf={getAttendanceStatus}
+          onOpen={openAttendance}
+          showBranch={isAllBranches}
+          search={searchTerm}
+          onSearch={setSearchTerm}
+          subjects={subjects}
+          subject={selectedSubject}
+          onSubject={setSelectedSubject}
+          teachers={availableTeachers}
+          teacher={selectedTeacher}
+          onTeacher={setSelectedTeacher}
+          emptyText={emptyText}
+        />
+        {attendanceModal}
+      </>
+    );
+  }
 
   return (
     <div className="space-y-4">
@@ -547,22 +592,11 @@ export default function AttendancePage() {
           getRowId={(cls) => cls.id}
           onRowClick={openAttendance}
           emptyIcon={CalendarIcon}
-          emptyMessage={hasActiveFilters ? 'ไม่พบคลาสที่ตรงกับเงื่อนไข' : `ไม่มีคลาสเรียนใน${isToday ? 'วันนี้' : 'วันที่เลือก'}`}
+          emptyMessage={emptyText}
         />
       </Section>
 
-      {/* Attendance modal */}
-      {attClass?.todaySchedule && (
-        <AttendanceDialog
-          open={!!attClass}
-          onOpenChange={(o) => { if (!o) setAttClass(null); }}
-          classId={attClass.id}
-          className={attClass.name}
-          classCode={attClass.code}
-          scheduleId={attClass.todaySchedule.id}
-          onSaved={() => { refetchAttendance(); }}
-        />
-      )}
+      {attendanceModal}
     </div>
   );
 }

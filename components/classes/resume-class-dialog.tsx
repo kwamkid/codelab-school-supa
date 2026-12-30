@@ -16,6 +16,7 @@ import { DateRangePicker } from '@/components/ui/date-range-picker';
 import { TimeRangePicker } from '@/components/ui/time-range-picker';
 import { FormSelect } from '@/components/ui/form-select';
 import { Tooltip } from '@/components/ui/tooltip';
+import { Pill } from '@/components/ui/pill';
 import { Class, Teacher, Room } from '@/types/models';
 import { getTeachersByBranch } from '@/lib/services/teachers';
 import { getActiveRoomsByBranch } from '@/lib/services/rooms';
@@ -26,6 +27,7 @@ import {
   type ResumeDraftSession,
 } from '@/lib/services/classes';
 import { useAuth } from '@/hooks/useAuth';
+import { useIsAppShell } from '@/hooks/useMediaQuery';
 import { toast } from 'sonner';
 
 interface ResumeClassDialogProps {
@@ -49,6 +51,7 @@ export function ResumeClassDialog({
   onSuccess,
 }: ResumeClassDialogProps) {
   const { adminUser } = useAuth();
+  const isPhone = useIsAppShell();
   const [teachers, setTeachers] = useState<Teacher[]>([]);
   const [rooms, setRooms] = useState<Room[]>([]);
   const [resumeDate, setResumeDate] = useState<string>('');
@@ -216,8 +219,8 @@ export function ResumeClassDialog({
 
         <div className="space-y-4 pt-2">
           <div className="flex flex-wrap items-end gap-3">
-            <div className="space-y-1.5">
-              <Label className="text-sm font-medium">เริ่มเรียนอีกครั้งวันที่</Label>
+            <div className="space-y-1.5 max-lg:w-full">
+              <Label className="text-sm font-medium max-lg:text-base">เริ่มเรียนอีกครั้งวันที่</Label>
               <DateRangePicker
                 mode="single"
                 value={resumeDate}
@@ -226,28 +229,63 @@ export function ResumeClassDialog({
                 placeholder="เลือกวันที่"
               />
             </div>
-            <Button variant="outline" onClick={handleAutoFill} disabled={building || !resumeDate}>
+            <Button variant="outline" className="max-lg:w-full" onClick={handleAutoFill} disabled={building || !resumeDate}>
               {building ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Sparkles className="h-4 w-4 mr-2" />}
               สร้างตารางอัตโนมัติ
             </Button>
           </div>
 
-          <p className="text-xs text-gray-500">
+          <p className="text-xs max-lg:text-sm text-gray-500">
             เลือกวันเริ่มเรียน แล้วกด “สร้างตารางอัตโนมัติ” — ระบบจะเติมวันให้ตามตารางเดิม
             แก้วัน/เวลา/ห้อง/ครู รายคาบได้ (เตือนถ้าชนแต่ไม่บล็อก) · บันทึกเมื่อกด “ยืนยันกลับมาเรียน”
           </p>
 
           {/* Empty state before generating */}
           {rows.length === 0 && (
-            <div className="rounded-md border border-dashed border-gray-200 py-8 text-center text-sm text-gray-400">
+            <div className="rounded-md border border-dashed border-gray-200 py-8 text-center text-sm text-gray-400 max-lg:text-base">
               เลือกวันเริ่มเรียนด้านบน แล้วกด “สร้างตารางอัตโนมัติ”
             </div>
           )}
 
           {/* Editable session rows */}
-          {rows.length > 0 && (
+          {rows.length > 0 && isPhone && (
+            <div className="divide-y border-y">
+              {rows.map((row, i) => {
+                const st = rowStatus[i] ?? { state: 'idle' };
+                return (
+                  <div key={i} className="space-y-2 py-3">
+                    <div className="flex min-h-11 items-center gap-2">
+                      <span className="font-semibold">คาบที่ <span className="num">{row.sessionNumber}</span></span>
+                      {st.state === 'checking' && <Loader2 className="h-4 w-4 animate-spin text-gray-400" />}
+                      {st.state === 'ok' && <Pill tone="green" size="sm">ว่าง</Pill>}
+                      {st.state === 'conflict' && <Pill tone="red" size="sm">ชน</Pill>}
+                      {st.state === 'warn' && <Pill tone="amber" size="sm">ควรตรวจ</Pill>}
+                      <Button variant="ghost" size="icon" className="ml-auto text-gray-400" aria-label={`ลบคาบที่ ${row.sessionNumber}`} onClick={() => removeRow(i)}>
+                        <Trash2 className="h-5 w-5" />
+                      </Button>
+                    </div>
+                    {(st.state === 'conflict' || st.state === 'warn') && (
+                      <p className={st.state === 'conflict' ? 'text-red-600' : 'text-amber-700'}>{st.messages.join(' • ')}</p>
+                    )}
+                    <DateRangePicker mode="single" value={row.date} onChange={(d) => updateRow(i, { date: d || '' })} placeholder="วันที่" />
+                    <TimeRangePicker
+                      startTime={row.startTime}
+                      endTime={row.endTime}
+                      onStartTimeChange={(v) => updateRow(i, { startTime: v })}
+                      onEndTimeChange={(v) => updateRow(i, { endTime: v })}
+                    />
+                    <div className="grid grid-cols-2 gap-2 [&>*]:min-w-0">
+                      <FormSelect value={row.roomId} onValueChange={(v) => updateRow(i, { roomId: v })} options={roomOptions} placeholder="ห้อง" />
+                      <FormSelect value={row.teacherId} onValueChange={(v) => updateRow(i, { teacherId: v })} options={teacherOptions} placeholder="ครู" />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+          {rows.length > 0 && !isPhone && (
             <div className="border rounded-md overflow-hidden">
-              <div className="grid grid-cols-[40px_150px_1fr_1fr_1fr_90px_40px] gap-2 bg-gray-50 px-3 py-2 text-xs font-medium text-gray-600">
+              <div className="grid grid-cols-[40px_150px_1fr_1fr_1fr_90px_40px] gap-2 bg-gray-50 px-3 py-2 text-xs max-lg:text-sm font-medium text-gray-600">
                 <div>คาบ</div>
                 <div>วันที่</div>
                 <div>เวลา</div>
@@ -320,22 +358,22 @@ export function ResumeClassDialog({
           )}
 
           <div className="flex items-center justify-between">
-            <Button variant="outline" size="sm" onClick={addRow}>
+            <Button variant="outline" size="sm" className="max-lg:h-11 max-lg:text-base" onClick={addRow}>
               <Plus className="h-4 w-4 mr-1" /> เพิ่มคาบ
             </Button>
             <div className="flex items-center gap-2">
-              <Badge variant="secondary" className="text-xs">
+              <Badge variant="secondary" className="text-xs max-lg:text-sm">
                 รวม {rows.length} คาบ
               </Badge>
               {conflictCount > 0 && (
-                <Badge variant="outline" className="text-xs text-red-600 border-red-300">
+                <Badge variant="outline" className="text-xs max-lg:text-sm text-red-600 border-red-300">
                   ชน {conflictCount} คาบ
                 </Badge>
               )}
             </div>
           </div>
 
-          <div className="flex justify-end gap-2 pt-2 border-t">
+          <div className="flex justify-end gap-2 pt-2 border-t max-lg:[&>*]:h-12 max-lg:[&>*]:flex-1">
             <Button variant="outline" onClick={() => onOpenChange(false)} disabled={saving}>
               ยกเลิก
             </Button>

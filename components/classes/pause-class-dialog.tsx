@@ -117,7 +117,7 @@ export function PauseClassDialog({
         </DialogHeader>
 
         <div className="space-y-4 pt-2">
-          <div className="rounded-md bg-amber-50 border border-amber-200 p-3 text-sm text-amber-800">
+          <div className="rounded-md bg-amber-50 border border-amber-200 p-3 text-sm text-amber-800 max-lg:text-base">
             คาบในช่วงที่พักจะถูกยกเลิก <strong>โดยไม่สร้างคาบชดเชย</strong> —
             ถือว่าเลื่อนวันเรียนออกไป (เลื่อนตารางของนักเรียนทั้งห้องตามด้วย)
           </div>
@@ -128,29 +128,29 @@ export function PauseClassDialog({
               type="button"
               onClick={() => setMode('known')}
               className={cn(
-                'rounded-md border p-3 text-left text-sm transition',
+                'rounded-md border p-3 text-left text-sm transition max-lg:text-base',
                 mode === 'known' ? 'border-amber-400 bg-amber-50 ring-1 ring-amber-300' : 'border-gray-200 hover:bg-gray-50'
               )}
             >
               <div className="font-medium">รู้วันกลับ</div>
-              <div className="text-xs text-gray-500 mt-0.5">เลือกช่วง แล้วเลื่อนเรียนต่อให้อัตโนมัติ</div>
+              <div className="text-xs max-lg:text-sm text-gray-500 mt-0.5">เลือกช่วง แล้วเลื่อนเรียนต่อให้อัตโนมัติ</div>
             </button>
             <button
               type="button"
               onClick={() => setMode('open')}
               className={cn(
-                'rounded-md border p-3 text-left text-sm transition',
+                'rounded-md border p-3 text-left text-sm transition max-lg:text-base',
                 mode === 'open' ? 'border-amber-400 bg-amber-50 ring-1 ring-amber-300' : 'border-gray-200 hover:bg-gray-50'
               )}
             >
               <div className="font-medium">ยังไม่รู้วันกลับ</div>
-              <div className="text-xs text-gray-500 mt-0.5">พักไว้ก่อน ค่อยกด “กลับมาเรียน” ทีหลัง</div>
+              <div className="text-xs max-lg:text-sm text-gray-500 mt-0.5">พักไว้ก่อน ค่อยกด “กลับมาเรียน” ทีหลัง</div>
             </button>
           </div>
 
           {mode === 'known' ? (
             <div className="space-y-1.5">
-              <Label className="text-sm font-medium">ช่วงวันที่พัก (จาก – ถึง)</Label>
+              <Label className="text-sm font-medium max-lg:text-base">ช่วงวันที่พัก (จาก – ถึง)</Label>
               <DateRangePicker
                 mode="range"
                 value={range}
@@ -160,7 +160,7 @@ export function PauseClassDialog({
             </div>
           ) : (
             <div className="space-y-1.5">
-              <Label className="text-sm font-medium">พักตั้งแต่วันที่</Label>
+              <Label className="text-sm font-medium max-lg:text-base">พักตั้งแต่วันที่</Label>
               <DateRangePicker
                 mode="single"
                 value={openFrom}
@@ -171,18 +171,18 @@ export function PauseClassDialog({
           )}
 
           {((mode === 'known' && range.from && range.to) || (mode === 'open' && openFrom)) && (
-            <div className="flex items-center gap-2">
-              <Badge variant={affectedCount > 0 ? 'secondary' : 'outline'} className="text-xs">
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge variant={affectedCount > 0 ? 'secondary' : 'outline'} className="text-xs max-lg:text-sm">
                 จะยกเลิก {affectedCount} คาบ
               </Badge>
               {mode === 'known' && affectedCount > 0 && (
-                <span className="text-xs text-gray-500">แล้วเลื่อนไปต่อท้ายให้อัตโนมัติ</span>
+                <span className="text-xs max-lg:text-sm text-gray-500">แล้วเลื่อนไปต่อท้ายให้อัตโนมัติ</span>
               )}
             </div>
           )}
 
           <div className="space-y-1.5">
-            <Label className="text-sm font-medium">เหตุผล (ไม่บังคับ)</Label>
+            <Label className="text-sm font-medium max-lg:text-base">เหตุผล (ไม่บังคับ)</Label>
             <Textarea
               value={reason}
               onChange={(e) => setReason(e.target.value)}
@@ -191,7 +191,7 @@ export function PauseClassDialog({
             />
           </div>
 
-          <div className="flex justify-end gap-2 pt-2">
+          <div className="flex justify-end gap-2 pt-2 max-lg:[&>*]:h-12 max-lg:[&>*]:flex-1">
             <Button variant="outline" onClick={() => onOpenChange(false)} disabled={saving}>
               ยกเลิก
             </Button>

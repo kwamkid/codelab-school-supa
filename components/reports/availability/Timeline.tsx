@@ -128,13 +128,13 @@ export function Timeline({
   }
 
   return (
-    <Card>
-      <CardContent className="p-6">
+    <Card className="max-lg:border-0 max-lg:rounded-[var(--app-radius)] max-lg:py-0 max-lg:shadow-[var(--app-shadow)]">
+      <CardContent className="p-6 max-lg:p-3.5">
         <div className="overflow-x-auto overflow-y-visible">
           <div className="min-w-[800px]">
             {/* Time Header */}
             <div className="flex border-b pb-2 mb-4">
-              <div className="w-28 font-medium text-sm">ห้อง / เวลา</div>
+              <div className="w-28 font-medium text-sm max-lg:sticky max-lg:left-0 max-lg:z-10 max-lg:w-24 max-lg:shrink-0 max-lg:bg-card">ห้อง / เวลา</div>
               <div className="flex-1 relative h-10">
                 {/* Time labels */}
                 <div className="absolute inset-0 flex">
@@ -162,13 +162,13 @@ export function Timeline({
                 return (
                   <div key={room.id} className="flex items-stretch">
                     {/* Room Name */}
-                    <div className="w-28 py-3 pr-4">
-                      <div className="font-medium text-sm">{room.name}</div>
-                      <div className="text-xs text-gray-500">จุ {room.capacity} คน</div>
+                    <div className="w-28 py-3 pr-4 max-lg:sticky max-lg:left-0 max-lg:z-10 max-lg:w-24 max-lg:shrink-0 max-lg:bg-card max-lg:pr-2">
+                      <div className="font-medium text-sm max-lg:text-base max-lg:leading-snug">{room.name}</div>
+                      <div className="text-xs text-gray-500 max-lg:text-sm">จุ {room.capacity} คน</div>
                     </div>
                     
                     {/* Timeline */}
-                    <div className="flex-1 relative bg-gray-50 rounded-lg h-16">
+                    <div className="flex-1 relative bg-gray-50 rounded-lg h-16 max-lg:isolate">
                       {/* Grid lines */}
                       <div className="absolute inset-0 flex">
                         {generateTimeSlots(timeRange.start, timeRange.end).map((_, idx) => (
@@ -259,7 +259,7 @@ export function Timeline({
                                   opacity: opacity
                                 }}
                               >
-                                <div className="text-xs font-medium truncate">
+                                <div className="text-xs font-medium truncate max-lg:text-sm">
                                   {displayName}
                                 </div>
                               </div>
@@ -280,7 +280,7 @@ export function Timeline({
                                       </span>
                                     )}
                                   </h4>
-                                  <p className="text-xs text-gray-500 mt-0.5">
+                                  <p className="text-xs text-gray-500 mt-0.5 max-lg:text-sm">
                                     {busySlot.type === 'class' ? (
                                       busySlot.isCompleted ? 'คลาสจบแล้ว' : 'คลาสปกติ'
                                     ) : 
@@ -288,7 +288,7 @@ export function Timeline({
                                   </p>
                                 </div>
                                 
-                                <div className="space-y-2 text-sm">
+                                <div className="space-y-2 text-sm max-lg:text-base">
                                   <div className="flex items-start gap-2">
                                     <Clock className="h-4 w-4 text-gray-400 mt-0.5" />
                                     <span className="text-gray-700">{busySlot.startTime} - {busySlot.endTime}</span>
@@ -348,7 +348,7 @@ export function Timeline({
             </div>
             
             {/* Legend */}
-            <div className="mt-6 pt-4 border-t">
+            <div className="mt-6 pt-4 border-t max-lg:sticky max-lg:left-0 max-lg:mt-4 max-lg:w-[calc(100vw-3.75rem)]">
               <p className="text-sm font-medium mb-3">สีแสดงประเภท:</p>
               <div className="flex flex-wrap items-center gap-4 text-sm">
                 <div className="flex items-center gap-2">
@@ -363,7 +363,7 @@ export function Timeline({
                   <div className="w-4 h-4 rounded" style={{ backgroundColor: '#9CA3AF', border: '1px solid #6B7280' }}></div>
                   <span>คลาสจบแล้ว</span>
                 </div>
-                <div className="text-gray-500 text-xs ml-4">
+                <div className="text-gray-500 text-xs ml-4 max-lg:ml-0 max-lg:text-sm">
                   * คลาสปกติจะแสดงสีตามวิชา
                 </div>
               </div>
@@ -379,7 +379,7 @@ export function Timeline({
                           className="w-4 h-4 rounded border border-gray-300" 
                           style={{ backgroundColor: subject.color }}
                         ></div>
-                        <span className="text-xs">{subject.name}</span>
+                        <span className="text-xs max-lg:text-sm">{subject.name}</span>
                       </div>
                     ))}
                   </div>

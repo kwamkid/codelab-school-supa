@@ -10,18 +10,20 @@ import {
 } from 'recharts'
 import { Banknote, CalendarCheck, ClipboardList, MessageSquare, RefreshCw, TestTube, UserPlus, UserX } from 'lucide-react'
 import { useAdminJson } from '@/hooks/useAdminJson'
+import { usePageRefresh } from '@/hooks/usePageRefresh'
 import { RoleGate } from '@/components/auth/role-gate'
 import { PageHeader } from '@/components/ui/page-header'
 import { Button } from '@/components/ui/button'
 import { FormSelect } from '@/components/ui/form-select'
-import { DataTable, type DataTableColumn } from '@/components/ui/data-table'
+import type { DataTableColumn } from '@/components/ui/data-table'
 import { PageLoading } from '@/components/ui/loading'
 import { LoadingOverlay } from '@/components/ui/loading-overlay'
 import { StickyBar } from '@/components/ui/sticky-bar'
 import { KpiCard } from '@/components/ui/kpi-card'
 import { ChartCard } from '@/components/ui/chart-card'
-import { rateColumn } from '@/components/ui/rate-cell'
+import { RateBadge, rateColumn } from '@/components/ui/rate-cell'
 import { Pill } from '@/components/ui/pill'
+import { ReportTable } from '@/components/reports/report-phone'
 import { formatBaht, formatCompact, formatNumber, percentText, thaiDateLabel, thaiMonthLabel } from '@/lib/format'
 import { CHART_COLORS, branchColor, chartAxisTick, chartGridProps, chartLegendStyle } from '@/lib/chart-theme'
 import { cn } from '@/lib/utils'
@@ -73,6 +75,7 @@ export default function SummaryPage() {
 }
 
 function Summary() {
+  usePageRefresh()
   const [range, setRange] = useState('3')
   const [teacherMonth, setTeacherMonth] = useState(ALL)
   const { data, loading, reload } = useAdminJson<SummaryData>(`/api/admin/reports/summary?months=${range}`)
@@ -210,33 +213,34 @@ function Summary() {
   ]
 
   return (
-    <div className="p-4 sm:p-6 text-base relative min-w-0">
+    <div className="app-page lg:p-6 text-base relative min-w-0">
       <LoadingOverlay show={loading && !!data} />
       <div className={cn('min-w-0', loading && data && 'pointer-events-none')}>
         <PageHeader
+          className="mb-2 lg:mb-6"
           title="สรุปผลย้อนหลัง"
           icon={ClipboardList}
           iconColor="text-indigo-600"
           description="ยอดขาย · ครูเช็คชื่อ · Teacher Feedback รายเดือน"
           action={
-            <Button variant="outline" onClick={reload} disabled={loading}>
+            <Button variant="outline" className="max-lg:hidden" onClick={reload} disabled={loading}>
               <RefreshCw className={cn('h-4 w-4 mr-2', loading && 'animate-spin')} /> รีเฟรช
             </Button>
           }
         />
 
-        <div className="space-y-6 min-w-0">
-          <StickyBar>
-            <FormSelect value={range} onValueChange={setRange} options={RANGE_OPTIONS} className="w-[280px]" />
+        <div className="space-y-4 lg:space-y-6 min-w-0">
+          <StickyBar className="report-bar">
+            <FormSelect value={range} onValueChange={setRange} options={RANGE_OPTIONS} className="lg:w-[280px]" />
             {data && (
-              <span className="text-gray-500">
+              <span className="text-gray-500 max-lg:hidden">
                 ข้อมูลสด · ดึงล่าสุด {generatedAt} น. · {rangeText} · * = ถึงวันที่ {thaiDateLabel(data.today)}
               </span>
             )}
           </StickyBar>
 
           {/* KPI */}
-          <div className="grid grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6 gap-4">
+          <div className="report-kpis grid grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6 gap-4">
             <KpiCard icon={Banknote} gradient="indigo" label="ยอดขาย" value={formatBaht(salesTotal.sales)} sub={`รับเงินจริง ${formatBaht(salesTotal.cash)}`} />
             <KpiCard icon={UserPlus} gradient="blue" label="ลงทะเบียน" value={`${formatNumber(salesTotal.enrollments)} รายการ`} sub={`ครอบครัวใหม่ ${formatNumber(data?.newFamiliesInRange)}`} />
             <KpiCard icon={TestTube} gradient="cyan" label="ทดลองเรียน" value={`${formatNumber(salesTotal.trialAttended)} / ${formatNumber(salesTotal.trialBookings)}`} sub="มาเรียน / จอง" />
@@ -246,7 +250,7 @@ function Summary() {
           </div>
 
           {/* ---------- ยอดขาย ---------- */}
-          <ChartCard title="ยอดขายรายเดือน" description="แท่ง = ยอดขาย (นับตามวันลงทะเบียน) แยกสาขา · เส้น = เงินที่รับจริงในเดือนนั้น">
+          <ChartCard className="report-card" title="ยอดขายรายเดือน" description="แท่ง = ยอดขาย (นับตามวันลงทะเบียน) แยกสาขา · เส้น = เงินที่รับจริงในเดือนนั้น">
             <ResponsiveContainer width="100%" height={300}>
               <ComposedChart data={sales} margin={{ top: 8, right: 8, left: 8, bottom: 0 }}>
                 <CartesianGrid {...chartGridProps} />
@@ -257,17 +261,26 @@ function Summary() {
                 {branches.map((b) => (
                   <Bar key={b.id} dataKey={`sales_${b.id}`} name={b.name} stackId="s" fill={colorOf(b.id)} />
                 ))}
-                <Line type="linear" dataKey="cash" name="รับเงินจริง" stroke={CHART_COLORS.ink} strokeWidth={2} dot={{ r: 3 }} />
+                <Line className="chart-ink" type="linear" dataKey="cash" name="รับเงินจริง" stroke={CHART_COLORS.ink} strokeWidth={2} dot={{ r: 3 }} />
               </ComposedChart>
             </ResponsiveContainer>
           </ChartCard>
 
-          <ChartCard title="ตัวเลขยอดขาย" contentClassName="overflow-x-auto">
-            <DataTable storageKey="rpt-summary-sales" columns={salesColumns} data={sales} getRowId={(r) => String(r.month)} hideFooter />
+          <ChartCard className="report-card" title="ตัวเลขยอดขาย" contentClassName="overflow-x-auto">
+            <ReportTable
+              storageKey="rpt-summary-sales" columns={salesColumns} data={sales} getRowId={(r) => String(r.month)} hideFooter
+              phone={{
+                title: (r) => r.label,
+                note: (r) => <>รับเงินจริง <span className="num">{formatBaht(r.cash)}</span></>,
+                value: (r) => <span className="num">{formatBaht(r.sales)}</span>,
+                hide: ['label', 'sales', 'cash'],
+                limit: 13,
+              }}
+            />
           </ChartCard>
 
           {/* ---------- เช็คชื่อ + Feedback ---------- */}
-          <ChartCard
+          <ChartCard className="report-card"
             title="ครูเช็คชื่อ + Teacher Feedback รายเดือน"
             description="นับเฉพาะคาบเรียนปกติที่สอนไปแล้ว (ไม่รวมคาบยกเลิก) · ครูเช็คเอง = ผู้กดบันทึกเป็นบัญชีของครูคนนั้น"
           >
@@ -286,17 +299,34 @@ function Summary() {
             </ResponsiveContainer>
           </ChartCard>
 
-          <ChartCard title="ตัวเลขเช็คชื่อ + Feedback" contentClassName="overflow-x-auto">
-            <DataTable storageKey="rpt-summary-teach" columns={teachColumns} data={teach} getRowId={(r) => r.month} hideFooter />
+          <ChartCard className="report-card" title="ตัวเลขเช็คชื่อ + Feedback" contentClassName="overflow-x-auto">
+            <ReportTable
+              storageKey="rpt-summary-teach" columns={teachColumns} data={teach} getRowId={(r) => r.month} hideFooter
+              phone={{
+                title: (r) => r.label,
+                note: (r) => <>เช็คชื่อ <span className="num">{formatNumber(r.checked)}</span> จาก <span className="num">{formatNumber(r.sessions)}</span> คาบ</>,
+                value: (r) => <RateBadge value={n(r.checked)} total={n(r.sessions)} />,
+                hide: ['label', 'sessions', 'checked', 'checkedRate'],
+                limit: 13,
+              }}
+            />
           </ChartCard>
 
-          <ChartCard
+          <ChartCard className="report-card"
             title="รายครู"
             description="เรียงตามจำนวนคาบที่สอน · ต้องคุย = สอน 10 คาบขึ้นไปแต่เช็คชื่อไม่ถึง 25% · เขียนประจำ = มี Feedback ตั้งแต่ 25% ของคาบ"
-            action={<FormSelect value={teacherMonth} onValueChange={setTeacherMonth} options={monthOptions} className="w-[240px]" />}
+            action={<FormSelect value={teacherMonth} onValueChange={setTeacherMonth} options={monthOptions} className="lg:w-[240px]" />}
             contentClassName="overflow-x-auto"
           >
-            <DataTable storageKey="rpt-summary-teachers" columns={teacherColumns} data={teachers} getRowId={(t) => t.id} hideFooter />
+            <ReportTable
+              storageKey="rpt-summary-teachers" columns={teacherColumns} data={teachers} getRowId={(t) => t.id} hideFooter
+              phone={{
+                title: (t) => teacherColumns[0].render(t, 0),
+                note: (t) => <>เช็คชื่อ <span className="num">{formatNumber(t.checked)}</span> จาก <span className="num">{formatNumber(t.sessions)}</span> คาบ</>,
+                value: (t) => <RateBadge value={t.checked} total={n(t.sessions)} />,
+                hide: ['name', 'sessions', 'checked', 'checkedRate'],
+              }}
+            />
           </ChartCard>
         </div>
       </div>

@@ -36,38 +36,14 @@ import { toast } from 'sonner'
 import { Tooltip } from '@/components/ui/tooltip'
 
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
-interface SchoolWithBranch {
-  displayName: string
-  count: number
-  variants: string[]
-  byBranch: Record<string, number>
-}
-
-interface BranchStat {
-  branchId: string
-  branchName: string
-  count: number
-}
-
-interface StudentStats {
-  total: number
-  active: number
-  inactive: number
-  byGender: { male: number; female: number }
-  byGradeLevel: Array<{
-    gradeLevel: string
-    category: string
-    count: number
-  }>
-  bySchool: SchoolWithBranch[]
-  byBranch: BranchStat[]
-  noSchool: number
-  noGrade: number
-}
+import { useIsAppShell } from '@/hooks/useMediaQuery'
+import { usePageRefresh } from '@/hooks/usePageRefresh'
+import { StudentsReportPhone, type SchoolWithBranch, type StudentStats } from '@/components/reports/phone/students-report-phone'
 
 export default function StudentReportPage() {
   const { selectedBranchId, isAllBranches } = useBranch()
   const { isSuperAdmin } = useAuth()
+  const isPhone = useIsAppShell()
   const [loading, setLoading] = useState(true)
   const [stats, setStats] = useState<StudentStats | null>(null)
 
@@ -108,6 +84,8 @@ export default function StudentReportPage() {
   useEffect(() => {
     loadData()
   }, [selectedBranchId, statusFilter])
+
+  usePageRefresh(loadData)
 
   const handleStatusChange = (value: string) => {
     setStatusFilter(value)
@@ -303,7 +281,22 @@ export default function StudentReportPage() {
   }
 
   return (
-    <div className="space-y-6 p-6">
+    <>
+    {isPhone ? (
+      <StudentsReportPhone
+        loading={loading}
+        stats={stats}
+        status={statusFilter}
+        onStatus={handleStatusChange}
+        allBranches={isAllBranches}
+        schools={filteredSchools}
+        search={schoolSearch}
+        onSearch={setSchoolSearch}
+        onExport={handleExportSchoolCSV}
+        onManage={isSuperAdmin() ? handleOpenMerge : undefined}
+      />
+    ) : (
+    <div className="hidden space-y-6 p-6 lg:block">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
@@ -565,6 +558,9 @@ export default function StudentReportPage() {
         </>
       )}
 
+    </div>
+    )}
+
       {/* Merge Dialog */}
       <Dialog open={mergeOpen} onOpenChange={setMergeOpen}>
         <DialogContent className="max-w-lg max-h-[80vh] overflow-y-auto">
@@ -581,9 +577,9 @@ export default function StudentReportPage() {
           <div className="space-y-4">
             {/* Normalize Button */}
             <div className="flex items-center justify-between p-3 bg-yellow-50 border border-yellow-200 rounded-lg">
-              <div className="text-sm">
+              <div className="text-sm max-lg:text-base">
                 <p className="font-medium">Normalize ข้อมูลทั้งหมด</p>
-                <p className="text-muted-foreground text-xs">ตัดคำนำหน้า โรงเรียน/รร. อัตโนมัติ</p>
+                <p className="text-muted-foreground text-xs max-lg:text-sm">ตัดคำนำหน้า โรงเรียน/รร. อัตโนมัติ</p>
               </div>
               <Button
                 variant="outline"
@@ -611,7 +607,7 @@ export default function StudentReportPage() {
               {filteredMergeSchools.map((school) => (
                 <label
                   key={school.name}
-                  className={`flex items-center gap-3 p-2 rounded-md cursor-pointer hover:bg-gray-50 ${
+                  className={`flex items-center gap-3 p-2 rounded-md cursor-pointer max-lg:min-h-11 hover:bg-gray-50 ${
                     selectedSchools.has(school.name) ? 'bg-blue-50 border border-blue-200' : ''
                   }`}
                 >
@@ -619,8 +615,8 @@ export default function StudentReportPage() {
                     checked={selectedSchools.has(school.name)}
                     onCheckedChange={() => toggleSchoolSelection(school.name)}
                   />
-                  <span className="flex-1 text-sm">{school.name}</span>
-                  <Badge variant="secondary" className="text-xs">{school.count}</Badge>
+                  <span className="flex-1 text-sm max-lg:text-base">{school.name}</span>
+                  <Badge variant="secondary" className="text-xs max-lg:text-sm">{school.count}</Badge>
                 </label>
               ))}
               {filteredMergeSchools.length === 0 && (
@@ -634,7 +630,7 @@ export default function StudentReportPage() {
 
             {/* Selected count */}
             {selectedSchools.size > 0 && (
-              <p className="text-xs text-muted-foreground">
+              <p className="text-xs text-muted-foreground max-lg:text-sm">
                 เลือกแล้ว {selectedSchools.size} รายการ
               </p>
             )}
@@ -642,12 +638,12 @@ export default function StudentReportPage() {
             {/* Merge Target Selection */}
             {selectedSchools.size >= 2 && (
               <div className="p-3 bg-blue-50 border border-blue-200 rounded-lg space-y-2">
-                <p className="text-sm font-medium">เลือกชื่อหลักที่จะใช้:</p>
+                <p className="text-sm font-medium max-lg:text-base">เลือกชื่อหลักที่จะใช้:</p>
                 <RadioGroup value={mergeTarget} onValueChange={setMergeTarget} className="gap-1">
                   {Array.from(selectedSchools).map((name) => (
                     <label
                       key={name}
-                      className={`flex items-center gap-2 p-2 rounded cursor-pointer hover:bg-blue-100 ${
+                      className={`flex items-center gap-2 p-2 rounded cursor-pointer max-lg:min-h-11 hover:bg-blue-100 ${
                         mergeTarget === name ? 'bg-blue-100 font-medium' : ''
                       }`}
                     >
@@ -674,6 +670,6 @@ export default function StudentReportPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </>
   )
 }

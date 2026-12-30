@@ -16,12 +16,14 @@ import {
   Bar, CartesianGrid, ComposedChart, Legend, Line, ResponsiveContainer, Tooltip as ChartTooltip, XAxis, YAxis,
 } from 'recharts'
 import { CalendarClock, CalendarX2, PiggyBank, Repeat, School, TrendingUp, UserX } from 'lucide-react'
-import { DataTable, type DataTableColumn } from '@/components/ui/data-table'
+import type { DataTableColumn } from '@/components/ui/data-table'
 import { EmptyState } from '@/components/ui/empty-state'
 import { KpiCard } from '@/components/ui/kpi-card'
 import { ChartCard } from '@/components/ui/chart-card'
+import { BranchBadge } from '@/components/ui/branch-badge'
 import { Pill } from '@/components/ui/pill'
 import { Button } from '@/components/ui/button'
+import { ReportTable } from '@/components/reports/report-phone'
 import { addMonthsYm, formatBaht, formatCompact, percent, percentText, thaiDateLabel, thaiMonthLabel } from '@/lib/format'
 import { CHART_COLORS, chartAxisTick, chartGridProps, chartLegendStyle } from '@/lib/chart-theme'
 import { getShortDayName } from '@/lib/utils'
@@ -204,10 +206,10 @@ export function ExecutiveClasses({ data, branch, branchName, months, today }: Pr
   ]
 
   return (
-    <div className="space-y-6 min-w-0">
+    <div className="space-y-4 lg:space-y-6 min-w-0">
       <h2 className="text-xl font-semibold text-gray-900 pt-2">คลาสเรียน</h2>
 
-      <div className="grid grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6 gap-4">
+      <div className="report-kpis grid grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6 gap-4">
         <KpiCard icon={School} gradient="blue" label="กำลังเรียนอยู่" value={`${active.classes} คลาส`}
           sub={`${active.students} คน · เต็ม ${percentText(active.students, active.seats)}`} />
         <KpiCard icon={CalendarClock} gradient={upcoming.length <= 2 ? 'rose' : 'violet'} label="กำลังจะเริ่ม (60 วัน)" value={`${upcoming.length} คลาส`}
@@ -222,8 +224,8 @@ export function ExecutiveClasses({ data, branch, branchName, months, today }: Pr
           sub={`ขาดติดกัน 3 ครั้งขึ้นไป ${riskStudents.filter((r) => r.streak >= 3).length} คน`} />
       </div>
 
-      <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
-        <ChartCard title="คลาสเปิดใหม่รายเดือน" description="นับตามวันเริ่มคลาส (ไม่รวมคลาสที่ยกเลิก) · เส้น = อัตราเต็มห้อง (นักเรียน ÷ ที่นั่ง) · * = เดือนที่ยังไม่จบ">
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 lg:gap-6">
+        <ChartCard className="report-card" title="คลาสเปิดใหม่รายเดือน" description="นับตามวันเริ่มคลาส (ไม่รวมคลาสที่ยกเลิก) · เส้น = อัตราเต็มห้อง (นักเรียน ÷ ที่นั่ง) · * = เดือนที่ยังไม่จบ">
           <ResponsiveContainer width="100%" height={300}>
             <ComposedChart data={monthly} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
               <CartesianGrid {...chartGridProps} />
@@ -239,7 +241,7 @@ export function ExecutiveClasses({ data, branch, branchName, months, today }: Pr
           </ResponsiveContainer>
         </ChartCard>
 
-        <ChartCard title="อัตราเรียนต่อ" description="เด็กที่เรียนจบคลาสในเดือนนั้น แล้วลงคลาสถัดไป (เริ่มภายใน 30 วันก่อน – 60 วันหลังวันจบ) · เดือนล่าสุดจะค่อย ๆ ขึ้น">
+        <ChartCard className="report-card" title="อัตราเรียนต่อ" description="เด็กที่เรียนจบคลาสในเดือนนั้น แล้วลงคลาสถัดไป (เริ่มภายใน 30 วันก่อน – 60 วันหลังวันจบ) · เดือนล่าสุดจะค่อย ๆ ขึ้น">
           <ResponsiveContainer width="100%" height={300}>
             <ComposedChart data={monthly} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
               <CartesianGrid {...chartGridProps} />
@@ -256,8 +258,8 @@ export function ExecutiveClasses({ data, branch, branchName, months, today }: Pr
         </ChartCard>
       </div>
 
-      <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
-        <ChartCard title="ยอดขายต่อคลาส" description="ยอดลงทะเบียนรวม ÷ จำนวนคลาสที่เปิดในเดือนนั้น (ตามวันเริ่มคลาส) · เส้น = นักเรียนเฉลี่ยต่อคลาส">
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 lg:gap-6">
+        <ChartCard className="report-card" title="ยอดขายต่อคลาส" description="ยอดลงทะเบียนรวม ÷ จำนวนคลาสที่เปิดในเดือนนั้น (ตามวันเริ่มคลาส) · เส้น = นักเรียนเฉลี่ยต่อคลาส">
           <ResponsiveContainer width="100%" height={300}>
             <ComposedChart data={monthly} margin={{ top: 8, right: 8, left: 8, bottom: 0 }}>
               <CartesianGrid {...chartGridProps} />
@@ -272,31 +274,50 @@ export function ExecutiveClasses({ data, branch, branchName, months, today }: Pr
           </ResponsiveContainer>
         </ChartCard>
 
-        <ChartCard
+        <ChartCard className="report-card"
           title="เด็กเสี่ยงเลิกเรียน"
-          description="ไม่ได้มาเรียนติดกันตั้งแต่ 2 ครั้งล่าสุดที่เช็คชื่อ (คลาสที่กำลังเรียน) · คลิกแถวเพื่อเปิดหน้าคลาส"
+          description={<>ไม่ได้มาเรียนติดกันตั้งแต่ 2 ครั้งล่าสุดที่เช็คชื่อ (คลาสที่กำลังเรียน)<span className="max-lg:hidden"> · คลิกแถวเพื่อเปิดหน้าคลาส</span></>}
           action={<Button asChild variant="outline"><Link href="/followups#at_risk">บันทึกการโทร</Link></Button>}
-          contentClassName="overflow-x-auto max-h-[420px] overflow-y-auto"
+          contentClassName="overflow-x-auto lg:max-h-[420px] lg:overflow-y-auto"
         >
           {riskStudents.length === 0 ? (
             <EmptyState icon={UserX} title="ไม่มีเด็กที่ขาดติดกัน" />
           ) : (
-            <DataTable
+            <ReportTable
               storageKey="rpt-business-at-risk"
               columns={riskColumns}
               data={riskStudents}
               getRowId={(r) => r.enrollmentId}
               onRowClick={(r) => rowLink(r.classId)()}
               hideFooter
+              phone={{
+                title: (r) => r.studentNickname || r.studentName,
+                note: (r) => r.subject,
+                value: (r) => <Pill tone={r.streak >= 3 ? 'red' : 'amber'}>ขาด {r.streak} ครั้ง</Pill>,
+                hide: riskColumns.map((c) => c.key),
+                more: (r) => (
+                  <>
+                    <PhoneDetail label="ผู้ปกครอง">{r.parentName || '—'}</PhoneDetail>
+                    <PhoneDetail label="มาล่าสุด">{r.lastPresent ? thaiDateLabel(r.lastPresent) : 'ยังไม่เคยมา'}</PhoneDetail>
+                    <PhoneDetail label="ขาด / ลา ป่วย"><span className="num">{r.absent} / {r.excused}</span></PhoneDetail>
+                    {r.teacher && <PhoneDetail label="ครู">{r.teacher}</PhoneDetail>}
+                    {isAll && <PhoneDetail label="สาขา"><BranchBadge branchId={r.branchId} name={branchName(r.branchId)} size="sm" /></PhoneDetail>}
+                    <div className="grid auto-cols-fr grid-flow-col gap-2 pt-1">
+                      {r.parentPhone && <a href={`tel:${r.parentPhone}`} className="tone-btn m-pressable" data-tone="green">โทร</a>}
+                      <Link href={`/classes/${r.classId}`} className="tone-btn m-pressable" data-tone="blue">เปิดคลาส</Link>
+                    </div>
+                  </>
+                ),
+              }}
             />
           )}
         </ChartCard>
       </div>
 
-      <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
-        <ChartCard
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 lg:gap-6">
+        <ChartCard className="report-card"
           title="กำลังจะเริ่ม (60 วันข้างหน้า)"
-          description="คลิกแถวเพื่อเปิดหน้าคลาส · ป้ายแดง = นักเรียนยังไม่ถึงจำนวนขั้นต่ำ"
+          description={<><span className="max-lg:hidden">คลิกแถวเพื่อเปิดหน้าคลาส · </span>ป้ายแดง = นักเรียนยังไม่ถึงจำนวนขั้นต่ำ</>}
           contentClassName="overflow-x-auto"
         >
           {upcoming.length === 0 ? (
@@ -306,10 +327,10 @@ export function ExecutiveClasses({ data, branch, branchName, months, today }: Pr
           )}
         </ChartCard>
 
-        <ChartCard
+        <ChartCard className="report-card"
           title={`จบใน${thaiMonthLabel(today.slice(0, 7)).split(' ')[0]}`}
-          description="ใช้วางแผนเปิดรุ่นต่อให้เด็กลงเรียนต่อ · คลิกแถวเพื่อเปิดหน้าคลาส"
-          contentClassName="overflow-x-auto max-h-[480px] overflow-y-auto"
+          description={<>ใช้วางแผนเปิดรุ่นต่อให้เด็กลงเรียนต่อ<span className="max-lg:hidden"> · คลิกแถวเพื่อเปิดหน้าคลาส</span></>}
+          contentClassName="overflow-x-auto lg:max-h-[480px] lg:overflow-y-auto"
         >
           {ending.length === 0 ? (
             <EmptyState icon={Repeat} title="ไม่มีคลาสที่จบเดือนนี้" />
@@ -373,5 +394,35 @@ function ClassTable({ rows, storageKey, dateKey, dateLabel, today, isAll, branch
       ),
     },
   ]
-  return <DataTable storageKey={storageKey} columns={columns} data={rows} getRowId={(c) => c.id} onRowClick={(c) => onRow(c.id)()} hideFooter />
+  return (
+    <ReportTable
+      storageKey={storageKey} columns={columns} data={rows} getRowId={(c) => c.id} onRowClick={(c) => onRow(c.id)()} hideFooter
+      phone={{
+        href: (c) => `/classes/${c.id}`,
+        title: (c) => c.subject,
+        note: (c) => (
+          <>
+            <span className="block">{dateLabel} {thaiDateLabel(c[dateKey])}{isAll && ` · ${branchName(c.branchId)}`}</span>
+            <span className="block">{daysText(c.daysOfWeek)} {c.startTime && `${c.startTime}–${c.endTime}`}{c.teacher && ` · ครู${c.teacher}`}</span>
+            {c.status === 'draft' && <Pill tone="gray" size="sm">ร่าง</Pill>}
+          </>
+        ),
+        value: (c) => (
+          <>
+            <span className="num block">{c.students}/{c.maxStudents ?? '?'}</span>
+            {c.minStudents != null && c.students < c.minStudents && <Pill tone="red" size="sm">ขั้นต่ำ {c.minStudents}</Pill>}
+          </>
+        ),
+      }}
+    />
+  )
+}
+
+function PhoneDetail({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="report-detail">
+      <span className="report-detail-label">{label}</span>
+      <span className="min-w-0 text-right">{children}</span>
+    </div>
+  )
 }

@@ -26,6 +26,10 @@ import {
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { type TeacherRow, type SessionRef, dayLabel, pct, grade } from '@/lib/teacher-kpi'
+import { useIsAppShell } from '@/hooks/useMediaQuery'
+import { usePageRefresh } from '@/hooks/usePageRefresh'
+import { ReportTiles } from '@/components/reports/phone/report-blocks'
+import { TeacherMonthlyPhone } from '@/components/reports/phone/teacher-monthly-phone'
 
 interface ReportData {
   month: string
@@ -163,6 +167,7 @@ const columns: DataTableColumn<TeacherRow>[] = [
 
 export default function TeacherMonthlyReportPage() {
   const { selectedBranchId } = useBranch()
+  const isPhone = useIsAppShell()
   const [month, setMonth] = useState(currentMonthStr())
   const [data, setData] = useState<ReportData | null>(null)
   const [loading, setLoading] = useState(true)
@@ -184,6 +189,7 @@ export default function TeacherMonthlyReportPage() {
   }, [month, selectedBranchId])
 
   useEffect(() => { load() }, [load])
+  usePageRefresh(load)
 
   const t = data?.totals
 
@@ -216,8 +222,35 @@ export default function TeacherMonthlyReportPage() {
 
   if (loading && !data) return <PageLoading />
 
+  // phone: month, tiles, one card per teacher
+  if (isPhone) {
+    return (
+      <div className="space-y-3">
+        <MonthPicker value={month} onChange={setMonth} />
+        <div className={cn('space-y-3', loading && 'opacity-60')}>
+          <div className="flex items-center justify-between gap-3">
+            <p className="text-muted-foreground">{data?.partial && `นับถึง ${dayLabel(data.cutoff)} (ยังไม่จบเดือน)`}</p>
+            <Button variant="outline" onClick={exportCsv} disabled={!rows.length}><Download className="mr-2 size-5" />CSV</Button>
+          </div>
+          <ReportTiles tiles={[
+            { label: 'คาบที่สอน', value: t?.sessions ?? 0, sub: `ชดเชย ${t?.makeup ?? 0} · ทดลอง ${t?.trial ?? 0}`, tone: 'blue' },
+            { label: 'เช็คชื่อแล้ว', value: `${pct(t?.checked ?? 0, t?.sessions ?? 0)}%`, sub: `ยังไม่เช็ค ${(t?.sessions ?? 0) - (t?.checked ?? 0)} คาบ`, tone: 'aqua' },
+            { label: 'ครูเช็คเอง', value: `${pct(t?.selfChecked ?? 0, t?.sessions ?? 0)}%`, sub: `คนอื่นเช็คให้ ${(t?.otherChecked ?? 0) + (t?.unknownChecked ?? 0)} คาบ`, tone: 'violet' },
+            { label: 'ส่ง Feedback', value: `${pct(t?.fbSessions ?? 0, t?.sessions ?? 0)}%`, sub: `${t?.fbSessions ?? 0} คาบ · ${t?.fbStudents ?? 0} คน`, tone: 'green' },
+            { label: 'ครูที่ยังไม่ส่ง Feedback เลย', value: t?.noFbTeachers ?? 0, sub: `จากครู ${t?.teachers ?? 0} คนที่มีคาบสอน`, tone: 'red' },
+          ]} />
+          {rows.length === 0 ? <p className="soft-card soft-card-note">ไม่มีคาบสอนในเดือนนี้</p> : <TeacherMonthlyPhone rows={rows} />}
+          <div className="space-y-1 text-sm text-muted-foreground">
+            <p>นับเฉพาะคาบที่ผ่านไปแล้ว ไม่รวมคาบที่ยกเลิก ครูสอนแทนนับให้คนที่สอนจริง</p>
+            <p>ผลประเมินคิดจากคาบที่ส่ง Feedback ต่อคาบที่สอน · คาบเก่าที่ไม่รู้ว่าใครเช็ค นับรวมใน “คนอื่นเช็คให้”</p>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
   return (
-    <div className="p-4 sm:p-6 text-base relative">
+    <div className="p-4 sm:p-6 text-base relative max-lg:hidden">
       <LoadingOverlay show={loading && !!data} />
       <div className={cn(loading && data && 'pointer-events-none')}>
         <PageHeader

@@ -10,6 +10,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Download, FileText, Bot, MessageCircle, Braces } from 'lucide-react'
 import { toast } from 'sonner'
 import { useAdminJson } from '@/hooks/useAdminJson'
+import { usePageRefresh } from '@/hooks/usePageRefresh'
 import { authFetch } from '@/lib/auth-fetch'
 import { getAllAdminUsers } from '@/lib/services/admin-users'
 import { RoleGate } from '@/components/auth/role-gate'
@@ -18,10 +19,12 @@ import { StickyBar } from '@/components/ui/sticky-bar'
 import { InfoTip } from '@/components/ui/info-tip'
 import { DateRangePicker } from '@/components/ui/date-range-picker'
 import { FormSelect } from '@/components/ui/form-select'
+import { Switch } from '@/components/ui/switch'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Label } from '@/components/ui/label'
 import { Button } from '@/components/ui/button'
 import { KpiCard } from '@/components/ui/kpi-card'
+import { ReportChips, ReportFold } from '@/components/reports/report-phone'
 import { LoadingOverlay } from '@/components/ui/loading-overlay'
 import { addDaysYmd, bangkokToday, formatNumber } from '@/lib/format'
 
@@ -48,6 +51,7 @@ export default function ChatExportPage() {
 }
 
 function ChatExport() {
+  usePageRefresh()
   const today = bangkokToday()
   const [range, setRange] = useState<{ from: string; to: string }>({ from: addDaysYmd(today, -6), to: today })
   const [channel, setChannel] = useState('all')
@@ -102,8 +106,17 @@ function ChatExport() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 lg:space-y-6">
+      <StickyBar className="report-bar lg:hidden">
+        <DateRangePicker
+          value={range}
+          onChange={(r) => { if (r?.from && r?.to) setRange({ from: r.from, to: r.to }) }}
+          placeholder="แชทระหว่าง"
+        />
+        <ReportChips label="ช่องทาง" options={CHANNEL_OPTIONS} value={channel} onChange={setChannel} />
+      </StickyBar>
       <PageHeader
+        className="hidden lg:flex"
         title="Export แชทให้ AI"
         description="ดาวน์โหลดบทสนทนาไปให้ AI วิเคราะห์ว่าใครตอบดี ตอบตรงคำถาม ปิดการขายได้"
         icon={Bot}
@@ -118,7 +131,24 @@ function ChatExport() {
         }
       />
 
-      <StickyBar>
+      <div className="soft-card lg:hidden">
+        <div className="soft-row">
+          <span className="shrink-0 font-medium">แอดมิน</span>
+          <div className="min-w-0 flex-1">
+            <FormSelect value={admin} onValueChange={setAdmin} options={[{ value: 'all', label: 'ทุกแอดมิน' }, ...admins]} />
+          </div>
+        </div>
+        <Label className="soft-row min-h-14 justify-between text-base font-medium">
+          ใส่ชื่อลูกค้าจริง
+          <Switch checked={names} onCheckedChange={setNames} />
+        </Label>
+        <Label className="soft-row min-h-14 justify-between text-base font-medium">
+          รวมกลุ่ม LINE
+          <Switch checked={groups} onCheckedChange={setGroups} />
+        </Label>
+      </div>
+
+      <StickyBar className="hidden lg:flex">
         <FormSelect value={channel} onValueChange={setChannel} options={CHANNEL_OPTIONS} className="w-full sm:w-44" />
         <FormSelect
           value={admin}
@@ -139,13 +169,13 @@ function ChatExport() {
 
       <div className="relative space-y-4">
         <LoadingOverlay show={loading && !!count} />
-        <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="report-kpis grid grid-cols-2 lg:grid-cols-3 gap-4">
           <KpiCard icon={MessageCircle} label="ห้องแชท" value={count ? formatNumber(count.rooms) : '—'} gradient="indigo" />
           <KpiCard icon={FileText} label="ข้อความ" value={count ? formatNumber(count.messages) : '—'} gradient="blue" />
-          <KpiCard icon={Bot} label="ข้อความที่แอดมินตอบ" value={count ? formatNumber(count.adminMessages) : '—'} gradient="emerald" />
+          <KpiCard icon={Bot} className="max-lg:col-span-2" label="ข้อความที่แอดมินตอบ" value={count ? formatNumber(count.adminMessages) : '—'} gradient="emerald" />
         </div>
         {count?.truncated && (
-          <p className="text-base text-amber-700">⚠️ เกิน 20,000 ข้อความ — ไฟล์จะมีเฉพาะห้องล่าสุด เลือกช่วงวันที่สั้นลงเพื่อให้ครบ</p>
+          <p className="text-base text-amber-700 dark:text-amber-400">⚠️ เกิน 20,000 ข้อความ — ไฟล์จะมีเฉพาะห้องล่าสุด เลือกช่วงวันที่สั้นลงเพื่อให้ครบ</p>
         )}
         <div className="flex flex-col sm:flex-row gap-3">
           <Button onClick={() => download('md')} disabled={!count?.messages || !!downloading}>
@@ -158,6 +188,10 @@ function ChatExport() {
           </Button>
         </div>
       </div>
+
+      <ReportFold title="เกี่ยวกับไฟล์">
+        {EXPORT_NOTES.split('\n').map((line) => <p key={line}>{line}</p>)}
+      </ReportFold>
     </div>
   )
 }
