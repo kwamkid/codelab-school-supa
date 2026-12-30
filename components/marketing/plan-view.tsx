@@ -196,7 +196,7 @@ function Overview({ plan, rounds, onToggle, disabled }: { plan: MarketingPlan; r
       </Section>
       <div className="grid gap-4 lg:grid-cols-2">
         <Block tone="yellow" title="คิดแต้มแบบเดียวกันทุกธีม" icon={Trophy} items={plan.rules.map((r) => `${r.points}: ${r.label}`)} />
-        <Block tone="violet" title="ของแจก: พวงกุญแจ 3D" icon={Gift} items={plan.gift} />
+        <Block tone="violet" title="ของแจก: ฟิดเจ็ตตัวป่วน" icon={Gift} items={plan.gift} />
       </div>
       <Block tone="green" title="ทำไปเพื่ออะไร" icon={CheckCircle2} items={plan.goals} />
       <Block tone="red" title="ต้องสรุปก่อนประกาศ" icon={HelpCircle} items={plan.decide} ordered />
