@@ -1,5 +1,11 @@
 # Phone app redesign (PWA feels like a native app)
 
+<!-- toc -->
+**Contents** (2)
+- Done
+- Left
+<!-- /toc -->
+
 Design approved by the owner 30 Dec 2026: https://claude.ai/artifact/ArKPjWLScUxtoP7uAsDYCZ (11 screens, clickable at #play-Main).
 Rules of what is built: `.claude/rules/design-system.md` → "Phone app shell".
 

@@ -2,9 +2,10 @@
 > Local `next dev` (Turbopack, port 3012) traps.
 
 <!-- toc -->
-**Contents** (2)
+**Contents** (3)
 - 2026-12-26 — Opening the parent LIFF portal locally without LINE
 - 2026-12-27 — Checking phone width without a phone, and a one-off useContext error
+- 2026-12-30 — Checking exactly what a push will build while other chats edit
 <!-- /toc -->
 
 ---
@@ -18,3 +19,6 @@
 ## 2026-12-27 — Checking phone width without a phone, and a one-off useContext error
 - Two iframes 390px wide on any same-origin page (e.g. `/icons/icon-192.png`, body emptied) show admin pages at real phone breakpoints with the login kept; `main.scrollWidth - main.clientWidth` = overflow.
 - Loading both iframes at the same moment gave "Server Error: Cannot read properties of null (reading 'useContext')" once in Next 14 turbo dev; loading them one after the other, and repeated curls, were fine. Cause not found; retry before suspecting the page code.
+
+## 2026-12-30 — Checking exactly what a push will build while other chats edit
+- `git worktree add --detach <scratch>/wt HEAD`, symlink `node_modules` and `.env.local`, run `node node_modules/next/dist/bin/next build` there: ~50 s, tests the committed code only. Cleanup: `rm` the two symlinks first, then `git worktree remove --force`, from outside that folder.

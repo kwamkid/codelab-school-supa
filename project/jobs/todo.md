@@ -2,12 +2,14 @@
 > Work not yet picked up by any chat, grouped by topic.
 
 <!-- toc -->
-**Contents** (5)
+**Contents** (7)
 - 📊 Teacher attendance data — 2026-11-20
 - 💬 Chat upgrade (aoo parity, no funnel) — 2026-12-07
 - 🧪 Admin test mode for every parent form — 2026-12-10
 - 📒 LoopBook real build (Phase 1) — 2026-12-12
 - 🎨 Apply the brand book to web + app — 2026-12-29
+- 📅 Marketing plans for the other special days and camps — 2026-12-30
+- 📣 Social content leftovers — 2026-12-30
 <!-- /toc -->
 
 ---
@@ -54,3 +56,17 @@ From the brand book sections 12–13 (https://app.codelabthailand.com/marketing/
 - [ ] รอคุณแอม: confirm logo clear space + minimum size · multi-colour slogan or one colour · Drone course colour · content topic mix
 - [ ] รอคุณแอม: print colours (Pantone/CMYK) have no official values; proof with the printer first
 - [ ] รอคุณแอม: approve the book (status line still says ร่าง)
+
+## 📅 Marketing plans for the other special days and camps — 2026-12-30
+Parked by the owner until Children's Day is done, then one at a time. List: `lib/marketing/special-days.ts` → `/marketing/plans`. Full plan written → entry in `lib/marketing/plans.ts` + `planSlug` on the row.
+- [ ] Next in date order: Teachers' Day 16 Jan, Inventors' Day 2 Feb, Chinese New Year 6 Feb, Valentine 14 Feb, inter half-term camp 24–26 Feb
+- [ ] Summer camp for Thai schools (5 draft weeks, 7 Apr – 12 May): start 1 Feb; confirm the official school break dates, rooms, teachers, price
+- [ ] Summer camp for international schools (9 draft weeks, 14 Jun – 18 Aug): start 5 Apr; first 2 weeks may be thin (TCIS ends 11 Jun, Bangkok Patana 25 Jun)
+- [ ] Oct and Dec camp dates: check the 2027-28 school calendars when they are published
+- [ ] `MarketingPlan` type is shaped for a build-and-play event (tracks, scene, gift all required): make those parts optional before adding a simple post-only day or a camp
+
+## 📣 Social content leftovers — 2026-12-30
+Content folder `~/Projects/codelab/codelab-content/2027-01/`.
+- [ ] รอคุณแอม: remove family photos from the public St. Andrews album/zip?
+- [ ] รอคุณแอม: VEX IQ China photos for the China album
+- [ ] Pre-Com post 27 Jan: `pre-com-2570.jpg` shows wrong ages, fix before use
