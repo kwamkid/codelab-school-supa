@@ -9,12 +9,12 @@ import { useEffect, useState } from 'react'
 import { authFetch } from '@/lib/auth-fetch'
 import { useRefreshTick } from '@/hooks/usePageRefresh'
 import { InfoTip } from '@/components/ui/info-tip'
-import { KpiCard } from '@/components/ui/kpi-card'
+import { KpiCard, type KpiGradient } from '@/components/ui/kpi-card'
 import { Pill } from '@/components/ui/pill'
 import { MonthPicker } from '@/components/ui/calendar'
 import { cn } from '@/lib/utils'
 import { type TeacherRow, type Advice, dayLabel, pct, grade, teacherAdvice } from '@/lib/teacher-kpi'
-import { CalendarCheck, UserCheck, MessageSquare, Users, AlertCircle, AlertTriangle, CheckCircle2, Loader2, Trophy } from 'lucide-react'
+import { CalendarCheck, UserCheck, MessageSquare, Users, AlertCircle, AlertTriangle, CheckCircle2, Loader2, Trophy, type LucideIcon } from 'lucide-react'
 
 export interface MyKpi {
   month: string
@@ -46,7 +46,7 @@ function AdviceItem({ a, onPickDate }: { a: Advice; onPickDate?: (date: string) 
               key={`${s.date}-${i}`}
               type="button"
               onClick={() => onPickDate?.(s.date)}
-              className={cn('rounded-full border px-2.5 py-0.5 text-sm', t.chip)}
+              className={cn('rounded-full border px-2.5 py-0.5 text-sm max-lg:min-h-11', t.chip)}
             >
               {dayLabel(s.date)} · {s.label} ครั้งที่ {s.no}
               {s.by ? ` (${s.by})` : ''}
@@ -99,6 +99,12 @@ export function TeacherKpiSummary({ data, loading, month, onMonthChange, teacher
 }) {
   const r = data?.row
   const g = r ? grade(r) : null
+  const tiles: { icon: LucideIcon; gradient: KpiGradient; tone: string; label: string; value: React.ReactNode; sub: string }[] = r ? [
+    { icon: CalendarCheck, gradient: 'indigo', tone: 'blue', label: 'คาบที่สอน', value: r.sessions, sub: `ชดเชย ${r.makeupTotal} · ทดลอง ${r.trialTotal}` },
+    { icon: UserCheck, gradient: 'violet', tone: 'violet', label: 'เช็คชื่อเอง', value: `${pct(r.selfChecked, r.sessions)}%`, sub: `${r.selfChecked}/${r.sessions} · ไม่เช็ค ${r.sessions - r.checked}` },
+    { icon: MessageSquare, gradient: 'emerald', tone: 'green', label: 'ส่ง Feedback', value: `${pct(r.fbSessions, r.sessions)}%`, sub: `${r.fbSessions}/${r.sessions} คาบ · รูป ${r.photoSessions}` },
+    { icon: Users, gradient: 'rose', tone: 'magenta', label: 'เด็กได้ Feedback', value: `${pct(r.fbStudents, r.attended)}%`, sub: `${r.fbStudents}/${r.attended} คน` },
+  ] : []
 
   // No outer card (owner 9 Dec 2026): tiles sit on the page — a frame around
   // them doubled the padding and truncated the labels on phones.
@@ -122,16 +128,23 @@ export function TeacherKpiSummary({ data, loading, month, onMonthChange, teacher
       ) : !r ? (
         <p className="text-gray-500 py-6 text-center">เดือนนี้ยังไม่มีคาบสอน</p>
       ) : (
-        <div className={cn('grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4', loading && 'opacity-60')}>
-          <KpiCard icon={CalendarCheck} gradient="indigo" label="คาบที่สอน" value={r.sessions}
-            sub={<>ชดเชย {r.makeupTotal} · ทดลอง {r.trialTotal}</>} />
-          <KpiCard icon={UserCheck} gradient="violet" label="เช็คชื่อเอง" value={<>{pct(r.selfChecked, r.sessions)}%</>}
-            sub={<>{r.selfChecked}/{r.sessions} · ไม่เช็ค {r.sessions - r.checked}</>} />
-          <KpiCard icon={MessageSquare} gradient="emerald" label="ส่ง Feedback" value={<>{pct(r.fbSessions, r.sessions)}%</>}
-            sub={<>{r.fbSessions}/{r.sessions} คาบ · รูป {r.photoSessions}</>} />
-          <KpiCard icon={Users} gradient="rose" label="เด็กได้ Feedback" value={<>{pct(r.fbStudents, r.attended)}%</>}
-            sub={<>{r.fbStudents}/{r.attended} คน</>} />
-        </div>
+        <>
+          {/* phone: soft tiles of the app look */}
+          <div className={cn('grid grid-cols-2 gap-2 lg:hidden', loading && 'opacity-60')}>
+            {tiles.map(({ icon: Icon, tone, label, value, sub }) => (
+              <div key={label} className="teach-kpi" data-tone={tone}>
+                <div className="teach-kpi-label"><Icon /><span className="truncate">{label}</span></div>
+                <div className="num text-2xl font-bold">{value}</div>
+                <div className="num text-sm">{sub}</div>
+              </div>
+            ))}
+          </div>
+          <div className={cn('hidden lg:grid grid-cols-4 gap-4', loading && 'opacity-60')}>
+            {tiles.map(({ icon, gradient, label, value, sub }) => (
+              <KpiCard key={label} icon={icon} gradient={gradient} label={label} value={value} sub={sub} />
+            ))}
+          </div>
+        </>
       )}
     </section>
   )

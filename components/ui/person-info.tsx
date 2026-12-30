@@ -102,12 +102,14 @@ function ageOf(b: StudentInfoData['birthdate']): number | null {
 }
 
 export function StudentInfo({
-  student, show = ['nickname', 'age', 'school', 'grade'], size = 'md', avatar = true, href, className,
+  student, show = ['nickname', 'age', 'school', 'grade'], size = 'md', avatar = true, nicknameFirst, href, className,
 }: {
   student: StudentInfoData
   show?: StudentField[]
   size?: Size
   avatar?: boolean
+  /** narrow rows: nickname is the title, the full name moves to the line under it */
+  nicknameFirst?: boolean
   href?: string
   className?: string
 }) {
@@ -118,12 +120,13 @@ export function StudentInfo({
   const grade = show.includes('grade') ? shortGrade(student.gradeLevel) : null
   const gender = show.includes('gender') ? (student.gender === 'M' ? 'ชาย' : student.gender === 'F' ? 'หญิง' : null) : null
   // grade before school: school names are long and the line truncates at the end
-  const meta = [gender, age != null ? `${age} ปี` : null, grade, school].filter(Boolean).join(' · ')
+  const flip = nicknameFirst && !!nick
+  const meta = [flip ? name : null, gender, age != null ? `${age} ปี` : null, grade, school].filter(Boolean).join(' · ')
   const s = PERSON_SIZES[size]
   const photo = useStudentPhotoUrl(student.imageUrl)
   const title = (
     <span className="truncate font-medium text-gray-900 dark:text-gray-100">
-      {name}{nick && <span className="font-normal text-gray-500"> ({nick})</span>}
+      {flip ? nick : name}{nick && !flip && <span className="font-normal text-gray-500"> ({nick})</span>}
     </span>
   )
   return (

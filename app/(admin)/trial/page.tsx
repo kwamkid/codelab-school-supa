@@ -25,7 +25,6 @@ import {
 import {
   TestTube,
   Plus,
-  Calendar,
   AlertCircle,
   Check,
   X,
@@ -33,6 +32,7 @@ import {
   PhoneCall,
   CalendarCheck,
   FlaskConical,
+  MoreHorizontal,
 } from 'lucide-react';
 import { CancelBookingDialog } from '@/components/trial/cancel-booking-dialog';
 import { ContactNoteDialog } from '@/components/trial/contact-note-dialog';
@@ -40,7 +40,11 @@ import { ContactLogButton, useTrialContactSummary } from '@/components/trial/con
 import { EnrolledAfterInfo, enrolledCoursesText, useTrialEnrolledAfter } from '@/components/trial/enrolled-after';
 import { useConfirm } from '@/components/ui/confirm-dialog';
 import { thaiDateLabel } from '@/lib/format';
-import { BookingActionButtons } from '@/components/trial/booking-action-buttons';
+import { BookingActionButtons, BookingCardActions, BookingMoreMenu } from '@/components/trial/booking-action-buttons';
+import { TrialBookingCards } from '@/components/trial/trial-booking-cards';
+import { AppFab } from '@/components/layout/app-fab';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { useIsAppShell } from '@/hooks/useMediaQuery';
 import { useRouter } from 'next/navigation';
 import { TrialBooking } from '@/types/models';
 import {
@@ -60,7 +64,7 @@ import { usePageRefresh } from '@/hooks/usePageRefresh';
 import { PermissionGuard } from '@/components/auth/permission-guard';
 import { SearchInput } from '@/components/ui/search-input';
 import { SectionLoading } from '@/components/ui/loading';
-import { StatusFilterTabs } from '@/components/ui/status-filter-tabs';
+import { StatusFilterTabs, type StatusFilterTab } from '@/components/ui/status-filter-tabs';
 import TrialSessionDialog from '@/components/trial/trial-session-dialog';
 import { MarkAttendedDialog } from '@/components/trial/mark-attended-dialog';
 import { TrialFollowupList, type TrialFollowup } from '@/components/trial/trial-followup-list';
@@ -74,6 +78,11 @@ const statusConfig = {
   completed: { label: 'เรียนแล้ว', color: 'bg-green-100 text-green-700', icon: Check },
   converted: { label: 'ลงทะเบียนแล้ว', color: 'bg-emerald-100 text-emerald-700', icon: UserPlus },
   cancelled: { label: 'ยกเลิก', color: 'bg-gray-100 text-gray-700', icon: X }
+};
+
+/** phone cards: same colours as statusConfig, as Pill tones */
+const statusTone: Record<TrialBooking['status'], PillTone> = {
+  new: 'blue', contacted: 'amber', scheduled: 'violet', completed: 'green', converted: 'emerald', cancelled: 'gray'
 };
 
 const sourceConfig = {
@@ -92,6 +101,8 @@ function toDate(value: unknown): Date | null {
     : null;
 }
 
+const bookingCreatedAt = (booking: TrialBooking) => toDate(booking.createdAt);
+
 // Cache key constants
 const QUERY_KEYS = {
   trialBookings: (branchId?: string | null) => ['trialBookings', branchId],
@@ -104,6 +115,7 @@ const QUERY_KEYS = {
 export default function TrialBookingsPage() {
   const router = useRouter();
   const queryClient = useQueryClient();
+  const isPhone = useIsAppShell();
   const { selectedBranchId, isAllBranches } = useBranch();
   
   const [searchTerm, setSearchTerm] = useState('');
@@ -479,48 +491,50 @@ export default function TrialBookingsPage() {
     },
   ];
 
-  // Phone card — keeps the old hand-made card (status/source/date, students + subject badges, action buttons)
-  const renderBookingCard = (booking: TrialBooking) => (
-    <div className="space-y-3">
-      {/* Top row: Status + Source + Date */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          {getStatusBadge(booking.status)}
-          {getSourceBadge(booking.source)}
-        </div>
-        <div className="text-sm text-gray-500 flex items-center gap-1">
-          <Calendar className="h-3.5 w-3.5" />
-          <span>{createdDateLabel(booking)}</span>
-        </div>
-      </div>
+  const emptyMessage = searchTerm ? 'ไม่พบข้อมูลที่ค้นหา' : 'ยังไม่มีการจองทดลองเรียน';
 
-      {/* Branch badge (only in all branches mode) */}
-      {isAllBranches && (
-        <div>{getBranchBadge(booking.branchId)}</div>
+  const statusTabs: StatusFilterTab[] = [
+    { value: 'new', label: 'ใหม่', count: statusCounts.new, activeBg: 'bg-blue-500', inactiveBg: 'bg-blue-50', inactiveLabel: 'text-blue-600', inactiveCount: 'text-blue-700', always: true },
+    { value: 'contacted', label: 'ติดต่อแล้ว', count: statusCounts.contacted, activeBg: 'bg-yellow-400', inactiveBg: 'bg-yellow-50', inactiveLabel: 'text-yellow-600', inactiveCount: 'text-yellow-700', always: true },
+    { value: 'scheduled', label: 'นัดหมายแล้ว', count: statusCounts.scheduled, activeBg: 'bg-purple-500', inactiveBg: 'bg-purple-50', inactiveLabel: 'text-purple-600', inactiveCount: 'text-purple-700', always: true },
+    { value: 'followup', label: 'ควรโทรตาม', count: followups.length, activeBg: 'bg-red-500', inactiveBg: 'bg-red-50', inactiveLabel: 'text-red-600', inactiveCount: 'text-red-700', always: true },
+    { value: 'completed', label: 'เรียนแล้ว', count: statusCounts.completed, activeBg: 'bg-green-500', inactiveBg: 'bg-green-50', inactiveLabel: 'text-green-600', inactiveCount: 'text-green-700', always: true },
+    { value: 'converted', label: 'ลงทะเบียนแล้ว', count: statusCounts.converted, activeBg: 'bg-emerald-500', inactiveBg: 'bg-emerald-50', inactiveLabel: 'text-emerald-600', inactiveCount: 'text-emerald-700', always: true },
+    { value: 'cancelled', label: 'ยกเลิก', count: statusCounts.cancelled, activeBg: 'bg-gray-500', inactiveBg: 'bg-gray-50', inactiveLabel: 'text-gray-500', inactiveCount: 'text-gray-600', always: true, separatorBefore: true },
+    { value: 'all', label: 'ทั้งหมด', count: statusCounts.all, activeBg: 'bg-indigo-500', inactiveBg: 'bg-indigo-50', inactiveLabel: 'text-indigo-600', inactiveCount: 'text-indigo-700', always: true, separatorBefore: true },
+    { value: 'test', label: 'ข้อมูลทดสอบ', count: testBookings.length, activeBg: 'bg-amber-500', inactiveBg: 'bg-amber-50', inactiveLabel: 'text-amber-600', inactiveCount: 'text-amber-700', separatorBefore: true },
+  ];
+
+  // phone chips: the booking's own statuses first; โทรตาม has its own bottom tab, so it comes last here
+  const phoneTabs = [
+    ...statusTabs.filter((t) => t.value !== 'followup' && (t.always || t.count > 0)),
+    ...statusTabs.filter((t) => t.value === 'followup'),
+  ];
+
+  // Phone (below lg) — components/trial/trial-booking-cards.tsx
+  const phoneCards = (
+    <TrialBookingCards
+      key={`${selectedStatus}|${searchTerm}`}
+      bookings={filteredBookings}
+      createdAt={bookingCreatedAt}
+      subjects={subjectsMap}
+      enrolled={enrolledMatches}
+      showBranch={isAllBranches}
+      source={(b) => <Pill tone={sourceConfig[b.source].tone} size="sm">{sourceConfig[b.source].label}</Pill>}
+      status={selectedStatus === 'all' || selectedStatus === 'test' ? (b) => <Pill tone={statusTone[b.status]} size="sm">{statusConfig[b.status].label}</Pill> : undefined}
+      menu={(b) => <BookingMoreMenu booking={b} onCancel={handleCancelClick} onDelete={handleDeleteClick} />}
+      actions={(b) => (
+        <BookingCardActions
+          booking={b}
+          onContact={handleContactClick}
+          onSchedule={handleScheduleClick}
+          onMarkAttended={handleMarkAttendedClick}
+          onConfirmEnrolled={enrolledMatches[b.id] ? handleConfirmEnrolled : undefined}
+          trailing={<ContactLogButton sheet booking={b} count={contactSummary[b.id]?.count || 0} onAdded={reloadContactSummary} />}
+        />
       )}
-
-      <ParentInfo name={booking.parentName} phone={booking.parentPhone} />
-
-      {/* Students */}
-      <div className="space-y-2">
-        {booking.students.map((student, idx) => (
-          <div key={idx} className="bg-gray-50 rounded-lg px-3 py-2">
-            <StudentInfo student={student} show={['age', 'school', 'grade']} size="sm" />
-            {/* Subject interest badges */}
-            {student.subjectInterests.length > 0 && (
-              <div className="flex flex-wrap gap-1 mt-1.5">
-                {student.subjectInterests.map((subjectId) => subjectBadge(subjectId))}
-              </div>
-            )}
-          </div>
-        ))}
-      </div>
-
-      {booking.status === 'completed' && enrolledMatches[booking.id] && <EnrolledAfterInfo courses={enrolledMatches[booking.id]} />}
-
-      {/* Primary action button (stops propagation itself) */}
-      {bookingActions(booking)}
-    </div>
+      emptyMessage={emptyMessage}
+    />
   );
 
   // Loading state
@@ -531,52 +545,78 @@ export default function TrialBookingsPage() {
   }
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <PageHeader
-        title="ทดลองเรียน"
-        className="mb-0"
-        description="จัดการการจองทดลองเรียนทั้งหมด"
-        action={
-          <PermissionGuard requiredRole={['super_admin', 'branch_admin']}>
-            <Button variant="outline" onClick={() => router.push('/trial/test')}>
-              <FlaskConical className="h-4 w-4 mr-2" />
-              ทดลองกรอกฟอร์ม
-            </Button>
-            <Button 
-              onClick={() => router.push('/trial/new')}
-              className="bg-red-500 hover:bg-red-600"
+    <div className="space-y-4 lg:space-y-6">
+      {isPhone ? (
+        /* title + branch are in the app top bar (menu item `phoneTitle`) */
+        <div className="app-chips" role="group" aria-label="กรองตามสถานะ">
+          {phoneTabs.map((t) => (
+            <button
+              key={t.value}
+              type="button"
+              aria-pressed={selectedStatus === t.value}
+              onClick={() => setSelectedStatus(t.value)}
+              className="app-chip m-pressable"
             >
-              <Plus className="h-4 w-4 mr-2" />
-              จองทดลองเรียน
-            </Button>
-          </PermissionGuard>
-        }
-      />
+              {t.label} <span className="num">{t.count}</span>
+            </button>
+          ))}
+        </div>
+      ) : (
+        <>
+          {/* Header */}
+          <PageHeader
+            title="ทดลองเรียน"
+            className="mb-0"
+            description="จัดการการจองทดลองเรียนทั้งหมด"
+            action={
+              <PermissionGuard requiredRole={['super_admin', 'branch_admin']}>
+                <Button variant="outline" onClick={() => router.push('/trial/test')}>
+                  <FlaskConical className="h-4 w-4 mr-2" />
+                  ทดลองกรอกฟอร์ม
+                </Button>
+                <Button 
+                  onClick={() => router.push('/trial/new')}
+                  className="bg-red-500 hover:bg-red-600"
+                >
+                  <Plus className="h-4 w-4 mr-2" />
+                  จองทดลองเรียน
+                </Button>
+              </PermissionGuard>
+            }
+          />
 
-      {/* Status filter — shared component (dropdown on mobile, cards on sm+) */}
-      <StatusFilterTabs
-        value={selectedStatus}
-        onChange={(v) => setSelectedStatus(v as any)}
-        tabs={[
-          { value: 'new', label: 'ใหม่', count: statusCounts.new, activeBg: 'bg-blue-500', inactiveBg: 'bg-blue-50', inactiveLabel: 'text-blue-600', inactiveCount: 'text-blue-700', always: true },
-          { value: 'contacted', label: 'ติดต่อแล้ว', count: statusCounts.contacted, activeBg: 'bg-yellow-400', inactiveBg: 'bg-yellow-50', inactiveLabel: 'text-yellow-600', inactiveCount: 'text-yellow-700', always: true },
-          { value: 'scheduled', label: 'นัดหมายแล้ว', count: statusCounts.scheduled, activeBg: 'bg-purple-500', inactiveBg: 'bg-purple-50', inactiveLabel: 'text-purple-600', inactiveCount: 'text-purple-700', always: true },
-          { value: 'followup', label: 'ควรโทรตาม', count: followups.length, activeBg: 'bg-red-500', inactiveBg: 'bg-red-50', inactiveLabel: 'text-red-600', inactiveCount: 'text-red-700', always: true },
-          { value: 'completed', label: 'เรียนแล้ว', count: statusCounts.completed, activeBg: 'bg-green-500', inactiveBg: 'bg-green-50', inactiveLabel: 'text-green-600', inactiveCount: 'text-green-700', always: true },
-          { value: 'converted', label: 'ลงทะเบียนแล้ว', count: statusCounts.converted, activeBg: 'bg-emerald-500', inactiveBg: 'bg-emerald-50', inactiveLabel: 'text-emerald-600', inactiveCount: 'text-emerald-700', always: true },
-          { value: 'cancelled', label: 'ยกเลิก', count: statusCounts.cancelled, activeBg: 'bg-gray-500', inactiveBg: 'bg-gray-50', inactiveLabel: 'text-gray-500', inactiveCount: 'text-gray-600', always: true, separatorBefore: true },
-          { value: 'all', label: 'ทั้งหมด', count: statusCounts.all, activeBg: 'bg-indigo-500', inactiveBg: 'bg-indigo-50', inactiveLabel: 'text-indigo-600', inactiveCount: 'text-indigo-700', always: true, separatorBefore: true },
-          { value: 'test', label: 'ข้อมูลทดสอบ', count: testBookings.length, activeBg: 'bg-amber-500', inactiveBg: 'bg-amber-50', inactiveLabel: 'text-amber-600', inactiveCount: 'text-amber-700', separatorBefore: true },
-        ]}
-      />
+          {/* Status filter — shared component (dropdown on mobile, cards on sm+) */}
+          <StatusFilterTabs
+            value={selectedStatus}
+            onChange={setSelectedStatus}
+            tabs={statusTabs}
+          />
+        </>
+      )}
 
       {/* Search */}
-      <SearchInput
-        placeholder="ค้นหาชื่อผู้ปกครอง, นักเรียน หรือเบอร์โทร..."
-        value={searchTerm}
-        onChange={setSearchTerm}
-      />
+      <div className="flex items-center gap-2">
+        <SearchInput
+          placeholder={isPhone ? 'ค้นหานักเรียน ผู้ปกครอง เบอร์โทร' : 'ค้นหาชื่อผู้ปกครอง, นักเรียน หรือเบอร์โทร...'}
+          value={searchTerm}
+          onChange={setSearchTerm}
+          className={isPhone ? 'app-search min-w-0 flex-1' : 'flex-1'}
+        />
+        {isPhone && (
+          <PermissionGuard requiredRole={['super_admin', 'branch_admin']}>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" size="icon" aria-label="ตัวเลือกเพิ่มเติม"><MoreHorizontal className="size-5" /></Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem className="min-h-11 text-base" onSelect={() => router.push('/trial/test')}>
+                  <FlaskConical className="mr-2 size-5" />ทดลองกรอกฟอร์ม
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </PermissionGuard>
+        )}
+      </div>
 
       {selectedStatus === 'followup' ? (
         <TrialFollowupList
@@ -587,7 +627,7 @@ export default function TrialBookingsPage() {
           searchTerm={searchTerm}
           showBranch={isAllBranches}
         />
-      ) : (
+      ) : isPhone ? phoneCards : (
         <DataTable
           storageKey="trial-bookings-v3"
           fitWidth
@@ -596,10 +636,17 @@ export default function TrialBookingsPage() {
           getRowId={(b) => b.id}
           onRowClick={(b) => router.push(`/trial/${b.id}`)}
           pageSize={20}
-          mobileCardRender={renderBookingCard}
           emptyIcon={TestTube}
-          emptyMessage={searchTerm ? 'ไม่พบข้อมูลที่ค้นหา' : 'ยังไม่มีการจองทดลองเรียน'}
+          emptyMessage={emptyMessage}
         />
+      )}
+
+      {isPhone && (
+        <PermissionGuard requiredRole={['super_admin', 'branch_admin']}>
+          {/* room for the button under the last card */}
+          <div className="h-12" aria-hidden />
+          <AppFab href="/trial/new" icon={Plus} label="จองทดลอง" />
+        </PermissionGuard>
       )}
 
       {/* Delete Confirmation Dialog */}

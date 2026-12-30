@@ -19,7 +19,7 @@ interface SessionCount { came: number; checked: number; leave: number }
 
 /** check-in opens this long before the class starts */
 const EARLY_MINUTES = 30
-const minutes = (t: string) => { const [h, m] = t.split(':').map(Number); return h * 60 + m }
+export const minutes = (t: string) => { const [h, m] = t.split(':').map(Number); return h * 60 + m }
 const hhmm = (t: string) => t.slice(0, 5)
 
 function useSessionCounts(events: TimetableEvent[]) {
@@ -50,7 +50,7 @@ function useSessionCounts(events: TimetableEvent[]) {
 }
 
 /** Thai wall clock, re-read every minute */
-function useNow() {
+export function useNow() {
   const read = () => ({ today: bangkokToday(), minute: minutes(bangkokParts(new Date().toISOString()).time) })
   const [now, setNow] = useState(read)
   useEffect(() => {

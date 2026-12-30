@@ -10,7 +10,9 @@ import { authFetch } from '@/lib/auth-fetch'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { Tooltip } from '@/components/ui/tooltip'
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { useRefreshTick } from '@/hooks/usePageRefresh'
 import { thaiDateTimeLabel } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { Loader2, MessageSquareText, Send } from 'lucide-react'
@@ -67,6 +69,7 @@ export function ContactLogPanel({ booking, onAdded, autoFocus }: {
   const [note, setNote] = useState('')
   const [saving, setSaving] = useState(false)
   const busy = useRef(false)
+  const refreshTick = useRefreshTick()
 
   useEffect(() => {
     let active = true
@@ -75,7 +78,7 @@ export function ContactLogPanel({ booking, onAdded, autoFocus }: {
       .then((j) => { if (active) setLogs(j.logs || []) })
       .catch(() => { if (active) setLogs([]) })
     return () => { active = false }
-  }, [booking.id])
+  }, [booking.id, refreshTick])
 
   const add = async () => {
     const text = note.trim()
@@ -133,7 +136,7 @@ export function ContactLogPanel({ booking, onAdded, autoFocus }: {
       ) : (
         <ol className="space-y-3">
           {logs.map((l) => (
-            <li key={l.id} className="border-l-2 border-orange-300 pl-3">
+            <li key={l.id} className="border-l-2 border-orange-300 pl-3 max-lg:border-l-0 max-lg:pl-0">
               <div className="text-sm text-muted-foreground">
                 {thaiDateTimeLabel(l.created_at)}{l.created_by_name ? ` · ${l.created_by_name}` : ''}
               </div>
@@ -141,7 +144,7 @@ export function ContactLogPanel({ booking, onAdded, autoFocus }: {
             </li>
           ))}
           {original && (
-            <li className="border-l-2 border-gray-200 pl-3">
+            <li className="border-l-2 border-gray-200 pl-3 max-lg:border-l-0 max-lg:pl-0">
               <div className="text-sm text-muted-foreground">
                 {originalAt ? `${thaiDateTimeLabel(originalAt)} · ` : ''}ข้อความตอนจอง / บันทึกเดิม
               </div>
@@ -157,14 +160,36 @@ export function ContactLogPanel({ booking, onAdded, autoFocus }: {
   )
 }
 
-/** List-row icon: count badge, opens the panel in a popover. */
-export function ContactLogButton({ booking, count, onAdded }: {
+/** List-row icon: count badge, opens the panel in a popover (`sheet` = in a dialog, for phone cards). */
+export function ContactLogButton({ booking, count, onAdded, sheet }: {
   booking: LogBooking
   count: number
   onAdded?: () => void
+  sheet?: boolean
 }) {
   const [open, setOpen] = useState(false)
   const total = count + (realContactNote(booking.contactNote) ? 1 : 0)
+  if (sheet) {
+    return (
+      <>
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          aria-label={total ? `ประวัติการติดต่อ ${total} รายการ` : 'บันทึกการติดต่อ'}
+          className="tone-btn trial-log-btn m-pressable"
+          data-tone={total ? 'blue' : 'slate'}
+        >
+          <MessageSquareText />{total > 0 && <span className="num">{total}</span>}
+        </button>
+        <Dialog open={open} onOpenChange={setOpen}>
+          <DialogContent>
+            <DialogHeader><DialogTitle>ประวัติการติดต่อ</DialogTitle></DialogHeader>
+            {open && <ContactLogPanel booking={booking} onAdded={onAdded} />}
+          </DialogContent>
+        </Dialog>
+      </>
+    )
+  }
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <Tooltip label={total ? `ประวัติการติดต่อ (${total})` : 'บันทึกการติดต่อ'}>

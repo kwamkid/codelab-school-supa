@@ -24,8 +24,9 @@ export default function ContactHistorySection({ booking, onUpdate }: ContactHist
   };
 
   return (
-    <DetailPanel>
-      <DetailSection title="ประวัติการติดต่อ" icon={MessageSquareText}>
+    <DetailPanel className="trial-panel">
+      {/* id: the phone foot button "จดบันทึก" jumps here */}
+      <DetailSection id="trial-contact-log" title="ประวัติการติดต่อ" icon={MessageSquareText}>
         <ContactLogPanel booking={booking} onAdded={handleAdded} />
       </DetailSection>
     </DetailPanel>

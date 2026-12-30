@@ -176,7 +176,7 @@ export function MessageList({
 
   if (loading) {
     return (
-      <div className="flex-1 flex items-center justify-center bg-gray-50 dark:bg-slate-900">
+      <div className="flex-1 flex items-center justify-center chat-ground lg:bg-gray-50 lg:dark:bg-slate-900">
         <Loader2 className="w-6 h-6 animate-spin text-gray-400" />
       </div>
     );
@@ -184,7 +184,7 @@ export function MessageList({
 
   if (messages.length === 0) {
     return (
-      <div className="flex-1 flex items-center justify-center bg-gray-50 dark:bg-slate-900">
+      <div className="flex-1 flex items-center justify-center chat-ground lg:bg-gray-50 lg:dark:bg-slate-900">
         <p className="text-base text-gray-400 dark:text-gray-500">ยังไม่มีข้อความ</p>
       </div>
     );
@@ -210,7 +210,7 @@ export function MessageList({
       <div className="relative flex-1" data-ptr-ignore>
       <div
         ref={scrollRef}
-        className="absolute inset-0 overflow-y-auto px-4 py-4 bg-gray-50 dark:bg-slate-900"
+        className="absolute inset-0 overflow-y-auto px-4 py-4 chat-ground lg:bg-gray-50 lg:dark:bg-slate-900"
         onScroll={handleScroll}
       >
         <div className="flex flex-col gap-0.5">
@@ -267,7 +267,7 @@ export function MessageList({
               {showDateSeparator && (
                 <div className="flex items-center justify-center py-3">
                   <div className="h-px flex-1 bg-gray-200 dark:bg-slate-700" />
-                  <span className="px-3 text-sm text-gray-400 dark:text-gray-500">
+                  <span className="px-3 text-sm text-muted-foreground lg:text-gray-400 lg:dark:text-gray-500">
                     {formatDateSeparator(msg.createdAt)}
                   </span>
                   <div className="h-px flex-1 bg-gray-200 dark:bg-slate-700" />

@@ -16,8 +16,10 @@ export function DetailPanel({ className, children }: { className?: string; child
 }
 
 export function DetailSection({
-  title, icon: Icon, action, className, children,
+  id, title, icon: Icon, action, className, children,
 }: {
+  /** anchor to scroll to */
+  id?: string
   title?: React.ReactNode
   icon?: LucideIcon
   /** right side of the title row (edit icon, add button…) */
@@ -26,7 +28,7 @@ export function DetailSection({
   children: React.ReactNode
 }) {
   return (
-    <section className={cn('min-w-0 space-y-3 p-4 sm:p-5', className)}>
+    <section id={id} className={cn('min-w-0 space-y-3 p-4 sm:p-5', className)}>
       {(title != null || action != null) && (
         <div className="flex items-center justify-between gap-3">
           {title != null && (

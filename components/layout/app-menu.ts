@@ -70,6 +70,7 @@ export function buildNavigation(counts: MenuCounts): NavigationItem[] {
     // Teacher home — today's classes for the logged-in teacher
     {
       name: 'หน้าหลัก',
+      phoneTitle: 'วันนี้',
       href: '/teacher',
       icon: Home,
       iconColor: 'text-orange-500',
@@ -91,6 +92,7 @@ export function buildNavigation(counts: MenuCounts): NavigationItem[] {
     // --- งานเรียน: ทดลอง / ลงทะเบียน / ลาและชดเชย ---
     {
       name: 'ทดลองเรียน',
+      phoneTitle: 'ทดลองเรียน',
       href: '/trial',
       icon: TestTube,
       iconColor: 'text-cyan-600',
@@ -120,6 +122,7 @@ export function buildNavigation(counts: MenuCounts): NavigationItem[] {
     // --- ลูกค้า: แชท / ติดตาม / รายชื่อ ---
     {
       name: 'แชท',
+      phoneTitle: 'แชท',
       href: '/chat',
       icon: MessageCircle,
       iconColor: 'text-purple-500',
@@ -128,6 +131,7 @@ export function buildNavigation(counts: MenuCounts): NavigationItem[] {
     },
     {
       name: 'ติดตามลูกค้า',
+      phoneTitle: 'โทรตาม',
       href: '/followups',
       icon: PhoneCall,
       iconColor: 'text-rose-500',
@@ -163,6 +167,7 @@ export function buildNavigation(counts: MenuCounts): NavigationItem[] {
     // --- ข้อมูลพื้นฐาน & จัดการ ---
     {
       name: 'คลาสเรียน',
+      phoneTitle: 'คลาสเรียน',
       href: '/classes',
       icon: GraduationCap,
       iconColor: 'text-orange-600',
@@ -303,6 +308,7 @@ export function buildNavigation(counts: MenuCounts): NavigationItem[] {
         },
         {
           name: 'หน้าครู',
+          phoneTitle: 'หน้าครู',
           href: '/teacher',
           icon: GraduationCap,
           iconColor: 'text-orange-500'

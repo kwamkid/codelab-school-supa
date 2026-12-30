@@ -281,7 +281,7 @@ export const MessageInput = forwardRef<MessageInputHandle, MessageInputProps>(fu
         onInsert={insertQuickReply}
       />
 
-      <div className="relative border-t dark:border-slate-700 bg-white dark:bg-slate-800 px-2 pt-2 pb-safe md:px-4 md:pt-3 md:pb-3">
+      <div className="relative border-t dark:border-slate-700 bg-card lg:bg-white lg:dark:bg-slate-800 px-2 pt-2 pb-safe md:px-4 md:pt-3 md:pb-3">
         {/* "/" quick-reply picker */}
         {slashOpen && (
           <div className="absolute left-2 right-2 md:left-4 md:right-4 bottom-full mb-1 z-20 rounded-xl bg-white dark:bg-slate-800 shadow-lg max-h-72 overflow-y-auto">
@@ -372,7 +372,7 @@ export const MessageInput = forwardRef<MessageInputHandle, MessageInputProps>(fu
             variant="bare"
             onClick={() => setQuickReplyOpen(true)}
             disabled={disabled || uploading}
-            className="shrink-0 w-8 h-10 hover:text-amber-600"
+            className="shrink-0 w-8 h-10 hover:text-amber-600 max-lg:w-10 max-lg:text-amber-700"
           >
             <Zap className="w-5 h-5" />
           </Button></Tooltip>
@@ -383,7 +383,7 @@ export const MessageInput = forwardRef<MessageInputHandle, MessageInputProps>(fu
             variant="bare"
             onClick={() => fileInputRef.current?.click()}
             disabled={disabled || uploading}
-            className="shrink-0 w-8 h-10 hover:text-blue-600"
+            className="shrink-0 w-8 h-10 hover:text-blue-600 max-lg:w-10"
           >
             <Paperclip className="w-5 h-5" />
           </Button></Tooltip>
@@ -402,6 +402,8 @@ export const MessageInput = forwardRef<MessageInputHandle, MessageInputProps>(fu
               'flex-1 min-w-0 min-h-10 shadow-none resize-none rounded-[15px] border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-900 px-3 md:px-4 py-2 leading-6 text-base font-[family-name:var(--font-chat)]',
               'text-gray-900 dark:text-white placeholder:text-gray-400 dark:placeholder:text-gray-500 outline-none',
               'focus:border-blue-300 dark:focus:border-blue-500 focus:bg-white dark:focus:bg-slate-800 focus:ring-2 focus:ring-blue-100 dark:focus:ring-blue-900/30',
+              // phone app look: soft filled field (border kept, see-through — the auto-height counts it)
+              'max-lg:rounded-3xl max-lg:border-transparent max-lg:bg-muted max-lg:px-4 max-lg:focus:bg-muted',
               'disabled:opacity-50 disabled:cursor-not-allowed transition-colors',
             )}
           />
@@ -414,7 +416,7 @@ export const MessageInput = forwardRef<MessageInputHandle, MessageInputProps>(fu
             className={cn(
               'shrink-0 size-10 rounded-full',
               canSend
-                ? 'bg-blue-500 hover:bg-blue-600 text-white'
+                ? 'bg-blue-500 hover:bg-blue-600 text-white max-lg:bg-primary max-lg:hover:bg-primary/90'
                 : 'bg-gray-100 dark:bg-slate-700 text-gray-400 dark:text-gray-500',
             )}
           >

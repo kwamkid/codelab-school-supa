@@ -74,6 +74,7 @@ export function SegmentedControl<V extends string>({
             type="button"
             role="radio"
             aria-checked={selected}
+            data-tone={tone === 'gray' ? 'slate' : tone}
             onClick={() => onChange(o.value)}
             className={cn(
               'press-flat inline-flex h-11 min-w-0 items-center justify-center gap-1.5 px-2 text-base font-medium transition-colors sm:px-3.5',

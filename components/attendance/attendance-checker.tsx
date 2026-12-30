@@ -26,7 +26,10 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useAuth } from '@/hooks/useAuth';
+import { useIsAppShell } from '@/hooks/useMediaQuery';
+import { allergyText } from '@/lib/allergy';
 import { toast } from 'sonner';
 import { getClass, getClassSchedule, shiftClassFromSession } from '@/lib/services/classes';
 import { getEnrollmentsByClass } from '@/lib/services/enrollments';
@@ -39,6 +42,7 @@ import { Class, ClassSchedule, Subject, Teacher } from '@/types/models';
 import { formatDateWithDay, formatTime } from '@/lib/utils';
 import {
   Calendar,
+  ChevronRight,
   Clock,
   CheckCircle,
   XCircle,
@@ -91,6 +95,7 @@ interface StudentAttendance {
   studentNickname?: string;
   birthdate?: Date | string | null;
   imageUrl?: string | null;
+  allergies?: string | null;
   parentId: string;
   parentName: string;
   status: 'present' | 'absent' | 'late' | 'sick' | 'leave' | '';
@@ -121,6 +126,8 @@ export function AttendanceChecker({
   cancelLabel = 'ยกเลิก',
 }: AttendanceCheckerProps) {
   const { user } = useAuth();
+  const isPhone = useIsAppShell();
+  const [sessionOpen, setSessionOpen] = useState(false); // phone: teacher / shift sheet
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -187,6 +194,7 @@ export function AttendanceChecker({
               studentNickname: studentData.nickname,
               birthdate: studentData.birthdate,
               imageUrl: studentData.profileImage,
+              allergies: studentData.allergies,
               parentId: studentData.parentId,
               parentName: studentData.parentName,
               status: existing?.status || '',
@@ -396,7 +404,7 @@ export function AttendanceChecker({
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center py-16 text-gray-400">
+      <div className="check-root flex items-center justify-center py-16 text-gray-400">
         <Loader2 className="h-6 w-6 animate-spin mr-2" /> กำลังโหลดข้อมูล...
       </div>
     );
@@ -409,8 +417,211 @@ export function AttendanceChecker({
   const absentCount = stats.absent + stats.sick + stats.leave;
   const saveBlocked = !isEditMode && stats.checked < stats.total;
 
+  // Pieces shared by the desktop rows and the phone cards
+  const teacherSelect = (
+    <TeacherSelect
+      value={actualTeacherId}
+      onValueChange={(value) => { setActualTeacherId(value); setHasChanges(true); }}
+      teachers={teachers}
+      extraOptionHint={{ id: classData.teacherId, hint: 'ครูประจำ' }}
+      className="w-full sm:w-64"
+    />
+  );
+  const photoNudge = (student: StudentAttendance) => (
+    <StudentPhotoNudge
+      studentId={student.studentId}
+      photo={student.imageUrl}
+      name={student.studentName}
+      nickname={student.studentNickname}
+      onChange={(path) => setAttendance((prev) => prev.map((x) => x.studentId === student.studentId ? { ...x, imageUrl: path } : x))}
+    />
+  );
+  const statusControl = (student: StudentAttendance) => (
+    <SegmentedControl
+      value={student.status}
+      onChange={(v) => handleAttendanceChange(student.studentId, v)}
+      options={STATUS_OPTIONS}
+      ariaLabel={`สถานะของ ${student.studentNickname || student.studentName}`}
+      className="check-status shrink-0"
+    />
+  );
+  const studentEntry = (student: StudentAttendance) => {
+    const needsMakeup = student.status === 'absent' || student.status === 'sick' || student.status === 'leave';
+    const attended = student.status === 'present' || student.status === 'late';
+    return (
+      <>
+        {needsMakeup && (
+          <p className="flex items-center gap-1.5 text-sm text-blue-600 dark:text-blue-400">
+            <AlertCircle className="h-4 w-4 shrink-0" /> จะสร้าง Makeup อัตโนมัติเมื่อบันทึก
+          </p>
+        )}
+
+        {student.status !== 'present' && student.status !== '' && (
+          <Textarea
+            placeholder="หมายเหตุ..."
+            value={student.note}
+            onChange={(e) => handleNoteChange(student.studentId, e.target.value)}
+            className="check-text min-h-16 text-base"
+          />
+        )}
+
+        {attended && (
+          <div className="grid grid-cols-[1fr_auto] items-start gap-2">
+            <Textarea
+              placeholder="Feedback ถึงผู้ปกครอง (ไม่บังคับ)..."
+              value={student.feedback}
+              onChange={(e) => handleFeedbackChange(student.studentId, e.target.value)}
+              className="check-text min-h-20 w-full text-base"
+            />
+
+            {/* Photo: max 1 per student (uploaded or staged) */}
+            <div className="flex items-center gap-2">
+              {student.photos.map((url) => (
+                <div key={url} className="relative h-20 w-20 shrink-0">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={url} alt="feedback" className="h-20 w-20 rounded-md border object-cover" />
+                  <Tooltip label="ลบรูป">
+                    <button
+                      type="button"
+                      onClick={() => handleRemovePhoto(student.studentId, url)}
+                      className="press-flat absolute -right-2 -top-2 rounded-full bg-red-500 p-1 text-white shadow"
+                      aria-label="ลบรูป"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  </Tooltip>
+                </div>
+              ))}
+
+              {student.pendingPhotos.map((p) => (
+                <div key={p.id} className="relative h-20 w-20 shrink-0">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={p.previewUrl} alt="รอบันทึก" className="h-20 w-20 rounded-md border border-dashed border-orange-300 object-cover" />
+                  <span className="absolute inset-x-0 bottom-0 rounded-b-md bg-orange-500/85 text-center text-sm leading-tight text-white">รอบันทึก</span>
+                  <Tooltip label="ลบรูป">
+                    <button
+                      type="button"
+                      onClick={() => handleRemovePending(student.studentId, p.id)}
+                      className="press-flat absolute -right-2 -top-2 rounded-full bg-red-500 p-1 text-white shadow"
+                      aria-label="ลบรูป"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  </Tooltip>
+                </div>
+              ))}
+
+              {student.photos.length + student.pendingPhotos.length === 0 && (
+                <label aria-label="เพิ่มรูป" className={isPhone ? 'check-photo-add' : 'flex h-20 w-20 shrink-0 cursor-pointer flex-col items-center justify-center gap-1 rounded-md border border-dashed border-gray-300 text-gray-400 transition-colors hover:border-orange-400 hover:text-orange-500'}>
+                  <ImagePlus className="h-5 w-5" />
+                  {!isPhone && <span className="text-sm">เพิ่มรูป</span>}
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={(e) => { handleAddPhoto(student.studentId, e.target.files); e.target.value = ''; }}
+                  />
+                </label>
+              )}
+            </div>
+          </div>
+        )}
+      </>
+    );
+  };
+  const currentTeacher = teachers.find((t) => t.id === actualTeacherId);
+  const currentTeacherName = currentTeacher?.nickname || currentTeacher?.name || 'ยังไม่ระบุ';
+
   return (
-    <div>
+    <div className="check-root">
+      {isPhone ? (
+        <div className="space-y-3">
+          {showHeader && <h2 className="truncate text-lg font-bold">{classData.name}</h2>}
+
+          {/* Session: tap = change teacher / shift the class */}
+          <button type="button" onClick={() => setSessionOpen(true)} className="soft-card check-session m-pressable press-flat">
+            <span className="min-w-0 flex-1 space-y-1">
+              <span className="flex flex-wrap items-center gap-1.5">
+                {subject && <SubjectBadge name={subject.name} color={subject.color} size="sm" />}
+                <span className="num font-semibold">
+                  ครั้งที่ {schedule.sessionNumber}{classData.totalSessions ? `/${classData.totalSessions}` : ''}
+                </span>
+                {isSubstitute && <Pill tone="amber" size="sm">สอนแทน</Pill>}
+                <BranchBadge branchId={classData.branchId} size="sm" />
+              </span>
+              <span className="block text-muted-foreground">
+                {formatDateWithDay(schedule.sessionDate)} · {formatTime(classData.startTime)} - {formatTime(classData.endTime)}
+              </span>
+              <span className="block truncate text-muted-foreground">
+                {[`ครูผู้สอน: ${currentTeacherName}`, roomName].filter(Boolean).join(' · ')}
+              </span>
+            </span>
+            <ChevronRight className="soft-row-chevron" />
+          </button>
+
+          <div className="flex items-center gap-3">
+            <div className="min-w-0 flex-1">
+              <p className="font-semibold">เช็คแล้ว <span className="num">{stats.checked}</span> จาก <span className="num">{stats.total}</span> คน</p>
+              <p className="num text-sm text-muted-foreground">มา {stats.present} · สาย {stats.late} · ขาด/ลา/ป่วย {absentCount}</p>
+            </div>
+            {attendance.length > 0 && (
+              <button type="button" onClick={handleMarkAllPresent} className="tone-btn m-pressable gap-1.5" data-tone="green">
+                <CheckCheck className="h-5 w-5" />มาครบทุกคน
+              </button>
+            )}
+          </div>
+
+          <div className="check-kids">
+            {attendance.length === 0 && <p className="soft-card soft-card-note">ยังไม่มีนักเรียนลงทะเบียน</p>}
+            {attendance.map((student) => {
+              const allergy = allergyText(student.allergies);
+              return (
+                <article key={student.studentId} className="soft-card check-kid">
+                  <div>
+                    <StudentInfo
+                      student={{ name: student.studentName, nickname: student.studentNickname, birthdate: student.birthdate, imageUrl: student.imageUrl }}
+                      show={['nickname', 'age']}
+                      size="lg"
+                      nicknameFirst
+                    />
+                    <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                      {allergy && (
+                        <Pill tone="red" size="sm" className="max-w-full">
+                          <AlertTriangle className="h-3.5 w-3.5 shrink-0" /><span className="truncate">แพ้ {allergy.replace(/^แพ้\s*/, '')}</span>
+                        </Pill>
+                      )}
+                      {!student.imageUrl && photoNudge(student)}
+                      <Link href={`/parents/${student.parentId}`} className="min-w-0 truncate text-sm text-blue-600 dark:text-blue-400">
+                        ผู้ปกครอง: {student.parentName}
+                      </Link>
+                    </div>
+                  </div>
+                  {statusControl(student)}
+                  {studentEntry(student)}
+                </article>
+              );
+            })}
+          </div>
+
+          <Dialog open={sessionOpen} onOpenChange={setSessionOpen}>
+            <DialogContent>
+              <DialogHeader><DialogTitle>จัดการคาบนี้</DialogTitle></DialogHeader>
+              <div className="space-y-2">
+                <p className="font-medium">ครูผู้สอน</p>
+                {teacherSelect}
+                <p className="text-sm text-muted-foreground">ครูที่เปลี่ยนจะบันทึกพร้อมการเช็คชื่อ</p>
+              </div>
+              <Button onClick={() => setSessionOpen(false)}>เสร็จ</Button>
+              <div className="space-y-2 border-t pt-4">
+                <button type="button" onClick={() => setShiftOpen(true)} className="tone-btn m-pressable w-full gap-2" data-tone="yellow">
+                  <CalendarClock className="h-5 w-5" />ลายกคลาส
+                </button>
+                <p className="text-sm text-muted-foreground">ยกเลิกคาบนี้ทั้งคลาส แล้วเลื่อนคาบที่เหลือออกไป</p>
+              </div>
+            </DialogContent>
+          </Dialog>
+        </div>
+      ) : (
       <DetailPanel>
         {/* Session header: class · subject · date/time · room · teacher */}
         <DetailSection className="space-y-3">
@@ -440,13 +651,7 @@ export function AttendanceChecker({
             <span className="flex items-center gap-1.5 font-medium text-gray-700 dark:text-gray-200">
               <UserCheck className="h-4 w-4 text-gray-400" /> ครูผู้สอน
             </span>
-            <TeacherSelect
-              value={actualTeacherId}
-              onValueChange={(value) => { setActualTeacherId(value); setHasChanges(true); }}
-              teachers={teachers}
-              extraOptionHint={{ id: classData.teacherId, hint: 'ครูประจำ' }}
-              className="w-full sm:w-64"
-            />
+            {teacherSelect}
             {isSubstitute && <Pill tone="amber" size="sm">สอนแทน</Pill>}
           </div>
         </DetailSection>
@@ -476,8 +681,6 @@ export function AttendanceChecker({
           ) : (
             <DetailRows>
               {attendance.map((student) => {
-                const needsMakeup = student.status === 'absent' || student.status === 'sick' || student.status === 'leave';
-                const attended = student.status === 'present' || student.status === 'late';
                 return (
                   <DetailRow key={student.studentId} dotClassName={STATUS_DOT[student.status]}>
                     <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
@@ -493,13 +696,7 @@ export function AttendanceChecker({
                         />
                         {!student.imageUrl && (
                           <div className="ml-10 mt-1">
-                            <StudentPhotoNudge
-                              studentId={student.studentId}
-                              photo={student.imageUrl}
-                              name={student.studentName}
-                              nickname={student.studentNickname}
-                              onChange={(path) => setAttendance((prev) => prev.map((x) => x.studentId === student.studentId ? { ...x, imageUrl: path } : x))}
-                            />
+                            {photoNudge(student)}
                           </div>
                         )}
                         <Link
@@ -509,91 +706,10 @@ export function AttendanceChecker({
                           ผู้ปกครอง: {student.parentName}
                         </Link>
                       </div>
-                      <SegmentedControl
-                        value={student.status}
-                        onChange={(v) => handleAttendanceChange(student.studentId, v)}
-                        options={STATUS_OPTIONS}
-                        ariaLabel={`สถานะของ ${student.studentNickname || student.studentName}`}
-                        className="shrink-0"
-                      />
+                      {statusControl(student)}
                     </div>
 
-                    {needsMakeup && (
-                      <p className="flex items-center gap-1.5 text-sm text-blue-600 dark:text-blue-400">
-                        <AlertCircle className="h-4 w-4 shrink-0" /> จะสร้าง Makeup อัตโนมัติเมื่อบันทึก
-                      </p>
-                    )}
-
-                    {student.status !== 'present' && student.status !== '' && (
-                      <Textarea
-                        placeholder="หมายเหตุ..."
-                        value={student.note}
-                        onChange={(e) => handleNoteChange(student.studentId, e.target.value)}
-                        className="min-h-16 text-base"
-                      />
-                    )}
-
-                    {attended && (
-                      <div className="grid grid-cols-[1fr_auto] items-start gap-2">
-                        <Textarea
-                          placeholder="Feedback ถึงผู้ปกครอง (ไม่บังคับ)..."
-                          value={student.feedback}
-                          onChange={(e) => handleFeedbackChange(student.studentId, e.target.value)}
-                          className="min-h-20 w-full text-base"
-                        />
-
-                        {/* Photo: max 1 per student (uploaded or staged) */}
-                        <div className="flex items-center gap-2">
-                          {student.photos.map((url) => (
-                            <div key={url} className="relative h-20 w-20 shrink-0">
-                              {/* eslint-disable-next-line @next/next/no-img-element */}
-                              <img src={url} alt="feedback" className="h-20 w-20 rounded-md border object-cover" />
-                              <Tooltip label="ลบรูป">
-                                <button
-                                  type="button"
-                                  onClick={() => handleRemovePhoto(student.studentId, url)}
-                                  className="press-flat absolute -right-2 -top-2 rounded-full bg-red-500 p-1 text-white shadow"
-                                  aria-label="ลบรูป"
-                                >
-                                  <X className="h-3.5 w-3.5" />
-                                </button>
-                              </Tooltip>
-                            </div>
-                          ))}
-
-                          {student.pendingPhotos.map((p) => (
-                            <div key={p.id} className="relative h-20 w-20 shrink-0">
-                              {/* eslint-disable-next-line @next/next/no-img-element */}
-                              <img src={p.previewUrl} alt="รอบันทึก" className="h-20 w-20 rounded-md border border-dashed border-orange-300 object-cover" />
-                              <span className="absolute inset-x-0 bottom-0 rounded-b-md bg-orange-500/85 text-center text-sm leading-tight text-white">รอบันทึก</span>
-                              <Tooltip label="ลบรูป">
-                                <button
-                                  type="button"
-                                  onClick={() => handleRemovePending(student.studentId, p.id)}
-                                  className="press-flat absolute -right-2 -top-2 rounded-full bg-red-500 p-1 text-white shadow"
-                                  aria-label="ลบรูป"
-                                >
-                                  <X className="h-3.5 w-3.5" />
-                                </button>
-                              </Tooltip>
-                            </div>
-                          ))}
-
-                          {student.photos.length + student.pendingPhotos.length === 0 && (
-                            <label className="flex h-20 w-20 shrink-0 cursor-pointer flex-col items-center justify-center gap-1 rounded-md border border-dashed border-gray-300 text-gray-400 transition-colors hover:border-orange-400 hover:text-orange-500">
-                              <ImagePlus className="h-5 w-5" />
-                              <span className="text-sm">เพิ่มรูป</span>
-                              <input
-                                type="file"
-                                accept="image/*"
-                                className="hidden"
-                                onChange={(e) => { handleAddPhoto(student.studentId, e.target.files); e.target.value = ''; }}
-                              />
-                            </label>
-                          )}
-                        </div>
-                      </div>
-                    )}
+                    {studentEntry(student)}
                   </DetailRow>
                 );
               })}
@@ -601,21 +717,23 @@ export function AttendanceChecker({
           )}
         </DetailSection>
       </DetailPanel>
+      )}
 
       {/* Summary + save — sticks to the bottom of the scroll area (page or dialog) */}
-      <FormActions className="mt-3">
-        <div className="mr-auto flex flex-wrap items-center gap-1.5">
+      <FormActions className="check-foot mt-3">
+        {/* phone: the counts are above the list, and the sheet / top bar already closes */}
+        <div className="mr-auto hidden flex-wrap items-center gap-1.5 lg:flex">
           <Pill tone="gray" size="sm">เช็คแล้ว <span className="num">{stats.checked}/{stats.total}</span></Pill>
           <Pill tone="green" size="sm">มา <span className="num">{stats.present}</span></Pill>
           <Pill tone="orange" size="sm">สาย <span className="num">{stats.late}</span></Pill>
           <Pill tone="red" size="sm">ขาด/ลา/ป่วย <span className="num">{absentCount}</span></Pill>
         </div>
         {onCancel && (
-          <Button variant="outline" onClick={onCancel} disabled={saving}>
+          <Button variant="outline" onClick={onCancel} disabled={saving} className="hidden lg:inline-flex">
             {cancelLabel}
           </Button>
         )}
-        <Button onClick={handleSave} disabled={saving || !hasChanges || saveBlocked}>
+        <Button onClick={handleSave} disabled={saving || !hasChanges || saveBlocked} className="h-12 flex-1 lg:h-11 lg:flex-none">
           {saving ? (
             <><Loader2 className="h-4 w-4 animate-spin" />กำลังบันทึก...</>
           ) : saveBlocked ? (

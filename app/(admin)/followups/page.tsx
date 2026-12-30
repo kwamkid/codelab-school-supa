@@ -7,16 +7,16 @@
 // ทุกรายการมีสถานะ ยังไม่ติดต่อ / ติดต่อแล้ว (+ผลการคุย) / ติดต่อไม่ได้ — ด้านบนสรุป "ยังไม่ติดต่อกี่คน"
 // (แยกสาขาเมื่อดูทุกสาขา) ให้ CEO ตามงานได้ · แอดมินสาขาเห็นเฉพาะสาขาตัวเอง (API clamp)
 // สถานะผูกกับ "รอบ" (episode) — งานรอบใหม่ (ขาดรอบใหม่/ทดลองครั้งใหม่) กลับเป็น "ยังไม่ติดต่อ"
+// จอมือถือ (ต่ำกว่า lg) = components/followups/followups-phone.tsx ใช้ข้อมูล/ตัวกรองชุดเดียวกับตารางจอใหญ่
 // ข้อมูล: GET /api/admin/followups · บันทึก: POST /api/admin/followups
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
-import { CalendarX2, ClipboardCheck, Phone, PhoneCall, RefreshCw, TestTube, UserX } from 'lucide-react'
-import { toast } from 'sonner'
-import { authFetch } from '@/lib/auth-fetch'
+import { ClipboardCheck, Phone, PhoneCall, RefreshCw } from 'lucide-react'
 import { useAdminJson } from '@/hooks/useAdminJson'
 import { useBranch } from '@/contexts/BranchContext'
 import { usePageRefresh } from '@/hooks/usePageRefresh'
+import { useIsAppShell } from '@/hooks/useMediaQuery'
 import { RoleGate } from '@/components/auth/role-gate'
 import { PageHeader } from '@/components/ui/page-header'
 import { Button } from '@/components/ui/button'
@@ -26,15 +26,10 @@ import { StatusFilterTabs } from '@/components/ui/status-filter-tabs'
 import { DataTable, type DataTableColumn } from '@/components/ui/data-table'
 import { PageLoading } from '@/components/ui/loading'
 import { LoadingOverlay } from '@/components/ui/loading-overlay'
-import { Pill, type PillTone } from '@/components/ui/pill'
-import { Label } from '@/components/ui/label'
-import { Textarea } from '@/components/ui/textarea'
-import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Pill } from '@/components/ui/pill'
 import { thaiDateLabel } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { BranchBadge } from '@/components/ui/branch-badge'
-import { type KpiGradient } from '@/components/ui/kpi-card'
 import { Tooltip } from '@/components/ui/tooltip'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Section } from '@/components/ui/section'
@@ -42,100 +37,12 @@ import { Notice } from '@/components/ui/notice'
 import { ParentInfo, StudentInfo } from '@/components/ui/person-info'
 import { SubjectBadge } from '@/components/ui/subject-badge'
 import { RowActions, RowAction } from '@/components/ui/row-actions'
-
-// ---------- types ----------
-
-type Kind = 'trial' | 'at_risk' | 'ending'
-type FollowStatus = 'contacted' | 'no_answer'
-type RowStatus = 'pending' | FollowStatus | 'renewed'
-
-interface Followup { status: FollowStatus; reason: string | null; note: string | null; by: string | null; at: string; episode?: string }
-
-interface Base {
-  branchId: string
-  branchName: string
-  parentName: string | null
-  parentPhone: string | null
-  parentId?: string | null
-  subject: string
-  subjectColor?: string | null
-  studentImage?: string | null
-  teacher: string | null
-  episode: string
-  followup: Followup | null
-  history: Followup[]
-}
-interface TrialRow extends Base {
-  sessionId: string; bookingId: string; studentName: string; trialDate: string; daysAgo: number
-  trialCount: number; feedback: string | null; contactNote: string | null; existingCustomer: boolean
-}
-interface AtRiskRow extends Base {
-  enrollmentId: string; studentName: string; studentNickname: string | null; classId: string; classCode: string
-  streak: number; absent: number; excused: number; lastPresent: string | null; lastChecked: string | null
-}
-interface EndingRow extends Base {
-  enrollmentId: string; studentName: string; studentNickname: string | null; classId: string; classCode: string
-  endDate: string; daysLeft: number; sessionsLeft: number; renewedTo: { subject: string; startDate: string } | null
-}
-interface Data { trial: TrialRow[]; atRisk: AtRiskRow[]; ending: EndingRow[] }
-
-type AnyRow = TrialRow | AtRiskRow | EndingRow
-
-// ---------- config ----------
-
-const KIND_META: Record<Kind, { label: string; icon: typeof TestTube; gradient: KpiGradient; who: string; todo: string }> = {
-  trial: { label: 'ทดลองเรียนแล้วหายไป', icon: TestTube, gradient: 'violet',
-    who: 'มาทดลองเรียนแล้ว แต่ครอบครัวยังไม่สมัครคอร์สไหนเลย (เทียบจากเบอร์โทร)',
-    todo: 'โทรชวนสมัคร' },
-  at_risk: { label: 'เด็กเสี่ยงเลิกเรียน', icon: UserX, gradient: 'rose',
-    who: 'เด็กที่ไม่ได้มาเรียน (ขาด / ลา / ป่วย) ติดกันหลายคาบล่าสุด',
-    todo: 'โทรถามสาเหตุ' },
-  ending: { label: 'จะจบคอร์ส', icon: CalendarX2, gradient: 'amber',
-    who: 'คลาสจะจบเร็ว ๆ นี้ และเด็กยังไม่ได้ลงคอร์สต่อ',
-    todo: 'โทรชวนลงคอร์สต่อ' },
-}
-
-const KINDS: Kind[] = ['trial', 'at_risk', 'ending']
-
-const REASONS: Record<Kind, string[]> = {
-  trial: ['สนใจ รอเปิดรุ่น/รอจังหวะ', 'ขอคิดก่อน', 'ราคาสูงไป', 'เวลาเรียนไม่สะดวก', 'ไกล / การเดินทาง', 'เด็กไม่ชอบ', 'เลือกที่อื่นแล้ว', 'สมัครแล้ว', 'อื่น ๆ'],
-  at_risk: ['ป่วย / บาดเจ็บ', 'ติดธุระ / เดินทาง', 'เวลาเรียนไม่สะดวก', 'เด็กไม่อยากเรียน / เรียนไม่ทัน', 'ค่าใช้จ่าย', 'ย้ายบ้าน / ย้ายโรงเรียน', 'จะกลับมาเรียน', 'จะเลิกเรียน', 'อื่น ๆ'],
-  ending: ['จะลงคอร์สต่อ', 'รอเปิดรุ่นถัดไป', 'ขอคิดก่อน', 'ราคา', 'เวลาเรียนไม่สะดวก', 'เด็กอยากพัก', 'จะเลิกเรียน', 'อื่น ๆ'],
-}
-
-const STATUS_META: Record<RowStatus, { label: string; tone: PillTone }> = {
-  pending: { label: 'ยังไม่ติดต่อ', tone: 'red' },
-  no_answer: { label: 'ติดต่อไม่ได้', tone: 'amber' },
-  contacted: { label: 'ติดต่อแล้ว', tone: 'green' },
-  renewed: { label: 'ลงต่อแล้ว', tone: 'emerald' },
-}
-
-const WINDOW_OPTIONS: Record<Kind, { value: string; label: string }[]> = {
-  trial: [{ value: '30', label: 'ทดลองใน 30 วัน' }, { value: '60', label: 'ทดลองใน 60 วัน' }, { value: '120', label: 'ทดลองใน 120 วัน' }, { value: '365', label: 'ทดลองใน 1 ปี' }],
-  at_risk: [{ value: '2', label: 'ขาดติดกัน 2 ครั้งขึ้นไป' }, { value: '3', label: 'ขาดติดกัน 3 ครั้งขึ้นไป' }, { value: '4', label: 'ขาดติดกัน 4 ครั้งขึ้นไป' }],
-  ending: [{ value: '14', label: 'จบใน 14 วัน' }, { value: '30', label: 'จบใน 30 วัน' }, { value: '60', label: 'จบใน 60 วัน' }],
-}
-
-const refIdOf = (kind: Kind, r: AnyRow) => (kind === 'trial' ? (r as TrialRow).sessionId : (r as AtRiskRow | EndingRow).enrollmentId)
-const nameOf = (r: AnyRow) => ('studentNickname' in r && r.studentNickname) || r.studentName
-
-function statusOf(kind: Kind, r: AnyRow): RowStatus {
-  if (kind === 'ending' && (r as EndingRow).renewedTo) return 'renewed'
-  return r.followup?.status ?? 'pending'
-}
-
-function dateTimeLabel(iso: string) {
-  const d = new Date(iso)
-  const ymd = d.toLocaleDateString('en-CA', { timeZone: 'Asia/Bangkok' })
-  const hm = d.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Bangkok' })
-  return `${thaiDateLabel(ymd)} ${hm}`
-}
-
-function tally(kind: Kind, rows: AnyRow[]) {
-  const t = { total: rows.length, pending: 0, no_answer: 0, contacted: 0, renewed: 0 }
-  for (const r of rows) t[statusOf(kind, r)]++
-  return t
-}
+import { FollowupDialog } from '@/components/followups/followup-dialog'
+import { FollowupsPhone } from '@/components/followups/followups-phone'
+import {
+  KINDS, KIND_META, STATUS_META, WINDOW_OPTIONS, dateTimeLabel, nameOf, refIdOf, rowKey, statusOf, tally,
+  type AnyRow, type AtRiskRow, type BranchTally, type Data, type EndingRow, type Kind, type RowStatus, type TrialRow,
+} from '@/components/followups/model'
 
 // ---------- page ----------
 
@@ -149,11 +56,13 @@ export default function FollowupsPage() {
 
 function Followups() {
   const { selectedBranchId, isAllBranches } = useBranch()
+  const isPhone = useIsAppShell()
   const [kind, setKind] = useState<Kind>('trial')
   const [status, setStatus] = useState<RowStatus | 'all'>('pending')
   const [search, setSearch] = useState('')
   const [windows, setWindows] = useState<Record<Kind, string>>({ trial: '120', at_risk: '2', ending: '30' })
   const [editing, setEditing] = useState<{ kind: Kind; row: AnyRow } | null>(null)
+  const saved = useRef(new Set<string>()) // saved this visit — "next person" must skip them while the list reloads
 
   // deep link: /followups#at_risk (plain hash — survives without useSearchParams/Suspense)
   useEffect(() => {
@@ -182,7 +91,7 @@ function Followups() {
 
   // CEO view: ยังไม่ติดต่อ แยกสาขา × ประเภท
   const byBranch = useMemo(() => {
-    const map = new Map<string, { id: string; name: string } & Record<Kind, { total: number; pending: number }>>()
+    const map = new Map<string, BranchTally>()
     for (const k of KINDS) {
       for (const r of lists[k]) {
         const x = map.get(r.branchId) ?? { id: r.branchId, name: r.branchName, trial: { total: 0, pending: 0 }, at_risk: { total: 0, pending: 0 }, ending: { total: 0, pending: 0 } }
@@ -196,11 +105,10 @@ function Followups() {
 
   if (loading && !data) return <PageLoading />
 
-  type BranchRow = (typeof byBranch)[number]
-  const branchColumns: DataTableColumn<BranchRow>[] = [
+  const branchColumns: DataTableColumn<BranchTally>[] = [
     { key: 'name', label: 'สาขา', alwaysVisible: true, defaultWidth: 180, sortValue: (b) => b.name,
       render: (b) => <BranchBadge branchId={b.id} name={b.name} /> },
-    ...KINDS.map((k): DataTableColumn<BranchRow> => ({
+    ...KINDS.map((k): DataTableColumn<BranchTally> => ({
       key: k, label: KIND_META[k].label, align: 'right', defaultWidth: 260,
       sortValue: (b) => b[k].pending,
       render: (b) => (
@@ -329,6 +237,53 @@ function Followups() {
 
   const switchKind = (k: Kind) => { setKind(k); setStatus('pending'); history.replaceState(null, '', `#${k}`) }
 
+  // phone sheet "บันทึก แล้วไปคนถัดไป": the next person below this one who still waits for a call (else from the top)
+  const nextOf = (row: AnyRow): AnyRow | null => {
+    const at = list.findIndex((r) => refIdOf(kind, r) === refIdOf(kind, row))
+    return [...list.slice(at + 1), ...list.slice(0, Math.max(at, 0))]
+      .find((r) => statusOf(kind, r) === 'pending' && !saved.current.has(rowKey(kind, r))) ?? null
+  }
+
+  const dialog = (
+    <FollowupDialog
+      target={editing}
+      next={isPhone && editing ? nextOf(editing.row) : null}
+      onClose={() => setEditing(null)}
+      onSaved={(next) => {
+        if (editing) saved.current.add(rowKey(editing.kind, editing.row))
+        setEditing(editing && next ? { kind: editing.kind, row: next } : null)
+        reload()
+      }}
+    />
+  )
+
+  if (isPhone) {
+    return (
+      <>
+        <FollowupsPhone
+          kind={kind}
+          onKind={switchKind}
+          lists={lists}
+          rows={list}
+          counts={t}
+          status={status}
+          onStatus={setStatus}
+          search={search}
+          onSearch={setSearch}
+          windowValue={windows[kind]}
+          onWindow={(v) => setWindows((w) => ({ ...w, [kind]: v }))}
+          showBranch={isAllBranches}
+          byBranch={isAllBranches && byBranch.length > 1 ? byBranch : null}
+          loading={loading}
+          failed={!data}
+          onRetry={reload}
+          onRecord={(row) => setEditing({ kind, row })}
+        />
+        {dialog}
+      </>
+    )
+  }
+
   return (
     <div className="p-4 sm:p-6 text-base relative min-w-0">
       <LoadingOverlay show={loading && !!data} />
@@ -426,121 +381,7 @@ function Followups() {
         )}
       </div>
 
-      <FollowupDialog target={editing} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); reload() }} />
+      {dialog}
     </div>
-  )
-}
-
-// ---------- dialog ----------
-
-function FollowupDialog({ target, onClose, onSaved }: {
-  target: { kind: Kind; row: AnyRow } | null
-  onClose: () => void
-  onSaved: () => void
-}) {
-  const [status, setStatus] = useState<FollowStatus>('contacted')
-  const [reason, setReason] = useState('')
-  const [note, setNote] = useState('')
-  const [saving, setSaving] = useState(false)
-  const busy = useRef(false)
-  const [forKey, setForKey] = useState<string | null>(null)
-
-  const key = target ? `${target.kind}:${refIdOf(target.kind, target.row)}` : null
-  if (target && key !== forKey) {
-    setForKey(key)
-    setStatus(target.row.followup?.status ?? 'contacted')
-    setReason(target.row.followup?.reason ?? '')
-    setNote('')
-  }
-
-  const save = async () => {
-    if (!target || busy.current) return
-    if (status === 'contacted' && !reason) { toast.error('กรุณาเลือกผลการคุย'); return }
-    busy.current = true
-    setSaving(true)
-    try {
-      const res = await authFetch('/api/admin/followups', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          kind: target.kind,
-          refId: refIdOf(target.kind, target.row),
-          episode: target.row.episode,
-          status,
-          reason: status === 'contacted' ? reason : null,
-          note,
-        }),
-      })
-      const json = await res.json()
-      if (!res.ok) throw new Error(json.error || 'บันทึกไม่สำเร็จ')
-      toast.success('บันทึกแล้ว')
-      window.dispatchEvent(new Event('followups-changed'))
-      onSaved()
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'บันทึกไม่สำเร็จ')
-    } finally {
-      busy.current = false
-      setSaving(false)
-    }
-  }
-
-  const row = target?.row
-  return (
-    <Dialog open={!!target} onOpenChange={(open) => { if (!open) { setForKey(null); onClose() } }}>
-      <DialogContent className="max-w-lg">
-        <DialogHeader>
-          <DialogTitle>บันทึกการติดต่อ — {row ? nameOf(row) : ''}</DialogTitle>
-          <DialogDescription className="text-base">
-            {target && KIND_META[target.kind].label} · {row?.subject}
-            {row?.parentPhone && <> · <a href={`tel:${row.parentPhone}`} className="num text-blue-600 hover:underline">{row.parentPhone}</a></>}
-          </DialogDescription>
-        </DialogHeader>
-
-        <div className="space-y-4">
-          <div className="space-y-2">
-            <Label className="text-base">ผลการติดต่อ</Label>
-            <RadioGroup value={status} onValueChange={(v) => setStatus(v as FollowStatus)} className="flex gap-6">
-              <label className="flex items-center gap-2 cursor-pointer"><RadioGroupItem value="contacted" /> ติดต่อได้ คุยแล้ว</label>
-              <label className="flex items-center gap-2 cursor-pointer"><RadioGroupItem value="no_answer" /> ติดต่อไม่ได้</label>
-            </RadioGroup>
-          </div>
-
-          {status === 'contacted' && target && (
-            <div className="space-y-2">
-              <Label className="text-base">ผลการคุย / สาเหตุ</Label>
-              <FormSelect value={reason} onValueChange={setReason} options={REASONS[target.kind].map((r) => ({ value: r, label: r }))} placeholder="เลือก" />
-            </div>
-          )}
-
-          <div className="space-y-2">
-            <Label className="text-base">หมายเหตุ</Label>
-            <Textarea value={note} onChange={(e) => setNote(e.target.value)} placeholder="รายละเอียดที่คุย เช่น จะโทรกลับวันเสาร์ / สนใจคอร์ส Python" rows={3} />
-          </div>
-
-          {!!row?.history.length && (
-            <div className="space-y-1.5">
-              <Label className="text-base">ประวัติการติดต่อ</Label>
-              <div className="max-h-40 overflow-y-auto space-y-1.5">
-                {row.history.map((h, i) => (
-                  <div key={i} className="rounded-md bg-gray-50 px-3 py-2">
-                    <div className="flex items-center gap-2">
-                      <Pill tone={STATUS_META[h.status].tone}>{STATUS_META[h.status].label}</Pill>
-                      {h.reason && <span>{h.reason}</span>}
-                    </div>
-                    {h.note && <div className="text-gray-600 mt-1">{h.note}</div>}
-                    <div className="text-gray-500">{h.by ? `${h.by} · ` : ''}{dateTimeLabel(h.at)}</div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-        </div>
-
-        <DialogFooter>
-          <Button variant="outline" onClick={onClose} disabled={saving}>ยกเลิก</Button>
-          <Button onClick={save} disabled={saving}>{saving ? 'กำลังบันทึก...' : 'บันทึก'}</Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
   )
 }

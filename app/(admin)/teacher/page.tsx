@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useCallback, useEffect, useMemo } from 'react';
+import { useState, useCallback, useEffect, useMemo, useRef } from 'react';
 import Link from 'next/link';
 import { useAuth } from '@/hooks/useAuth';
 import { useBranch } from '@/contexts/BranchContext';
@@ -41,44 +41,13 @@ import { useTeacherKpi, TeacherKpiSummary, TeacherKpiAdvice } from '@/components
 import { currentMonthStr } from '@/components/ui/calendar';
 import { TeacherSelect } from '@/components/ui/teacher-select';
 import { BranchBadge } from '@/components/ui/branch-badge';
+import { DateRangePicker } from '@/components/ui/date-range-picker';
+import { useIsAppShell } from '@/hooks/useMediaQuery';
+import { TeacherWeekStrip, TeacherSessionList, TeacherNextDays } from '@/components/teacher/teacher-day-phone';
+import type { ScheduleDay, TeacherScheduleItem } from '@/components/teacher/teacher-day';
 
 const PICK_KEY = 'teacher-page:view-id';
 const PICK_NAME_KEY = 'teacher-page:view-name';
-
-// --- Types ---
-
-interface TeacherStudent {
-  id: string;
-  nickname: string;
-  name: string;
-}
-
-interface TeacherScheduleItem {
-  schedule_id: string;
-  class_id: string;
-  type: 'class' | 'makeup' | 'trial';
-  subject_name: string;
-  subject_color: string;
-  class_name: string;
-  class_code: string;
-  start_time: string;
-  end_time: string;
-  enrolled_count: number | null;
-  max_students: number | null;
-  session_number: number | null;
-  total_sessions: number | null;
-  schedule_status: string;
-  room_name: string;
-  branch_name: string;
-  subject_id: string | null;
-  material_id: string | null;
-  students: TeacherStudent[];
-}
-
-interface ScheduleDay {
-  date: string;
-  items: TeacherScheduleItem[];
-}
 
 // --- Helpers ---
 
@@ -327,12 +296,24 @@ export default function TeacherHomePage() {
   const kpi = useTeacherKpi(teacherId, kpiMonth);
   const [selectedDate, setSelectedDate] = useState<string>(toDateStr(new Date()));
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
   const [days, setDays] = useState<ScheduleDay[]>([]);
-  const items = useMemo(() => days[0]?.items || [], [days]);
-  const upcoming = days.slice(1);
+  // Desktop loads the selected day + 6. Phone keeps one 7-day window (the strip) and moves inside it
+  // without re-reading; leaving the window starts a new one.
+  const isPhone = useIsAppShell();
+  const [windowFrom, setWindowFrom] = useState(selectedDate);
+  const rangeFrom = isPhone ? windowFrom : selectedDate;
+  const phoneDay = days.find((d) => d.date === selectedDate);
+  const shownDay = isPhone ? phoneDay : days[0];
+  const items = useMemo(() => shownDay?.items || [], [shownDay]);
+  const upcoming = isPhone ? days.filter((d) => d.date > selectedDate) : days.slice(1);
   const upcomingCount = upcoming.reduce((n, d) => n + d.items.length, 0);
-  const jumpToDay = (d: string) => {
+  const pickDay = (d: string) => {
     setSelectedDate(d);
+    if (d === toDateStr(new Date()) || d < windowFrom || d > addDays(windowFrom, 6)) setWindowFrom(d);
+  };
+  const jumpToDay = (d: string) => {
+    pickDay(d);
     document.querySelector('main')?.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -342,31 +323,37 @@ export default function TeacherHomePage() {
   // Attendance dialog (opened from a class card)
   const [attItem, setAttItem] = useState<TeacherScheduleItem | null>(null);
 
+  const requestNo = useRef(0);
   const loadSchedule = useCallback(async () => {
+    const request = ++requestNo.current; // only the newest answer may fill the page
     if (!teacherId) {
       setLoading(false);
       setDays([]);
       return;
     }
     setLoading(true);
+    setFailed(false);
     try {
       const supabase = getClient();
       // selected day + next 6, one round-trip (wraps get_teacher_daily_schedule)
       const { data, error } = await (supabase as any).rpc('get_teacher_schedule_range', {
         p_teacher_id: teacherId,
-        p_from: selectedDate,
+        p_from: rangeFrom,
         p_days: 7,
         p_branch_id: selectedBranchId || null,
       });
+      if (request !== requestNo.current) return;
       if (error) throw error;
       setDays((data as ScheduleDay[]) || []);
     } catch (error) {
+      if (request !== requestNo.current) return;
       console.error('Error loading teacher schedule:', error);
+      setFailed(true);
       toast.error('ไม่สามารถโหลดตารางสอนได้');
     } finally {
-      setLoading(false);
+      if (request === requestNo.current) setLoading(false);
     }
-  }, [teacherId, selectedDate, selectedBranchId]);
+  }, [teacherId, rangeFrom, selectedBranchId]);
 
   useEffect(() => {
     loadSchedule();
@@ -376,6 +363,16 @@ export default function TeacherHomePage() {
   const totalStudents = useMemo(
     () => items.reduce((sum, it) => sum + it.students.length, 0),
     [items]
+  );
+
+  const kpiSummary = teacherId && (
+    <TeacherKpiSummary
+      data={kpi.data}
+      loading={kpi.loading}
+      month={kpiMonth}
+      onMonthChange={setKpiMonth}
+      teacherLabel={isExec ? teacherLabel : undefined}
+    />
   );
 
   // Not a teacher account
@@ -393,6 +390,30 @@ export default function TeacherHomePage() {
 
   return (
     <div className="space-y-4 sm:space-y-6">
+      {isPhone ? (
+        <>
+          {/* Phone: page title + branch are in the app top bar (menu item `phoneTitle`) */}
+          {isExec && <TeacherSelect value={pickedId} onValueChange={pickTeacher} className="w-full" />}
+          {teacherId && (
+            <>
+              <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+                <h2 className="text-lg font-semibold">{isExec ? `ครู${teacherLabel}` : `สวัสดี${teacherLabel ? ` ครู${teacherLabel}` : ''} 👋`}</h2>
+                {phoneDay && <span className="num text-muted-foreground">สอน {items.length} คาบ · นักเรียน {totalStudents} คน</span>}
+              </div>
+              <TeacherWeekStrip from={windowFrom} days={days} selected={selectedDate} onPick={pickDay} />
+              <DateRangePicker
+                mode="single"
+                value={selectedDate}
+                onChange={(d) => { if (d) pickDay(d); }}
+                placeholder="เลือกวันที่"
+                withStepper
+                withToday
+                className="w-full"
+              />
+            </>
+          )}
+        </>
+      ) : (<>
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
@@ -413,29 +434,21 @@ export default function TeacherHomePage() {
           {isExec && (
             <TeacherSelect value={pickedId} onValueChange={pickTeacher} className="w-56" />
           )}
-          <Button variant="outline" size="icon" className="h-9 w-9" onClick={() => setSelectedDate(addDays(selectedDate, -1))}>
+          <Button variant="outline" size="icon" className="h-9 w-9" onClick={() => pickDay(addDays(selectedDate, -1))}>
             <ChevronLeft className="h-4 w-4" />
           </Button>
           {!isToday && (
-            <Button variant="outline" size="sm" className="h-9" onClick={() => setSelectedDate(toDateStr(new Date()))}>
+            <Button variant="outline" size="sm" className="h-9" onClick={() => pickDay(toDateStr(new Date()))}>
               วันนี้
             </Button>
           )}
-          <Button variant="outline" size="icon" className="h-9 w-9" onClick={() => setSelectedDate(addDays(selectedDate, 1))}>
+          <Button variant="outline" size="icon" className="h-9 w-9" onClick={() => pickDay(addDays(selectedDate, 1))}>
             <ChevronRight className="h-4 w-4" />
           </Button>
         </div>
       </div>
 
-      {teacherId && (
-        <TeacherKpiSummary
-          data={kpi.data}
-          loading={kpi.loading}
-          month={kpiMonth}
-          onMonthChange={setKpiMonth}
-          teacherLabel={isExec ? teacherLabel : undefined}
-        />
-      )}
+      {kpiSummary}
 
       {/* Stats */}
       {teacherId && (
@@ -445,19 +458,27 @@ export default function TeacherHomePage() {
         <StatCard icon={<CalendarRange className="h-5 w-5" />} label="อีก 6 วันข้างหน้า (คาบ)" value={upcomingCount} />
       </div>
       )}
+      </>)}
 
       {isExec && !teacherId ? (
         <Card>
           <CardContent className="flex flex-col items-center justify-center py-20 text-gray-400">
             <GraduationCap className="h-12 w-12 mb-3" />
-            <p className="text-lg font-medium">เลือกครูที่มุมขวาบน</p>
+            <p className="text-lg font-medium">{isPhone ? 'เลือกครูด้านบน' : 'เลือกครูที่มุมขวาบน'}</p>
             <p className="mt-1">เพื่อดูหน้าจอแบบที่ครูคนนั้นเห็น พร้อมผลงานรายเดือน</p>
           </CardContent>
         </Card>
       ) : (<>
       {/* เด็กที่ต้องดูแล: แพ้ (วันที่กำลังดู) · วันเกิด — tabs */}
-      <CareTabs teacherId={teacherId} date={selectedDate} showPhoto={false} />
+      <CareTabs teacherId={teacherId} date={selectedDate} showPhoto={false} summary />
 
+      {isPhone ? (
+        <>
+          <TeacherSessionList day={phoneDay} loading={loading} failed={failed} showBranch={isAllBranches} onCheck={setAttItem} />
+          <TeacherNextDays days={upcoming} onPick={jumpToDay} />
+          {kpiSummary}
+        </>
+      ) : (<>
       {/* Selected day (today by default) — full cards; "ดูเต็มจอ" = Section expandable */}
       <Section
         expandable
@@ -496,13 +517,11 @@ export default function TeacherHomePage() {
 
       {/* Next 6 days — compact */}
       {upcoming.length > 0 && <UpcomingDays days={upcoming} onPickDay={jumpToDay} />}
+      </>)}
 
       <TeacherKpiAdvice
         data={kpi.data}
-        onPickDate={(d) => {
-          setSelectedDate(d);
-          document.querySelector('main')?.scrollTo({ top: 0, behavior: 'smooth' });
-        }}
+        onPickDate={jumpToDay}
       />
       </>)}
 

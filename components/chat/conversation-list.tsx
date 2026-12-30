@@ -9,6 +9,7 @@ import { ChatConversation, Branch } from '@/types/models';
 import { searchConversations, getConversationsByTags, getConversationsWithPending, getConversationsByFunnel, getChatAdCampaigns } from '@/lib/services/chat';
 import type { ChatFunnelInfo } from '@/lib/chat/funnel';
 import { ConversationItem } from './conversation-item';
+import { ConversationFiltersPhone } from './conversation-filters-phone';
 import { ConversationFilters, ChatFilters, DEFAULT_FILTERS } from './conversation-filters';
 
 // Apply all non-text filters + free-text search + sort (newest first).
@@ -241,9 +242,20 @@ export default function ConversationList({
   const showDbButton = !!search.trim() && !textSearched && !textLoading;
 
   return (
-    <div className="flex flex-col h-full bg-white dark:bg-slate-800">
+    <div className="flex flex-col h-full lg:bg-white lg:dark:bg-slate-800">
+      {/* Phone app look: search · filter sheet · chips */}
+      <ConversationFiltersPhone
+        search={search}
+        onSearchChange={setSearch}
+        filters={filters}
+        onFiltersChange={setFilters}
+        branches={branches}
+        availableTags={availableTags}
+        campaigns={campaigns}
+      />
+
       {/* Search */}
-      <div className="p-3 border-b dark:border-slate-700">
+      <div className="hidden lg:block p-3 border-b dark:border-slate-700">
         <div className="relative">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
           <Input
@@ -256,13 +268,15 @@ export default function ConversationList({
       </div>
 
       {/* Filters */}
-      <ConversationFilters
-        filters={filters}
-        onFiltersChange={setFilters}
-        branches={branches}
-        availableTags={availableTags}
-        campaigns={campaigns}
-      />
+      <div className="hidden lg:block">
+        <ConversationFilters
+          filters={filters}
+          onFiltersChange={setFilters}
+          branches={branches}
+          availableTags={availableTags}
+          campaigns={campaigns}
+        />
+      </div>
 
       {/* Conversation list */}
       <div
@@ -346,7 +360,7 @@ function DbSearchButton({
       onClick={onClick}
       disabled={loading}
       className={cn(
-        'flex items-center justify-center gap-2 px-3 py-2 rounded-lg text-sm font-medium',
+        'flex items-center justify-center gap-2 min-h-11 px-3 py-2 rounded-lg text-base font-medium lg:min-h-0 lg:text-sm',
         'border border-dashed border-gray-300 dark:border-slate-600 text-gray-600 dark:text-gray-300',
         'hover:border-solid hover:border-orange-400 hover:text-orange-600 transition-colors disabled:opacity-50',
         className

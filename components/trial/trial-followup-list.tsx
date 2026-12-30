@@ -6,13 +6,19 @@
 // ข้อมูลจาก /api/admin/trial/followups → RPC get_trial_followups
 
 import Link from 'next/link'
-import { Phone, PhoneCall } from 'lucide-react'
+import { Eye, Phone, PhoneCall } from 'lucide-react'
 import { DataTable, type DataTableColumn } from '@/components/ui/data-table'
+import { EmptyState } from '@/components/ui/empty-state'
 import { FormSelect } from '@/components/ui/form-select'
+import { InfoTip } from '@/components/ui/info-tip'
 import { Pill, type PillTone } from '@/components/ui/pill'
 import { thaiDateLabel } from '@/lib/format'
 import { SubjectBadge } from '@/components/ui/subject-badge'
 import { RowActions, RowAction } from '@/components/ui/row-actions'
+import { BranchBadge } from '@/components/ui/branch-badge'
+import { SkeletonRows } from '@/components/ui/skeleton'
+import { useShowMore } from '@/components/trial/trial-booking-cards'
+import { useIsAppShell } from '@/hooks/useMediaQuery'
 import { ContactLogButton, realContactNote, useTrialContactSummary } from '@/components/trial/contact-log'
 
 export interface TrialFollowup {
@@ -71,6 +77,7 @@ interface Props {
 }
 
 export function TrialFollowupList({ rows, loading, days, onDaysChange, searchTerm, showBranch }: Props) {
+  const isPhone = useIsAppShell()
   const { summary: contactSummary, reload: reloadContactSummary } = useTrialContactSummary()
   const q = searchTerm.trim().toLowerCase()
   const list = q
@@ -173,6 +180,38 @@ export function TrialFollowupList({ rows, loading, days, onDaysChange, searchTer
     },
   ]
 
+  const emptyMessage = q ? 'ไม่พบรายชื่อที่ค้นหา' : 'ไม่มีรายชื่อที่ต้องโทรตาม'
+  const emptyDescription = q ? undefined : 'ทุกคนที่มาทดลองเรียนในช่วงนี้สมัครคอร์สแล้ว'
+
+  if (isPhone) {
+    return (
+      <div className="space-y-3">
+        <div className="flex items-center gap-2">
+          <FormSelect value={days} onValueChange={onDaysChange} options={FOLLOWUP_DAY_OPTIONS} className="min-w-0 flex-1" />
+          <InfoTip text={'มาทดลองเรียนแล้ว แต่ครอบครัวยังไม่ได้สมัครคอร์สใดเลยหลังวันทดลอง (ดูจากเบอร์โทร)\nถ้าสมัครแล้ว รายชื่อจะหายไปเอง'} />
+          <Link href="/followups#trial" className="tone-btn m-pressable" data-tone="red">บันทึกผลโทร</Link>
+        </div>
+        {loading ? <div className="soft-card py-4"><SkeletonRows count={4} /></div>
+          : list.length === 0 ? <EmptyState icon={PhoneCall} title={emptyMessage} description={emptyDescription} />
+          : (
+            <FollowupCards
+              key={`${days}|${q}`}
+              rows={list}
+              showBranch={showBranch}
+              log={(r) => (
+                <ContactLogButton
+                  sheet
+                  booking={{ id: r.bookingId, contactNote: r.contactNote }}
+                  count={contactSummary[r.bookingId]?.count || 0}
+                  onAdded={reloadContactSummary}
+                />
+              )}
+            />
+          )}
+      </div>
+    )
+  }
+
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-3">
@@ -190,9 +229,66 @@ export function TrialFollowupList({ rows, loading, days, onDaysChange, searchTer
         getRowId={(r) => r.sessionId}
         loading={loading}
         emptyIcon={PhoneCall}
-        emptyMessage={q ? 'ไม่พบรายชื่อที่ค้นหา' : 'ไม่มีรายชื่อที่ต้องโทรตาม'}
-        emptyDescription={q ? undefined : 'ทุกคนที่มาทดลองเรียนในช่วงนี้สมัครคอร์สแล้ว'}
+        emptyMessage={emptyMessage}
+        emptyDescription={emptyDescription}
       />
     </div>
+  )
+}
+
+/** Phone app shell: the same rows as cards */
+function FollowupCards({ rows, showBranch, log }: {
+  rows: TrialFollowup[]
+  showBranch: boolean
+  log: (row: TrialFollowup) => React.ReactNode
+}) {
+  const { shown, more } = useShowMore(rows)
+  return (
+    <>
+      {shown.map((r) => {
+        const u = urgency(r.daysAgo)
+        const interest = r.interestedLevel ? INTEREST[r.interestedLevel] : null
+        const note = realContactNote(r.contactNote)
+        return (
+          <article key={r.sessionId} className="soft-card trial-card">
+            <div>
+              <div className="flex items-baseline gap-2">
+                <span className="min-w-0 flex-1 truncate text-lg font-semibold">{r.studentName}</span>
+                <Pill tone={u.tone} size="sm">{u.label}</Pill>
+              </div>
+              <div className="flex flex-wrap gap-x-2 text-muted-foreground">
+                <span className="max-w-full truncate">ผู้ปกครอง {r.parentName}</span>
+                <span className="num">{r.parentPhone}</span>
+              </div>
+              <div className="text-muted-foreground">
+                ทดลอง {thaiDateLabel(r.trialDate)} ({r.daysAgo} วันก่อน){r.trialCount > 1 && ` · มา ${r.trialCount} ครั้ง`}{r.teacher && ` · ครู${r.teacher}`}
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <SubjectBadge name={r.subject} color={r.subjectColor} size="sm" />
+              {interest && <Pill tone={interest.tone} size="sm">{interest.label}</Pill>}
+              {r.existingCustomer && <Pill tone="indigo" size="sm">ลูกค้าเก่า</Pill>}
+              <Pill tone={!r.followup ? 'red' : r.followup.status === 'contacted' ? 'green' : 'amber'} size="sm">
+                {!r.followup ? 'ยังไม่ติดต่อ' : r.followup.status === 'contacted' ? 'ติดต่อแล้ว' : 'ติดต่อไม่ได้'}
+              </Pill>
+              {showBranch && <BranchBadge branchId={r.branchId} name={r.branchName} size="sm" />}
+            </div>
+            {(r.feedback || note || r.followup?.reason) && (
+              <div className="space-y-1 break-words">
+                {r.followup?.reason && <p>ผลโทร: {r.followup.reason}</p>}
+                {r.feedback && <p className="line-clamp-2">ครู: {r.feedback}</p>}
+                {note && <p className="line-clamp-2">{note}</p>}
+              </div>
+            )}
+            <div className="trial-card-actions">
+              <a href={`tel:${r.parentPhone}`} className="tone-btn trial-act m-pressable" data-tone="green"><Phone />โทร</a>
+              <Link href={`/trial/${r.bookingId}`} className="tone-btn trial-act m-pressable" data-tone="slate"><Eye />ดูการจอง</Link>
+              {log(r)}
+            </div>
+          </article>
+        )
+      })}
+      {more}
+    </>
   )
 }

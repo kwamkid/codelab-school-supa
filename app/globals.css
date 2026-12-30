@@ -701,6 +701,13 @@ html.keyboard-open .pb-safe { padding-bottom: 0.5rem; }
   .soft-row + .soft-row, .agenda-row + .agenda-row { @apply border-t; }
   .soft-row-chevron { @apply size-5 shrink-0 text-muted-foreground; }
 
+  /* one-tap filters: a row of round chips running to the screen edges (page padding = 1rem, 1.5rem from md) */
+  .app-chips { @apply -mx-4 flex gap-2 overflow-x-auto px-4 md:-mx-6 md:px-6; scrollbar-width: none; }
+  .app-chips::-webkit-scrollbar { display: none; }
+  .app-chips-flush { @apply mx-0 md:mx-0 md:px-4; } /* inside a container without page padding (chat list) */
+  .app-chip { @apply inline-flex h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-card px-4 text-base font-medium text-foreground; }
+  .app-chip[aria-pressed='true'] { @apply bg-foreground font-semibold text-background; }
+
   .task-tiles { @apply grid grid-cols-4 gap-2; }
   .task-tile { @apply flex min-w-0 flex-col items-center px-0.5 pb-2 pt-3 text-center; border-radius: var(--app-radius); background: var(--tone-soft); color: var(--tone-ink); }
   .task-tile svg { @apply size-5; }
@@ -731,10 +738,119 @@ html.keyboard-open .pb-safe { padding-bottom: 0.5rem; }
 html.keyboard-open .app-fab { display: none; }
 @layer components {
   /* app look · trial */
+  .trial-card { @apply flex flex-col gap-3 py-3.5; }
+  .trial-card-main { @apply block min-w-0 flex-1 space-y-2; }
+  .trial-card-kid [class~='font-medium'] { @apply text-lg font-semibold; }
+  .trial-more { @apply -my-2 -mr-2 shrink-0 text-muted-foreground; }
+  .trial-card-actions { @apply flex gap-2; }
+  .tone-btn.trial-act { @apply min-w-0 flex-1 gap-2 whitespace-nowrap px-2; }
+  .tone-btn.trial-log-btn { @apply min-w-11 gap-1 px-2.5; }
+  .trial-act svg, .trial-log-btn svg { @apply size-5 shrink-0; }
+  .trial-steps { @apply isolate grid grid-cols-5 px-2 py-4; }
+  .trial-step { @apply relative flex flex-col items-center gap-1.5 text-sm font-medium text-muted-foreground; }
+  .trial-step + .trial-step::before { content: ''; @apply absolute right-1/2 top-3.5 h-0.5 w-full bg-muted; }
+  .trial-step-dot { @apply relative z-10 flex size-7 items-center justify-center rounded-full bg-muted; }
+  .trial-step-dot svg { @apply size-4; }
+  .trial-step[data-state='done'] { @apply text-foreground; }
+  .trial-step[data-state='done'] .trial-step-dot { @apply bg-primary text-primary-foreground; }
+  .trial-step + .trial-step[data-state='done']::before { @apply bg-primary; }
+  .trial-step[data-state='next'] { @apply font-bold text-foreground; }
+  .trial-step[data-state='next'] .trial-step-dot { @apply border-2 border-primary bg-card; }
+  /* foot bar: main's inner box has pb-12 (md: 1.5rem) — the negative margin lets it reach the bottom edge */
+  .trial-foot { @apply sticky bottom-0 z-10 -mx-4 mt-4 -mb-12 flex gap-2.5 border-t border-border bg-card px-4 pt-3 md:-mx-6 md:-mb-6 md:px-6 lg:hidden; padding-bottom: max(0.75rem, env(safe-area-inset-bottom)); }
+  html.keyboard-open .trial-foot { display: none; }
+  @media (max-width: 1023px) {
+    .admin-main:has(.trial-detail) { background: hsl(var(--app-ground)); }
+    .trial-detail .trial-panel { border-width: 0; border-radius: var(--app-radius); box-shadow: var(--app-shadow); }
+  }
   /* app look · followups */
+  .follow-tabs { @apply grid grid-cols-3 gap-1 bg-foreground/10 p-1; border-radius: var(--app-radius); }
+  .follow-tab { @apply flex min-h-14 min-w-0 flex-col items-center justify-center rounded-2xl px-0.5 py-1 text-center text-sm font-medium text-muted-foreground; }
+  .follow-tab-count { @apply num text-xl font-bold leading-7; }
+  .follow-tab[aria-selected='true'] { @apply bg-card font-semibold text-foreground; }
+  .follow-tab[aria-selected='true'] .follow-tab-count { @apply text-primary; }
+  /* one line, scrolls sideways to the screen edge (same bleed as the page padding) */
+  .follow-card { @apply flex min-w-0 flex-col gap-2.5 py-3.5; }
+  .follow-card > :last-child { @apply mt-auto; }
+  .follow-call { @apply inline-flex size-14 shrink-0 items-center justify-center rounded-full text-white; background: var(--tone); }
+  .follow-call svg { @apply size-6; }
+  .follow-link { @apply inline-flex h-11 shrink-0 items-center justify-center rounded-xl px-3.5 text-base font-medium text-muted-foreground; }
+  .follow-branch { @apply space-y-2 border-border py-3; }
+  .follow-branch + .follow-branch { @apply border-t; }
+  /* the save-result sheet */
+  .follow-result { @apply min-h-14 rounded-2xl bg-muted px-3 text-base font-semibold text-foreground; }
+  .follow-reason { @apply min-h-11 rounded-full bg-muted px-4 text-left text-base font-medium text-foreground; }
+  .follow-result[aria-checked='true'], .follow-reason[aria-checked='true'] { @apply bg-foreground text-background; }
   /* app look · classes */
+  .class-filter-btn { @apply relative inline-flex size-12 shrink-0 items-center justify-center bg-card text-foreground; border-radius: var(--app-radius); box-shadow: var(--app-shadow); }
+  .class-filter-btn svg { @apply size-5; }
+  .class-filter-count { @apply absolute -right-1 -top-1 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-sm font-semibold text-primary-foreground; }
+  .class-card { @apply relative; }
+  .class-card-main { @apply flex min-w-0 flex-col gap-2.5 py-3.5; }
+  .class-card-tags { @apply flex min-h-6 min-w-0 flex-wrap items-center gap-1.5 pr-10; }
+  .class-card-corner { @apply absolute right-2 top-2 flex min-h-9 items-center; }
+  .class-meter { @apply block min-w-0; }
+  .class-meter-label { @apply mb-1 flex items-baseline justify-between gap-2 whitespace-nowrap text-sm; }
+  .class-meter-bar { @apply block h-1.5 overflow-hidden rounded-full bg-muted; }
+  .class-meter-bar > span { @apply block h-full rounded-full; background: var(--tone); }
+
+  /* attendance checker on phones (components/attendance/attendance-checker.tsx): one soft card per child, in a sheet or a full page */
+  .check-kids { @apply space-y-2.5; }
+  .check-kid { @apply space-y-3 py-3; }
+  .check-session { @apply flex w-full min-w-0 items-center gap-2 py-3 text-left; }
+  .check-photo-add { @apply flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-xl bg-muted text-muted-foreground; }
+  @media (max-width: 1023px) {
+    /* doubled class = wins over the shared control's own utilities */
+    .check-status.check-status { @apply grid w-full grid-cols-5 gap-1.5 overflow-visible border-0 bg-transparent; }
+    .check-status.check-status > button[role='radio'] { @apply h-12 rounded-xl border-0 px-0 font-semibold; }
+    .check-status.check-status > button[aria-checked='false'] { @apply bg-muted text-foreground; }
+    .check-status.check-status > button[aria-checked='true'] { @apply text-white; background: color-mix(in srgb, var(--tone) 78%, black); }
+    .check-status.check-status > button svg { display: none; }
+    /* one line until something is written; it never shrinks on blur, so a tap below is not lost */
+    .check-text.check-text { @apply min-h-11 rounded-xl; }
+    .check-text.check-text:not(:placeholder-shown) { @apply min-h-20; }
+    .check-foot.check-foot { @apply -mx-4 px-4 md:-mx-6 md:px-6; background: hsl(var(--background)); }
+    [data-slot='dialog-content'] .check-foot.check-foot { @apply -mx-6 px-6; }
+    [data-slot='dialog-content']:has(.check-root) { background: hsl(var(--app-ground)); }
+    /* home-bar strip of the sheet = same white as the save bar above it */
+    html.app-sheets [data-slot='dialog-content']:has(.check-root) { border-bottom-color: hsl(var(--background)) !important; }
+  }
   /* app look · chat */
+  /* list head: search + filter button + everyday chips (conversation-filters-phone.tsx) */
+  .chat-list-head { @apply shrink-0 space-y-2.5 pb-3 pt-1 lg:hidden; }
+  .chat-filter-btn { @apply relative inline-flex size-12 shrink-0 items-center justify-center bg-card text-foreground; border-radius: var(--app-radius); box-shadow: var(--app-shadow); }
+  .chat-filter-btn svg { @apply size-5; }
+  .chat-filter-btn[data-active='true'] { @apply text-primary; }
+  .chat-filter-count { position: absolute; top: -0.25rem; right: -0.25rem; }
+  /* list rows: full-width white rows on the warm ground, hairline between */
+  .chat-row { @apply px-4 py-3; }
+  /* room: white head + action strip, soft bubbles; desktop keeps its own colours through lg: utilities */
+  .chat-head { @apply flex items-center gap-1 py-1.5 pl-1 pr-2 md:pl-4; }
+  .chat-head-btn { @apply inline-flex size-11 shrink-0 items-center justify-center rounded-full text-foreground; }
+  .chat-head-btn svg { @apply size-6; }
+  .chat-room-bar { @apply flex shrink-0 items-center gap-2 border-b border-border bg-card px-4 pb-2; }
+  .chat-ground { background: hsl(var(--app-ground)); }
+  .chat-bubble-in { @apply bg-card text-foreground; }
+  .chat-bubble-out { @apply text-foreground; background: color-mix(in srgb, hsl(var(--primary)) 22%, hsl(var(--card))); }
+  @media (max-width: 1023px) {
+    .chat-row { @apply bg-card; }
+    .chat-row + .chat-row { @apply border-t border-border; }
+  }
   /* app look · teacher */
+  .week-strip { @apply grid grid-cols-7 gap-1.5; }
+  .week-day { @apply flex min-w-0 flex-col items-center rounded-xl bg-card py-1.5 text-foreground; box-shadow: var(--app-shadow); }
+  .week-day[aria-pressed='true'] { @apply bg-foreground text-background; }
+  .week-day-text { @apply whitespace-nowrap text-sm; }
+  .week-day-num { @apply text-lg font-bold leading-6; }
+  .teach-card { @apply space-y-2.5 py-3.5; }
+  .teach-time { @apply flex-1 whitespace-nowrap text-xl font-bold leading-7; }
+  .teach-btn { @apply h-12 min-w-0 gap-2 whitespace-nowrap px-2; }
+  .teach-btn svg { @apply size-5 shrink-0; }
+  .teach-btn:disabled { @apply opacity-70; }
+  .teach-btn-main { @apply bg-primary text-primary-foreground; }
+  .teach-kpi { @apply min-w-0 p-3.5; border-radius: var(--app-radius); background: var(--tone-soft); color: var(--tone-ink); }
+  .teach-kpi-label { @apply flex items-center gap-1.5 font-medium; }
+  .teach-kpi-label svg { @apply size-5 shrink-0; }
 }
 /* unlayered: these restyle shared controls that carry their own utility classes */
 .app-search .search-input-field { height: 3rem; border-color: transparent; border-radius: var(--app-radius); background: hsl(var(--card)); box-shadow: var(--app-shadow); }

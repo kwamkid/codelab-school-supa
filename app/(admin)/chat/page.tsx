@@ -852,6 +852,8 @@ export default function ChatPage() {
             onAddPending={handleAddPending}
             onSetPendingStatus={handleSetPendingStatus}
             branches={branches}
+            // linkedParent loads after the room opens — never offer the previous room's number
+            phone={(linkedParent && linkedParent.id === selectedConversation?.contact?.parentId ? linkedParent.phone : '') || selectedConversation?.contact?.phone || undefined}
             onBack={handleBack}
             onTogglePanel={handleTogglePanel}
             onTrialBooking={handleTrialBooking}

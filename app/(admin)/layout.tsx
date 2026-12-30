@@ -386,7 +386,9 @@ function AdminLayoutContent({ children }: { children: ReactNode }) {
     .filter((h) => pathname.startsWith(h + '/'))
     .sort((x, y) => y.length - x.length)[0] ?? '/menu';
   const goBack = useAppBack(parentHref);
-  const phoneTitle = filteredNavigation.find((item) => item.href === pathname)?.phoneTitle;
+  const phoneTitle = filteredNavigation
+    .flatMap((item) => [item, ...(item.subItems ?? [])])
+    .find((item) => item.href === pathname && item.phoneTitle)?.phoneTitle;
 
   // Auto-expand menu items based on current path
   useEffect(() => {

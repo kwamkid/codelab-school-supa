@@ -1,7 +1,7 @@
 'use client';
 
 import { useRef, useState } from 'react';
-import { MessageSquare, ArrowLeft, User, BookOpen, GraduationCap, Upload } from 'lucide-react';
+import { MessageSquare, ChevronLeft, User, UserRound, BookOpen, GraduationCap, Phone, Upload } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { ChatConversation, ChatMessage, ChatPendingItem, Branch } from '@/types/models';
@@ -30,6 +30,8 @@ interface MessageAreaProps {
   onAddPending?: AddPendingFn;
   onSetPendingStatus?: SetPendingStatusFn;
   branches?: Branch[];
+  /** family's phone (linked parent, else the contact's own) → call button in the phone header */
+  phone?: string;
   /** Mobile: go back to conversation list */
   onBack?: () => void;
   /** Mobile: toggle action panel */
@@ -64,6 +66,7 @@ export default function MessageArea({
   onAddPending,
   onSetPendingStatus,
   branches,
+  phone,
   onBack,
   onTogglePanel,
   hasMore,
@@ -81,7 +84,7 @@ export default function MessageArea({
   // Empty state
   if (!conversation) {
     return (
-      <div className="flex flex-col items-center justify-center h-full text-gray-400 dark:text-gray-500 bg-gray-50 dark:bg-slate-900">
+      <div className="flex flex-col items-center justify-center h-full text-gray-400 dark:text-gray-500 chat-ground lg:bg-gray-50 lg:dark:bg-slate-900">
         <MessageSquare className="w-16 h-16 mb-4 stroke-1" />
         <p className="text-base">เลือกแชทเพื่อเริ่มสนทนา</p>
       </div>
@@ -98,7 +101,7 @@ export default function MessageArea({
 
   return (
     <div
-      className="relative flex flex-col h-full bg-white dark:bg-slate-800"
+      className="relative flex flex-col h-full lg:bg-white lg:dark:bg-slate-800"
       onDragEnter={(e) => { if (!hasFiles(e)) return; e.preventDefault(); dragDepth.current++; setDragging(true); }}
       onDragOver={(e) => { if (hasFiles(e)) e.preventDefault(); }}
       onDragLeave={() => { dragDepth.current = Math.max(0, dragDepth.current - 1); if (dragDepth.current === 0) setDragging(false); }}
@@ -116,26 +119,60 @@ export default function MessageArea({
           <p className="text-base font-medium">วางรูป วิดีโอ หรือไฟล์ PDF ที่นี่เพื่อแนบ</p>
         </div>
       )}
-      {/* Header */}
+      {/* Phone app look: white head (back · who · call · info) + strip with status chips and the two actions */}
+      <div className="chat-room-header shrink-0 bg-card lg:hidden">
+        <div className="chat-head">
+          {onBack && (
+            <button type="button" onClick={onBack} aria-label="กลับ" className="chat-head-btn m-pressable md:hidden">
+              <ChevronLeft />
+            </button>
+          )}
+          <div className="min-w-0 flex-1">
+            <h2 className="truncate text-lg font-bold leading-6 text-foreground">{displayName}</h2>
+            <p className="flex items-center gap-1.5 text-sm leading-5 text-muted-foreground">
+              {channel && <ChannelIcon type={channel.type} size="sm" />}
+              <span className="truncate">{chatPlatformBrand(channel?.type).label}{contact?.isGroup ? ' · กลุ่ม' : ''}</span>
+            </p>
+          </div>
+          {phone && (
+            <a href={`tel:${phone}`} aria-label={`โทรหา ${displayName}`} className="chat-head-btn m-pressable"><Phone /></a>
+          )}
+          {onTogglePanel && (
+            <button type="button" onClick={onTogglePanel} aria-label="ข้อมูลลูกค้า" className="chat-head-btn m-pressable">
+              <UserRound />
+            </button>
+          )}
+        </div>
+      </div>
+      <div className="chat-room-bar lg:hidden">
+        <div className="chip-row min-w-0 flex-1">
+          <FunnelPill info={funnel} />
+          {contactBranches.map((branch) => (
+            <BranchBadge key={branch.id} branchId={branch.id} name={branch.name} />
+          ))}
+          {tags.map((tag) => (
+            <span key={tag} className={cn('pill', TAG_COLORS[tag] || 'bg-gray-100 text-gray-600')}>{tag}</span>
+          ))}
+        </div>
+        {onTrialBooking && (
+          <button type="button" onClick={onTrialBooking} data-tone="aqua" className="tone-btn m-pressable gap-1.5">
+            <BookOpen className="size-5" />จองทดลอง
+          </button>
+        )}
+        {onEnrollment && (
+          <button type="button" onClick={onEnrollment} data-tone="blue" aria-label="ลงทะเบียน" className="tone-btn m-pressable">
+            <GraduationCap className="size-5" />
+          </button>
+        )}
+      </div>
+
+      {/* Desktop header */}
       {/* header in the platform colour (aoocommerce ChatRoomHeader) — tells at a glance which channel you answer on */}
       <div
-        className="chat-room-header chat-head-brand px-3 py-2.5"
+        className="hidden lg:block chat-head-brand px-3 py-2.5"
         style={{ ['--chat-brand' as string]: chatPlatformBrand(channel?.type).color }}
       >
         <div className="flex items-center gap-2">
-          {/* Mobile back button */}
-          {onBack && (
-            <Button
-              variant="bare"
-              size="icon"
-              onClick={onBack}
-              aria-label="กลับ"
-              className="md:hidden shrink-0 -ml-1 w-9 text-white"
-            >
-              <ArrowLeft className="w-5 h-5" />
-            </Button>
-          )}
-
           <div className="flex items-center gap-2 flex-1 min-w-0">
             <h2 className="text-base font-semibold text-white truncate">
               {displayName}
@@ -149,36 +186,19 @@ export default function MessageArea({
           {/* Quick action buttons */}
           {/* Hidden at 2xl: the persistent info panel already shows these actions */}
           {onTrialBooking && (
-            <>
-              {/* phone: bare icon, same size as the profile icon (owner 8 Dec 2026) */}
-              <Tooltip label="จองทดลองเรียน"><Button
-                variant="glass" size="icon" onClick={onTrialBooking} aria-label="จองทดลองเรียน"
-                className="sm:hidden shrink-0 size-9"
-              >
-                <BookOpen className="w-5 h-5" />
-              </Button></Tooltip>
-              <Button variant="glass" size="sm" onClick={onTrialBooking} className="hidden sm:flex 2xl:hidden shrink-0">
-                <BookOpen className="w-4 h-4" />
-                ทดลองเรียน
-              </Button>
-            </>
+            <Button variant="glass" size="sm" onClick={onTrialBooking} className="2xl:hidden shrink-0">
+              <BookOpen className="w-4 h-4" />
+              ทดลองเรียน
+            </Button>
           )}
           {onEnrollment && (
-            <>
-              <Tooltip label="ลงทะเบียน"><Button
-                variant="glass" size="icon" onClick={onEnrollment} aria-label="ลงทะเบียน"
-                className="sm:hidden shrink-0 size-9"
-              >
-                <GraduationCap className="w-5 h-5" />
-              </Button></Tooltip>
-              <Button variant="glass" size="sm" onClick={onEnrollment} className="hidden sm:flex 2xl:hidden shrink-0">
-                <GraduationCap className="w-4 h-4" />
-                ลงทะเบียน
-              </Button>
-            </>
+            <Button variant="glass" size="sm" onClick={onEnrollment} className="2xl:hidden shrink-0">
+              <GraduationCap className="w-4 h-4" />
+              ลงทะเบียน
+            </Button>
           )}
 
-          {/* Mobile: toggle action panel */}
+          {/* below 2xl: toggle action panel */}
           {onTogglePanel && (
             <Tooltip label="ข้อมูลลูกค้า"><Button
               variant="glass"
@@ -194,7 +214,7 @@ export default function MessageArea({
 
         {/* Tags + Branch badges */}
         {hasBadges && (
-          <div className="chip-row mt-1.5 md:flex-wrap md:overflow-visible">
+          <div className="chip-row mt-1.5 flex-wrap overflow-visible">
             {contactBranches.map((branch) => (
               <BranchBadge key={branch.id} branchId={branch.id} name={branch.name} />
             ))}

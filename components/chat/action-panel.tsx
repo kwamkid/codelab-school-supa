@@ -136,14 +136,16 @@ export default function ActionPanel({
   if (panelView === 'trial' && trialFormNode) {
     return (
       <div className="flex flex-col h-full bg-white dark:bg-slate-800">
-        <div className="flex items-center gap-2 px-3 py-3 border-b dark:border-slate-700 shrink-0">
+        <div className="chat-room-header border-b dark:border-slate-700 bg-white dark:bg-slate-800 shrink-0">
+          <div className="flex items-center gap-2 px-3 py-3">
           {onBack && (
-            <Button variant="ghost" size="icon" onClick={onBack} className="-ml-1">
+            <Button variant="ghost" size="icon" onClick={onBack} aria-label="กลับ" className="-ml-1">
               <ArrowLeft className="w-5 h-5" />
             </Button>
           )}
           <BookOpen className="w-5 h-5 text-orange-500" />
           <span className="text-base font-semibold dark:text-white">จองทดลองเรียน</span>
+        </div>
         </div>
         <div className="flex-1 overflow-y-auto px-4 py-4">
           {trialFormNode}
@@ -156,14 +158,16 @@ export default function ActionPanel({
   if (panelView === 'enrollment' && enrollFormNode) {
     return (
       <div className="flex flex-col h-full bg-white dark:bg-slate-800">
-        <div className="flex items-center gap-2 px-3 py-3 border-b dark:border-slate-700 shrink-0">
+        <div className="chat-room-header border-b dark:border-slate-700 bg-white dark:bg-slate-800 shrink-0">
+          <div className="flex items-center gap-2 px-3 py-3">
           {onBack && (
-            <Button variant="ghost" size="icon" onClick={onBack} className="-ml-1">
+            <Button variant="ghost" size="icon" onClick={onBack} aria-label="กลับ" className="-ml-1">
               <ArrowLeft className="w-5 h-5" />
             </Button>
           )}
           <GraduationCap className="w-5 h-5 text-blue-500" />
           <span className="text-base font-semibold dark:text-white">ลงทะเบียน</span>
+        </div>
         </div>
         <div className="flex-1 overflow-y-auto px-4 py-4">
           {enrollFormNode}
@@ -185,11 +189,13 @@ export default function ActionPanel({
     <div className="flex flex-col h-full overflow-y-auto bg-white dark:bg-slate-800">
       {/* Mobile back header */}
       {onBack && (
-        <div className="flex items-center gap-2 px-3 py-3 border-b dark:border-slate-700 2xl:hidden">
-          <Button variant="ghost" size="icon" onClick={onBack} className="-ml-1">
+        <div className="chat-room-header border-b dark:border-slate-700 bg-white dark:bg-slate-800 2xl:hidden">
+          <div className="flex items-center gap-2 px-3 py-3">
+          <Button variant="ghost" size="icon" onClick={onBack} aria-label="กลับ" className="-ml-1">
             <ArrowLeft className="w-5 h-5" />
           </Button>
           <span className="text-base font-semibold dark:text-white">ข้อมูลลูกค้า</span>
+        </div>
         </div>
       )}
 
@@ -376,7 +382,7 @@ export default function ActionPanel({
         </Button>
         <Button
           onClick={onEnrollment}
-          className="w-full bg-blue-500 hover:bg-blue-600 text-white"
+          className="w-full bg-blue-500 hover:bg-blue-600 text-white max-lg:bg-muted max-lg:text-foreground max-lg:hover:bg-muted max-lg:active:bg-muted"
         >
           <GraduationCap className="w-4 h-4" />
           ลงทะเบียน

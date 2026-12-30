@@ -68,11 +68,11 @@ export function MessageBubble({ message, showSenderName = false, channelId, onCl
       'flex items-center gap-0.5 shrink-0 self-end pb-1',
       isOutbound && 'flex-row-reverse'
     )}>
-      <span className="text-sm leading-none text-gray-400 dark:text-gray-500 whitespace-nowrap">
+      <span className="text-sm leading-none text-muted-foreground lg:text-gray-400 lg:dark:text-gray-500 whitespace-nowrap">
         {time}
       </span>
       {isPending && <Clock className="w-3 h-3 text-gray-400" />}
-      {isFailed && <AlertCircle className="w-3 h-3 text-red-400" />}
+      {isFailed && <AlertCircle className="w-4 h-4 text-red-600 lg:w-3 lg:h-3 lg:text-red-400" />}
     </div>
   );
 
@@ -149,8 +149,8 @@ export function MessageBubble({ message, showSenderName = false, channelId, onCl
         <div className={rowCls}>
           <div className={cn(
             'px-3 py-2 rounded-2xl',
-            isInbound && 'bg-gray-100 dark:bg-slate-700 rounded-bl-md',
-            isOutbound && 'bg-blue-500 rounded-br-md',
+            isInbound && 'chat-bubble-in lg:bg-gray-100 lg:dark:bg-slate-700 rounded-bl-md',
+            isOutbound && 'chat-bubble-out lg:bg-blue-500 rounded-br-md',
           )}>
             <audio src={mediaUrl} controls preload="none" className="max-w-full h-8" />
           </div>
@@ -174,22 +174,22 @@ export function MessageBubble({ message, showSenderName = false, channelId, onCl
             rel="noopener noreferrer"
             className={cn(
               'flex items-center gap-3 px-3 py-2 md:px-4 md:py-2.5 rounded-2xl no-underline',
-              isInbound && 'bg-gray-100 dark:bg-slate-700 rounded-bl-md',
-              isOutbound && 'bg-blue-500 rounded-br-md',
+              isInbound && 'chat-bubble-in lg:bg-gray-100 lg:dark:bg-slate-700 rounded-bl-md',
+              isOutbound && 'chat-bubble-out lg:bg-blue-500 rounded-br-md',
             )}
           >
-            <FileIcon className={cn('w-5 h-5 shrink-0', isOutbound ? 'text-white/80' : 'text-gray-400')} />
+            <FileIcon className={cn('w-5 h-5 shrink-0', isOutbound ? 'text-muted-foreground lg:text-white/80' : 'text-gray-400')} />
             <div className="flex-1 min-w-0">
-              <p className={cn('text-sm font-medium truncate', isOutbound ? 'text-white' : 'text-gray-900 dark:text-white')}>
+              <p className={cn('text-sm font-medium truncate', isOutbound ? 'text-foreground lg:text-white' : 'text-gray-900 dark:text-white')}>
                 {fileName}
               </p>
               {fileSize && (
-                <p className={cn('text-sm', isOutbound ? 'text-white/70' : 'text-gray-400 dark:text-gray-500')}>
+                <p className={cn('text-sm', isOutbound ? 'text-muted-foreground lg:text-white/70' : 'text-muted-foreground lg:text-gray-400 lg:dark:text-gray-500')}>
                   {formatFileSize(fileSize)}
                 </p>
               )}
             </div>
-            <Download className={cn('w-4 h-4 shrink-0', isOutbound ? 'text-white/80' : 'text-gray-400')} />
+            <Download className={cn('w-4 h-4 shrink-0', isOutbound ? 'text-muted-foreground lg:text-white/80' : 'text-gray-400')} />
           </a>
           {timeEl}
         </div>
@@ -225,10 +225,10 @@ export function MessageBubble({ message, showSenderName = false, channelId, onCl
       <div className={rowCls}>
         <div
           className={cn(
-            'px-3 py-1.5 md:px-4 md:py-2.5 rounded-2xl text-base whitespace-pre-wrap break-words min-w-0 font-[family-name:var(--font-chat)]',
-            isInbound && 'bg-gray-100 dark:bg-slate-700 text-gray-900 dark:text-white rounded-bl-md',
-            isOutbound && !isFailed && 'bg-blue-500 text-white rounded-br-md',
-            isOutbound && isFailed && 'bg-red-400 text-white rounded-br-md',
+            'px-3.5 py-2 md:px-4 md:py-2.5 rounded-2xl text-base whitespace-pre-wrap break-words min-w-0 font-[family-name:var(--font-chat)]',
+            isInbound && 'chat-bubble-in lg:bg-gray-100 lg:dark:bg-slate-700 lg:text-gray-900 lg:dark:text-white rounded-bl-md',
+            isOutbound && !isFailed && 'chat-bubble-out lg:bg-blue-500 lg:text-white rounded-br-md',
+            isOutbound && isFailed && 'bg-red-600 lg:bg-red-400 text-white rounded-br-md',
             isPending && 'opacity-70'
           )}
         >

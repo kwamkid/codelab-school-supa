@@ -33,6 +33,8 @@ import {
   UserPlus,
   MoreVertical,
   History,
+  Pencil,
+  Phone,
   Save,
   Building2,
   Loader2
@@ -73,6 +75,9 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { PageLoading } from '@/components/ui/loading';
 import { useAuth } from '@/hooks/useAuth';
+import { useIsAppShell } from '@/hooks/useMediaQuery';
+import { usePageRefresh } from '@/hooks/usePageRefresh';
+import { TrialProgress } from '@/components/trial/trial-progress';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -111,6 +116,7 @@ export default function TrialBookingDetailPage({ params }: { params: { id: strin
   const searchParams = useSearchParams();
   const router = useRouter();
   const { adminUser } = useAuth();
+  const isPhone = useIsAppShell();
   const isSuperAdmin = adminUser?.role === 'super_admin';
   const [booking, setBooking] = useState<TrialBooking | null>(null);
   const [sessions, setSessions] = useState<TrialSession[]>([]);
@@ -160,9 +166,10 @@ export default function TrialBookingDetailPage({ params }: { params: { id: strin
     }
   }, [searchParams, sessions, router, params.id]);
   
-  const loadData = async () => {
+  /** `silent` = keep the page on screen (pull to refresh) */
+  const loadData = async (silent = false) => {
     try {
-      setLoading(true);
+      if (!silent) setLoading(true);
       // Auto-fix duplicate students from earlier bug
       await deduplicateBookingStudents(params.id).catch(() => {});
 
@@ -200,6 +207,8 @@ export default function TrialBookingDetailPage({ params }: { params: { id: strin
       setLoading(false);
     }
   };
+
+  usePageRefresh(() => loadData(true));
 
   const handleStatusUpdate = async (newStatus: TrialBooking['status'], note?: string) => {
     if (!booking) return;
@@ -391,6 +400,21 @@ export default function TrialBookingDetailPage({ params }: { params: { id: strin
     !sessions.some(session => session.studentName === student.name)
   );
 
+  // Phone: the one filled button in the foot bar = the next step; the same button up in the header steps aside
+  const mainStep: 'schedule' | 'contacted' | 'scheduled' | 'enroll' | null =
+    booking.status === 'completed' ? 'enroll'
+      : booking.status !== 'new' && booking.status !== 'contacted' ? null
+      : booking.branchId && unscheduledStudents.length > 0 ? 'schedule'
+      : booking.status === 'new' ? 'contacted'
+      : sessions.length > 0 ? 'scheduled'
+      : null;
+  const openSchedulerFor = (studentName: string) => { setSelectedStudent(studentName); setSessionModalOpen(true); };
+  const goToContactLog = () => {
+    const box = document.getElementById('trial-contact-log');
+    box?.querySelector('textarea')?.focus({ preventScroll: true });
+    box?.scrollIntoView({ block: 'start' });
+  };
+
   const markSession = async (session: TrialSession, status: 'attended' | 'absent') => {
     setSavingSessionId(session.id);
     try {
@@ -417,7 +441,8 @@ export default function TrialBookingDetailPage({ params }: { params: { id: strin
   const branchName = booking.branchId ? branches.find(b => b.id === booking.branchId)?.name : undefined;
 
   return (
-    <div className="max-w-7xl mx-auto space-y-6">
+    <div className="trial-detail max-w-7xl mx-auto">
+      <div className="space-y-4 lg:space-y-6">
       {/* Header: who + where we are + what to do next */}
       <PageHeader
         title={booking.parentName || 'การจองทดลองเรียน'}
@@ -436,19 +461,27 @@ export default function TrialBookingDetailPage({ params }: { params: { id: strin
         action={
           <>
             {booking.status === 'new' && (
-              <Button onClick={() => handleStatusUpdate('contacted')}>
+              <Button
+                onClick={() => handleStatusUpdate('contacted')}
+                variant={isPhone ? 'outline' : 'default'}
+                className={mainStep === 'contacted' ? 'max-lg:hidden' : undefined}
+              >
                 <PhoneCall className="h-4 w-4" />
                 บันทึกว่าติดต่อแล้ว
               </Button>
             )}
             {booking.status === 'contacted' && sessions.length > 0 && (
-              <Button onClick={() => handleStatusUpdate('scheduled')}>
+              <Button
+                onClick={() => handleStatusUpdate('scheduled')}
+                variant={isPhone ? 'outline' : 'default'}
+                className={mainStep === 'scheduled' ? 'max-lg:hidden' : undefined}
+              >
                 <CalendarCheck className="h-4 w-4" />
                 เปลี่ยนเป็นนัดหมายแล้ว
               </Button>
             )}
             {booking.status === 'completed' && (
-              <Button asChild className="bg-emerald-600 hover:bg-emerald-700">
+              <Button asChild className="bg-emerald-600 hover:bg-emerald-700 max-lg:hidden">
                 <Link href={`/enrollments/new?from=trial&bookingId=${booking.id}`}>
                   <UserPlus className="h-4 w-4" />
                   ลงทะเบียนเรียน
@@ -474,9 +507,11 @@ export default function TrialBookingDetailPage({ params }: { params: { id: strin
         }
       />
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+      <TrialProgress status={booking.status} />
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 lg:gap-6 items-start">
         {/* Left: one sheet — parent, then each student with their trial sessions */}
-        <DetailPanel className="lg:col-span-2">
+        <DetailPanel className="trial-panel lg:col-span-2">
           <DetailSection
             title="ผู้ปกครอง"
             icon={User}
@@ -524,6 +559,9 @@ export default function TrialBookingDetailPage({ params }: { params: { id: strin
                   </span>
                 )}
                 {!booking.branchId && <Pill tone="amber">ยังไม่ได้เลือกสาขา</Pill>}
+                {booking.parentPhone && (
+                  <a href={`tel:${booking.parentPhone}`} className="tone-btn trial-act m-pressable basis-full lg:hidden" data-tone="green"><Phone />โทร</a>
+                )}
               </div>
             )}
           </DetailSection>
@@ -541,7 +579,7 @@ export default function TrialBookingDetailPage({ params }: { params: { id: strin
 
           {booking.branchId && booking.students.map((student, studentIdx) => {
             const studentSessions = sessions.filter(s => s.studentName === student.name);
-            const openScheduler = () => { setSelectedStudent(student.name); setSessionModalOpen(true); };
+            const openScheduler = () => openSchedulerFor(student.name);
             return (
               <DetailSection
                 key={studentIdx}
@@ -757,7 +795,11 @@ export default function TrialBookingDetailPage({ params }: { params: { id: strin
                 ) : (
                   <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-red-50 px-4 py-3">
                     <span className="text-red-700">ยังไม่มีนัดทดลองเรียน</span>
-                    <Button onClick={openScheduler}>
+                    <Button
+                      onClick={openScheduler}
+                      variant={isPhone && mainStep ? 'outline' : 'default'}
+                      className={mainStep === 'schedule' && booking.students.length === 1 ? 'max-lg:hidden' : undefined}
+                    >
                       <CalendarCheck className="h-4 w-4" />
                       นัดทดลองเรียน
                     </Button>
@@ -769,7 +811,43 @@ export default function TrialBookingDetailPage({ params }: { params: { id: strin
         </DetailPanel>
 
         {/* Right: contact history */}
-        <ContactHistorySection booking={booking} onUpdate={loadData} />
+        <ContactHistorySection booking={booking} onUpdate={() => loadData()} />
+      </div>
+
+      </div>
+
+      {/* Phone: note + next step, always in reach */}
+      <div className="trial-foot">
+        <Button variant="outline" size="lg" className={mainStep ? 'px-4' : 'flex-1 px-4'} onClick={goToContactLog}>
+          <Pencil className="size-5" />
+          จดบันทึก
+        </Button>
+        {mainStep === 'schedule' && (
+          <Button size="lg" className="min-w-0 flex-1 px-4" onClick={() => openSchedulerFor(unscheduledStudents[0].name)}>
+            <CalendarCheck className="size-5" />
+            นัดวันทดลอง
+          </Button>
+        )}
+        {mainStep === 'contacted' && (
+          <Button size="lg" className="min-w-0 flex-1 px-4" onClick={() => handleStatusUpdate('contacted')}>
+            <PhoneCall className="size-5" />
+            ติดต่อแล้ว
+          </Button>
+        )}
+        {mainStep === 'scheduled' && (
+          <Button size="lg" className="min-w-0 flex-1 px-4" onClick={() => handleStatusUpdate('scheduled')}>
+            <CalendarCheck className="size-5" />
+            นัดหมายแล้ว
+          </Button>
+        )}
+        {mainStep === 'enroll' && (
+          <Button size="lg" className="min-w-0 flex-1 px-4" asChild>
+            <Link href={`/enrollments/new?from=trial&bookingId=${booking.id}`}>
+              <UserPlus className="size-5" />
+              ลงทะเบียนเรียน
+            </Link>
+          </Button>
+        )}
       </div>
 
       {/* Modals */}

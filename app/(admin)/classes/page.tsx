@@ -34,6 +34,9 @@ import { PermissionGuard } from '@/components/auth/permission-guard';
 import { useAuth } from '@/hooks/useAuth';
 import { Tooltip } from '@/components/ui/tooltip';
 import { BranchBadge } from '@/components/ui/branch-badge';
+import { AppFab } from '@/components/layout/app-fab';
+import { ClassPhoneView, type ClassChip, type ClassFilters } from '@/components/classes/class-phone-view';
+import { useIsAppShell } from '@/hooks/useMediaQuery';
 
 const statusColors = {
   'draft': 'bg-gray-100 text-gray-700',
@@ -51,7 +54,18 @@ const statusLabels = {
   'cancelled': 'ยกเลิก',
 };
 
+const isRunning = (cls: Class) => cls.status === 'published' || cls.status === 'started';
+const isNotFull = (cls: Class) => cls.enrolledCount < cls.maxStudents;
+// เปิดรับสมัคร + วันเริ่มเรียนภายใน 30 วันข้างหน้า (และยังไม่เริ่ม)
+const isOpeningSoon = (cls: Class) => {
+  if (cls.status !== 'published') return false;
+  const start = new Date(cls.startDate).getTime();
+  const now = Date.now();
+  return start >= now && start <= now + 30 * 24 * 60 * 60 * 1000;
+};
+
 export default function ClassesPage() {
+  const isPhone = useIsAppShell();
   const { selectedBranchId, isAllBranches } = useBranch();
   const { isSuperAdmin } = useAuth();
   const router = useRouter();
@@ -94,6 +108,7 @@ export default function ClassesPage() {
   const branches = lookupData?.branches || [];
   const subjects = lookupData?.subjects || [];
   const teachers = lookupData?.teachers || [];
+  const rooms = lookupData?.rooms || [];
   const classStats = lookupData?.classStats || {};
 
   // Create lookup maps for better performance
@@ -142,21 +157,16 @@ export default function ClassesPage() {
 
       // Status filter
       if (selectedStatus === 'active') {
-        if (cls.status !== 'published' && cls.status !== 'started') return false;
+        if (!isRunning(cls)) return false;
       } else if (selectedStatus !== 'all' && cls.status !== selectedStatus) return false;
       if (selectedSubject !== 'all' && cls.subjectId !== selectedSubject) return false;
       if (selectedTeacher !== 'all' && cls.teacherId !== selectedTeacher) return false;
 
       // Availability filter
       if (selectedAvailability === 'notFull') {
-        if (cls.enrolledCount >= cls.maxStudents) return false;
+        if (!isNotFull(cls)) return false;
       } else if (selectedAvailability === 'openingSoon') {
-        // เปิดรับสมัคร + วันเริ่มเรียนภายใน 30 วันข้างหน้า (และยังไม่เริ่ม)
-        if (cls.status !== 'published') return false;
-        const start = new Date(cls.startDate).getTime();
-        const now = Date.now();
-        const in30Days = now + 30 * 24 * 60 * 60 * 1000;
-        if (!(start >= now && start <= in30Days)) return false;
+        if (!isOpeningSoon(cls)) return false;
       }
       return true;
     });
@@ -177,6 +187,8 @@ export default function ClassesPage() {
     started: branchClasses.filter(c => c.status === 'started').length,
     completed: branchClasses.filter(c => c.status === 'completed').length,
     cancelled: branchClasses.filter(c => c.status === 'cancelled').length,
+    notFull: branchClasses.filter(c => isRunning(c) && isNotFull(c)).length,
+    openingSoon: branchClasses.filter(isOpeningSoon).length,
     totalSeats: branchClasses.reduce((sum, c) => sum + c.maxStudents, 0),
     enrolledSeats: branchClasses.reduce((sum, c) => sum + c.enrolledCount, 0),
   }), [branchClasses]);
@@ -424,15 +436,50 @@ export default function ClassesPage() {
   // ============================================
   
   // Phase 1: Classes Loading (Show skeleton)
-  if (loadingClasses) {
+  if (loadingClasses && !isPhone) {
     return <SectionLoading />;
   }
 
+  const subjectOptions = [
+    { value: 'all', label: 'ทุกวิชา' },
+    ...usedSubjects.map((s) => ({ value: s.id, label: s.name, color: s.color })),
+  ];
+  const teacherOptions = [
+    { value: 'all', label: 'ครูทั้งหมด' },
+    ...usedTeachers.map((t) => ({ value: t.id, label: t.nickname || t.name })),
+  ];
+  const availabilityOptions = [
+    { value: 'all', label: 'ทุกคลาส' },
+    { value: 'notFull', label: 'คลาสที่ยังไม่เต็ม' },
+    { value: 'openingSoon', label: 'คลาสที่ใกล้เปิด (ภายใน 30 วัน)' },
+  ];
+
+  // Phone chips: every status tab + the two availability presets over running classes
+  const phoneChips: ClassChip[] = [
+    { status: 'active', availability: 'all', label: 'กำลังดำเนินการ', count: stats.published + stats.started, always: true },
+    { status: 'started', availability: 'all', label: 'กำลังเรียน', count: stats.started },
+    { status: 'published', availability: 'all', label: 'เปิดรับสมัคร', count: stats.published },
+    { status: 'active', availability: 'notFull', label: 'ยังไม่เต็ม', count: stats.notFull },
+    { status: 'active', availability: 'openingSoon', label: 'ใกล้เปิด', count: stats.openingSoon },
+    { status: 'completed', availability: 'all', label: 'จบแล้ว', count: stats.completed },
+    { status: 'draft', availability: 'all', label: 'ร่าง', count: stats.draft },
+    { status: 'cancelled', availability: 'all', label: 'ยกเลิก', count: stats.cancelled },
+    { status: 'all', availability: 'all', label: 'ทั้งหมด', count: stats.total, always: true },
+  ];
+  const changeFilters = (patch: Partial<ClassFilters>) => {
+    if (patch.search !== undefined) setSearchTerm(patch.search);
+    if (patch.status !== undefined) setSelectedStatus(patch.status);
+    if (patch.subject !== undefined) setSelectedSubject(patch.subject);
+    if (patch.teacher !== undefined) setSelectedTeacher(patch.teacher);
+    if (patch.availability !== undefined) setSelectedAvailability(patch.availability);
+  };
+
   return (
     <div>
+      {/* Phone: title + branch are in the app top bar (menu item `phoneTitle`) */}
       <PageHeader
         title="คลาสเรียน"
-        className="mb-6"
+        className="mb-6 hidden lg:flex"
         badge={!isAllBranches && (
           <span className="text-red-600 text-base sm:text-lg">(เฉพาะสาขาที่เลือก)</span>
         )}
@@ -496,6 +543,38 @@ export default function ClassesPage() {
         </Card>
       )}
 
+      {isPhone ? (
+        <>
+          <ClassPhoneView
+            classes={filteredClasses}
+            loading={loadingClasses}
+            loadingInfo={loadingLookup}
+            info={(cls) => ({
+              subject: subjectsMap.get(cls.subjectId),
+              teacher: getTeacher(cls.teacherId)?.nickname || getTeacher(cls.teacherId)?.name,
+              room: rooms.find(r => r.id === cls.roomId)?.name,
+              branch: branchesMap.get(cls.branchId)?.name,
+              done: classStats[cls.id] || 0,
+            })}
+            showBranch={isAllBranches}
+            chips={phoneChips}
+            filters={{ search: searchTerm, status: selectedStatus, subject: selectedSubject, teacher: selectedTeacher, availability: selectedAvailability }}
+            onFilters={changeFilters}
+            subjectOptions={subjectOptions}
+            teacherOptions={teacherOptions}
+            availabilityOptions={availabilityOptions}
+            emptyText={classes.length === 0 ? 'ยังไม่มีคลาสเรียน' : 'ไม่พบคลาสที่ตรงกับเงื่อนไข'}
+            deletingId={deletingId}
+            onDelete={handleDeleteClass}
+            onUpdateStatuses={isSuperAdmin() ? handleUpdateClassStatuses : undefined}
+            updatingStatuses={updatingStatus}
+          />
+          <PermissionGuard requiredRole={['super_admin', 'branch_admin']}>
+            <AppFab href="/classes/new" icon={Plus} label="สร้างคลาส" />
+          </PermissionGuard>
+        </>
+      ) : (
+      <>
       {/* Status Filter Cards */}
       <StatusFilterTabs
         value={selectedStatus}
@@ -526,10 +605,7 @@ export default function ClassesPage() {
           className="h-11"
           placeholder="ทุกวิชา"
           searchPlaceholder="ค้นหาวิชา..."
-          options={[
-            { value: 'all', label: 'ทุกวิชา' },
-            ...usedSubjects.map((s) => ({ value: s.id, label: s.name, color: s.color })),
-          ]}
+          options={subjectOptions}
         />
 
         <FormSelect
@@ -538,10 +614,7 @@ export default function ClassesPage() {
           className="h-11"
           placeholder="ครูทั้งหมด"
           searchPlaceholder="ค้นหาครู..."
-          options={[
-            { value: 'all', label: 'ครูทั้งหมด' },
-            ...usedTeachers.map((t) => ({ value: t.id, label: t.nickname || t.name })),
-          ]}
+          options={teacherOptions}
         />
 
         <FormSelect
@@ -549,11 +622,7 @@ export default function ClassesPage() {
           onValueChange={setSelectedAvailability}
           className="h-11"
           placeholder="ทุกคลาส"
-          options={[
-            { value: 'all', label: 'ทุกคลาส' },
-            { value: 'notFull', label: 'คลาสที่ยังไม่เต็ม' },
-            { value: 'openingSoon', label: 'คลาสที่ใกล้เปิด (ภายใน 30 วัน)' },
-          ]}
+          options={availabilityOptions}
         />
       </div>
 
@@ -580,6 +649,8 @@ export default function ClassesPage() {
           </PermissionGuard>
         ) : undefined}
       />
+      </>
+      )}
     </div>
   );
 }

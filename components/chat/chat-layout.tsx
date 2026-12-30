@@ -31,7 +31,7 @@ export function ChatSplitView({
   className,
 }: ChatSplitViewProps) {
   return (
-    <div className={cn('flex h-full w-full overflow-hidden bg-white dark:bg-slate-900', className)}>
+    <div className={cn('flex h-full w-full overflow-hidden lg:bg-white lg:dark:bg-slate-900', className)}>
       {/* Left: Conversation list */}
       <div
         className={cn(
