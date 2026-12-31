@@ -3,6 +3,7 @@
 import { Color, type Group, type Mesh, type MeshStandardMaterial } from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
+import { EXTRA_JOINTS, OWN_JOINTS } from './extra-joints'
 import { partFileUrl } from './part-files'
 import { partTint, type VexPart } from './parts'
 import { familyOf, parseJoints, type Joint } from './snap'
@@ -40,7 +41,7 @@ export function loadPartModel(part: VexPart): Promise<PartModel> {
     return {
       part,
       scene,
-      joints: parseJoints(snap, familyOf(part.s)),
+      joints: parseJoints([...(OWN_JOINTS[part.id] ?? snap ?? []), ...(EXTRA_JOINTS[part.id] ?? [])], familyOf(part.s)),
       size: size ?? [part.dim[0], part.dim[1], part.dim[2]],
     }
   })()

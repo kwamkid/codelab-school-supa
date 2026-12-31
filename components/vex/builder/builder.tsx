@@ -66,7 +66,7 @@ function Tool({ icon: Icon, label, onClick, disabled, danger, side }: { icon: Lu
   )
 }
 
-const JOIN_TEXT = { peg: 'ต่อด้วยหมุด', axle: 'เสียบเพลา', ring: 'สวมล้อ', flush: 'วางแนบกัน (ยังไม่มีหมุดยึด)' } as const
+const JOIN_TEXT = { peg: 'ต่อด้วยหมุด', axle: 'เสียบเพลา', ring: 'สวมล้อ', flush: 'วางแนบกัน (ยังไม่มีหมุดยึด)', dock: 'เสียบเข้าที่' } as const
 
 export default function Builder() {
   const params = useSearchParams()
@@ -275,7 +275,7 @@ export default function Builder() {
       ? { KeyZ: () => (e.shiftKey ? eng.redo() : eng.undo()), KeyY: () => eng.redo(), KeyS: quickSave, KeyA: () => eng.selectAll(), KeyD: () => eng.carry(true) }
       : {
           KeyR: () => eng.turn(e.shiftKey ? 15 : 90), KeyF: () => eng.tip('x'), KeyG: () => eng.tip('z'), KeyN: () => eng.nextJoint(e.shiftKey ? -1 : 1),
-          BracketLeft: () => eng.slide(-1), BracketRight: () => eng.slide(1), KeyM: () => eng.carry(false), KeyD: () => eng.carry(true), KeyJ: () => eng.selectJoined(),
+          BracketLeft: () => eng.slide(-1), BracketRight: () => eng.slide(1), ArrowDown: () => eng.slide(-1), ArrowUp: () => eng.slide(1), KeyM: () => eng.carry(false), KeyD: () => eng.carry(true), KeyJ: () => eng.selectJoined(),
           Delete: () => eng.remove(), Backspace: () => eng.remove(), Enter: () => eng.confirm(),
           Escape: () => (state?.placing ? eng.cancel() : eng.clearSelection()),
         }
@@ -347,7 +347,7 @@ export default function Builder() {
               <>
                 <p className="builder-hint">
                   <span className="font-semibold">{label(placing.ids)}</span>{' · '}
-                  {placing.joined ? JOIN_TEXT[placing.joined] : 'วางบนพื้น'}
+                  {placing.joined ? JOIN_TEXT[placing.joined] : placing.lift ? `ลอยสูง ${placing.lift} มม.` : 'วางบนพื้น'}
                   {placing.options > 1 && ` · จุดต่อ ${placing.pick + 1}/${placing.options}`}
                 </p>
                 <div className="builder-bar">
@@ -356,8 +356,8 @@ export default function Builder() {
                   <Tool icon={FlipVertical2} label="พลิกหน้า-หลัง (F)" onClick={() => eng().tip('x')} />
                   <Tool icon={FlipHorizontal2} label="พลิกซ้าย-ขวา (G)" onClick={() => eng().tip('z')} />
                   <Tool icon={SkipForward} label="ใช้รูหรือหมุดถัดไป (N)" onClick={() => eng().nextJoint(1)} disabled={placing.options < 2} />
-                  <Tool icon={ChevronsDown} label="เลื่อนเข้า ( [ )" onClick={() => eng().slide(-1)} disabled={!placing.joined || placing.joined === 'flush'} />
-                  <Tool icon={ChevronsUp} label="เลื่อนออก ( ] )" onClick={() => eng().slide(1)} disabled={!placing.joined || placing.joined === 'flush'} />
+                  <Tool icon={ChevronsDown} label={placing.joined ? 'เลื่อนเข้า (↓)' : 'ลดลง (↓)'} onClick={() => eng().slide(-1)} disabled={placing.joined ? placing.joined === 'flush' : !placing.lift} />
+                  <Tool icon={ChevronsUp} label={placing.joined ? 'เลื่อนออก (↑)' : 'ยกขึ้น (↑)'} onClick={() => eng().slide(1)} disabled={placing.joined === 'flush'} />
                   {placing.moving && <Tool icon={Trash2} label="ลบ (Delete)" danger onClick={() => eng().remove()} />}
                   <Tool icon={X} label={placing.moving ? 'คืนที่เดิม (Esc)' : 'เลิกวาง (Esc)'} onClick={() => eng().cancel()} />
                 </div>
@@ -365,7 +365,7 @@ export default function Builder() {
             )}
             {!placing && selected > 0 && (
               <>
-                <p className="builder-hint"><span className="font-semibold">เลือก {label(state!.selectedIds)}</span></p>
+                <p className="builder-hint"><span className="font-semibold">เลือก {label(state!.selectedIds)}</span> · ลากลูกศรเพื่อเลื่อนหรือยกขึ้น</p>
                 <div className="builder-bar">
                   <Tool icon={Move} label="ย้าย (M)" onClick={() => eng().carry(false)} />
                   <Tool icon={RotateCw} label="หมุน 90° (R)" onClick={() => eng().turn(90)} />

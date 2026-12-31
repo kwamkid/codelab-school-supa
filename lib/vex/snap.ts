@@ -5,6 +5,8 @@
 //   2 peg                        : p = collar face, n = towards the tip, l = length
 //   3 axle                       : p = middle, n = axis, r = half the square, l = full length
 //   4 centre bore (loose, any axle that fits) · 5 ring centre (tyre ↔ hub)
+//   6 dock (battery ↔ brain, battery ↔ clip): r = pair number, + on one side and - on the other, o = turn that looks the same
+//     (degrees), l = how far the partner can sit along u, then ux,uy,uz. These rows live in extra-joints.ts, not in the GLB.
 
 import { Quaternion, Vector3 } from 'three'
 import type { PartSystem } from './parts'
@@ -23,20 +25,22 @@ export interface Joint {
   l: number
   f: Family
 }
-export type JoinMode = 'peg' | 'axle' | 'ring' | 'flush'
+export type JoinMode = 'peg' | 'axle' | 'ring' | 'flush' | 'dock'
 
 /** Half a layer; slides move by this much. */
 export const SLIDE_STEP: Record<Family, number> = { iq: 3.175, v5: 1.5875 }
 const TOL = 0.35
+/** A part dragged this close (mm) jumps in. Touching faces pull less: they are everywhere. */
+const PULL: Record<JoinMode, number> = { peg: 4, axle: 4, ring: 6, dock: 10, flush: 2 }
 /** An IQ/GO pin collar sinks this deep into each part, whatever the CAD shows: two layers always end up 6.35 apart. */
 const COLLAR = 0.89
 const AXES = [new Vector3(1, 0, 0), new Vector3(0, 1, 0), new Vector3(0, 0, 1)]
 
 export function parseJoints(raw: number[][] | undefined, f: Family): Joint[] {
-  return (raw || []).map(([k, x, y, z, nx, ny, nz, r, o, l]) => {
+  return (raw || []).map(([k, x, y, z, nx, ny, nz, r, o, l, ...side]) => {
     const n = new Vector3(nx, ny, nz).normalize()
     const axis = AXES.reduce((a, b) => (Math.abs(b.dot(n)) < Math.abs(a.dot(n)) - 1e-3 ? b : a))
-    const u = axis.clone().addScaledVector(n, -axis.dot(n)).normalize()
+    const u = side.length ? new Vector3(...side) : axis.clone().addScaledVector(n, -axis.dot(n)).normalize()
     return { k, p: new Vector3(x, y, z), n, u, r, o: f === 'iq' && k === 0 && r > 1.9 ? COLLAR : o || 0, l: l || 0, f }
   })
 }
@@ -57,6 +61,7 @@ export function joinMode(a: Joint, b: Joint): JoinMode | null {
   if (a.k === 2 && b.k === 4) return a.f === 'v5' && a.r <= b.r * 1.45 ? 'peg' : null // spacers and wheels on screws
   if (a.k === 3 && b.k === 4) return a.r <= b.r + 0.1 ? 'axle' : null
   if (a.k === 5 && b.k === 5) return 'ring'
+  if (a.k === 6 || b.k === 6) return a.k === b.k && a.r === -b.r ? 'dock' : null
   if (isHole(a) && isHole(b)) return 'flush'
   return null
 }
@@ -65,6 +70,7 @@ export function joinMode(a: Joint, b: Joint): JoinMode | null {
 export function jointSegment(j: Joint): [Vector3, Vector3] {
   if (j.k === 2) return [j.p.clone(), j.p.clone().addScaledVector(j.n, j.l)]
   if (j.k === 3) return [j.p.clone().addScaledVector(j.n, -j.l / 2), j.p.clone().addScaledVector(j.n, j.l / 2)]
+  if (j.k === 6) return [j.p.clone().addScaledVector(j.u, -j.l / 2), j.p.clone().addScaledVector(j.u, j.l / 2)]
   const p = j.p.clone().addScaledVector(j.n, j.o)
   return [p, p.clone()]
 }
@@ -76,6 +82,38 @@ function along(p: Vector3, o: Vector3, n: Vector3): number | null {
   return d.lengthSq() - t * t < TOL * TOL ? t : null
 }
 
+/** From where `a` meets to where it should meet `b`, leaving out the way it may slide. */
+function dockGap(a: Joint, b: Joint): Vector3 {
+  const d = b.p.clone().sub(a.p)
+  const [u, half] = a.l > b.l ? [a.u, a.l / 2] : [b.u, b.l / 2]
+  return d.addScaledVector(u, -clamp(d.dot(u), -half, half))
+}
+
+/** How far a part has to jump for its joint to meet one it is already close to (dragging along an arrow), or null. */
+export function pullIn(mine: Joint, other: Joint): Vector3 | null {
+  const mode = joinMode(mine, other)
+  if (!mode) return null
+  const dot = mine.n.dot(other.n)
+  if (mode === 'axle' || mode === 'ring' ? Math.abs(dot) < 0.999 : dot > -0.999) return null
+  let gap: Vector3
+  if (mode === 'dock') {
+    if (Math.abs(mine.u.dot(other.u)) < 0.999) return null
+    gap = dockGap(mine, other)
+  } else if (mode === 'flush') {
+    gap = jointSegment(other)[0].sub(jointSegment(mine)[0])
+  } else {
+    gap = other.p.clone().sub(mine.p)
+    const rod = mode === 'ring' ? null : [mine, other].find((j) => j.k === (mode === 'peg' ? 2 : 3))!
+    if (rod && (mode === 'axle' || gap.length() > PULL.peg)) {
+      // on the rod already: only line up with it
+      const t = gap.dot(rod.n) * (rod === mine ? 1 : -1)
+      if (mode === 'peg' ? t < 0 || t > rod.l : Math.abs(t) > rod.l / 2) return null
+      gap.addScaledVector(rod.n, -gap.dot(rod.n))
+    }
+  }
+  return gap.length() <= PULL[mode] ? gap : null
+}
+
 /** Are these two world joints joined right now? */
 export function isJoined(a: Joint, b: Joint): boolean {
   const mode = joinMode(a, b)
@@ -85,6 +123,7 @@ export function isJoined(a: Joint, b: Joint): boolean {
   if (Math.abs(dot) < 0.999) return false
   if (mode === 'flush') return dot < 0 && jointSegment(a)[0].distanceTo(jointSegment(b)[0]) < TOL
   if (mode === 'ring') return a.p.distanceTo(b.p) < TOL
+  if (mode === 'dock') return dot < 0 && Math.abs(a.u.dot(b.u)) > 0.999 && dockGap(a, b).length() < TOL
   if (mode === 'peg') {
     const [peg, hole] = a.k === 2 ? [a, b] : [b, a]
     const t = along(hole.p, peg.p, peg.n)
@@ -121,7 +160,7 @@ export interface Pose {
 /** Direction the ghost joint has to face. */
 export function wantedDir(target: Joint, mode: JoinMode, current: Vector3): Vector3 {
   const back = target.n.clone().negate()
-  if (mode === 'peg' || mode === 'flush') return back
+  if (mode === 'peg' || mode === 'flush' || mode === 'dock') return back
   return current.dot(target.n) > 0 ? target.n.clone() : back
 }
 
@@ -137,13 +176,17 @@ export function solveJoin({ target, ghost, base, roll, slide, at = 0, near = [] 
   // Square up with the target, then the user's turn
   const u = ghost.u.clone().applyQuaternion(q)
   const angle = Math.atan2(u.clone().cross(target.u).dot(dir), u.dot(target.u))
-  const quarter = Math.PI / 2
-  const turn = angle - Math.round(angle / quarter) * quarter + (roll * Math.PI) / 180
+  const same = mode === 'dock' ? Math.max(target.o, ghost.o) : 90
+  const quarter = (same * Math.PI) / 180
+  const turn = angle - Math.round(angle / quarter) * quarter + ((mode === 'dock' ? Math.round(roll / 90) * same : roll) * Math.PI) / 180
   q.premultiply(new Quaternion().setFromAxisAngle(dir, turn)).normalize()
 
   const step = SLIDE_STEP[target.f]
   const point = target.p.clone()
-  if (mode === 'flush') {
+  if (mode === 'dock') {
+    if (target.l) point.addScaledVector(target.u, clamp((Math.round(at / step) + slide) * step, -target.l / 2, target.l / 2))
+    else if (ghost.l) point.addScaledVector(target.u, clamp(slide * step, -ghost.l / 2, ghost.l / 2))
+  } else if (mode === 'flush') {
     point.addScaledVector(target.n, target.o + ghost.o)
   } else if (mode === 'peg' && target.k === 2) {
     let t = 0
@@ -169,7 +212,7 @@ function isJoinedPeg(hole: Joint, peg: Joint) {
   return t !== null && t > -TOL && t < peg.l + 8 && hole.r * 1.45 >= peg.r
 }
 
-const MODE_RANK: Record<JoinMode, number> = { peg: 0, axle: 0, ring: 1, flush: 2 }
+const MODE_RANK: Record<JoinMode, number> = { peg: 0, axle: 0, dock: 0, ring: 1, flush: 2 }
 
 /** Distance of the joint's axis from the middle of the part. */
 const offCentre = (j: Joint) => j.p.clone().addScaledVector(j.n, -j.p.dot(j.n)).length()

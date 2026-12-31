@@ -158,6 +158,9 @@ export function planGuide(parts: GuidePart[]): GuideStep[] {
             const root = bits(peg.n.clone().negate(), false)
             a &= x === peg ? root : tip
             b &= x === peg ? tip : root
+          } else if (mode === 'dock') {
+            a &= bits(x.n.clone().negate(), false)
+            b &= bits(y.n.clone().negate(), false)
           } else {
             const both = bits((x.k === 3 ? x : y).n, true)
             a &= both

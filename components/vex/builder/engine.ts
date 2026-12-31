@@ -5,10 +5,11 @@
 
 import * as T from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
+import { TransformControls } from 'three/examples/jsm/controls/TransformControls.js'
 import { planGuide, type GuideStep } from '@/lib/vex/guide'
 import { loadPartModel, type PartModel } from '@/lib/vex/part-model'
 import type { BuildData, VexPart } from '@/lib/vex/parts'
-import { isJoined, joinMode, jointSegment, moveJoint, rankJoints, restingQuat, solveJoin, type Joint, type JoinMode } from '@/lib/vex/snap'
+import { familyOf, isJoined, joinMode, jointSegment, moveJoint, pullIn, rankJoints, restingQuat, SLIDE_STEP, solveJoin, type Joint, type JoinMode } from '@/lib/vex/snap'
 
 interface Placed {
   uid: number
@@ -39,6 +40,8 @@ interface Ghost {
   pick: number
   target: { joint: Joint; at: number; near: Joint[] } | null
   floor: T.Vector3
+  /** height of its lowest point when it is not joined to anything */
+  lift: number
   /** parts taken out of the model while they are moved */
   moving: number[]
   mode: JoinMode | null
@@ -61,7 +64,7 @@ export interface BuilderState {
   count: number
   selected: number[]
   selectedIds: string[]
-  placing: { ids: string[]; moving: boolean; joined: JoinMode | null; options: number; pick: number } | null
+  placing: { ids: string[]; moving: boolean; joined: JoinMode | null; options: number; pick: number; lift: number } | null
   canUndo: boolean
   canRedo: boolean
   loading: boolean
@@ -76,6 +79,7 @@ const FLOOR_STEP = 6.35
 const CELL = 12.7
 const REACH_PX = 30
 const REACH_MM = 9
+const REACH_OWN_MM = 60
 const HISTORY = 100
 
 const cssColor = (name: string) => {
@@ -88,6 +92,10 @@ export class BuilderEngine {
   private scene = new T.Scene()
   private camera = new T.PerspectiveCamera(35, 1, 1, 20000)
   private orbit: OrbitControls
+  /** arrows on the selected parts: drag one to move them along it */
+  private arrows: TransformControls
+  private handle = new T.Object3D()
+  private drag: { from: T.Vector3; low: number; by: T.Vector3 } | null = null
   private ray = new T.Raycaster()
   private floorPlane = new T.Plane(new T.Vector3(0, 1, 0), 0)
   private grid: T.GridHelper
@@ -152,6 +160,21 @@ export class BuilderEngine {
     this.marker.visible = false
     this.scene.add(this.dots, this.marker)
 
+    // Before the orbit: a pointer that lands on an arrow must not turn the camera
+    this.arrows = new TransformControls(this.camera, el)
+    this.arrows.setSize(0.75)
+    this.arrows.setTranslationSnap(SLIDE_STEP.iq)
+    const helper = this.arrows.getHelper()
+    const planes: T.Object3D[] = []
+    helper.traverse((o) => { if (['XY', 'YZ', 'XZ', 'XYZ'].includes(o.name)) planes.push(o) })
+    planes.forEach((o) => o.removeFromParent())
+    this.scene.add(this.handle, helper)
+    this.arrows.addEventListener('change', this.draw)
+    this.arrows.addEventListener('dragging-changed', (e) => { this.orbit.enabled = !e.value })
+    this.arrows.addEventListener('mouseDown', this.startDrag)
+    this.arrows.addEventListener('objectChange', this.dragTo)
+    this.arrows.addEventListener('mouseUp', this.endDrag)
+
     this.orbit = new OrbitControls(this.camera, el)
     this.orbit.addEventListener('change', this.draw)
     this.orbit.maxDistance = 6000
@@ -175,6 +198,8 @@ export class BuilderEngine {
     if (this.guide) cancelAnimationFrame(this.guide.frame)
     this.guide?.lines.geometry.dispose()
     this.watcher.disconnect()
+    this.arrows.detach()
+    this.arrows.dispose()
     this.orbit.dispose()
     this.shown.forEach((s) => this.tint(s.obj, null))
     if (this.ghost) this.tint(this.ghost.obj, null)
@@ -255,7 +280,7 @@ export class BuilderEngine {
 
   /** One frame of the bare model on white; the next draw() brings the rest back. */
   private shoot() {
-    const hidden = [this.grid, this.dots, this.marker, ...(this.ghost ? [this.ghost.obj] : [])]
+    const hidden = [this.grid, this.dots, this.marker, this.arrows.getHelper(), ...(this.ghost ? [this.ghost.obj] : [])]
     const was = hidden.map((o) => o.visible)
     hidden.forEach((o) => (o.visible = false))
     const back = this.scene.background
@@ -345,6 +370,7 @@ export class BuilderEngine {
       })
     }
     this.selected.forEach((uid) => keep.has(uid) || this.selected.delete(uid))
+    this.placeArrows()
     this.draw()
   }
 
@@ -364,7 +390,7 @@ export class BuilderEngine {
       count: this.items.length,
       selected: Array.from(this.selected),
       selectedIds: this.items.filter((i) => this.selected.has(i.uid)).map((i) => i.id),
-      placing: g && { ids: g.parts.map((p) => p.id), moving: g.moving.length > 0, joined: g.mode, options: g.options, pick: g.options ? ((g.pick % g.options) + g.options) % g.options : 0 },
+      placing: g && { ids: g.parts.map((p) => p.id), moving: g.moving.length > 0, joined: g.mode, options: g.options, pick: g.options ? ((g.pick % g.options) + g.options) % g.options : 0, lift: Math.round(g.lift) },
       canUndo: this.past.length > 0,
       canRedo: this.future.length > 0,
       loading: this.loading > 0,
@@ -444,6 +470,7 @@ export class BuilderEngine {
       if (s && !this.selected.has(uid)) this.tint(s.obj, 'selected')
     })
     this.selected = new Set(uids)
+    this.placeArrows()
     if (quiet) return
     this.draw()
     this.emit()
@@ -461,7 +488,11 @@ export class BuilderEngine {
 
   /** Grow the selection to everything joined to it. */
   selectJoined() {
-    const seen = new Set(this.selected)
+    this.select(this.joinedTo(Array.from(this.selected)))
+  }
+
+  private joinedTo(uids: number[]) {
+    const seen = new Set(uids)
     const todo = Array.from(seen)
     while (todo.length) {
       const a = this.shown.get(todo.pop()!)
@@ -473,7 +504,92 @@ export class BuilderEngine {
         todo.push(uid)
       })
     }
-    this.select(Array.from(seen))
+    return Array.from(seen)
+  }
+
+  // ── arrows ──
+  private placeArrows() {
+    if (this.drag) return
+    if (!this.selected.size || this.ghost || this.guide) {
+      this.arrows.detach()
+      return
+    }
+    const box = new T.Box3()
+    this.selected.forEach((uid) => box.expandByObject(this.shown.get(uid)!.obj))
+    box.getCenter(this.handle.position)
+    this.handle.updateMatrixWorld()
+    this.arrows.attach(this.handle)
+  }
+
+  /** Lowest point of these placed parts. */
+  private lowest(uids: Iterable<number>) {
+    const box = new T.Box3()
+    for (const uid of Array.from(uids)) box.expandByObject(this.shown.get(uid)!.obj)
+    return box.min.y
+  }
+
+  private startDrag = () => {
+    this.drag = { from: this.handle.position.clone(), low: this.lowest(this.selected), by: new T.Vector3() }
+  }
+
+  private dragTo = () => {
+    const d = this.drag
+    if (!d) return
+    d.by.copy(this.handle.position).sub(d.from)
+    d.by.y = Math.max(d.by.y, Math.min(0, -d.low)) // not through the floor
+    const joint = this.pull(d.by)
+    this.selected.forEach((uid) => {
+      const s = this.shown.get(uid)!
+      s.obj.position.copy(s.item.p).add(d.by)
+    })
+    this.marker.visible = !!joint
+    if (joint) {
+      this.marker.position.copy(jointSegment(joint)[0])
+      this.marker.quaternion.setFromUnitVectors(new T.Vector3(0, 0, 1), joint.n)
+    }
+    this.draw()
+  }
+
+  private endDrag = () => {
+    const d = this.drag
+    this.drag = null
+    this.marker.visible = false
+    if (d && d.by.length() > 0.01) this.shift(d.by)
+    else this.placeArrows()
+    this.draw()
+  }
+
+  /** Selected parts moved by `by`: when a joint comes close to one that fits, `by` is changed so they meet. Returns that joint. */
+  private pull(by: T.Vector3): Joint | null {
+    let best: { gap: T.Vector3; joint: Joint; score: number } | null = null
+    const moved = new T.Vector3()
+    this.selected.forEach((uid) => {
+      const a = this.shown.get(uid)!
+      moved.copy(a.item.p).add(by)
+      this.shown.forEach((b, other) => {
+        if (this.selected.has(other) || moved.distanceTo(b.item.p) > a.radius + b.radius + 12) return
+        for (const x of a.joints) {
+          const mine = { ...x, p: x.p.clone().add(by) }
+          for (const y of b.joints) {
+            const gap = pullIn(mine, y)
+            if (!gap) continue
+            const score = gap.length() + (joinMode(x, y) === 'flush' ? 5 : 0)
+            if (!best || score < best.score) best = { gap, joint: y, score }
+          }
+        }
+      })
+    })
+    const found = best as { gap: T.Vector3; joint: Joint } | null
+    if (found) by.add(found.gap)
+    return found?.joint ?? null
+  }
+
+  private shift(by: T.Vector3) {
+    this.commit(this.items.map((i) => (this.selected.has(i.uid) ? { ...i, p: i.p.clone().add(by) } : i)))
+  }
+
+  private stepOf(id: string) {
+    return SLIDE_STEP[familyOf(this.catalog.get(id)?.s ?? 'iq')]
   }
 
   remove() {
@@ -514,10 +630,10 @@ export class BuilderEngine {
     const lead = picked[0]
     const back = lead.q.clone().invert()
     const parts = picked.map((i) => ({ id: i.id, p: i.p.clone().sub(lead.p).applyQuaternion(back), q: back.clone().multiply(i.q) }))
-    this.hold(parts, lead.q.clone(), copy ? [] : picked.map((i) => i.uid))
+    this.hold(parts, lead.q.clone(), copy ? [] : picked.map((i) => i.uid), Math.max(0, this.lowest(picked.map((i) => i.uid))))
   }
 
-  private hold(parts: GhostPart[], base: T.Quaternion, moving: number[]) {
+  private hold(parts: GhostPart[], base: T.Quaternion, moving: number[], lift = 0) {
     this.dropGhost()
     this.select([])
     const obj = new T.Group()
@@ -552,7 +668,7 @@ export class BuilderEngine {
     const start = moving.length ? this.shown.get(moving[0])!.item.p.clone() : this.orbit.target.clone()
     this.ghost = {
       parts, joints: free.length ? free : all, corners, obj, base, roll: 0, slide: 0, pick: 0,
-      target: null, floor: start.setY(0), moving, mode: null, options: 0,
+      target: null, floor: start.setY(0), lift, moving, mode: null, options: 0,
     }
     if (this.pointer) this.aim(this.pointer.x, this.pointer.y)
     else this.place()
@@ -605,9 +721,19 @@ export class BuilderEngine {
     this.carry(false)
   }
 
+  /** In hand: along the joint, or up / down when it is not joined. Placed and selected: up / down. */
   slide(steps: number) {
-    if (!this.ghost?.target) return
-    this.ghost.slide += steps
+    if (this.guide || this.drag) return
+    const g = this.ghost
+    if (!g) {
+      const first = this.items.find((i) => this.selected.has(i.uid))
+      if (!first) return
+      const by = Math.max(steps * this.stepOf(first.id), Math.min(0, -this.lowest(this.selected)))
+      if (Math.abs(by) > 0.01) this.shift(new T.Vector3(0, by, 0))
+      return
+    }
+    if (g.target) g.slide += steps
+    else g.lift = Math.max(0, g.lift + steps * this.stepOf(g.parts[0].id))
     this.place()
   }
 
@@ -616,6 +742,22 @@ export class BuilderEngine {
     if (!this.ghost?.options) return
     this.ghost.pick += step
     this.place()
+  }
+
+  /** A part with several pegs (flange, corner connector) goes where most of them find a hole. */
+  private mostPegsIn(list: Joint[]): Joint[] {
+    const g = this.ghost!
+    const { joint: target, at, near } = g.target!
+    const pegs = g.joints.filter((j) => j.k === 2)
+    if (target.k > 1 || pegs.length < 2) return list
+    const holes = near.filter((j) => j.k < 2)
+    const fits = new Map(list.map((joint) => {
+      const pose = joint.k === 2 && solveJoin({ target, ghost: joint, base: g.base, roll: g.roll, slide: 0, at, near })
+      if (!pose) return [joint, 0]
+      const placed = pegs.map((j) => moveJoint(j, pose.p, pose.q))
+      return [joint, placed.filter((p) => holes.some((h) => h.p.distanceTo(p.p) < 1 && isJoined(h, p))).length]
+    }))
+    return [...list].sort((a, b) => fits.get(b)! - fits.get(a)!)
   }
 
   /** Where the ghost goes, from its target or the floor. */
@@ -627,7 +769,7 @@ export class BuilderEngine {
     g.mode = null
     g.options = 0
     if (g.target) {
-      const list = rankJoints(g.target.joint, g.joints, g.base)
+      const list = this.mostPegsIn(rankJoints(g.target.joint, g.joints, g.base))
       g.options = list.length
       const joint = list[((g.pick % list.length) + list.length) % list.length]
       const pose = joint && solveJoin({ target: g.target.joint, ghost: joint, base: g.base, roll: g.roll, slide: g.slide, at: g.target.at, near: g.target.near })
@@ -640,7 +782,7 @@ export class BuilderEngine {
     if (!p) {
       const low = Math.min(...g.corners.map((c) => c.clone().applyQuaternion(q).y))
       const snap = (v: number) => Math.round(v / FLOOR_STEP) * FLOOR_STEP
-      p = new T.Vector3(snap(g.floor.x), -low, snap(g.floor.z))
+      p = new T.Vector3(snap(g.floor.x), g.lift - low, snap(g.floor.z))
     }
     g.obj.position.copy(p)
     g.obj.quaternion.copy(q)
@@ -648,7 +790,7 @@ export class BuilderEngine {
     this.marker.visible = !!g.mode
     if (g.mode && g.target) {
       const j = g.target.joint
-      this.marker.position.copy(j.k === 3 ? j.p.clone().addScaledVector(j.n, g.target.at) : jointSegment(j)[0])
+      this.marker.position.copy(j.k === 3 || j.k === 6 ? j.p.clone().addScaledVector(j.k === 3 ? j.n : j.u, g.target.at) : jointSegment(j)[0])
       this.marker.quaternion.setFromUnitVectors(new T.Vector3(0, 0, 1), j.n)
     }
     this.draw()
@@ -672,8 +814,16 @@ export class BuilderEngine {
       return
     }
     const moved = new Set(g.moving)
+    const joined = !!g.mode
     this.dropGhost()
     this.commit([...this.items.filter((i) => !moved.has(i.uid)), ...placed])
+    // Joined underneath something that stands on the floor: the whole thing stands on the new part now
+    const low = this.lowest(placed.map((i) => i.uid))
+    if (joined && low < -0.3) {
+      const up = new Set(this.joinedTo(placed.map((i) => i.uid)))
+      this.items = this.items.map((i) => (up.has(i.uid) ? { ...i, p: i.p.clone().setY(i.p.y - low) } : i))
+      this.sync()
+    }
     this.select(placed.map((i) => i.uid))
   }
 
@@ -833,6 +983,7 @@ export class BuilderEngine {
 
   /** A pin or screw already sits in this side of the hole: the next part goes on the pin, not in the hole. */
   private isFilled(hole: Joint) {
+    if (hole.k === 6) return !hole.l && Array.from(this.shown.values()).some((s) => s.obj.visible && s.joints.some((j) => isJoined(j, hole)))
     if (hole.k > 1) return false
     for (const s of Array.from(this.shown.values())) {
       if (!s.obj.visible || s.item.p.distanceTo(hole.p) > s.radius + 1) continue
@@ -864,17 +1015,21 @@ export class BuilderEngine {
         const modes = mine.map((m) => joinMode(joint, m)).filter(Boolean)
         if (!modes.length) continue
         const [a, b] = jointSegment(joint)
-        const off = Math.sqrt(ray.distanceSqToSegment(a, b, onRay, onJoint))
-        const depth = onRay.distanceTo(ray.origin)
         const own = hit?.uid === s.item.uid
+        // a battery bay is as big as the part itself and often on the far side: pointing at the part is enough
+        const away = Math.sqrt(ray.distanceSqToSegment(a, b, onRay, onJoint))
+        const off = own && joint.k === 6 ? 0 : away
+        const depth = onRay.distanceTo(ray.origin)
         // touching a screw's head means the screw, although its thread points away
-        const facing = joint.k === 3 || joint.k === 5 || (joint.k === 2 && own) || joint.n.dot(ray.direction) < 0.05
+        const facing = joint.k === 3 || joint.k >= 5 || (joint.k === 2 && own) || joint.n.dot(ray.direction) < 0.05
         if (facing && (own || off < 30)) dots.push(a.x, a.y, a.z)
-        if (off > Math.max(REACH_MM, REACH_PX / pxPerMm(depth))) continue
+        // pointing at the part itself: a real joint may be further off (few holes on a big part)
+        const wide = own && facing && modes.some((m) => m !== 'flush') ? REACH_OWN_MM : 0
+        if (off > Math.max(REACH_MM, wide, REACH_PX / pxPerMm(depth))) continue
         if (hit && !own && depth > hit.distance + 12) continue // behind another part
         if (this.isFilled(joint)) continue
         const score = off + (facing ? 0 : 12) + (modes.some((m) => m !== 'flush') ? 0 : 2.5) + (hit && !own ? 1 : 0) + depth * 0.02
-        if (!best || score < best.score) best = { joint, at: joint.k === 3 ? onJoint.clone().sub(joint.p).dot(joint.n) : 0, score }
+        if (!best || score < best.score) best = { joint, at: joint.k === 3 || joint.k === 6 ? onJoint.clone().sub(joint.p).dot(joint.k === 3 ? joint.n : joint.u) : 0, score }
       }
     })
 
@@ -889,6 +1044,7 @@ export class BuilderEngine {
       g.target = { ...found, near }
     } else {
       g.target = null
+      this.floorPlane.constant = -g.lift
       const floor = ray.intersectPlane(this.floorPlane, new T.Vector3())
       if (floor && floor.length() < 5000) g.floor = floor
     }
@@ -911,7 +1067,7 @@ export class BuilderEngine {
 
   private onDown = (e: PointerEvent) => {
     this.touches++
-    this.down = this.touches === 1 && e.button === 0 ? { x: e.clientX, y: e.clientY, id: e.pointerId } : null
+    this.down = this.touches === 1 && e.button === 0 && !this.arrows.dragging ? { x: e.clientX, y: e.clientY, id: e.pointerId } : null
   }
 
   private onCancel = () => {
