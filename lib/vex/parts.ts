@@ -32,6 +32,8 @@ export interface VexPart {
   range?: string[]
   /** what its skin looks like however it lies (lib/vex/shape.ts): finds the part in a CAD file */
   sig?: [number, number, number, number]
+  /** version of its model file (start of the sha1): lets the browser keep it (lib/vex/file-cache.ts) */
+  v?: string
   /** made by us, not by VEX: imported from a CAD file (vex.own_parts) */
   own?: boolean
   /** taken off the shelf: still there for models that use it */

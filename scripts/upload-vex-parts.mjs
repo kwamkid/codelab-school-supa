@@ -28,13 +28,15 @@ const catalog = JSON.parse(fs.readFileSync(path.join(dir, 'parts.json'), 'utf8')
 const { parts } = catalog
 catalog.packs = {}
 const made = {}
+const sha = (body) => createHash('sha1').update(body).digest('hex').slice(0, 10)
+for (const p of parts) p.v = sha(fs.readFileSync(path.join(dir, 'glb', `${p.id}.glb`))) // browsers keep a model until this changes (lib/vex/file-cache.ts)
 for (const set of ['iq', 'go', 'v5']) {
   const files = parts.filter((p) => p.s === set).map((p) => [p.id, fs.readFileSync(path.join(dir, 'thumbs', `${p.id}.webp`))])
   const head = Buffer.from(JSON.stringify(files.map(([id, f]) => [id, f.length])))
   const size = Buffer.alloc(4)
   size.writeUInt32LE(head.length)
   const pack = Buffer.concat([size, head, ...files.map(([, f]) => f)])
-  const name = `packs/${set}-${createHash('sha1').update(pack).digest('hex').slice(0, 10)}.bin`
+  const name = `packs/${set}-${sha(pack)}.bin`
   made[name] = pack
   catalog.packs[set] = name
 }

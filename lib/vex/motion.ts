@@ -6,7 +6,7 @@
 // 3. Motors that turn together are one control: lift, claw, drivetrain or just "a motor".
 
 import { Quaternion, Vector3 } from 'three'
-import { overlaps, type Solid } from './collide'
+import { overlaps, prepare, type Solid } from './collide'
 import { loopRadius, LOOPS, teethOf, wheelAxis } from './loops'
 import { samples, Surface } from './shape'
 import { isJoined, joinMode, type Joint } from './snap'
@@ -956,6 +956,32 @@ export class MotionSim {
     this.past = []
     this.at.set(0, 0, 0)
     this.heading = 0
+  }
+
+  /** Do everything that is slow the first time, a little at a time: gives the share that is done (0 … 1).
+   *  Afterwards it stands as at the start. */
+  *warmUp(): Generator<number> {
+    const shapes = Array.from(new Set(this.parts.filter((p) => !p.soft).map((p) => p.tris)))
+    const all = shapes.length + this.controls.length * 2 + 1
+    let done = 0
+    for (const tris of shapes) {
+      prepare(tris)
+      yield ++done / all
+    }
+    for (const control of this.controls) for (const way of [1, -1]) {
+      const before = this.save()
+      this.run(control, way, 1 / 60)
+      this.restore(before)
+      this.slides.forEach((s) => { s.want = 0 })
+      yield ++done / all
+    }
+    if (this.canDrive) this.drive(1, 0)
+    const { checked } = this
+    this.checked = new Map()
+    this.reset()
+    this.bump = null
+    this.checked = checked // still true: seen from each other, there they were clear
+    yield 1
   }
 
   /** Against a wall: the wheels turned, the robot did not get further. */

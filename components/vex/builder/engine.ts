@@ -124,6 +124,8 @@ export interface BuilderState {
   canUndo: boolean
   canRedo: boolean
   loading: boolean
+  /** a wait worth showing: many parts on their way, or Preview getting ready · share done, 0 … 1 */
+  wait: { for: 'parts' | 'preview'; done: number } | null
   /** goes up with every change of the model itself */
   revision: number
   /** take-apart guide: `at` of `total` steps are in place, `parts` = the ones floating */
@@ -168,6 +170,12 @@ const MAX_MM_S = 1500
 const MAX_RAD_S = 3.2
 /** ms per frame for looking whether moving parts bump */
 const BUMP_MS = 4
+/** From this many parts to fetch the wait is shown with how far it is. */
+const MANY = 5
+/** While getting ready: ms of work before the screen gets a turn. */
+const SHARE_MS = 30
+/** After the next picture is on the screen. */
+const painted = () => new Promise<void>((done) => requestAnimationFrame(() => setTimeout(done, 0)))
 /** Full speed after 1 / this seconds */
 const PICKUP = 4
 const FLOOR_STEP = 6.35
@@ -247,6 +255,7 @@ export class BuilderEngine {
   private nextUid = 1
   private frame = 0
   private loading = 0
+  private wait: BuilderState['wait'] = null
   /** a template: look, turn and Preview, but nothing can be picked or moved */
   locked = false
   private revision = 0
@@ -530,18 +539,26 @@ export class BuilderEngine {
     const missing = Array.from(new Set(ids)).filter((id) => !this.models.has(id))
     if (!missing.length) return
     this.loading++
+    const wait = missing.length >= MANY && !this.wait ? { for: 'parts' as const, done: 0 } : null
+    if (wait) this.wait = wait
     this.emit()
     try {
       const found = await Promise.all(
-        missing.map((id) => {
+        missing.map(async (id) => {
           const part = this.catalog.get(id)
           if (!part) throw new Error(`ไม่พบชิ้นส่วน ${id} ในคลัง`)
-          return loadPartModel(part)
+          const model = await loadPartModel(part)
+          if (wait && this.wait === wait) {
+            wait.done += 1 / missing.length
+            if (!this.dead) this.emit()
+          }
+          return model
         }),
       )
       found.forEach((m) => this.models.set(m.part.id, m))
     } finally {
       this.loading--
+      if (wait && this.wait === wait) this.wait = null
       if (!this.dead) this.emit()
     }
   }
@@ -735,7 +752,8 @@ export class BuilderEngine {
       placing: g && { ids: g.parts.map((p) => p.id), moving: g.moving.length > 0, joined: g.mode, options: g.options, pick: g.options ? ((g.pick % g.options) + g.options) % g.options : 0, lift: Math.round(g.lift), blocked: g.blocked && (this.catalog.get(g.blocked)?.name ?? g.blocked) },
       canUndo: this.past.length > 0,
       canRedo: this.future.length > 0,
-      loading: this.loading > 0,
+      loading: this.loading > 0 || this.wait?.for === 'preview',
+      wait: this.wait,
       revision: this.revision,
       guide: this.guide && { at: this.guide.at, total: this.guide.steps.length, parts: this.floating().map((m) => this.shown.get(this.guide!.uids[m.part])!.item.id) },
       motion: this.motion && {
@@ -858,7 +876,7 @@ export class BuilderEngine {
 
   /** A mode that only shows the model: nothing can be changed. */
   private get busy() {
-    return !!this.guide || !!this.motion || !!this.bench
+    return !!this.guide || !!this.motion || !!this.bench || this.wait?.for === 'preview'
   }
 
   // ── selection ──
@@ -1877,11 +1895,38 @@ export class BuilderEngine {
     this.select(uids.filter((uid) => this.shown.has(uid)))
   }
 
-  startMotion() {
-    if (this.busy || this.items.length < 2) return
+  /** Preview. Everything slow happens here, behind the loading card, so the first press is as smooth as the rest. */
+  async startMotion() {
+    if (this.busy || this.loading || this.items.length < 2) return
     this.cancel()
     this.select([])
-    const { sim, solid, loops, air, pistons } = this.motionSim()
+    const wait: BuilderState['wait'] = { for: 'preview', done: 0 }
+    this.wait = wait
+    this.emit()
+    const { items } = this
+    const gone = () => this.dead || this.items !== items // left, or opened another model
+    try {
+      await painted()
+      if (gone()) return
+      const made = this.motionSim()
+      let since = performance.now()
+      for (const done of made.sim.warmUp()) {
+        if (performance.now() - since < SHARE_MS) continue
+        wait.done = done
+        this.emit()
+        await painted()
+        if (gone()) return
+        since = performance.now()
+      }
+      this.wait = null
+      this.enterMotion(made)
+    } finally {
+      this.wait = null
+      if (!this.dead) this.emit()
+    }
+  }
+
+  private enterMotion({ sim, solid, loops, air, pistons }: ReturnType<BuilderEngine['motionSim']>) {
     this.motion = { sim, pistons, air: air.map((a) => ({ name: this.catalog.get(this.shown.get(a.uid)!.item.id)!.name, missing: a.missing, leaks: a.leaks })), uids: solid.map((i) => i.uid), loops: loops.map((i) => i.uid), held: new Map(), steer: { ahead: 0, left: 0 }, stuck: new Map(), frame: 0, last: 0, eye: new T.Vector3(), heading: 0, going: { ahead: 0, left: 0 }, top: { ahead: DRIVE_MM_S, left: TURN_RAD_S }, field: null, reach: 0 }
     if (sim.canDrive) {
       const { pivot } = sim.chassis

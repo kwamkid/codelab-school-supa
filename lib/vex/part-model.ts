@@ -5,6 +5,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
 import { EXTRA_JOINTS, OWN_JOINTS } from './extra-joints'
+import { cachedFile } from './file-cache'
 import { partFileUrl } from './part-files'
 import { partTint, type VexPart } from './parts'
 import { CYLINDERS, type CylinderSpec } from './pneumatics'
@@ -93,9 +94,10 @@ export function loadPartModel(part: VexPart): Promise<PartModel> {
   const hit = models.get(part.id)
   if (hit) return hit
   const job = isChanged(part.id) ? loadPartModel({ ...part, id: baseOf(part.id) }).then((base) => changeModel(base, part)) : (async () => {
-    const url = await partFileUrl(`glb/${part.id}.glb`)
-    if (!url) throw new Error(`โหลดโมเดล ${part.name} ไม่สำเร็จ`)
-    const { scene } = await loader.loadAsync(url)
+    const file = `glb/${part.id}.glb`
+    const bytes = await cachedFile(file, part.own || part.v, () => partFileUrl(file))
+    if (!bytes) throw new Error(`โหลดโมเดล ${part.name} ไม่สำเร็จ`)
+    const { scene } = await loader.parseAsync(bytes, '')
     scene.traverse((o) => {
       const mesh = o as Mesh
       if (!mesh.isMesh) return

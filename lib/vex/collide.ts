@@ -70,6 +70,9 @@ function treeOf(t: Float32Array): Tree {
   return tree
 }
 
+/** Do the slow part of the first look at a mesh now. */
+export const prepare = (tris: Float32Array) => void treeOf(tris)
+
 /** Calls `visit` with every triangle in a box that passes `test`; stops when `visit` returns true. */
 function walk(tree: Tree, test: (box: Float32Array, at: number) => boolean, visit: (at: number) => boolean | void): boolean {
   const todo = tree.next.length ? [0] : []

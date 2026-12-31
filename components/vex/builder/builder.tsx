@@ -13,8 +13,9 @@ import {
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { FormSelect } from '@/components/ui/form-select'
-import { PageLoading } from '@/components/ui/loading'
+import { Loading, PageLoading } from '@/components/ui/loading'
 import { Pill } from '@/components/ui/pill'
+import { Progress } from '@/components/ui/progress'
 import { Tooltip } from '@/components/ui/tooltip'
 import { authFetch } from '@/lib/auth-fetch'
 import { vexApi } from '@/lib/vex/builder-api'
@@ -570,6 +571,15 @@ export default function Builder({ student, top }: BuilderProps) {
             <div className="builder-empty"><p className="max-w-sm">เลือกหมวดด้านบน กดชิ้นส่วน แล้วแตะตรงที่จะวาง<br />ชี้ที่รูหรือหมุดของชิ้นอื่น ชิ้นใหม่จะต่อเข้าให้เอง</p></div>
           )}
 
+          {state?.wait && (
+            <div className="builder-wait" role="status">
+              <div className="builder-wait-card">
+                <Loading text={state.wait.for === 'parts' ? 'กำลังโหลดชิ้นส่วน' : 'กำลังเตรียมหุ่น'} />
+                <Progress value={Math.round(state.wait.done * 100)} className="builder-wait-bar" aria-label="คืบหน้า" />
+              </div>
+            </div>
+          )}
+
           <div className="builder-tools">
             {!showing && !doc.template && <Tool side="left" icon={Undo2} label="ย้อนกลับ (Ctrl+Z)" onClick={() => eng().undo()} disabled={!state?.canUndo} />}
             {!showing && !doc.template && <Tool side="left" icon={Redo2} label="ทำซ้ำ (Ctrl+Shift+Z)" onClick={() => eng().redo()} disabled={!state?.canRedo} />}
@@ -585,7 +595,7 @@ export default function Builder({ student, top }: BuilderProps) {
           {stats && !showing && doc.system !== 'v5' && count > 1 && <StatsPanel stats={stats.of} onClose={() => setStats(null)} onShow={doc.template ? undefined : (uids) => eng().point(uids)} />}
 
           <div ref={bottom} className="builder-bottom">
-            {state?.loading && <p className="builder-hint">กำลังโหลดชิ้นส่วน...</p>}
+            {state?.loading && !state.wait && <p className="builder-hint">กำลังโหลดชิ้นส่วน...</p>}
             {guide && <GuideBar guide={guide} catalog={byId} engine={eng} />}
             {motion && <MotionBar motion={motion} engine={eng} />}
             {shop && <ShopBar shop={shop} name={byId.get(shop.id)?.name ?? 'ชิ้นส่วน'} engine={eng} />}

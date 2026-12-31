@@ -6,6 +6,7 @@
 import { useEffect, useState } from 'react'
 import { authFetch } from '@/lib/auth-fetch'
 import { vexApi } from './builder-api'
+import { cachedFile } from './file-cache'
 import { OWN, systemOfPart, type PartSystem, type PartsCatalog, type VexPart } from './parts'
 import { baseOf } from './shape-mods'
 
@@ -111,11 +112,11 @@ export function loadPictures(system: PartSystem): Promise<void> {
   if (known) return known
   const job = (async () => {
     const name = (await loadCatalog()).packs?.[system]
-    const url = name && (await partFileUrl(name))
-    if (!url) return
-    const res = await fetch(url)
-    if (!res.ok) return
-    const file = await res.arrayBuffer()
+    if (!name) return
+    // packs/<set>-<hash>.bin → kept as packs/<set> of that version, so an old pack does not stay behind
+    const [, set, version] = /^(.+)-([0-9a-f]{10})\.bin$/.exec(name) ?? []
+    const file = await cachedFile(set ?? name, version, () => partFileUrl(name))
+    if (!file) return
     const head = new DataView(file).getUint32(0, true)
     const list: [string, number][] = JSON.parse(new TextDecoder().decode(new Uint8Array(file, 4, head)))
     let at = 4 + head
