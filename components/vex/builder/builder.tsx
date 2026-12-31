@@ -8,7 +8,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { useSearchParams } from 'next/navigation'
 import { toast } from 'sonner'
 import {
-  Cable, Camera, Check, ChevronsDown, ChevronsUp, Copy, FilePlus2, FlipHorizontal2, FlipVertical2, Hand, House, Layers, Link2, ListChecks,
+  Cable, Camera, Check, ChevronsDown, ChevronsUp, Copy, FilePlus2, FlipHorizontal2, FlipVertical2, Hand, Rotate3d, House, Layers, Link2, ListChecks,
   Maximize, Move, Pencil, Play, Redo2, RotateCw, Save, SaveAll, SkipForward, Spline, Trash2, Undo2, X, type LucideIcon,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -296,12 +296,18 @@ export default function Builder() {
     a.click()
   }
 
+  const [hand, setHand] = useState(false)
   // Keyboard, off while a dialog is open or something is typed
   const keys = useRef<(e: KeyboardEvent) => void>(() => {})
   keys.current = (e) => {
     const eng = engine.current
     const el = e.target as HTMLElement
     if (!eng || dialog || view === 'home' || el.closest('input, textarea, [contenteditable], [role="dialog"], [role="alertdialog"], [role="listbox"]')) return
+    if (!e.metaKey && !e.ctrlKey && !e.altKey) {
+      // motion mode uses A for its first control: there H switches both ways
+      if (e.code === 'KeyH') return setHand(state?.motion ? !hand : true)
+      if (e.code === 'KeyA' && !state?.motion) return setHand(false)
+    }
     if (state?.guide) {
       const step: Record<string, () => void> = { ArrowLeft: () => eng.stepGuide(-1), ArrowRight: () => eng.stepGuide(1), Home: () => eng.showStep(1), End: () => eng.showStep(state.guide!.total), Escape: () => eng.stopGuide() }
       if (!step[e.code]) return
@@ -337,7 +343,6 @@ export default function Builder() {
   }, [])
 
   // Hand: a drag slides the view instead of turning it. Space held down does the same for as long as it is held.
-  const [hand, setHand] = useState(false)
   const [space, setSpace] = useState(false)
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
@@ -427,7 +432,8 @@ export default function Builder() {
           <div className="builder-tools">
             {!showing && <Tool side="left" icon={Undo2} label="ย้อนกลับ (Ctrl+Z)" onClick={() => eng().undo()} disabled={!state?.canUndo} />}
             {!showing && <Tool side="left" icon={Redo2} label="ทำซ้ำ (Ctrl+Shift+Z)" onClick={() => eng().redo()} disabled={!state?.canRedo} />}
-            <Tool side="left" icon={Hand} on={hand} label={'เลื่อนมุมมองซ้ายขวาขึ้นลง\nหรือกด Space ค้างแล้วลาก · ลากด้วยเมาส์ขวา · ลากสองนิ้ว'} onClick={() => setHand(!hand)} />
+            <Tool side="left" icon={Rotate3d} on={!hand && !space} label="หมุนมุมมอง (A)" onClick={() => setHand(false)} />
+            <Tool side="left" icon={Hand} on={hand || space} label="เลื่อนมุมมอง (H) หรือกด Space ค้าง" onClick={() => setHand(true)} />
             <Tool side="left" icon={Maximize} label="ดูทั้งโมเดล" onClick={() => eng().fit()} />
             <Tool side="left" icon={ListChecks} label="ชิ้นส่วนที่ใช้" onClick={() => { setList(eng().data().parts); setLines(eng().lineLengths()); setDialog('list') }} disabled={!count} />
             <Tool side="left" icon={Camera} label="บันทึกเป็นรูป" onClick={picture} disabled={!count} />
