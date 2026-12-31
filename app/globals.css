@@ -1090,10 +1090,12 @@ button.branch-compact[role='combobox'] { position: relative; width: auto; min-wi
   @media (prefers-reduced-motion: reduce) { .app-tour-track { transition: none; } }
   .app-tour-arrow { @apply absolute top-1/2 z-10 -mt-6 inline-flex size-12 items-center justify-center rounded-full bg-card text-primary shadow-lg; }
   .app-tour-arrow svg { @apply size-7; }
-  /* a computer fills the width: arrows go beside its stand, not over the picture */
+  /* computer: right under the caption, arrows at the middle of its screen (panel 668px), half over the edge */
   .app-tour-device { @apply relative flex w-full justify-center; }
-  .app-tour-device[data-device='computer'] { @apply self-center pb-6; }
-  .app-tour-device[data-device='computer'] .app-tour-arrow { @apply bottom-0 top-auto mt-0; }
+  .app-tour-device[data-device='computer'] { @apply self-start; }
+  .app-tour-device[data-device='computer'] .app-tour-arrow { top: calc(334px * var(--device-scale, 1)); }
+  .app-tour-device[data-device='computer'] .app-tour-arrow.left-1 { left: -0.5rem; }
+  .app-tour-device[data-device='computer'] .app-tour-arrow.right-1 { right: -0.5rem; }
   .app-tour-text { @apply w-full shrink-0 px-6 text-center; }
   .app-tour-track img { @apply h-full w-full shrink-0 object-cover object-top; }
   .app-tour-dots { @apply flex shrink-0 gap-1.5; }
