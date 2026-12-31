@@ -7,7 +7,7 @@ import { buildsTable, cleanBuildName, cleanThumb, parseBuildData } from '@/lib/s
 
 export const dynamic = 'force-dynamic'
 
-type Ctx = { params: { id: string } }
+type Ctx = { params: Promise<{ id: string }> }
 
 async function load(request: Request, id: string, edit: boolean) {
   const staff = await requireViewer(request)
@@ -20,13 +20,15 @@ async function load(request: Request, id: string, edit: boolean) {
 }
 
 export async function GET(request: Request, { params }: Ctx) {
-  const r = await load(request, params.id, false)
+  const { id } = await params
+  const r = await load(request, id, false)
   if (r.fail) return r.fail
   return NextResponse.json({ build: { ...r.row, canEdit: r.canEdit } })
 }
 
 export async function PATCH(request: Request, { params }: Ctx) {
-  const r = await load(request, params.id, true)
+  const { id } = await params
+  const r = await load(request, id, true)
   if (r.fail) return r.fail
   try {
     const body = await request.json()
@@ -43,7 +45,7 @@ export async function PATCH(request: Request, { params }: Ctx) {
       patch.thumb = cleanThumb(body.thumb)
     }
     if (!Object.keys(patch).length) return NextResponse.json({ error: 'ไม่มีข้อมูลให้แก้' }, { status: 400 })
-    const { error } = await buildsTable().update(patch).eq('id', params.id)
+    const { error } = await buildsTable().update(patch).eq('id', id)
     if (error) throw new Error(error.message)
     return NextResponse.json({ ok: true })
   } catch (e: any) {
@@ -52,9 +54,10 @@ export async function PATCH(request: Request, { params }: Ctx) {
 }
 
 export async function DELETE(request: Request, { params }: Ctx) {
-  const r = await load(request, params.id, true)
+  const { id } = await params
+  const r = await load(request, id, true)
   if (r.fail) return r.fail
-  const { error } = await buildsTable().delete().eq('id', params.id)
+  const { error } = await buildsTable().delete().eq('id', id)
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
   return NextResponse.json({ ok: true })
 }
