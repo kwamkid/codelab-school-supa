@@ -8,7 +8,7 @@ import { useSearchParams } from 'next/navigation'
 import { toast } from 'sonner'
 import {
   Camera, Check, ChevronsDown, ChevronsUp, Copy, FilePlus2, FlipHorizontal2, FlipVertical2, FolderOpen, Link2, ListChecks,
-  Maximize, Move, Plus, Redo2, RotateCw, Save, SaveAll, SkipForward, Trash2, Undo2, X, type LucideIcon,
+  Maximize, Move, Palette, Plus, Redo2, RotateCw, Save, SaveAll, SkipForward, Trash2, Undo2, X, type LucideIcon,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useConfirm } from '@/components/ui/confirm-dialog'
@@ -19,6 +19,7 @@ import { authFetch } from '@/lib/auth-fetch'
 import { loadCatalog } from '@/lib/vex/part-files'
 import type { BuildData, PartsCatalog, PlacedPart } from '@/lib/vex/parts'
 import { PartBrowser } from '../parts/part-browser'
+import { ColorPicker } from './color-picker'
 import { NameDialog, OpenDialog, PartsListDialog } from './dialogs'
 import { BuilderEngine, type BuilderState } from './engine'
 
@@ -102,7 +103,9 @@ export default function Builder() {
       else if (draft?.data.parts.length && (await eng.open(draft.data))) {
         setDoc({ id: draft.id, name: draft.name, canEdit: draft.canEdit })
         setDirty(draft.dirty)
-        if (id && draft.id !== id) toast.info('ยังมีโมเดลที่ไม่ได้บันทึกค้างอยู่ บันทึกก่อน แล้วค่อยเปิดโมเดลใหม่')
+        if (id && draft.id !== id) {
+          toast.info('ยังมีโมเดลที่ไม่ได้บันทึกค้างอยู่', { duration: 15_000, action: { label: 'ทิ้งแล้วเปิดจากลิงก์', onClick: () => openBuild(id) } })
+        }
       }
       if (part && engine.current === eng) await eng.take(part)
     })()
@@ -158,12 +161,28 @@ export default function Builder() {
   const leaveOk = async () =>
     !dirty || !state?.count || confirm({ title: 'โมเดลนี้ยังไม่ได้บันทึก', description: 'ถ้าทำต่อ ส่วนที่ยังไม่บันทึกจะหายไป', confirmText: 'ทิ้งแล้วทำต่อ', destructive: true })
 
+  /** Blank model at once, without saving or asking; the toast brings the old one back. */
   const startNew = async () => {
-    if (!(await leaveOk())) return
-    await engine.current?.open({ v: 1, parts: [] })
+    const eng = engine.current
+    if (!eng) return
+    const left = { doc, data: eng.data() }
+    const unsaved = dirty && left.data.parts.length > 0
+    if (!(await eng.open({ v: 1, parts: [] }))) return
     setDoc(NEW_DOC)
     setDirty(false)
     localStorage.removeItem(DRAFT_KEY)
+    if (!unsaved) return
+    toast('เริ่มโมเดลใหม่แล้ว อันเดิมไม่ได้บันทึก', {
+      duration: 15_000,
+      action: {
+        label: 'เอาอันเดิมกลับมา',
+        onClick: async () => {
+          if (!(await engine.current?.open(left.data))) return
+          setDoc(left.doc)
+          setDirty(true)
+        },
+      },
+    })
   }
 
   const openSaved = async (id: string) => {
@@ -239,7 +258,9 @@ export default function Builder() {
             <Tool icon={Save} label="บันทึก (Ctrl+S)" onClick={quickSave} disabled={!state?.count || saving} />
             {doc.id && <Tool icon={SaveAll} label="บันทึกเป็นโมเดลใหม่" onClick={() => setDialog('name')} disabled={!state?.count || saving} />}
             <Tool icon={FolderOpen} label="เปิดโมเดล" onClick={() => setDialog('open')} />
-            <Tool icon={FilePlus2} label="เริ่มโมเดลใหม่" onClick={startNew} />
+            <Tooltip label="เริ่มโมเดลเปล่า ไม่บันทึกอันเดิม" box="inline-flex">
+              <Button variant="ghost" className="px-3" onClick={startNew}><FilePlus2 /> ใหม่</Button>
+            </Tooltip>
           </div>
           <div className="builder-bar">
             <Tool icon={Undo2} label="ย้อนกลับ (Ctrl+Z)" onClick={() => eng().undo()} disabled={!state?.canUndo} />
@@ -267,6 +288,7 @@ export default function Builder() {
                 <Tool icon={SkipForward} label="ใช้รูหรือหมุดถัดไป (N)" onClick={() => eng().nextJoint(1)} disabled={placing.options < 2} />
                 <Tool icon={ChevronsDown} label="เลื่อนเข้า ( [ )" onClick={() => eng().slide(-1)} disabled={!placing.joined || placing.joined === 'flush'} />
                 <Tool icon={ChevronsUp} label="เลื่อนออก ( ] )" onClick={() => eng().slide(1)} disabled={!placing.joined || placing.joined === 'flush'} />
+                <ColorPicker icon={Palette} value={state.color} disabled={!state.canPaint} onPick={(c) => eng().paint(c)} />
                 {placing.moving && <Tool icon={Trash2} label="ลบ (Delete)" danger onClick={() => eng().remove()} />}
                 <Tool icon={X} label={placing.moving ? 'คืนที่เดิม (Esc)' : 'เลิกวาง (Esc)'} onClick={() => eng().cancel()} />
               </div>
@@ -278,6 +300,7 @@ export default function Builder() {
               <div className="builder-bar">
                 <Tool icon={Move} label="ย้าย (M)" onClick={() => eng().carry(false)} />
                 <Tool icon={RotateCw} label="หมุน 90° (R)" onClick={() => eng().turn(90)} />
+                <ColorPicker icon={Palette} value={state!.color} disabled={!state!.canPaint} onPick={(c) => eng().paint(c)} />
                 <Tool icon={Copy} label="ทำสำเนา (D)" onClick={() => eng().carry(true)} />
                 <Tool icon={Link2} label="เลือกทุกชิ้นที่ต่อกันอยู่ (J)" onClick={() => eng().selectJoined()} />
                 <Tool icon={Trash2} label="ลบ (Delete)" danger onClick={() => eng().remove()} />

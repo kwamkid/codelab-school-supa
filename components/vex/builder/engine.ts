@@ -5,12 +5,13 @@
 import * as T from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { loadPartModel, type PartModel } from '@/lib/vex/part-model'
-import type { BuildData, VexPart } from '@/lib/vex/parts'
+import { isPartColor, PART_COLORS, type BuildData, type PartColor, type VexPart } from '@/lib/vex/parts'
 import { isJoined, joinMode, jointSegment, moveJoint, rankJoints, restingQuat, solveJoin, type Joint, type JoinMode } from '@/lib/vex/snap'
 
 interface Placed {
   uid: number
   id: string
+  c?: PartColor
   p: T.Vector3
   q: T.Quaternion
 }
@@ -22,6 +23,7 @@ interface Shown {
 }
 interface GhostPart {
   id: string
+  c?: PartColor
   p: T.Vector3
   q: T.Quaternion
 }
@@ -48,6 +50,9 @@ export interface BuilderState {
   selected: number[]
   selectedIds: string[]
   placing: { ids: string[]; moving: boolean; joined: JoinMode | null; options: number; pick: number; ready: boolean } | null
+  /** colour of what is selected / in hand: null = its own, 'mixed' = several */
+  color: PartColor | 'mixed' | null
+  canPaint: boolean
   canUndo: boolean
   canRedo: boolean
   loading: boolean
@@ -78,6 +83,7 @@ export class BuilderEngine {
   private marker: T.Mesh
   private shown = new Map<number, Shown>()
   private models = new Map<string, PartModel>()
+  private paints = new Map<string, T.MeshStandardMaterial>()
   private items: Placed[] = []
   private past: Placed[][] = []
   private future: Placed[][] = []
@@ -156,6 +162,7 @@ export class BuilderEngine {
     this.orbit.dispose()
     this.shown.forEach((s) => this.tint(s.obj, null))
     if (this.ghost) this.tint(this.ghost.obj, null)
+    this.paints.forEach((m) => m.dispose())
     this.grid.dispose()
     this.dots.geometry.dispose()
     this.marker.geometry.dispose()
@@ -212,7 +219,7 @@ export class BuilderEngine {
   }
 
   /** Own materials for a lit-up or see-through copy; null puts the shared ones back. */
-  private tint(obj: T.Object3D, look: 'selected' | 'ghost' | null) {
+  private tint(obj: T.Object3D, look: 'selected' | 'painted' | 'ghost' | null) {
     obj.traverse((o) => {
       const mesh = o as T.Mesh
       if (!mesh.isMesh) return
@@ -226,13 +233,57 @@ export class BuilderEngine {
       mesh.userData.shared = shared
       const m = shared.clone()
       m.emissive.copy(this.highlight)
-      m.emissiveIntensity = look === 'selected' ? 0.45 : 0.2
+      m.emissiveIntensity = look === 'selected' ? 0.45 : look === 'ghost' ? 0.2 : 0.06
       if (look === 'ghost') {
         m.transparent = true
         m.opacity = 0.8
       }
       mesh.material = m
     })
+  }
+
+  /** Chosen colour on one copy of a part. The copy must not be lit up (tint null) at that moment. */
+  private paintCopy(obj: T.Object3D, id: string, c?: PartColor) {
+    const own = this.models.get(id)?.paint
+    if (!own) return
+    let mat = own
+    if (c) {
+      const key = `${own.uuid}:${c}`
+      mat = this.paints.get(key) ?? own.clone()
+      mat.color.set(PART_COLORS[c].hex)
+      this.paints.set(key, mat)
+    }
+    obj.traverse((o) => {
+      const mesh = o as T.Mesh
+      if (!mesh.isMesh || !(mesh.material === own || mesh.userData.painted)) return
+      mesh.material = mat
+      mesh.userData.painted = true
+    })
+  }
+
+  /** Paint what is in hand or selected; undefined = back to the part's own colour. */
+  paint(c?: PartColor) {
+    const g = this.ghost
+    if (g) {
+      this.tint(g.obj, null)
+      g.parts.forEach((part, i) => {
+        if (!this.models.get(part.id)?.paint) return
+        part.c = c
+        this.paintCopy(g.obj.children[i], part.id, c)
+      })
+      this.tint(g.obj, 'ghost')
+      this.draw()
+      this.emit()
+      return
+    }
+    const hits = (i: Placed) => this.selected.has(i.uid) && !!this.models.get(i.id)?.paint && i.c !== c
+    if (!this.items.some(hits)) return
+    this.commit(this.items.map((i) => (hits(i) ? { ...i, c } : i)))
+    this.selected.forEach((uid) => {
+      const s = this.shown.get(uid)
+      if (s) this.tint(s.obj, 'painted') // a faint glow only, so the new colour can be judged
+    })
+    this.draw()
   }
 
   // ── model ──
@@ -276,6 +327,11 @@ export class BuilderEngine {
       if (!old) {
         obj.userData = { uid: item.uid }
         this.scene.add(obj)
+        if (item.c) this.paintCopy(obj, item.id, item.c)
+      } else if (old.item.c !== item.c) {
+        this.tint(obj, null)
+        this.paintCopy(obj, item.id, item.c)
+        if (this.selected.has(item.uid)) this.tint(obj, 'selected')
       }
       this.shown.set(item.uid, {
         item,
@@ -299,7 +355,10 @@ export class BuilderEngine {
 
   private emit() {
     const g = this.ghost
+    const inHand: { id: string; c?: PartColor }[] = (g ? g.parts : this.items.filter((i) => this.selected.has(i.uid))).filter((i) => this.models.get(i.id)?.paint)
     this.onState({
+      color: inHand.every((i) => i.c === inHand[0].c) ? inHand[0]?.c ?? null : 'mixed',
+      canPaint: inHand.length > 0,
       count: this.items.length,
       selected: Array.from(this.selected),
       selectedIds: this.items.filter((i) => this.selected.has(i.uid)).map((i) => i.id),
@@ -315,7 +374,7 @@ export class BuilderEngine {
     const n = (v: number) => Math.round(v * 1e5) / 1e5
     return {
       v: 1,
-      parts: this.items.map(({ id, p, q }) => ({ id, p: [n(p.x), n(p.y), n(p.z)], q: [n(q.x), n(q.y), n(q.z), n(q.w)] })),
+      parts: this.items.map(({ id, p, q, c }) => ({ ...(c && { c }), id, p: [n(p.x), n(p.y), n(p.z)], q: [n(q.x), n(q.y), n(q.z), n(q.w)] })),
     }
   }
 
@@ -331,7 +390,7 @@ export class BuilderEngine {
     if (this.dead || mine !== this.ticket) return false
     this.dropGhost()
     this.selected.clear()
-    this.items = data.parts.map((p) => ({ uid: this.nextUid++, id: p.id, p: new T.Vector3(...p.p), q: new T.Quaternion(...p.q).normalize() }))
+    this.items = data.parts.map((p) => ({ uid: this.nextUid++, id: p.id, p: new T.Vector3(...p.p), q: new T.Quaternion(...p.q).normalize(), c: isPartColor(p.c) ? p.c : undefined }))
     this.past = []
     this.future = []
     this.sync()
@@ -439,7 +498,7 @@ export class BuilderEngine {
     if (!picked.length) return
     const lead = picked[0]
     const back = lead.q.clone().invert()
-    const parts = picked.map((i) => ({ id: i.id, p: i.p.clone().sub(lead.p).applyQuaternion(back), q: back.clone().multiply(i.q) }))
+    const parts = picked.map((i) => ({ id: i.id, c: i.c, p: i.p.clone().sub(lead.p).applyQuaternion(back), q: back.clone().multiply(i.q) }))
     this.hold(parts, lead.q.clone(), copy ? [] : picked.map((i) => i.uid))
   }
 
@@ -453,6 +512,7 @@ export class BuilderEngine {
       const copy = model.scene.clone()
       copy.position.copy(part.p)
       copy.quaternion.copy(part.q)
+      if (part.c) this.paintCopy(copy, part.id, part.c)
       obj.add(copy)
       for (const x of [-0.5, 0.5]) for (const y of [-0.5, 0.5]) for (const z of [-0.5, 0.5]) {
         corners.push(new T.Vector3(x * model.size[0], y * model.size[1], z * model.size[2]).applyQuaternion(part.q).add(part.p))
@@ -589,6 +649,7 @@ export class BuilderEngine {
     const placed = g.parts.map((part, i) => ({
       uid: g.moving[i] ?? this.nextUid++,
       id: part.id,
+      c: part.c,
       p: part.p.clone().applyQuaternion(root.quaternion).add(root.position),
       q: root.quaternion.clone().multiply(part.q).normalize(),
     }))

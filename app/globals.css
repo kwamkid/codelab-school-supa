@@ -1373,6 +1373,9 @@ button.branch-compact[role='combobox'] { position: relative; width: auto; min-wi
   .builder-bar { @apply pointer-events-auto flex max-w-full items-center gap-1 overflow-x-auto rounded-xl bg-card p-1 shadow-lg; scrollbar-width: none; }
   .builder-bar::-webkit-scrollbar { display: none; }
   .builder-bottom .builder-bar { @apply flex-wrap justify-center; }
+  .swatches { @apply grid grid-cols-5 gap-1; }
+  .swatch { @apply grid size-11 place-items-center rounded-lg transition-colors hover:bg-muted aria-pressed:bg-muted aria-pressed:ring-2 aria-pressed:ring-primary; }
+  .swatch svg { @apply size-7 stroke-border; }
   .builder-title { @apply max-w-40 truncate px-2 text-base font-semibold sm:max-w-64; }
   .builder-hint { @apply pointer-events-auto max-w-full rounded-lg bg-card/90 px-3 py-1.5 text-center text-base text-foreground shadow; }
   .builder-empty { @apply pointer-events-none absolute inset-0 z-[5] grid place-items-center p-6 text-center text-lg text-muted-foreground; }

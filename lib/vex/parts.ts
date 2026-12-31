@@ -8,7 +8,30 @@ export const PART_TINT: Record<PartSystem, string> = { iq: '#7f93b8', go: '#8fb3
 /** Joining pieces a shade darker, so they stand out between beams of the same colour. */
 export const JOINER_TINT = '#46536f'
 const JOINERS = ['pin', 'standoff', 'connector', 'shaft']
-export const partTint = (p: VexPart) => (p.s !== 'v5' && JOINERS.includes(p.c) ? JOINER_TINT : PART_TINT[p.s])
+const RUBBER_TINT = '#2b2d31'
+const RUBBER = /\b(tire|belt|rubber|silicone|tread)\b(?!.*\banchor\b)/i
+export const partTint = (p: VexPart) =>
+  RUBBER.test(p.name) ? RUBBER_TINT : p.s !== 'v5' && JOINERS.includes(p.c) ? JOINER_TINT : PART_TINT[p.s]
+
+/** Colours a part can be painted with in the builder. Saved by key: never rename one. */
+export const PART_COLORS = {
+  red: { th: 'แดง', hex: '#d3232e' },
+  orange: { th: 'ส้ม', hex: '#f26a21' },
+  yellow: { th: 'เหลือง', hex: '#f7c600' },
+  lime: { th: 'เขียวอ่อน', hex: '#8cc63f' },
+  green: { th: 'เขียว', hex: '#00843d' },
+  teal: { th: 'เขียวน้ำทะเล', hex: '#00a3ad' },
+  sky: { th: 'ฟ้า', hex: '#3fa9e5' },
+  blue: { th: 'น้ำเงิน', hex: '#0057b8' },
+  purple: { th: 'ม่วง', hex: '#6f3fa0' },
+  pink: { th: 'ชมพู', hex: '#e8308a' },
+  white: { th: 'ขาว', hex: '#f2f3f5' },
+  silver: { th: 'เทาอ่อน', hex: '#b1b5bb' },
+  gray: { th: 'เทาเข้ม', hex: '#565b63' },
+  black: { th: 'ดำ', hex: '#1f2126' },
+} as const
+export type PartColor = keyof typeof PART_COLORS
+export const isPartColor = (v: unknown): v is PartColor => typeof v === 'string' && Object.prototype.hasOwnProperty.call(PART_COLORS, v)
 
 export interface VexPart {
   id: string
@@ -39,6 +62,8 @@ export interface PlacedPart {
   id: string
   p: [number, number, number]
   q: [number, number, number, number]
+  /** painted colour; none = the part's own */
+  c?: PartColor
 }
 export interface BuildData {
   v: 1

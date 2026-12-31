@@ -3,7 +3,7 @@
 
 import { createServiceClient } from '@/lib/supabase/server'
 import { vexDb } from '@/lib/vex/supabase'
-import { MAX_BUILD_PARTS, type BuildData, type PartsCatalog } from '@/lib/vex/parts'
+import { isPartColor, MAX_BUILD_PARTS, type BuildData, type PartsCatalog } from '@/lib/vex/parts'
 
 const BUCKET = 'vex-parts'
 export const PART_URL_TTL_S = 6 * 3600
@@ -43,7 +43,7 @@ export function parseBuildData(raw: any): BuildData {
     v: 1,
     parts: parts.map((p: any) => {
       if (typeof p?.id !== 'string' || !/^[\w.-]{1,80}$/.test(p.id) || !nums(p.p, 3) || !nums(p.q, 4)) throw new Error('ข้อมูลโมเดลไม่ถูกต้อง')
-      return { id: p.id, p: p.p, q: p.q }
+      return { id: p.id, p: p.p, q: p.q, ...(isPartColor(p.c) && { c: p.c }) }
     }),
   }
 }
