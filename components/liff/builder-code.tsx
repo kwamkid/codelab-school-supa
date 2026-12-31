@@ -15,7 +15,7 @@ import { LiffSection } from '@/components/liff/parts'
 import { useRefreshPart } from '@/hooks/usePageRefresh'
 import { getLiffCache, setLiffCache } from '@/lib/line/liff-cache'
 import { liffFetch } from '@/lib/line/liff-fetch'
-import { openOutside } from '@/lib/line/open-outside'
+import { openOutside, outsideLink } from '@/lib/line/open-outside'
 import type { BuilderKid } from '@/lib/supabase/services/liff-vex-builder'
 import { STUDENT_BUILDER_PATH } from '@/lib/vex/builder-api'
 
@@ -75,7 +75,7 @@ export function BuilderCode() {
               <div><dt>PIN</dt><dd>{k.pin}</dd></div>
             </dl>
             <div className="flex gap-2">
-              <CopyButton label="คัดลอกส่งให้ลูก" text={`ต่อหุ่นยนต์ VEX 3D\n${url}\nรหัสนักเรียน ${k.code}\nPIN ${k.pin}`} size="default" variant="secondary" className="flex-1" />
+              <CopyButton label="คัดลอกส่งให้ลูก" text={`ต่อหุ่นยนต์ VEX 3D\n${outsideLink(url)}\nรหัสนักเรียน ${k.code}\nPIN ${k.pin}`} size="default" variant="secondary" className="flex-1" />
               <Button variant="ghost" disabled={!!renewing} onClick={() => renew(k)}><RefreshCw className={renewing === k.id ? 'animate-spin' : undefined} />เปลี่ยน PIN</Button>
             </div>
           </div>
