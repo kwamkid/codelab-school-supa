@@ -3,7 +3,8 @@
 > Fixed bugs, newest on top: symptom → root cause → fix → links.
 
 <!-- toc -->
-**Contents** (9)
+**Contents** (10)
+- 2026-12-31 — Teacher "tomorrow" LINE messages stuck or a day late; parents reminded on holidays
 - 2026-12-30 — Small bugs found while redoing the phone pages (abee4c3)
 - 2026-12-30 — New enrollment recorded the deposit as the full payment
 - 2026-12-30 — Makeup detail page button always said "already requested"

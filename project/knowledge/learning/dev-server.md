@@ -2,11 +2,13 @@
 > Local `next dev` (Turbopack, port 3012) traps.
 
 <!-- toc -->
-**Contents** (4)
+**Contents** (6)
 - 2026-12-26 — Opening the parent LIFF portal locally without LINE
 - 2026-12-27 — Checking phone width without a phone, and a one-off useContext error
 - 2026-12-30 — Checking exactly what a push will build while other chats edit
 - 2026-12-30 — Testing a save button on real data without saving
+- 2026-12-31 — Build status of a push without Vercel access
+- 2026-12-31 — New SQL function "not found" right after applying it by psql
 <!-- /toc -->
 
 ---
@@ -27,3 +29,9 @@
 ## 2026-12-30 — Testing a save button on real data without saving
 - In the test tab replace `window.fetch`: record every non-GET `/api/` call whose body is not `"operation":"select"` and return a fake success. The page runs its full save path and the recorded payload shows what would be written (and whether a LINE row would be queued). Read the row in the DB afterwards to confirm nothing changed. It does not cover flows that need ids back from an insert (new enrollment).
 - Vercel MCP has no access to the CodeLab team: read the deploy result with `gh api repos/kwamkid/codelab-school-supa/commits/<sha>/status`.
+
+## 2026-12-31 — Build status of a push without Vercel access
+- The Vercel MCP account gets 403 on this project's team. Use `gh api repos/kwamkid/codelab-school-supa/commits/<sha>/status` (state + link to the deploy page); the entry can appear a few minutes after the push.
+
+## 2026-12-31 — New SQL function "not found" right after applying it by psql
+- PostgREST keeps its old schema cache → end the migration with `notify pgrst, 'reload schema';`.

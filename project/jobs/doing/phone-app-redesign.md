@@ -25,7 +25,7 @@ Rules of what is built: `.claude/rules/design-system.md` → "Phone app shell".
 ## Resume note
 Resume at: get the upgrade branch opened in a browser, then merge.
 ### State
-Branch `upgrade-next-16` is one commit on top of main abee4c3; worktree in the session scratchpad (may be cleaned: the branch stays). After merging, `npm install` and restart the dev server.
+Branch `upgrade-next-16` (8aa0764, local only, never pushed) is one commit on top of main abee4c3. Checked 2026-12-31: main is 13 commits ahead and a merge conflicts in `app/globals.css` only; run tsc + build again after merging (VEX builder is new since); worktree in the session scratchpad (may be cleaned: the branch stays). After merging, `npm install` and restart the dev server.
 ### Gotchas
 Do not merge untested. Check login (middleware is now `proxy.ts`), LINE callback, `/trial/[id]`, print/export image, charts, and the slide on a phone (top bar and tab bar must stay still). LIFF pages too.
 ### Read first

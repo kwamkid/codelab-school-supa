@@ -12,3 +12,5 @@
 - [ ] 2027-01-05 · childrens-day · launchers built, 1 fidget printed, BaseBots counted? → ask the owner to approve scheduling the invite post (19:00 that day), else fix the plan first
 - [ ] 2027-02-01 · summer camp Thai · time to start → write the plan (jobs/todo.md "Marketing plans for the other special days")
 - [ ] 2027-04-05 · summer camp international · time to start → write the plan (same section)
+- [ ] 2027-01-04 · holiday-sessions · evening: teachers get "ตารางพรุ่งนี้" for 5 Jan on time, and nothing older → look at `line_notification_queue` (no pending/failed digest); stuck = the `noStoreFetch` fix did not work on production
+- [ ] 2027-01-04 · holiday-sessions · staff told the 5 families without LINE, and the 1 family marked as not having added the OA, that lessons restart from 5 Jan (names given to the owner in chat; find them as families of `backup_newyear_shift_20261231` classes with no LINE recipient) → else call them that day

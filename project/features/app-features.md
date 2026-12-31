@@ -2,7 +2,7 @@
 > What the app can do, in customer wording: what it does · what it uses/connects · limits · date.
 
 <!-- toc -->
-**Contents** (19)
+**Contents** (20)
 - Ad source on customers ("มาจากโฆษณา") — 2026-11-20
 - Meta Conversions API match keys — 2026-11-20
 - Summary page `/reports/summary` — 2026-11-20
@@ -20,8 +20,9 @@
 - Customer Insight + content calendar — 2026-12-27
 - Brand book — 2026-12-29
 - Marketing plans by special day — 2026-12-30
-- VEX parts library + 3D builder — 2026-12-31
 - Phone app look — 2026-12-30
+- VEX parts library + 3D builder — 2026-12-31
+- Holidays move booked lessons — 2026-12-31
 <!-- /toc -->
 
 ---
@@ -89,3 +90,6 @@ Limits: settings, basic data, VEX, events, quiz and marketing pages still use th
 ## VEX parts library + 3D builder — 2026-12-31
 Staff search 760 VEX parts (IQ 482, GO 75, V5 203), see size, part number and a 3D model they can turn. The builder opens on a start screen: choose GO, IQ or V5, continue unsaved work or open a saved model. Categories are icons on top, parts come up in a side panel in their real VEX colours, with a "used often" group. They pick a part, point at a hole or pin and it joins by itself (pins, screws, shafts with gears and wheels, tyres on hubs); batteries, brains, clips and sensors go into place too; drag the arrows to move or lift a part, turn, flip, slide, copy, move everything that is joined, undo, save for the team, list the parts needed, save a picture. "Take apart" shows how to build the model step by step with guide lines. GO and IQ parts mix; V5 is separate. A part that would run into another one turns red and cannot be dropped there. Saved models show their set logo and last save, and can be renamed; unsaved changes to a saved model sit on its own card. Works on computer and phone.
 Limits: staff only (VEX Robotics owns the models) · parts may overlap, no collision check · gears do not turn · about 220 IQ parts have an estimated colour · about 25 parts without holes or pins (belts, rubber bands, chain) only stand where you put them.
+
+## Holidays move booked lessons — 2026-12-31
+When a holiday is added after classes are already scheduled, the holidays page shows which lessons fall on it and offers to move them past the closure, extend the course end date and tell the parents on LINE (one short message: the holiday and the next lesson date). Lesson reminders and the teachers' daily summary skip holidays. Limits: parents without LINE linked must be told by phone.
