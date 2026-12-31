@@ -145,6 +145,9 @@ export function aroundOwn(plug: Plug, half: V3, p: Vector3, q: Quaternion, targe
   return best?.points ?? []
 }
 
+/** Straight piece of a line at each plug, mm */
+export const stubOf = (line: LineSpec) => line.head[2] * 0.6 + STUB
+
 /** The way of a line through space, from opening to opening. */
 export function linePath(a: LineEnd, b: LineEnd, via: Vector3[], head: number): { curve: CatmullRomCurve3; length: number } {
   const out = (e: LineEnd, mm: number) => e.p.clone().addScaledVector(e.n, mm)

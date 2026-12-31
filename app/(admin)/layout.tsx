@@ -711,7 +711,7 @@ function AdminLayoutContent({ children }: { children: ReactNode }) {
         {/* Main content area */}
         <div className="flex-1 flex flex-col overflow-hidden">
           {/* Top bar */}
-          <header className="admin-topbar h-14 bg-card border-b border-border px-4 lg:px-6 flex items-center justify-between gap-3">
+          <header className="admin-topbar bg-card border-b border-border px-4 lg:px-6 flex items-center justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
               {/* Phone: back arrow on every page that is not a tab / menu page */}
               {!isTopLevel && (

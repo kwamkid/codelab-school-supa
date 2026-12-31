@@ -774,6 +774,16 @@ export class MotionSim {
     this.heading = 0
   }
 
+  /** Against a wall: the wheels turned, the robot did not get further. */
+  slip(to: Vector3) {
+    this.at.copy(to)
+  }
+
+  /** What the camera follows: the middle of the wheels at the start, the way ahead there, and how far it has turned. */
+  get chassis() {
+    return { pivot: this.pivot.clone(), forward: this.forward.clone(), heading: this.heading }
+  }
+
   /** Where the chassis stands compared with the start. */
   place() {
     return this.at.clone()

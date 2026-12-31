@@ -11,9 +11,11 @@ import { overlaps, type Solid } from '@/lib/vex/collide'
 import { planGuide, type GuideStep } from '@/lib/vex/guide'
 import { fitLoop, LOOPS, wheelAxis, type LoopFit, type LoopWheel } from '@/lib/vex/loops'
 import { MotionSim, type Control, type DriveInfo, type MotionPart, type MotionPiston } from '@/lib/vex/motion'
+import { Field } from './field'
 import { LineShape } from './line-shape'
+import { cloudOf, hugCorners, Space } from '@/lib/vex/route'
 import { LoopShape } from './loop-shape'
-import { LINES, MAX_VIA, aroundOwn, cannotJoin, noPlug, plugAt, plugsFor, plugsOf, stockLength, type LineEnd } from '@/lib/vex/lines'
+import { LINES, MAX_VIA, aroundOwn, cannotJoin, noPlug, plugAt, plugsFor, plugsOf, stockLength, linePath, stubOf, type LineEnd } from '@/lib/vex/lines'
 import { CYLINDERS, checkAir } from '@/lib/vex/pneumatics'
 import { loadPartModel, ROD, type PartModel } from '@/lib/vex/part-model'
 import type { BuildData, VexPart } from '@/lib/vex/parts'
@@ -34,6 +36,8 @@ interface Shown {
   item: Placed
   /** drawn from the parts it is on: chain, belt, cable, tube */
   loop?: LoopShape | LineShape
+  /** the way a line takes around the parts */
+  route?: Route
   obj: T.Group
   joints: Joint[]
   radius: number
@@ -97,6 +101,15 @@ interface Motion {
   frame: number
   last: number
   eye: T.Vector3
+  /** turned so far, as the camera has followed it */
+  heading: number
+  /** what the robot really does now: it takes a moment to follow `steer` */
+  going: { ahead: number; left: number }
+  /** top speed, mm/s and rad/s */
+  top: { ahead: number; left: number }
+  field: Field | null
+  /** from the middle of the robot to its furthest corner, mm */
+  reach: number
 }
 
 export interface BuilderState {
@@ -143,6 +156,10 @@ const PLUG_PX = 26
 /** Driving in motion mode: mm and radians per second */
 const DRIVE_MM_S = 420
 const TURN_RAD_S = 1.7
+const MAX_MM_S = 1500
+const MAX_RAD_S = 3.2
+/** Full speed after 1 / this seconds */
+const PICKUP = 4
 const FLOOR_STEP = 6.35
 const CELL = 12.7
 const REACH_PX = 30
@@ -173,6 +190,12 @@ function roundDot() {
   ctx.fillStyle = ctx.strokeStyle = '#fff'
   ctx.fill()
   return new T.CanvasTexture(c)
+}
+
+interface Route {
+  space: Space
+  key: string
+  points: { uid: number; p: T.Vector3 }[]
 }
 
 /** A bend under the pointer: `was` = the line before, `item` = as it is drawn now */
@@ -231,6 +254,8 @@ export class BuilderEngine {
   private plugs: T.Points
   private hand = false
   private told = ''
+  private space: { items: Placed[]; space: Space } | null = null
+  private clouds = new Map<string, Float32Array>()
   private triangles = new Map<string, Float32Array>()
 
   constructor(
@@ -376,7 +401,7 @@ export class BuilderEngine {
   }
 
   /** Camera back to a view of the whole model. `room` = distance factor. */
-  fit(room = this.motion ? 1.3 : 1.1, foot = this.foot) {
+  fit(room = this.motion ? (this.motion.field ? 1.55 : 1.3) : 1.1, foot = this.foot) {
     const box = new T.Box3()
     this.shown.forEach((s) => box.expandByObject(s.obj))
     if (box.isEmpty()) box.set(new T.Vector3(-70, 0, -70), new T.Vector3(70, 20, 70))
@@ -385,7 +410,13 @@ export class BuilderEngine {
     const half = Math.atan(Math.tan((this.camera.fov / 2) * (Math.PI / 180)) * Math.min(free, this.camera.aspect))
     const dist = Math.max(60, (ball.radius / Math.sin(half)) * room)
     this.orbit.target.copy(ball.center)
-    this.camera.position.copy(ball.center).add(new T.Vector3(0.6, 0.75, 0.9).normalize().multiplyScalar(dist))
+    const from = new T.Vector3(0.6, 0.75, 0.9)
+    // driving: from behind, a little to the side
+    if (this.motion?.field) {
+      const { forward, heading } = this.motion.sim.chassis
+      from.copy(forward).negate().applyAxisAngle(new T.Vector3(0, 1, 0), heading + 0.45).setY(0.62)
+    }
+    this.camera.position.copy(ball.center).add(from.normalize().multiplyScalar(dist))
     this.orbit.update()
     this.draw()
   }
@@ -509,7 +540,7 @@ export class BuilderEngine {
       }
       line.obj.position.copy(p)
       line.obj.updateMatrixWorld(true)
-      this.shown.set(item.uid, { item: { ...item, p }, obj: line.obj, loop: line, joints: [], radius: line.radius })
+      this.shown.set(item.uid, { item: { ...item, p }, obj: line.obj, loop: line, joints: [], radius: line.radius, route: ends.route ?? old?.route })
       return
     }
     const [a, b] = item.on!.map((uid) => this.wheelOf(uid))
@@ -1001,6 +1032,22 @@ export class BuilderEngine {
     this.place()
   }
 
+  /** Turn as seen on the screen: 1 = clockwise, -1 = the other way. */
+  spin(way: 1 | -1, deg: number) {
+    if (this.busy) return
+    if (!this.ghost && this.selected.size) this.carryInPlace()
+    const g = this.ghost
+    if (!g) return
+    // what only fits in certain ways goes to the next one at every press
+    const by = way * (g.mode === 'dock' ? 90 : deg)
+    const was = g.obj.quaternion.clone().invert()
+    this.turn(-by)
+    // a joint can point either way: look at what it did, and go the other way when that was wrong
+    const { x, y, z, w } = g.obj.quaternion.clone().multiply(was)
+    const seen = new T.Vector3(x, y, z).multiplyScalar(Math.sign(w) || 1).dot(this.camera.position.clone().sub(g.obj.position))
+    if (seen * way > 1e-6) this.turn(2 * by)
+  }
+
   /** Tip the part over: which side meets the target changes with it. */
   tip(axis: 'x' | 'z') {
     if (!this.ghost && this.selected.size) this.carryInPlace()
@@ -1237,7 +1284,58 @@ export class BuilderEngine {
       const half = this.models.get(s.item.id)!.size.map((v) => v / 2) as [number, number, number]
       return aroundOwn(plugsOf(s.item.id)[item.at?.[k] ?? 0], half, s.obj.position, s.obj.quaternion, target)
     }
-    return { a, b, via: [...around(0, via[0] ?? b.p), ...via, ...around(1, via[via.length - 1] ?? a.p).reverse()] }
+    // motion and guide: the way found at rest, its points go along with the parts they lie at
+    const old = this.shown.get(item.uid)
+    if (this.busy) return { a, b, via: (old?.route?.points ?? []).map((v) => this.fromPart(v)) }
+    const space = this.spaceNow()
+    const key = JSON.stringify([a, b, via])
+    if (old?.route && old.route.space === space && old.route.key === key) return { a, b, via: old.route.points.map((v) => this.fromPart(v)), route: old.route }
+    const spec = LINES[item.id]
+    const r = spec.thick / 2
+    const stub = stubOf(spec)
+    let best = [...around(0, via[0] ?? b.p), ...via, ...around(1, via[via.length - 1] ?? a.p).reverse()]
+    const bad = (way: T.Vector3[]) => {
+      const { curve, length } = linePath(a, b, way, spec.head[2] * 0.6)
+      return space.pierced(curve.getSpacedPoints(Math.max(12, Math.ceil(length / 4))), r, stub)
+    }
+    let least = bad(best)
+    if (least) {
+      const stops = [a.p.clone().addScaledVector(a.n, stub), ...via, b.p.clone().addScaledVector(b.n, stub)]
+      const legs = stops.slice(1).map((to, i) => space.find(stops[i], to, r))
+      const join = (parts: T.Vector3[][]) => parts.flatMap((leg, i) => leg.slice(1, i === parts.length - 1 ? -1 : undefined))
+      for (const way of [join(legs), join(legs.map((leg) => hugCorners(leg, 14))), join(legs.map((leg) => hugCorners(leg, 6)))]) {
+        const now = bad(way)
+        if (now < least) [best, least] = [way, now]
+        if (!least) break
+      }
+    }
+    const nearer = (p: T.Vector3) => item.on![p.distanceTo(a.p) <= p.distanceTo(b.p) ? 0 : 1]
+    const route: Route = { space, key, points: best.map((p) => this.toPart(space.near(p) ?? nearer(p), p)) }
+    return { a, b, via: best, route }
+  }
+
+  private toPart(uid: number, p: T.Vector3) {
+    const { obj } = this.shown.get(uid)!
+    return { uid, p: p.clone().sub(obj.position).applyQuaternion(obj.quaternion.clone().invert()) }
+  }
+
+  private fromPart({ uid, p }: { uid: number; p: T.Vector3 }) {
+    const { obj } = this.shown.get(uid)!
+    return p.clone().applyQuaternion(obj.quaternion).add(obj.position)
+  }
+
+  /** The parts as obstacles for lines, made again only when one has changed. */
+  private spaceNow(): Space {
+    const solid = this.items.filter((i) => !i.on && this.shown.has(i.uid))
+    if (this.space && this.space.items.length === solid.length && solid.every((i, k) => i === this.space!.items[k])) return this.space.space
+    const space = new Space(solid.map((i) => {
+      const tris = this.meshOf(i.id)
+      let cloud = this.clouds.get(i.id)
+      if (!cloud) this.clouds.set(i.id, (cloud = cloudOf(tris)))
+      return { uid: i.uid, p: i.p, q: i.q, tris, cloud, radius: this.shown.get(i.uid)!.radius * 1.5 }
+    }))
+    this.space = { items: solid, space }
+    return space
   }
 
   /** "Robot Brain พอร์ต 3" */
@@ -1556,7 +1654,16 @@ export class BuilderEngine {
       return { body, rod: parts.push(rod) - 1, stroke, valve: a.valve, p: new T.Vector3(shoulder, 0, 0).applyQuaternion(q).add(p), n: new T.Vector3(-1, 0, 0).applyQuaternion(q) }
     })
     const sim = new MotionSim(parts, loops.map((i) => ({ id: i.id, a: place.get(i.on![0])!, b: place.get(i.on![1])! })), pistons)
-    this.motion = { sim, pistons, air: air.map((a) => ({ name: this.catalog.get(this.shown.get(a.uid)!.item.id)!.name, missing: a.missing, leaks: a.leaks })), uids: solid.map((i) => i.uid), loops: loops.map((i) => i.uid), held: new Map(), steer: { ahead: 0, left: 0 }, stuck: new Map(), frame: 0, last: 0, eye: new T.Vector3() }
+    this.motion = { sim, pistons, air: air.map((a) => ({ name: this.catalog.get(this.shown.get(a.uid)!.item.id)!.name, missing: a.missing, leaks: a.leaks })), uids: solid.map((i) => i.uid), loops: loops.map((i) => i.uid), held: new Map(), steer: { ahead: 0, left: 0 }, stuck: new Map(), frame: 0, last: 0, eye: new T.Vector3(), heading: 0, going: { ahead: 0, left: 0 }, top: { ahead: DRIVE_MM_S, left: TURN_RAD_S }, field: null, reach: 0 }
+    if (sim.canDrive) {
+      const { pivot } = sim.chassis
+      const speed = Math.min(MAX_MM_S, (sim.driveInfo?.speed ?? 0) * 1000 || DRIVE_MM_S)
+      this.shown.forEach((s) => { this.motion!.reach = Math.max(this.motion!.reach, Math.hypot(s.item.p.x - pivot.x, s.item.p.z - pivot.z)) })
+      this.motion.top = { ahead: speed, left: Math.min(MAX_RAD_S, speed / 220) }
+      this.motion.field = new Field(this.catalog.get(solid[0].id)!.s, pivot)
+      this.scene.add(this.motion.field.obj)
+      this.grid.visible = false
+    }
     this.fit()
     this.emit()
   }
@@ -1566,6 +1673,11 @@ export class BuilderEngine {
     if (!m) return
     cancelAnimationFrame(m.frame)
     this.resetMotion()
+    if (m.field) {
+      this.scene.remove(m.field.obj)
+      m.field.dispose()
+      this.grid.visible = true
+    }
     this.motion = null
     this.shown.forEach((s) => {
       if (s.loop) return
@@ -1585,6 +1697,7 @@ export class BuilderEngine {
     m.held.clear()
     m.stuck.clear()
     m.steer = { ahead: 0, left: 0 }
+    m.going = { ahead: 0, left: 0 }
     this.pose()
     this.emit()
   }
@@ -1625,12 +1738,37 @@ export class BuilderEngine {
           if (m.sim.controls[i].kind === 'piston') m.held.delete(i)
         }
       })
-      if (m.steer.ahead || m.steer.left) m.sim.drive(m.steer.ahead * DRIVE_MM_S * dt, m.steer.left * TURN_RAD_S * dt)
+      this.roll(m, dt)
       this.pose()
       this.emit()
-      if (m.held.size || m.steer.ahead || m.steer.left) m.frame = requestAnimationFrame(tick)
+      if (m.held.size || m.going.ahead || m.going.left) m.frame = requestAnimationFrame(tick)
     }
     m.frame = requestAnimationFrame(tick)
+  }
+
+  /** One frame of driving: speed up or slow down towards what is asked for, stop at the walls. */
+  private roll(m: Motion, dt: number) {
+    for (const k of ['ahead', 'left'] as const) {
+      const off = m.steer[k] - m.going[k]
+      const by = dt * PICKUP
+      m.going[k] = Math.abs(off) <= by ? m.steer[k] : m.going[k] + Math.sign(off) * by
+    }
+    const ahead = m.going.ahead * m.top.ahead * dt
+    const left = m.going.left * m.top.left * dt
+    if (!ahead && !left) return
+    // the wheels are solved in small turns only
+    const steps = Math.ceil(Math.max(Math.abs(ahead) / 9, Math.abs(left) / 0.05))
+    for (let i = 0; i < steps; i++) {
+      const was = m.sim.place()
+      m.sim.drive(ahead / steps, left / steps)
+      if (!m.field) continue
+      const now = m.sim.place()
+      for (const k of ['x', 'z'] as const) {
+        const room = Math.max(0, m.field.half[k] - m.reach)
+        if (Math.abs(now[k]) > room && Math.abs(now[k]) > Math.abs(was[k])) now[k] = was[k]
+      }
+      m.sim.slip(now)
+    }
   }
 
   /** Draw the model as the solver has it now; the camera and the floor grid go along. */
@@ -1664,6 +1802,15 @@ export class BuilderEngine {
     this.camera.position.add(by)
     this.orbit.target.add(by)
     m.eye.copy(at)
+    // the camera turns with the robot, so "ahead" on the stick stays ahead on the screen
+    const { pivot, heading } = m.sim.chassis
+    if (heading !== m.heading) {
+      const centre = pivot.add(at)
+      const up = new T.Vector3(0, 1, 0)
+      for (const v of [this.camera.position, this.orbit.target]) v.sub(centre).applyAxisAngle(up, heading - m.heading).add(centre)
+      m.heading = heading
+      this.orbit.update()
+    }
     this.grid.position.x = Math.round(at.x / CELL) * CELL
     this.grid.position.z = Math.round(at.z / CELL) * CELL
     this.draw()
