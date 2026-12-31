@@ -39,6 +39,8 @@ import {
   UserCog,
   Users,
   type LucideIcon,
+  Blocks,
+  Shapes,
 } from 'lucide-react'
 import type { StaffRole } from '@/lib/auth/route-access'
 import type { NavCounts } from '@/contexts/NavCountsContext'
@@ -549,6 +551,20 @@ export function buildNavigation(counts: MenuCounts): NavigationItem[] {
           iconColor: 'text-red-500',
           badge: counts.tripSlips || undefined,
           requiredRole: ['super_admin', 'branch_admin']
+        },
+        {
+          name: 'คลังชิ้นส่วน',
+          href: '/vexteam/parts',
+          icon: Shapes,
+          iconColor: 'text-red-500',
+          requiredRole: ['super_admin', 'branch_admin', 'teacher']
+        },
+        {
+          name: 'ต่อ 3D',
+          href: '/vexteam/builder',
+          icon: Blocks,
+          iconColor: 'text-red-500',
+          requiredRole: ['super_admin', 'branch_admin', 'teacher']
         },
       ]
     },
