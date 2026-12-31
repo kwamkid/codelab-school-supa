@@ -6,6 +6,7 @@ import crypto from 'crypto'
 import { NextResponse } from 'next/server'
 import { PIN_LENGTH, cleanPin, makePin } from '@/lib/vex/pin'
 import { vexDb } from '@/lib/vex/supabase'
+import { refusal, type Who } from './vex-builds'
 
 const COOKIE = 'student_session'
 const MAX_AGE_S = 30 * 24 * 3600
@@ -86,3 +87,12 @@ export async function asStudent(request: Request, run: (me: StudentUser) => Prom
     return NextResponse.json({ error: e?.message || 'Server error' }, { status: 400 })
   }
 }
+
+/** The same for the saved models: runs with the rules of lib/server/vex-builds.ts. */
+export const asStudentBuilder = (request: Request, run: (who: Who) => Promise<object>) => asStudent(request, async (me) => {
+  try {
+    return NextResponse.json(await run({ kind: 'student', id: me.id, name: me.name }))
+  } catch (e) {
+    return refusal(e)
+  }
+})

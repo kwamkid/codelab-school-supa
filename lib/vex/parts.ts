@@ -92,7 +92,32 @@ export interface BuildRow {
   /** small picture, data URL */
   thumb: string | null
   system: PartSystem | null
+  /** null = somebody's own model */
+  template: TemplateState | null
+  /** "name of whom", when it began as a copy */
+  copied_from: string | null
+  by_student: boolean
+  mine: boolean
   canEdit: boolean
+  /** own models only: its version in the centre */
+  shared?: SharedState | null
+}
+export type TemplateState = 'pending' | 'live' | 'rejected'
+export interface SharedState {
+  /** the template everybody sees now */
+  live: string | null
+  /** the version that waits for a teacher, or was turned down */
+  waiting: string | null
+  state: TemplateState
+  reason: string | null
+  /** saved again since it was sent in */
+  stale: boolean
+}
+export interface BuildLists {
+  builds: BuildRow[]
+  templates: BuildRow[]
+  pending: BuildRow[]
+  others: BuildRow[]
 }
 
 export interface PartFilter {

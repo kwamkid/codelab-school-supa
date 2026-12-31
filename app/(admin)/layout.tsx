@@ -156,6 +156,7 @@ function AdminLayoutContent({ children }: { children: ReactNode }) {
   const [vexPendingCount, setVexPendingCount] = useState(0);
   // VEX overseas trips: transfer slips waiting for admin review
   const [tripSlipCount, setTripSlipCount] = useState(0);
+  const [vexModelCount, setVexModelCount] = useState(0);
   // ติดตามลูกค้า: people not contacted yet (all 3 lists, selected branch)
   const [followupCount, setFollowupCount] = useState(0);
 
@@ -285,6 +286,27 @@ function AdminLayoutContent({ children }: { children: ReactNode }) {
   }, [user, adminUser?.role]);
 
 
+  // Students' 3D models waiting for a teacher: badge on "ต่อ 3D"; the builder fires 'vex-models-changed' after a review
+  useEffect(() => {
+    if (!user || !adminUser?.role) return;
+    const load = async () => {
+      try {
+        const { authFetch } = await import('@/lib/auth-fetch');
+        const res = await authFetch('/api/admin/vex/builds?count=pending');
+        if (res.ok) setVexModelCount((await res.json()).pending || 0);
+      } catch {
+        // non-fatal
+      }
+    };
+    load();
+    const interval = setInterval(load, 300000); // every 5 min
+    window.addEventListener('vex-models-changed', load);
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener('vex-models-changed', load);
+    };
+  }, [user, adminUser?.role]);
+
   const navCounts = useMemo(
     () => ({ trial: newTrialCount, makeup: pendingMakeupCount, chat: chatUnreadCount, followups: followupCount }),
     [newTrialCount, pendingMakeupCount, chatUnreadCount, followupCount],
@@ -346,8 +368,8 @@ function AdminLayoutContent({ children }: { children: ReactNode }) {
 
 
   const navigation = useMemo(
-    () => buildNavigation({ ...navCounts, vexRequests: vexPendingCount, tripSlips: tripSlipCount }),
-    [navCounts, vexPendingCount, tripSlipCount],
+    () => buildNavigation({ ...navCounts, vexRequests: vexPendingCount, tripSlips: tripSlipCount, vexModels: vexModelCount }),
+    [navCounts, vexPendingCount, tripSlipCount, vexModelCount],
   );
 
   // สถิติการใช้งานเมนู (/reports/usage) — log 1 แถวต่อการเปิดหน้า ผ่าน /api/admin/track-view

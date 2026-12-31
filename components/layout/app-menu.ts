@@ -65,6 +65,8 @@ export interface NavigationItem {
 export interface MenuCounts extends NavCounts {
   vexRequests: number
   tripSlips: number
+  /** students' 3D models waiting for approval */
+  vexModels: number
 }
 
 export function buildNavigation(counts: MenuCounts): NavigationItem[] {
@@ -564,6 +566,7 @@ export function buildNavigation(counts: MenuCounts): NavigationItem[] {
           href: '/vexteam/builder',
           icon: Blocks,
           iconColor: 'text-red-500',
+          badge: counts.vexModels || undefined,
           requiredRole: ['super_admin', 'branch_admin', 'teacher']
         },
       ]

@@ -173,6 +173,9 @@ const STEP_MM = 1.6
 /** … and two finely drawn ones, which take long to check */
 const STEP_FINE_MM = 4
 const FINE = 3000 * 9
+/** with little time per frame a pair may wait this long before it is looked at again */
+const LATE_MM = 7
+const PAST = 24 // frames to go back to
 
 const lineKey = (a: Line, b: Line) => {
   if (Math.abs(a.n.dot(b.n)) < 0.999) return false
@@ -892,23 +895,28 @@ export class MotionSim {
     if (Math.abs(side) > 1 ? side < 0 : this.forward.z + this.forward.x < 0) this.forward.negate()
   }
 
-  /** Run a control for `dt` seconds, way = 1 (up, open) or -1. False = it cannot go further. */
-  run(control: Control, way: number, dt: number): boolean {
-    if (control.kind === 'piston') return this.push(control, way, dt)
+  /** Run a control for `dt` seconds, way = 1 (up, open) or -1. False = it cannot go further.
+   *  `budget` ms for looking whether parts bump: what is left over waits for the next frame. */
+  run(control: Control, way: number, dt: number, budget = Infinity): boolean {
+    if (control.kind === 'piston') return this.push(control, way, dt, budget)
     const before = this.save()
     const angles = new Map(this.drives.map((_, k) => [k, 0]))
     control.group.forEach((k) => angles.delete(k)) // motors of the same mechanism follow, all others hold
     angles.set(control.drive, control.sign * control.speed * way * dt)
     const ran = [...this.travel]
     if (!this.turn(angles)) return false
-    if (!this.bumps(before)) return true
+    if (!this.bumps(before, budget)) {
+      if (budget < Infinity) this.remember(before, ran)
+      return true
+    }
     this.restore(before)
     this.travel = ran
+    this.rewind()
     return false
   }
 
   /** Air into one side of the cylinders of a valve; the motors hold. */
-  private push({ group, speed }: Control, way: number, dt: number): boolean {
+  private push({ group, speed }: Control, way: number, dt: number, budget: number): boolean {
     const before = this.save()
     const was = this.slides.map((s) => s.want)
     group.forEach((i) => {
@@ -917,7 +925,7 @@ export class MotionSim {
     })
     if (group.every((i) => Math.abs(this.slides[i].want - was[i]) < 1e-6)) return false
     const ran = [...this.travel]
-    if (this.turn(new Map(this.drives.map((_, k) => [k, 0]))) && !this.bumps(before)) return true
+    if (this.turn(new Map(this.drives.map((_, k) => [k, 0]))) && !this.bumps(before, budget)) return true
     this.restore(before)
     this.travel = ran
     this.slides.forEach((s, i) => { s.want = was[i] })
@@ -945,6 +953,7 @@ export class MotionSim {
     this.travel = this.loops.map(() => 0)
     this.slides.forEach((s) => { s.want = 0 })
     this.checked.clear()
+    this.past = []
     this.at.set(0, 0, 0)
     this.heading = 0
   }
@@ -991,10 +1000,12 @@ export class MotionSim {
   // ── running into things ──
   /** per pair of parts: how they stood to each other when they were last found clear */
   private checked = new Map<number, Pose>()
+  /** the last frames, newest last */
+  private past: { poses: Pose[]; travel: number[] }[] = []
   /** the two parts that stopped the last move */
   bump: [number, number] | null = null
 
-  private bumps(before: Pose[]): boolean {
+  private bumps(before: Pose[], budget: number): boolean {
     this.bump = null
     const { parts } = this
     const n = parts.length
@@ -1021,6 +1032,7 @@ export class MotionSim {
         joints: part.joints.map((j) => ({ ...j, p: j.p.clone().sub(part.p).applyQuaternion(turn).add(pose.p), n: j.n.clone().applyQuaternion(turn), u: j.u.clone().applyQuaternion(turn) })),
       })
     }
+    const due: { i: number; j: number; key: number; now: Pose; late: number }[] = []
     for (let i = 0; i < n; i++) {
       if (still[i] || parts[i].soft) continue
       const a = boxes[i]
@@ -1035,33 +1047,71 @@ export class MotionSim {
         if (parts[i].c === 'gear' && parts[j].c === 'gear') continue
         const key = Math.min(i, j) * n + Math.max(i, j)
         if (this.ignore.has(key) || apart(parts[i], poses[i], parts[j], poses[j])) continue
-        if (!this.known.has(key)) {
-          this.known.add(key)
-          if (overlaps(parts[i], parts[j])) {
-            this.ignore.add(key)
-            continue
-          }
-        }
         // hardly moved against each other since they were last clear
-        const back = poses[i].q.clone().invert()
-        const now: Pose = { p: poses[j].p.clone().sub(poses[i].p).applyQuaternion(back), q: back.multiply(poses[j].q) }
+        const now = seenFrom(poses[i], poses[j])
         const last = this.checked.get(key)
         const reach = (Math.max(...parts[i].size) + Math.max(...parts[j].size)) / 2
-        if (last && last.p.distanceTo(now.p) + 2 * Math.acos(Math.min(1, Math.abs(last.q.dot(now.q)))) * reach < (parts[i].tris.length > FINE && parts[j].tris.length > FINE ? STEP_FINE_MM : STEP_MM)) continue
-        if (overlaps(solid(i), solid(j))) {
-          this.bump = [i, j]
-          return true
-        }
-        this.checked.set(key, now)
+        const late = last ? last.p.distanceTo(now.p) + 2 * Math.acos(Math.min(1, Math.abs(last.q.dot(now.q)))) * reach : Infinity
+        if (late >= (parts[i].tris.length > FINE && parts[j].tris.length > FINE ? STEP_FINE_MM : STEP_MM)) due.push({ i, j, key, now, late })
       }
     }
+    // The longest waiting first. Out of time → the others wait for the next frame, but never longer than LATE_MM.
+    due.sort((x, y) => y.late - x.late)
+    const start = performance.now()
+    for (const { i, j, key, now, late } of due) {
+      if (performance.now() - start > budget && (late < LATE_MM || late === Infinity)) {
+        // not looked at yet: it counts from here on
+        if (late === Infinity) this.checked.set(key, now)
+        continue
+      }
+      if (!this.known.has(key)) {
+        this.known.add(key)
+        if (overlaps(parts[i], parts[j])) {
+          this.ignore.add(key)
+          continue
+        }
+      }
+      if (overlaps(solid(i), solid(j))) {
+        this.bump = [i, j]
+        return true
+      }
+      this.checked.set(key, now)
+    }
     return false
+  }
+
+  private remember(poses: Pose[], travel: number[]) {
+    this.past.push({ poses, travel })
+    if (this.past.length > PAST) this.past.shift()
+  }
+
+  /** The pair that bumped was not looked at for some frames: back to the last one where it was clear. */
+  private rewind() {
+    if (!this.bump || this.bump[0] === this.bump[1]) return
+    const [a, b] = this.bump
+    const at = (i: number): Solid => {
+      const part = this.parts[i]
+      const { p, q } = this.poses()[i]
+      const turn = q.clone().multiply(part.q.clone().invert())
+      return { p, q, tris: part.tris, joints: part.joints.map((j) => ({ ...j, p: j.p.clone().sub(part.p).applyQuaternion(turn).add(p), n: j.n.clone().applyQuaternion(turn), u: j.u.clone().applyQuaternion(turn) })) }
+    }
+    while (this.past.length && overlaps(at(a), at(b))) {
+      const { poses, travel } = this.past.pop()!
+      this.restore(poses)
+      this.travel = travel
+    }
   }
 
   /** For tests: what was found. */
   describe() {
     return { bodies: this.bodies.map((b, i) => `${i === this.base ? 'chassis ' : ''}${b.parts.length}: ${b.parts.slice(0, 6).map((k) => this.parts[k].name).join(', ')}`), hinges: this.hinges.length, meshes: this.meshes.length, drives: this.drives.length, wheels: this.wheels.length }
   }
+}
+
+/** Where `b` is, seen from `a`. */
+function seenFrom(a: Pose, b: Pose): Pose {
+  const back = a.q.clone().invert()
+  return { p: b.p.clone().sub(a.p).applyQuaternion(back), q: back.multiply(b.q) }
 }
 
 /** Upright box around a turned part. */

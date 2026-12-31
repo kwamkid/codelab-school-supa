@@ -8,6 +8,8 @@ import { CopyButton } from '@/components/ui/copy-button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { Textarea } from '@/components/ui/textarea'
+import { isStudentBuilder } from '@/lib/vex/builder-api'
 import { formatNumber } from '@/lib/format'
 import { LINES } from '@/lib/vex/lines'
 import type { PlacedPart, VexPart } from '@/lib/vex/parts'
@@ -21,7 +23,7 @@ export function NameDialog({ open, rename, initial, saving, onClose, onSave }: {
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{rename ? 'เปลี่ยนชื่อโมเดล' : 'บันทึกโมเดล'}</DialogTitle>
-          <DialogDescription className="text-base">{rename ? 'ตัวโมเดลไม่เปลี่ยน' : 'ทุกคนในทีมงานเปิดดูโมเดลนี้ได้'}</DialogDescription>
+          <DialogDescription className="text-base">{rename ? 'ตัวโมเดลไม่เปลี่ยน' : isStudentBuilder() ? 'เก็บไว้ในงานของฉัน' : 'เก็บไว้ในงานของฉัน อยากให้คนอื่นใช้ กดเผยแพร่ที่หน้าแรก'}</DialogDescription>
         </DialogHeader>
         <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); if (name.trim() && !saving) onSave(name.trim()) }}>
           <div className="space-y-2">
@@ -31,6 +33,32 @@ export function NameDialog({ open, rename, initial, saving, onClose, onSave }: {
           <DialogFooter>
             <Button variant="outline" onClick={onClose}>ยกเลิก</Button>
             <Button type="submit" disabled={!name.trim() || saving}>{saving ? 'กำลังบันทึก...' : 'บันทึก'}</Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+/** Why a student's model does not go into the centre: the child reads it. */
+export function ReasonDialog({ open, saving, onClose, onSend }: { open: boolean; saving: boolean; onClose: () => void; onSend: (reason: string) => void }) {
+  const [reason, setReason] = useState('')
+  useEffect(() => { if (open) setReason('') }, [open])
+  return (
+    <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>ยังไม่ให้เข้าส่วนกลาง</DialogTitle>
+          <DialogDescription className="text-base">เด็กจะเห็นข้อความนี้ แก้แล้วส่งใหม่ได้</DialogDescription>
+        </DialogHeader>
+        <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); if (reason.trim() && !saving) onSend(reason.trim()) }}>
+          <div className="space-y-2">
+            <Label htmlFor="reason">ต้องแก้อะไร</Label>
+            <Textarea id="reason" value={reason} maxLength={300} rows={3} onChange={(e) => setReason(e.target.value)} placeholder="เช่น ล้อหลังยังไม่ได้ใส่เพลา" />
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={onClose}>ยกเลิก</Button>
+            <Button type="submit" disabled={!reason.trim() || saving}>{saving ? 'กำลังส่ง...' : 'ส่งกลับให้เด็ก'}</Button>
           </DialogFooter>
         </form>
       </DialogContent>

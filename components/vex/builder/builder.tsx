@@ -14,6 +14,7 @@ import {
 import { Button } from '@/components/ui/button'
 import { FormSelect } from '@/components/ui/form-select'
 import { PageLoading } from '@/components/ui/loading'
+import { Pill } from '@/components/ui/pill'
 import { Tooltip } from '@/components/ui/tooltip'
 import { authFetch } from '@/lib/auth-fetch'
 import { vexApi } from '@/lib/vex/builder-api'
@@ -23,8 +24,8 @@ import type { RobotStats } from '@/lib/vex/stats'
 import { LOOPS } from '@/lib/vex/loops'
 import { loadCatalog, loadPictures, onCatalogChange, reloadCatalog } from '@/lib/vex/part-files'
 import { partCategories } from '@/lib/vex/part-groups'
-import { MIXED_BUILD, PART_SYSTEMS, PART_SYSTEM_LOGO, USABLE_IN, systemOfBuild, systemOfPart, type BuildData, type PartSystem, type PartsCatalog, type PlacedPart } from '@/lib/vex/parts'
-import { lineText, NameDialog, PartsListDialog, type LineRow } from './dialogs'
+import { MIXED_BUILD, PART_SYSTEMS, PART_SYSTEM_LOGO, USABLE_IN, systemOfBuild, systemOfPart, type BuildData, type PartSystem, type PartsCatalog, type PlacedPart, type TemplateState } from '@/lib/vex/parts'
+import { lineText, NameDialog, PartsListDialog, ReasonDialog, type LineRow } from './dialogs'
 import { BuilderEngine, type BuilderState } from './engine'
 import { ImportDialog } from './import-dialog'
 import { GuideBar } from './guide-bar'
@@ -32,7 +33,7 @@ import { BuilderHome, renameBuild, type Unfinished } from './home'
 import { MotionBar } from './motion-bar'
 import { PartsBar } from './parts-bar'
 import { ShopBar } from './shop-bar'
-import { StatsDialog } from './stats-dialog'
+import { StatsPanel } from './stats-panel'
 
 const STAFF_DRAFT_KEY = 'vex-builder-draft'
 const STAFF_KEPT_KEY = 'vex-builder-kept'
@@ -41,6 +42,12 @@ interface Doc {
   name: string
   canEdit: boolean
   system: PartSystem
+  /** a template: look and copy only */
+  template?: Template | null
+}
+interface Template {
+  state: TemplateState
+  by: string | null
 }
 interface Draft extends Omit<Doc, 'system'> {
   data: BuildData
@@ -121,13 +128,14 @@ export default function Builder({ student, top }: BuilderProps) {
   const [thumb, setThumb] = useState<string | null>(null)
   /** changes with every model started or opened: the parts bar starts over */
   const [round, setRound] = useState(0)
-  const [dialog, setDialog] = useState<'name' | 'rename' | 'list' | 'import' | 'stats' | null>(null)
+  const [dialog, setDialog] = useState<'name' | 'rename' | 'list' | 'import' | 'reason' | null>(null)
   const [dropped, setDropped] = useState<File | null>(null)
   /** when the model on the table was last changed */
   const [editedAt, setEditedAt] = useState<number | null>(null)
   const [lines, setLines] = useState<LineRow[]>([])
   const [list, setList] = useState<PlacedPart[]>([])
-  const [stats, setStats] = useState<RobotStats | null>(null)
+  /** the floating stats: null = closed */
+  const [stats, setStats] = useState<{ of: RobotStats | null } | null>(null)
   const [saving, setSaving] = useState(false)
   const savingRef = useRef(false)
   const revision = state?.revision ?? 0
@@ -170,7 +178,8 @@ export default function Builder({ student, top }: BuilderProps) {
     if (!(await engine.current?.open(d.data))) return false
     const { system, mixed } = systemOfBuild(d.data)
     if (mixed) toast.warning(MIXED_BUILD, { duration: 10_000 })
-    setDoc({ id: d.id, name: d.name, canEdit: d.canEdit, system })
+    if (engine.current) engine.current.locked = !!d.template
+    setDoc({ id: d.id, name: d.name, canEdit: d.canEdit, system, template: d.template ?? null })
     setDirty(d.dirty)
     setEditedAt(d.at ?? null)
     setRound((n) => n + 1)
@@ -201,10 +210,11 @@ export default function Builder({ student, top }: BuilderProps) {
     if (!(await swap(back))) keep(back)
   }
 
-  const fetchBuild = useCallback(async (id: string): Promise<Draft | null> => {
+  /** `work` = go on working in a template itself (its owner, admins) */
+  const fetchBuild = useCallback(async (id: string, work = false): Promise<Draft | null> => {
     const res = await authFetch(vexApi(`/builds/${id}`))
     const json = await res.json().catch(() => ({}))
-    if (res.ok) return { id, name: json.build.name, canEdit: json.build.canEdit, dirty: false, data: json.build.data }
+    if (res.ok) return { id, name: json.build.name, canEdit: json.build.canEdit, dirty: false, data: json.build.data, template: json.build.template && !(work && json.build.canEdit) ? { state: json.build.template, by: json.build.by } : null }
     toast.error(json.error || 'เปิดโมเดลไม่สำเร็จ')
     return null
   }, [])
@@ -256,6 +266,14 @@ export default function Builder({ student, top }: BuilderProps) {
     writeDraft(DRAFT_KEY, draft.data.parts.length ? draft : null)
   }, [ready, revision, dirty, doc, editedAt])
 
+  // Open stats follow the model: worked out again once the hand rests
+  const showStats = !!stats
+  useEffect(() => {
+    if (!showStats || state?.loading) return
+    const t = setTimeout(() => engine.current && setStats((s) => s && { of: engine.current!.stats() }), 400)
+    return () => clearTimeout(t)
+  }, [showStats, revision, round, state?.loading])
+
   // The address follows the model, so a reload or a copied link opens it again
   useEffect(() => {
     if (ready) window.history.replaceState(null, '', `${window.location.pathname}${view === 'work' && doc.id ? `?id=${doc.id}` : ''}`)
@@ -274,7 +292,7 @@ export default function Builder({ student, top }: BuilderProps) {
       })
       const json = await res.json().catch(() => ({}))
       if (!res.ok) throw new Error(json.error || 'บันทึกไม่สำเร็จ')
-      setDoc({ ...doc, id: target ?? json.id, name, canEdit: true })
+      setDoc({ ...doc, id: target ?? json.id, name, canEdit: true, template: null })
       setDirty(false)
       setDialog(null)
       toast.success('บันทึกโมเดลแล้ว')
@@ -319,11 +337,43 @@ export default function Builder({ student, top }: BuilderProps) {
     if (!(await swap({ ...newDoc(system), name, dirty: true, data: { v: 1, s: system, parts } }))) return
     setEditedAt(Date.now())
   }
-  const openSaved = async (id: string) => {
-    if (id === doc.id && state?.count) return setView('work') // already on the table, maybe with newer changes
+  const openSaved = async (id: string, work = false) => {
+    if (id === doc.id && state?.count && !(work && doc.template)) return setView('work') // already on the table, maybe with newer changes
     if (id === kept?.id) return resume.current()
-    const build = await fetchBuild(id)
+    const build = await fetchBuild(id, work)
     if (build) await swap(build)
+  }
+  /** One request at a time for the buttons of a template. */
+  const ask = async (path: string, body: object = {}) => {
+    if (savingRef.current) return null
+    savingRef.current = true
+    setSaving(true)
+    try {
+      const res = await authFetch(vexApi(path), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+      const json = await res.json().catch(() => ({}))
+      if (res.ok) return json
+      toast.error(json.error || 'ทำรายการไม่สำเร็จ')
+    } catch {
+      toast.error('ทำรายการไม่สำเร็จ เช็คอินเทอร์เน็ตแล้วลองใหม่')
+    } finally {
+      savingRef.current = false
+      setSaving(false)
+    }
+    return null
+  }
+  const copyTemplate = async (id: string) => {
+    const made = await ask(`/builds/${id}/copy`)
+    if (!made) return
+    const build = await fetchBuild(made.id)
+    if (build && (await swap(build))) toast.success('คัดลอกมาไว้ในงานของฉันแล้ว แก้ได้เลย')
+  }
+  const review = async (ok: boolean, reason?: string) => {
+    if (!doc.id || !(await ask(`/builds/${doc.id}/review`, { ok, reason }))) return
+    toast.success(ok ? 'ขึ้นแม่แบบส่วนกลางแล้ว' : 'ส่งกลับให้เด็กแล้ว')
+    setDialog(null)
+    window.dispatchEvent(new Event('vex-models-changed'))
+    goHome()
+    await show({ ...newDoc(doc.system), dirty: false, data: { v: 1, s: doc.system, parts: [] } })
   }
   const goHome = () => {
     eng().stopShop()
@@ -372,6 +422,7 @@ export default function Builder({ student, top }: BuilderProps) {
       if (e.code === 'Escape') eng.stopMotion() // the other keys: motion-bar.tsx
       return
     }
+    if (doc.template) return
     if (state?.shop) {
       const run: Record<string, () => void> = { ArrowLeft: () => eng.bench?.nudge(-1), ArrowRight: () => eng.bench?.nudge(1), Enter: () => eng.bench?.apply(), Escape: () => eng.stopShop() }
       if (!run[e.code] || (e.code === 'Enter' && el.closest('button'))) return
@@ -472,10 +523,11 @@ export default function Builder({ student, top }: BuilderProps) {
         </Tooltip>
         <div className="builder-title">
           <Tooltip label={doc.canEdit ? 'เปลี่ยนชื่อ' : ''} box="inline-flex">
-            <Button variant="ghost" className="max-w-full px-2" aria-label={`เปลี่ยนชื่อโมเดล ${doc.name || 'โมเดลใหม่'}`} onClick={() => setDialog('rename')} disabled={!doc.canEdit || showing}>
-              <span className="truncate font-semibold">{doc.name || 'โมเดลใหม่'}{dirty && count ? ' *' : ''}</span><Pencil className="text-muted-foreground" />
+            <Button variant="ghost" className="max-w-full px-2" aria-label={`เปลี่ยนชื่อโมเดล ${doc.name || 'โมเดลใหม่'}`} onClick={() => setDialog('rename')} disabled={!doc.canEdit || showing || !!doc.template}>
+              <span className="truncate font-semibold">{doc.name || 'โมเดลใหม่'}{dirty && count ? ' *' : ''}</span>{!doc.template && <Pencil className="text-muted-foreground" />}
             </Button>
           </Tooltip>
+          {doc.template && <Pill tone={doc.template.state === 'live' ? 'blue' : 'amber'} className="ml-1 hidden shrink-0 self-center sm:inline-flex">{doc.template.state === 'live' ? 'แม่แบบ' : doc.template.state === 'pending' ? 'รออนุมัติ' : 'ยังไม่ผ่าน'}{doc.template.by && ` · ${doc.template.by}`}</Pill>}
         </div>
         {motion && (
           <>
@@ -484,11 +536,26 @@ export default function Builder({ student, top }: BuilderProps) {
             <Tooltip label="กลับไปต่อโมเดล (Esc)" box="inline-flex"><Button className="px-3 sm:px-5" aria-label="ปิด Preview Mode" onClick={() => eng().stopMotion()}><X /><span>ปิด <span className="hidden sm:inline">Preview Mode</span></span></Button></Tooltip>
           </>
         )}
-        {!showing && (
+        {!showing && doc.template && doc.id && (
+          <>
+            {doc.template.state === 'pending' && !student && (
+              <>
+                <Button variant="outline" className="px-3 text-red-600" onClick={() => setDialog('reason')} disabled={saving}><X /><span className="hidden sm:inline">ยังไม่ผ่าน</span></Button>
+                <Button className="px-3 sm:px-5" onClick={() => review(true)} disabled={saving}><Check /> อนุมัติ</Button>
+              </>
+            )}
+            {doc.template.state === 'live' && <Button className="px-3 sm:px-5" onClick={() => copyTemplate(doc.id!)} disabled={saving}><Copy /><span>คัดลอก<span className="hidden sm:inline">ไปงานของฉัน</span></span></Button>}
+          </>
+        )}
+        {!showing && !doc.template && (
           <>
             <Tooltip label="เริ่มโมเดลเปล่า ไม่บันทึกอันเดิม" box="inline-flex"><Button variant="ghost" className="px-3" aria-label="ใหม่" onClick={() => startNew(doc.system)}><FilePlus2 /><span className="hidden sm:inline">ใหม่</span></Button></Tooltip>
             {doc.id && <span className="hidden sm:inline-flex"><Tool icon={SaveAll} label="บันทึกเป็นโมเดลใหม่" onClick={() => setDialog('name')} disabled={!count || saving} /></span>}
             <Tooltip label="บันทึก (Ctrl+S)" box="inline-flex"><Button variant="ghost" className="px-3" aria-label="บันทึก" onClick={quickSave} disabled={!count || saving}><Save /><span className="hidden sm:inline">บันทึก</span></Button></Tooltip>
+          </>
+        )}
+        {!showing && (
+          <>
             <Tooltip label="ให้มอเตอร์ขยับแขน กริปเปอร์ และล้อ" box="inline-flex"><Button variant="outline" className="px-3 sm:px-5" aria-label="ลองขยับ" onClick={() => eng().startMotion()} disabled={count < 2 || state?.loading}><Play /><span className="hidden sm:inline">ลองขยับ <span className="font-normal">Preview</span></span></Button></Tooltip>
             <Tooltip label="ดูวิธีประกอบ ถอดออกทีละขั้น" box="inline-flex"><Button className="px-3 sm:px-5" aria-label="ถอดทีละขั้น" onClick={() => eng().startGuide()} disabled={count < 2 || state?.loading}><Layers /><span className="hidden sm:inline">ถอดทีละขั้น</span></Button></Tooltip>
           </>
@@ -496,7 +563,7 @@ export default function Builder({ student, top }: BuilderProps) {
       </header>
 
       <div className="builder-main">
-        {!showing && view === 'work' && <PartsBar key={round} catalog={catalog} system={doc.system} activeId={placing && !placing.moving && placing.ids.length === 1 ? placing.ids[0] : undefined} startOpen={!count && !placing} onPick={take} onHint={hint} />}
+        {!showing && !doc.template && view === 'work' && <PartsBar key={round} catalog={catalog} system={doc.system} activeId={placing && !placing.moving && placing.ids.length === 1 ? placing.ids[0] : undefined} startOpen={!count && !placing} onPick={take} onHint={hint} />}
         <div className="builder-stage">
           <div ref={box} className="builder-canvas" data-hand={hand || space} data-placing={!!placing} />
           {count === 0 && !placing && !state?.loading && (
@@ -504,16 +571,18 @@ export default function Builder({ student, top }: BuilderProps) {
           )}
 
           <div className="builder-tools">
-            {!showing && <Tool side="left" icon={Undo2} label="ย้อนกลับ (Ctrl+Z)" onClick={() => eng().undo()} disabled={!state?.canUndo} />}
-            {!showing && <Tool side="left" icon={Redo2} label="ทำซ้ำ (Ctrl+Shift+Z)" onClick={() => eng().redo()} disabled={!state?.canRedo} />}
+            {!showing && !doc.template && <Tool side="left" icon={Undo2} label="ย้อนกลับ (Ctrl+Z)" onClick={() => eng().undo()} disabled={!state?.canUndo} />}
+            {!showing && !doc.template && <Tool side="left" icon={Redo2} label="ทำซ้ำ (Ctrl+Shift+Z)" onClick={() => eng().redo()} disabled={!state?.canRedo} />}
             <Tool side="left" icon={Rotate3d} on={!hand && !space} label="หมุนมุมมอง (A)" onClick={() => setHand(false)} />
             <Tool side="left" icon={Hand} on={hand || space} label="เลื่อนมุมมอง (H) หรือกด Space ค้าง" onClick={() => setHand(true)} />
             <Tool side="left" icon={Maximize} label="ดูทั้งโมเดล" onClick={() => eng().fit()} />
-            {!showing && !student && <Tool side="left" icon={FileInput} label="นำเข้าไฟล์ 3D (STEP, STL, OBJ, 3MF, GLB)" onClick={() => startImport(null)} />}
+            {!showing && !student && !doc.template && <Tool side="left" icon={FileInput} label="นำเข้าไฟล์ 3D (STEP, STL, OBJ, 3MF, GLB)" onClick={() => startImport(null)} />}
             <Tool side="left" icon={ListChecks} label="ชิ้นส่วนที่ใช้" onClick={() => { setList(eng().data().parts); setLines(eng().lineLengths()); setDialog('list') }} disabled={!count} />
-            {!showing && doc.system !== 'v5' && <Tool side="left" icon={Gauge} label="ค่าสแตทหุ่น" onClick={() => { setStats(eng().stats()); setDialog('stats') }} disabled={count < 2 || state?.loading} />}
+            {!showing && doc.system !== 'v5' && <Tool side="left" icon={Gauge} label="ค่าสแตทหุ่น" on={!!stats} onClick={() => setStats(stats ? null : { of: eng().stats() })} disabled={count < 2 || state?.loading} />}
             <Tool side="left" icon={Camera} label="บันทึกเป็นรูป" onClick={picture} disabled={!count} />
           </div>
+
+          {stats && !showing && doc.system !== 'v5' && count > 1 && <StatsPanel stats={stats.of} onClose={() => setStats(null)} onShow={doc.template ? undefined : (uids) => eng().point(uids)} />}
 
           <div ref={bottom} className="builder-bottom">
             {state?.loading && <p className="builder-hint">กำลังโหลดชิ้นส่วน...</p>}
@@ -589,7 +658,7 @@ export default function Builder({ student, top }: BuilderProps) {
       </div>
 
       {view === 'home' && (ready ? (
-        <BuilderHome top={top} unfinished={unfinished} onStart={startNew} onImport={() => startImport(null)} onOpen={openSaved} onRenamed={renamed} onDiscard={discard} onDeleted={(id) => {
+        <BuilderHome top={top} unfinished={unfinished} onStart={startNew} onImport={() => startImport(null)} onOpen={openSaved} onCopy={copyTemplate} onRenamed={renamed} onDiscard={discard} onDeleted={(id) => {
           if (id === doc.id) { setDoc({ ...doc, id: null, canEdit: true }); setDirty(true) }
           if (kept?.id === id) keep({ ...kept, id: null, canEdit: true })
         }} />
@@ -599,7 +668,7 @@ export default function Builder({ student, top }: BuilderProps) {
       <NameDialog open={dialog === 'rename'} rename initial={doc.name} saving={saving} onClose={() => setDialog(null)} onSave={rename} />
       <ImportDialog open={dialog === 'import'} file={dropped} parts={catalog.parts} model={view === 'work' ? { system: doc.system, count } : null} onClose={() => setDialog(null)} onInsert={(parts) => eng().insert(parts)} onNew={openImported} />
       <PartsListDialog open={dialog === 'list'} parts={list} lines={lines} catalog={byId} onClose={() => setDialog(null)} />
-      <StatsDialog open={dialog === 'stats'} stats={stats} onClose={() => setDialog(null)} onShow={(uids) => { setDialog(null); eng().point(uids) }} />
+      <ReasonDialog open={dialog === 'reason'} saving={saving} onClose={() => setDialog(null)} onSend={(reason) => review(false, reason)} />
     </div>
   )
 }

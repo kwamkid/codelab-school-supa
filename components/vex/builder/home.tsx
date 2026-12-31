@@ -3,7 +3,7 @@
 // Start page of the builder: pick a set (GO · IQ · V5), go on with unsaved work, or open a saved model.
 
 import { useState } from 'react'
-import { Blocks, FileInput, FolderOpen, Undo2 } from 'lucide-react'
+import { Blocks, Copy, FileInput, FolderOpen, Share2, Undo2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
@@ -11,11 +11,12 @@ import { SectionLoading } from '@/components/ui/loading'
 import { Pill } from '@/components/ui/pill'
 import { RowAction } from '@/components/ui/row-actions'
 import { Section } from '@/components/ui/section'
+import { useConfirm } from '@/components/ui/confirm-dialog'
 import { useAdminJson } from '@/hooks/useAdminJson'
 import { authFetch } from '@/lib/auth-fetch'
 import { formatNumber, thaiDateTimeLabel } from '@/lib/format'
 import { isStudentBuilder, vexApi } from '@/lib/vex/builder-api'
-import { PART_SYSTEMS, PART_SYSTEM_LOGO, type BuildRow, type PartSystem } from '@/lib/vex/parts'
+import { PART_SYSTEMS, PART_SYSTEM_LOGO, type BuildLists, type BuildRow, type PartSystem, type TemplateState } from '@/lib/vex/parts'
 import { NameDialog } from './dialogs'
 
 const SETS: [PartSystem, string][] = [
@@ -34,6 +35,12 @@ export interface Unfinished {
   thumb: string | null
   at: number | null
   open: () => void
+}
+
+const SHARED: Record<TemplateState, { label: string; tone: 'blue' | 'amber' | 'red' }> = {
+  live: { label: 'อยู่ในส่วนกลาง', tone: 'blue' },
+  pending: { label: 'รอครูอนุมัติ', tone: 'amber' },
+  rejected: { label: 'ยังไม่ผ่าน', tone: 'red' },
 }
 
 /** Shared by the start page and the title of the work page. */
@@ -76,7 +83,9 @@ interface BuilderHomeProps {
   unfinished: Unfinished[]
   onStart: (s: PartSystem) => void
   onImport: () => void
-  onOpen: (id: string) => void
+  /** `work` = go on working in a template itself */
+  onOpen: (id: string, work?: boolean) => void
+  onCopy: (id: string) => void
   onRenamed: (id: string, name: string) => void
   onDiscard: (key: Unfinished['key']) => void
   onDeleted: (id: string) => void
@@ -84,10 +93,38 @@ interface BuilderHomeProps {
 
 const editedLabel = (at: number | null) => (at ? `แก้ล่าสุด ${thaiDateTimeLabel(new Date(at).toISOString())}` : 'เก็บไว้ในเครื่องนี้')
 
-export function BuilderHome({ top, unfinished, onStart, onImport, onOpen, onRenamed, onDiscard, onDeleted }: BuilderHomeProps) {
-  const { data, loading, reload } = useAdminJson<{ builds: BuildRow[] }>(vexApi('/builds'))
+export function BuilderHome({ top, unfinished, onStart, onImport, onOpen, onCopy, onRenamed, onDiscard, onDeleted }: BuilderHomeProps) {
+  const { data, loading, reload } = useAdminJson<BuildLists>(vexApi('/builds'))
   const [naming, setNaming] = useState<BuildRow | null>(null)
   const [saving, setSaving] = useState(false)
+  const confirm = useConfirm()
+  const [busy, setBusy] = useState(false)
+  /** Mine → the centre. Students: a teacher looks at it first. */
+  const share = async (b: BuildRow) => {
+    const again = b.shared?.live || b.shared?.waiting
+    const ok = await confirm({
+      title: again ? `อัปเดต “${b.name}” ในส่วนกลาง?` : `เผยแพร่ “${b.name}” เข้าส่วนกลาง?`,
+      description: `ใช้แบบที่บันทึกล่าสุด คนอื่นดูและคัดลอกไปใช้ได้ แต่แก้ของเราไม่ได้${student ? ' ครูจะตรวจก่อน และจะเห็นแค่ชื่อเล่นของเรา' : ''}`,
+      confirmText: student ? 'ส่งให้ครูตรวจ' : again ? 'อัปเดต' : 'เผยแพร่',
+    })
+    if (!ok || busy) return
+    setBusy(true)
+    const res = await authFetch(vexApi(`/builds/${b.id}/share`), { method: 'POST' }).catch(() => null)
+    setBusy(false)
+    if (!res?.ok) return void toast.error((await res?.json().catch(() => null))?.error || 'เผยแพร่ไม่สำเร็จ')
+    toast.success(student ? 'ส่งให้ครูตรวจแล้ว' : 'อยู่ในแม่แบบส่วนกลางแล้ว')
+    reload()
+  }
+  /** Out of the centre: copies other people made stay theirs. */
+  const withdraw = async (ids: (string | null | undefined)[]) => {
+    for (const id of ids) {
+      const res = id ? await authFetch(vexApi(`/builds/${id}`), { method: 'DELETE' }) : null
+      if (res && !res.ok) return void toast.error((await res.json().catch(() => ({}))).error || 'เอาออกไม่สำเร็จ')
+    }
+    toast.success('เอาออกจากส่วนกลางแล้ว')
+    window.dispatchEvent(new Event('vex-models-changed'))
+    reload()
+  }
   const remove = async (b: BuildRow) => {
     const res = await authFetch(vexApi(`/builds/${b.id}`), { method: 'DELETE' })
     if (!res.ok) {
@@ -111,7 +148,37 @@ export function BuilderHome({ top, unfinished, onStart, onImport, onOpen, onRena
   const student = isStudentBuilder()
   const builds = data?.builds
   // changes to a saved model sit on its own card; only models never saved get one here
-  const loose = unfinished.filter((u) => !u.id || (builds && !builds.some((b) => b.id === u.id)))
+  const loose = unfinished.filter((u) => !u.id || (builds && ![...builds, ...(data?.others ?? [])].some((b) => b.id === u.id)))
+  /** A model somebody works on: mine, or (admins) a colleague's. */
+  const own = (b: BuildRow) => {
+    const newer = unfinished.find((u) => u.id === b.id)
+    const { shared } = b
+    return (
+      <ModelCard
+        key={b.id}
+        name={b.name}
+        system={b.system}
+        thumb={newer?.thumb ?? b.thumb}
+        onOpen={() => onOpen(b.id)}
+        time={`บันทึกล่าสุด ${thaiDateTimeLabel(b.updated_at)}`}
+        actions={(b.canEdit || newer) && (
+          <>
+            {newer && <RowAction icon={Undo2} label="ทิ้งที่แก้ค้าง" tone="warning" onClick={() => onDiscard(newer.key)} confirm={{ title: 'ทิ้งที่แก้ค้างไว้?', description: 'โมเดลจะกลับไปเป็นแบบที่บันทึกล่าสุด', destructive: true, confirmText: 'ทิ้ง' }} />}
+            {b.mine && (!shared || shared.stale || shared.state === 'rejected') && <RowAction icon={Share2} label={shared ? (student ? 'ส่งแบบใหม่ให้ครูตรวจ' : 'อัปเดตแม่แบบ') : student ? 'ส่งเข้าส่วนกลาง' : 'เผยแพร่เข้าส่วนกลาง'} tone="primary" onClick={() => share(b)} />}
+            {b.mine && shared && <RowAction kind="cancel" label="เอาออกจากส่วนกลาง" onClick={() => withdraw([shared.waiting, shared.live])} confirm={{ title: `เอา “${b.name}” ออกจากส่วนกลาง?`, description: 'งานของเรายังอยู่ ของที่คนอื่นคัดลอกไปแล้วก็ยังอยู่', confirmText: 'เอาออก' }} />}
+            {b.canEdit && <RowAction kind="edit" label="เปลี่ยนชื่อ" onClick={() => setNaming(b)} />}
+            {b.canEdit && <RowAction kind="delete" onClick={() => remove(b)} confirm={{ title: `ลบโมเดล “${b.name}”?`, description: `ลบแล้วกู้คืนไม่ได้${shared?.live ? ' แม่แบบในส่วนกลางยังอยู่' : ''}`, destructive: true, confirmText: 'ลบ' }} />}
+          </>
+        )}
+      >
+        {formatNumber(newer?.count ?? b.part_count)} ชิ้น {!b.mine && `· ${b.created_by_name ?? 'ทีมงาน'} `}
+        {newer && <Pill tone="amber" size="sm">แก้ค้างไว้</Pill>}{' '}
+        {shared && <Pill tone={SHARED[shared.state].tone} size="sm">{SHARED[shared.state].label}</Pill>}
+        {shared?.state === 'rejected' && <span className="block text-red-700">ครูบอกว่า: {shared.reason}</span>}
+        {b.copied_from && <span className="block truncate">คัดลอกจาก {b.copied_from}</span>}
+      </ModelCard>
+    )
+  }
   return (
     <div className="builder-home">
       {top}
@@ -147,36 +214,48 @@ export function BuilderHome({ top, unfinished, onStart, onImport, onOpen, onRena
           </Section>
         )}
 
-        <Section title="โมเดลที่บันทึกไว้" count={builds?.length}>
-          {loading && !data ? <SectionLoading /> : !builds?.length ? (
-            <EmptyState icon={FolderOpen} title="ยังไม่มีโมเดลที่บันทึกไว้" />
-          ) : (
+        {!!data?.pending.length && (
+          <Section title="เด็กส่งมาให้ตรวจ" count={data.pending.length} description="เปิดดู ลองขยับ แล้วกดอนุมัติหรือส่งกลับ">
             <div className="build-grid">
-              {builds.map((b) => {
-                const newer = unfinished.find((u) => u.id === b.id)
-                return (
-                  <ModelCard
-                    key={b.id}
-                    name={b.name}
-                    system={b.system}
-                    thumb={newer?.thumb ?? b.thumb}
-                    onOpen={() => onOpen(b.id)}
-                    time={`บันทึกล่าสุด ${thaiDateTimeLabel(b.updated_at)}`}
-                    actions={(b.canEdit || newer) && (
-                      <>
-                        {newer && <RowAction icon={Undo2} label="ทิ้งที่แก้ค้าง" tone="warning" onClick={() => onDiscard(newer.key)} confirm={{ title: 'ทิ้งที่แก้ค้างไว้?', description: 'โมเดลจะกลับไปเป็นแบบที่บันทึกล่าสุด', destructive: true, confirmText: 'ทิ้ง' }} />}
-                        {b.canEdit && <RowAction kind="edit" label="เปลี่ยนชื่อ" onClick={() => setNaming(b)} />}
-                        {b.canEdit && <RowAction kind="delete" onClick={() => remove(b)} confirm={{ title: `ลบโมเดล “${b.name}”?`, description: 'ลบแล้วกู้คืนไม่ได้', destructive: true, confirmText: 'ลบ' }} />}
-                      </>
-                    )}
-                  >
-                    {formatNumber(newer?.count ?? b.part_count)} ชิ้น {!student && `· ${b.created_by_name ?? 'ทีมงาน'} `}{newer && <Pill tone="amber" size="sm">แก้ค้างไว้</Pill>}
-                  </ModelCard>
-                )
-              })}
+              {data.pending.map((b) => (
+                <ModelCard key={b.id} name={b.name} system={b.system} thumb={b.thumb} onOpen={() => onOpen(b.id)} time={`ส่งเมื่อ ${thaiDateTimeLabel(b.updated_at)}`}>
+                  {formatNumber(b.part_count)} ชิ้น · {b.created_by_name} <Pill tone="amber" size="sm">รออนุมัติ</Pill>
+                </ModelCard>
+              ))}
             </div>
-          )}
+          </Section>
+        )}
+
+        <Section title="งานของฉัน" count={builds?.length}>
+          {loading && !data ? <SectionLoading /> : !builds?.length ? (
+            <EmptyState icon={FolderOpen} title="ยังไม่มีงานของฉัน" description="ต่อโมเดลใหม่ หรือคัดลอกจากแม่แบบด้านล่าง" />
+          ) : <div className="build-grid">{builds.map(own)}</div>}
         </Section>
+
+        {!!data?.templates.length && (
+          <Section title="แม่แบบส่วนกลาง" count={data.templates.length} description="กดดูและลองขยับได้ อยากแก้ให้คัดลอกไปงานของฉันก่อน">
+            <div className="build-grid">
+              {data.templates.map((b) => (
+                <ModelCard
+                  key={b.id} name={b.name} system={b.system} thumb={b.thumb} onOpen={() => onOpen(b.id)} time={`อัปเดต ${thaiDateTimeLabel(b.updated_at)}`}
+                  actions={(
+                    <>
+                      <RowAction icon={Copy} label="คัดลอกไปงานของฉัน" tone="primary" onClick={() => onCopy(b.id)} />
+                      {b.canEdit && <RowAction kind="edit" label="แก้แม่แบบ" onClick={() => onOpen(b.id, true)} />}
+                      {(b.canEdit || b.mine) && <RowAction kind="delete" label="เอาออกจากส่วนกลาง" onClick={() => withdraw([b.id])} confirm={{ title: `เอา “${b.name}” ออกจากส่วนกลาง?`, description: 'ลบแม่แบบนี้แล้วกู้คืนไม่ได้ ของที่คนอื่นคัดลอกไปแล้วยังอยู่', destructive: true, confirmText: 'เอาออก' }} />}
+                    </>
+                  )}
+                >
+                  {formatNumber(b.part_count)} ชิ้น · {b.created_by_name ?? 'ทีมงาน'}
+                </ModelCard>
+              ))}
+            </div>
+          </Section>
+        )}
+
+        {!!data?.others.length && (
+          <Section title="งานของทีมงานคนอื่น" count={data.others.length} description="เห็นเฉพาะแอดมิน"><div className="build-grid">{data.others.map(own)}</div></Section>
+        )}
       </div>
       <NameDialog open={!!naming} rename initial={naming?.name ?? ''} saving={saving} onClose={() => setNaming(null)} onSave={rename} />
     </div>

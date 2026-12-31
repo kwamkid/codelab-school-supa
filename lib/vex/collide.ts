@@ -2,7 +2,7 @@
 // Edges of one part are followed through the other: a point of an edge that lies deeper than TOUCH inside is an overlap.
 // What belongs together does not count: a pin or axle in its hole, a tyre on its hub, a battery in its clip.
 
-import { Quaternion, Vector3 } from 'three'
+import { Matrix3, Matrix4, Quaternion, Vector3 } from 'three'
 import { isJoined, joinMode, type Family, type Joint } from './snap'
 
 export interface Solid {
@@ -203,15 +203,6 @@ function pierces(a: Solid, b: Solid, spared: Axis[], touch: number): boolean {
     }
     return false
   }
-  // the box of b, seen from a
-  const lo = new Vector3(Infinity, Infinity, Infinity)
-  const hi = lo.clone().negate()
-  const undo = turn.clone().invert()
-  for (let k = 0; k < 8; k++) {
-    const c = new Vector3(tb.box[k & 1 ? 3 : 0], tb.box[k & 2 ? 4 : 1], tb.box[k & 4 ? 5 : 2]).sub(move).applyQuaternion(undo)
-    lo.min(c)
-    hi.max(c)
-  }
   const deep = (p: Vector3) => !free(p) && isDeep(tb, p, touch)
   const from = new Vector3()
   const to = new Vector3()
@@ -219,23 +210,60 @@ function pierces(a: Solid, b: Solid, spared: Axis[], touch: number): boolean {
   const p = new Vector3()
   // swallowed whole
   if (deep(from.fromArray(a.tris, 0).applyQuaternion(turn).add(move))) return true
-  return walk(ta, inBox(lo, hi), (i) => {
+  const t = a.tris
+  const u = b.tris
+  // |turn| for the box of a turned box
+  const m = new Matrix3().setFromMatrix4(new Matrix4().makeRotationFromQuaternion(turn)).elements
+  const ba = ta.box
+  const bb = tb.box
+  const c = new Vector3()
+  /** Both trees at once: `list` = parts of b's tree that may touch this part of a's. True = found a deep edge. */
+  const visit = (node: number, list: number[]): boolean => {
+    const o = node * 6
+    const hx = (ba[o + 3] - ba[o]) / 2, hy = (ba[o + 4] - ba[o + 1]) / 2, hz = (ba[o + 5] - ba[o + 2]) / 2
+    c.set(ba[o] + hx, ba[o + 1] + hy, ba[o + 2] + hz).applyQuaternion(turn).add(move)
+    const wx = Math.abs(m[0]) * hx + Math.abs(m[3]) * hy + Math.abs(m[6]) * hz + 1e-4
+    const wy = Math.abs(m[1]) * hx + Math.abs(m[4]) * hy + Math.abs(m[7]) * hz + 1e-4
+    const wz = Math.abs(m[2]) * hx + Math.abs(m[5]) * hy + Math.abs(m[8]) * hz + 1e-4
+    const x0 = c.x - wx, x1 = c.x + wx, y0 = c.y - wy, y1 = c.y + wy, z0 = c.z - wz, z1 = c.z + wz
+    const wide = Math.max(wx, wy, wz) * 2
+    const leaf = ta.next[node] < 0
+    const keep: number[] = []
+    const todo = [...list]
+    while (todo.length) {
+      const k = todo.pop()!
+      const q = k * 6
+      if (bb[q] > x1 || bb[q + 3] < x0 || bb[q + 1] > y1 || bb[q + 4] < y0 || bb[q + 2] > z1 || bb[q + 5] < z0) continue
+      if (tb.next[k] < 0 || (!leaf && Math.max(bb[q + 3] - bb[q], bb[q + 4] - bb[q + 1], bb[q + 5] - bb[q + 2]) < wide)) keep.push(k)
+      else todo.push(k + 1, tb.next[k])
+    }
+    if (!keep.length) return false
+    if (!leaf) return visit(node + 1, keep) || visit(ta.next[node], keep)
+    const first = -1 - ta.next[node]
+    for (let n = first; n < first + ta.count[node]; n++) if (edges(ta.items[n] * 9, keep)) return true
+    return false
+  }
+  const edges = (i: number, leaves: number[]): boolean => {
     for (let e = 0; e < 3; e++) {
       const x = i + e * 3
       const y = i + ((e + 1) % 3) * 3
-      const t = a.tris
       // every edge belongs to two triangles: take it once
       if (t[x] > t[y] || (t[x] === t[y] && (t[x + 1] > t[y + 1] || (t[x + 1] === t[y + 1] && t[x + 2] > t[y + 2])))) continue
       from.fromArray(t, x).applyQuaternion(turn).add(move)
       to.fromArray(t, y).applyQuaternion(turn).add(move)
       d.subVectors(to, from)
+      const passes = lineTest(from, d, 1)
       const hits: { at: number; into: boolean }[] = []
-      walk(tb, lineTest(from, d, 1), (k) => {
-        const hit = cross(tb.t, k, from, d)
-        if (hit && hit.at >= 0 && hit.at <= 1) hits.push(hit)
-      })
+      for (const k of leaves) {
+        if (!passes(bb, k * 6)) continue
+        const start = -1 - tb.next[k]
+        for (let n = start; n < start + tb.count[k]; n++) {
+          const hit = cross(u, tb.items[n] * 9, from, d)
+          if (hit && hit.at >= 0 && hit.at <= 1) hits.push(hit)
+        }
+      }
       if (!hits.length) continue
-      hits.sort((m, n) => m.at - n.at)
+      hits.sort((g, h) => g.at - h.at)
       if (!hits[0].into && (deep(p.copy(from)) || deep(p.copy(from).addScaledVector(d, hits[0].at / 2)))) return true
       for (let h = 0; h < hits.length; h++) {
         if (!hits[h].into) continue
@@ -244,7 +272,9 @@ function pierces(a: Solid, b: Solid, spared: Axis[], touch: number): boolean {
         if (deep(p.copy(from).addScaledVector(d, (hits[h].at + end) / 2))) return true
       }
     }
-  })
+    return false
+  }
+  return visit(0, [0])
 }
 
 export function overlaps(a: Solid, b: Solid): boolean {

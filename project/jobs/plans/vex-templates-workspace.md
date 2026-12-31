@@ -1,4 +1,4 @@
-# VEX builder: central templates + own workspace (owner asked for a design, 1 Jan 2027) — NOT BUILT, waits for his go
+# VEX builder: central templates + own workspace — BUILT 1 Jan 2027 (owner: go, teacher approves first)
 
 Owner's wish: two kinds of models. Central ones made by CodeLab / teachers, which children cannot change and must copy into their own workspace; private ones. Anybody can publish their own to the centre. A template is changed only by its owner.
 
@@ -12,6 +12,5 @@ Owner's wish: two kinds of models. Central ones made by CodeLab / teachers, whic
 ## Data
 Snapshot row in `vex.builds`: `is_template`, `source_id` (the original), `copied_from`, status `pending | live | rejected` + who / when. Staff list today shows every staff model to all staff: that becomes "mine" + templates.
 
-## Open for the owner
-- Go / no go.
-- Students' work: teacher approves first (offered) or straight to the centre?
+## As built
+Column `template` (null | pending | live | rejected) instead of `is_template` + status. Rules: `lib/server/vex-builds.ts`; migration `20270101_vex_build_templates.sql` (applied). The 13 sample robots are live templates by "CodeLab". Not pressed in the real signed-in app yet.

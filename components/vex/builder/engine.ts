@@ -166,6 +166,8 @@ const DRIVE_MM_S = 420
 const TURN_RAD_S = 1.7
 const MAX_MM_S = 1500
 const MAX_RAD_S = 3.2
+/** ms per frame for looking whether moving parts bump */
+const BUMP_MS = 4
 /** Full speed after 1 / this seconds */
 const PICKUP = 4
 const FLOOR_STEP = 6.35
@@ -245,6 +247,8 @@ export class BuilderEngine {
   private nextUid = 1
   private frame = 0
   private loading = 0
+  /** a template: look, turn and Preview, but nothing can be picked or moved */
+  locked = false
   private revision = 0
   /** stats of the model as it is */
   private known: { at: number; stats: RobotStats | null } | null = null
@@ -909,7 +913,7 @@ export class BuilderEngine {
   private placeArrows() {
     if (this.drag) return
     const solid = Array.from(this.selected).some((uid) => !this.shown.get(uid)?.loop) // a cable or chain goes where its ends are
-    if (!solid || this.ghost || this.busy) {
+    if (!solid || this.ghost || this.busy || this.locked) {
       this.arrows.detach()
       return
     }
@@ -1726,7 +1730,7 @@ export class BuilderEngine {
       this.renderer.domElement.setPointerCapture(e.pointerId)
       return
     }
-    if (this.hand || this.touches || e.button !== 0 || e.shiftKey || e.metaKey || e.ctrlKey || this.busy || this.ghost || this.looping || this.wiring) return
+    if (this.hand || this.touches || e.button !== 0 || e.shiftKey || e.metaKey || e.ctrlKey || this.busy || this.locked || this.ghost || this.looping || this.wiring) return
     this.bend = this.bendAt(e.clientX, e.clientY, e.pointerType !== 'mouse')
     if (!this.bend) return
     this.orbit.enabled = false
@@ -1956,7 +1960,7 @@ export class BuilderEngine {
       m.held.forEach((way, i) => {
         if (m.stuck.get(i) === way) return m.sim.controls[i].kind === 'piston' ? void m.held.delete(i) : undefined
         // a big step that hits something may still go part of the way
-        if (m.sim.run(m.sim.controls[i], way, dt) || m.sim.run(m.sim.controls[i], way, dt / 4)) m.stuck.delete(i)
+        if (m.sim.run(m.sim.controls[i], way, dt, BUMP_MS) || m.sim.run(m.sim.controls[i], way, dt / 4, BUMP_MS)) m.stuck.delete(i)
         else {
           m.stuck.set(i, way)
           if (m.sim.controls[i].kind === 'piston') m.held.delete(i)
@@ -2328,7 +2332,7 @@ export class BuilderEngine {
     if (this.bend) this.bendTo(e.clientX, e.clientY) // the last move may not be drawn yet
     const bent = this.dropBend(true)
     this.onCancel()
-    if (bent || this.bench) return
+    if (bent || this.bench || this.locked) return
     if (!d || d.id !== e.pointerId || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 6) return
     if (this.ghost) {
       // Mouse: the part is already under the pointer → drop it. Finger: show it there first, the button drops it.
