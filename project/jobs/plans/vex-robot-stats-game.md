@@ -66,11 +66,12 @@ One table `ground x wheel kind -> {mu, mu_side, roll}`; grounds: foam tile, wood
 ## 6. Controls
 - IQ controller: 2 sticks (A/B, C/D), L up/down, R up/down, E up/down, F up/down. V5: 2 sticks, L1 L2 R1 R2, arrows, X B Y A.
 - One action map (`drive`, `turn`, `group 1..n up/down`, `fire`) with adapters: touch, keyboard, controller.
-- Real controller: VEX's own Virtual Driving Skills page takes an IQ gen 2 controller over USB-C in the browser, so it can be done. The data format is not documented by VEX: open question, needs one real controller on this Mac. Not found yet for the V5 controller. Chrome/Edge on a computer only (no iPad / iPhone) if it goes through Web Serial.
+- Real controller: VEX's Virtual Driving Skills page takes an IQ gen 2 controller over USB-C through the browser's own connect window (VEX KB 32136521364244; on Windows it shows as "Communications Port", which points to Web Serial), so it can be done. The data format is not published: open question, needs one real controller on this Mac. V5 controller: nothing found yet. Web Serial = Chrome/Edge on a computer only, no iPad / iPhone.
 
 ## 7. Order
 1. `lib/vex/stats.ts` (pure) for IQ: mass, motors, ratio, speed, push, side hold, balance, warnings + stats card in the builder.
 2. Lift / claw / build-quality checks. 3. V5 motors. 4. First stage: race on foam tile, then grounds. 5. Lifting missions. 6. Weapons + HP. 7. Real controller.
 
 ## Open for the owner
-- Who plays (students only?) waits on the sharing/login answers. - One pull test of IQ wheels at school for real side grip.
+- Who plays (students only?) waits on the sharing/login answers.
+- One pull test of IQ wheels at school for real side grip.
