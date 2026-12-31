@@ -3,7 +3,7 @@
 
 import { NextResponse } from 'next/server'
 import { requireViewer } from '@/lib/vex/api'
-import { buildsTable, cleanBuildName, cleanThumb, parseBuildData } from '@/lib/server/vex-parts'
+import { buildPatch, buildsTable } from '@/lib/server/vex-parts'
 
 export const dynamic = 'force-dynamic'
 
@@ -31,21 +31,7 @@ export async function PATCH(request: Request, { params }: Ctx) {
   const r = await load(request, id, true)
   if (r.fail) return r.fail
   try {
-    const body = await request.json()
-    const patch: Record<string, unknown> = {}
-    if (body?.name !== undefined) {
-      patch.name = cleanBuildName(body.name)
-      if (!patch.name) return NextResponse.json({ error: 'กรุณาตั้งชื่อโมเดล' }, { status: 400 })
-    }
-    if (body?.data !== undefined) {
-      const data = parseBuildData(body.data)
-      patch.data = data
-      patch.updated_at = new Date().toISOString() // "last saved" on the card: a new name alone does not count
-      patch.part_count = data.parts.length
-      patch.thumb = cleanThumb(body.thumb)
-    }
-    if (!Object.keys(patch).length) return NextResponse.json({ error: 'ไม่มีข้อมูลให้แก้' }, { status: 400 })
-    const { error } = await buildsTable().update(patch).eq('id', id)
+    const { error } = await buildsTable().update(buildPatch(await request.json())).eq('id', id)
     if (error) throw new Error(error.message)
     return NextResponse.json({ ok: true })
   } catch (e: any) {

@@ -19,6 +19,7 @@ import { Pill } from '@/components/ui/pill'
 import { Skeleton } from '@/components/ui/skeleton'
 import { StudentBadge } from '@/components/ui/student-badge'
 import { useLiff } from '@/components/liff/liff-provider'
+import { BuilderRow } from '@/components/liff/builder-sheet'
 import { LiffPageHeader } from '@/components/liff/page-header'
 import { LiffMore, LiffRow, LiffSection, LineButton, ManBand } from '@/components/liff/parts'
 import { useFamilyCourses } from '@/hooks/useFamilyCourses'
@@ -491,6 +492,8 @@ function ProfileContent() {
             </div>
           </LiffSection>
         )}
+
+        <BuilderRow enabled={hasParent === true} />
 
         <LiffSection title="ติดต่อโรงเรียน">
           <div className="soft-card">

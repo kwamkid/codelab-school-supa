@@ -143,3 +143,30 @@ export const cleanThumb = (v: unknown) => (typeof v === 'string' && v.length < 8
 export const cleanBuildName = (v: unknown) => (typeof v === 'string' ? v.trim().slice(0, 120) : '')
 
 export const buildsTable = () => vexDb().from('builds')
+export const BUILD_LIST_COLUMNS = 'id,name,part_count,created_by,created_by_name,updated_at,thumb,system:data->>s'
+
+/** Client JSON → a new row, the owner still to be added (staff and student routes). */
+export function newBuild(body: any) {
+  const name = cleanBuildName(body?.name)
+  if (!name) throw new Error('กรุณาตั้งชื่อโมเดล')
+  const data = parseBuildData(body?.data)
+  return { name, data, thumb: cleanThumb(body?.thumb), part_count: data.parts.length }
+}
+
+/** Client JSON { name?, data?, thumb? } → columns to change. */
+export function buildPatch(body: any) {
+  const patch: Record<string, unknown> = {}
+  if (body?.name !== undefined) {
+    patch.name = cleanBuildName(body.name)
+    if (!patch.name) throw new Error('กรุณาตั้งชื่อโมเดล')
+  }
+  if (body?.data !== undefined) {
+    const data = parseBuildData(body.data)
+    patch.data = data
+    patch.updated_at = new Date().toISOString() // "last saved" on the card: a new name alone does not count
+    patch.part_count = data.parts.length
+    patch.thumb = cleanThumb(body.thumb)
+  }
+  if (!Object.keys(patch).length) throw new Error('ไม่มีข้อมูลให้แก้')
+  return patch
+}

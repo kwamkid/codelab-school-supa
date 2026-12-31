@@ -5,13 +5,14 @@
 
 import { useEffect, useState } from 'react'
 import { authFetch } from '@/lib/auth-fetch'
+import { vexApi } from './builder-api'
 import { OWN, systemOfPart, type PartSystem, type PartsCatalog, type VexPart } from './parts'
 import { baseOf } from './shape-mods'
 
 let catalog: Promise<PartsCatalog> | null = null
 
 export function loadCatalog(): Promise<PartsCatalog> {
-  catalog ??= authFetch('/api/admin/vex/parts')
+  catalog ??= authFetch(vexApi('/parts'))
     .then(async (res) => {
       const json = await res.json()
       if (!res.ok) throw new Error(json.error || 'โหลดคลังชิ้นส่วนไม่สำเร็จ')
@@ -59,7 +60,7 @@ async function flush() {
     let urls: Record<string, string> = {}
     let ttl = 0
     try {
-      const res = await authFetch('/api/admin/vex/parts', {
+      const res = await authFetch(vexApi('/parts'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ files: batch.map((b) => b.file) }),

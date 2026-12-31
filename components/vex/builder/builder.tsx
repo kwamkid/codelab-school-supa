@@ -16,6 +16,7 @@ import { FormSelect } from '@/components/ui/form-select'
 import { PageLoading } from '@/components/ui/loading'
 import { Tooltip } from '@/components/ui/tooltip'
 import { authFetch } from '@/lib/auth-fetch'
+import { vexApi } from '@/lib/vex/builder-api'
 import { LINES } from '@/lib/vex/lines'
 import { PartMap } from '@/lib/vex/shape-mods'
 import { LOOPS } from '@/lib/vex/loops'
@@ -31,8 +32,8 @@ import { MotionBar } from './motion-bar'
 import { PartsBar } from './parts-bar'
 import { ShopBar } from './shop-bar'
 
-const DRAFT_KEY = 'vex-builder-draft'
-const KEPT_KEY = 'vex-builder-kept'
+const STAFF_DRAFT_KEY = 'vex-builder-draft'
+const STAFF_KEPT_KEY = 'vex-builder-kept'
 interface Doc {
   id: string | null
   name: string
@@ -91,7 +92,16 @@ function Turner({ step, onStep, onTurn }: { step: TurnStep; onStep: (s: TurnStep
 
 const JOIN_TEXT = { peg: 'ต่อด้วยหมุด', axle: 'เสียบเพลา', ring: 'สวมล้อ', flush: 'วางแนบกัน (ยังไม่มีหมุดยึด)', dock: 'เสียบเข้าที่' } as const
 
-export default function Builder() {
+interface BuilderProps {
+  /** a student is building (/3d): own drafts on a shared computer, no import of files */
+  student?: { id: string }
+  /** over the start page */
+  top?: React.ReactNode
+}
+
+export default function Builder({ student, top }: BuilderProps) {
+  const DRAFT_KEY = student ? `${STAFF_DRAFT_KEY}:${student.id}` : STAFF_DRAFT_KEY
+  const KEPT_KEY = student ? `${STAFF_KEPT_KEY}:${student.id}` : STAFF_KEPT_KEY
   const params = useSearchParams()
   const [catalog, setCatalog] = useState<PartsCatalog | null>(null)
   /** filled in place and never replaced: the engine holds on to it while parts of our own are added */
@@ -189,7 +199,7 @@ export default function Builder() {
   }
 
   const fetchBuild = useCallback(async (id: string): Promise<Draft | null> => {
-    const res = await authFetch(`/api/admin/vex/builds/${id}`)
+    const res = await authFetch(vexApi(`/builds/${id}`))
     const json = await res.json().catch(() => ({}))
     if (res.ok) return { id, name: json.build.name, canEdit: json.build.canEdit, dirty: false, data: json.build.data }
     toast.error(json.error || 'เปิดโมเดลไม่สำเร็จ')
@@ -254,7 +264,7 @@ export default function Builder() {
     setSaving(true)
     try {
       const target = asNew ? null : doc.id
-      const res = await authFetch(target ? `/api/admin/vex/builds/${target}` : '/api/admin/vex/builds', {
+      const res = await authFetch(vexApi(target ? `/builds/${target}` : '/builds'), {
         method: target ? 'PATCH' : 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name, data: { ...eng().data(), s: doc.system }, thumb: eng().snapshot() }),
@@ -445,10 +455,10 @@ export default function Builder() {
   return (
     <div
       className="builder"
-      onDragOver={(e) => { if (e.dataTransfer.types.includes('Files')) e.preventDefault() }}
+      onDragOver={(e) => { if (!student && e.dataTransfer.types.includes('Files')) e.preventDefault() }}
       onDrop={(e) => {
         const file = e.dataTransfer.files[0]
-        if (!file) return
+        if (!file || student) return
         e.preventDefault()
         if (!dialog && !showing) startImport(file)
       }}
@@ -496,7 +506,7 @@ export default function Builder() {
             <Tool side="left" icon={Rotate3d} on={!hand && !space} label="หมุนมุมมอง (A)" onClick={() => setHand(false)} />
             <Tool side="left" icon={Hand} on={hand || space} label="เลื่อนมุมมอง (H) หรือกด Space ค้าง" onClick={() => setHand(true)} />
             <Tool side="left" icon={Maximize} label="ดูทั้งโมเดล" onClick={() => eng().fit()} />
-            {!showing && <Tool side="left" icon={FileInput} label="นำเข้าไฟล์ 3D (STEP, STL, OBJ, 3MF, GLB)" onClick={() => startImport(null)} />}
+            {!showing && !student && <Tool side="left" icon={FileInput} label="นำเข้าไฟล์ 3D (STEP, STL, OBJ, 3MF, GLB)" onClick={() => startImport(null)} />}
             <Tool side="left" icon={ListChecks} label="ชิ้นส่วนที่ใช้" onClick={() => { setList(eng().data().parts); setLines(eng().lineLengths()); setDialog('list') }} disabled={!count} />
             <Tool side="left" icon={Camera} label="บันทึกเป็นรูป" onClick={picture} disabled={!count} />
           </div>
@@ -575,7 +585,7 @@ export default function Builder() {
       </div>
 
       {view === 'home' && (ready ? (
-        <BuilderHome unfinished={unfinished} onStart={startNew} onImport={() => startImport(null)} onOpen={openSaved} onRenamed={renamed} onDiscard={discard} onDeleted={(id) => {
+        <BuilderHome top={top} unfinished={unfinished} onStart={startNew} onImport={() => startImport(null)} onOpen={openSaved} onRenamed={renamed} onDiscard={discard} onDeleted={(id) => {
           if (id === doc.id) { setDoc({ ...doc, id: null, canEdit: true }); setDirty(true) }
           if (kept?.id === id) keep({ ...kept, id: null, canEdit: true })
         }} />

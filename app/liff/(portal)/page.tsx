@@ -9,6 +9,7 @@ import { CalendarSync, GraduationCap, MessageCircle, Trophy, UserPlus, WalletMin
 import { Button } from '@/components/ui/button'
 import { StudentBadge, StudentChips } from '@/components/ui/student-badge'
 import { useLiff } from '@/components/liff/liff-provider'
+import { BuilderRow } from '@/components/liff/builder-sheet'
 import { CourseCard } from '@/components/liff/course-card'
 import { DateBlock, LiffMore, LiffRow, LiffSection, ManBand, manSrc, type ManPose } from '@/components/liff/parts'
 import { PaySheet } from '@/components/liff/pay-sheet'
@@ -314,6 +315,8 @@ function Dashboard() {
             </div>
           </div>
         ))}
+
+        <BuilderRow enabled={ready} />
 
         {works.length > 0 && (
           <LiffSection title="ผลงานล่าสุด" action={<LiffMore onClick={() => router.push('/liff/feedback')}>ดูทั้งหมด</LiffMore>}>

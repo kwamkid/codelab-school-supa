@@ -87,7 +87,7 @@ async function getRecipientByLine(supabase: any, lineUserId: string) {
 }
 
 // บันทึกว่าใครทำอะไรผ่าน portal — best effort, ห้ามให้ log พังแล้วรายการหลักพังตาม
-async function logLiffActivity(
+export async function logLiffActivity(
   supabase: any,
   viewer: ViewerContext,
   action: string,

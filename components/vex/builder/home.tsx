@@ -14,6 +14,7 @@ import { Section } from '@/components/ui/section'
 import { useAdminJson } from '@/hooks/useAdminJson'
 import { authFetch } from '@/lib/auth-fetch'
 import { formatNumber, thaiDateTimeLabel } from '@/lib/format'
+import { isStudentBuilder, vexApi } from '@/lib/vex/builder-api'
 import { PART_SYSTEMS, PART_SYSTEM_LOGO, type BuildRow, type PartSystem } from '@/lib/vex/parts'
 import { NameDialog } from './dialogs'
 
@@ -37,7 +38,7 @@ export interface Unfinished {
 
 /** Shared by the start page and the title of the work page. */
 export async function renameBuild(id: string, name: string): Promise<boolean> {
-  const res = await authFetch(`/api/admin/vex/builds/${id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name }) })
+  const res = await authFetch(vexApi(`/builds/${id}`), { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name }) })
   if (res.ok) toast.success('เปลี่ยนชื่อแล้ว')
   else toast.error((await res.json().catch(() => ({}))).error || 'เปลี่ยนชื่อไม่สำเร็จ')
   return res.ok
@@ -70,6 +71,8 @@ function ModelCard({ name, system, thumb, onOpen, children, time, actions }: Mod
 }
 
 interface BuilderHomeProps {
+  /** over the page: who is signed in (students) */
+  top?: React.ReactNode
   unfinished: Unfinished[]
   onStart: (s: PartSystem) => void
   onImport: () => void
@@ -81,12 +84,12 @@ interface BuilderHomeProps {
 
 const editedLabel = (at: number | null) => (at ? `แก้ล่าสุด ${thaiDateTimeLabel(new Date(at).toISOString())}` : 'เก็บไว้ในเครื่องนี้')
 
-export function BuilderHome({ unfinished, onStart, onImport, onOpen, onRenamed, onDiscard, onDeleted }: BuilderHomeProps) {
-  const { data, loading, reload } = useAdminJson<{ builds: BuildRow[] }>('/api/admin/vex/builds')
+export function BuilderHome({ top, unfinished, onStart, onImport, onOpen, onRenamed, onDiscard, onDeleted }: BuilderHomeProps) {
+  const { data, loading, reload } = useAdminJson<{ builds: BuildRow[] }>(vexApi('/builds'))
   const [naming, setNaming] = useState<BuildRow | null>(null)
   const [saving, setSaving] = useState(false)
   const remove = async (b: BuildRow) => {
-    const res = await authFetch(`/api/admin/vex/builds/${b.id}`, { method: 'DELETE' })
+    const res = await authFetch(vexApi(`/builds/${b.id}`), { method: 'DELETE' })
     if (!res.ok) {
       toast.error((await res.json().catch(() => ({}))).error || 'ลบไม่สำเร็จ')
       return
@@ -105,13 +108,15 @@ export function BuilderHome({ unfinished, onStart, onImport, onOpen, onRenamed, 
     setNaming(null)
     reload()
   }
+  const student = isStudentBuilder()
   const builds = data?.builds
   // changes to a saved model sit on its own card; only models never saved get one here
   const loose = unfinished.filter((u) => !u.id || (builds && !builds.some((b) => b.id === u.id)))
   return (
     <div className="builder-home">
+      {top}
       <div className="builder-home-in">
-        <Section title="ต่อโมเดลใหม่ เลือกชุด VEX" action={<Button variant="outline" onClick={onImport}><FileInput /> นำเข้าไฟล์ 3D</Button>}>
+        <Section title="ต่อโมเดลใหม่ เลือกชุด VEX" action={!student && <Button variant="outline" onClick={onImport}><FileInput /> นำเข้าไฟล์ 3D</Button>}>
           <div className="set-grid">
             {SETS.map(([s, note]) => (
               <button key={s} type="button" className="press-flat set-card" aria-label={`ต่อโมเดลใหม่ด้วย ${PART_SYSTEMS[s]}`} onClick={() => onStart(s)}>
@@ -165,7 +170,7 @@ export function BuilderHome({ unfinished, onStart, onImport, onOpen, onRenamed, 
                       </>
                     )}
                   >
-                    {formatNumber(newer?.count ?? b.part_count)} ชิ้น · {b.created_by_name ?? 'ทีมงาน'} {newer && <Pill tone="amber" size="sm">แก้ค้างไว้</Pill>}
+                    {formatNumber(newer?.count ?? b.part_count)} ชิ้น {!student && `· ${b.created_by_name ?? 'ทีมงาน'} `}{newer && <Pill tone="amber" size="sm">แก้ค้างไว้</Pill>}
                   </ModelCard>
                 )
               })}

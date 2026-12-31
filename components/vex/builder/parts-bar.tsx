@@ -15,6 +15,7 @@ import { authFetch } from '@/lib/auth-fetch'
 import { useIsAppShell } from '@/hooks/useMediaQuery'
 import { formatNumber } from '@/lib/format'
 import { partFileUrl, updateInCatalog } from '@/lib/vex/part-files'
+import { isStudentBuilder } from '@/lib/vex/builder-api'
 import { FREQUENT, partCategories, type PartGroup } from '@/lib/vex/part-groups'
 import { ALL, PART_SYSTEMS, PART_SYSTEM_LOGO, USABLE_IN, filterParts, type PartSystem, type PartsCatalog, type VexPart } from '@/lib/vex/parts'
 import { PartPicture, PartTile } from '../parts/part-tile'
@@ -135,7 +136,7 @@ export const PartsBar = memo(function PartsBar({ catalog, system, activeId, star
               <div key={g.key}>
                 {open === FREQUENT && <h3 className="px-2 pb-1 text-base font-semibold text-muted-foreground">{g.label}</h3>}
                 <div className="part-grid part-grid-compact">
-                  {g.parts.map((p) => p.own ? (
+                  {g.parts.map((p) => p.own && !isStudentBuilder() ? (
                     <div key={p.id} className="own-part">
                       <PartTile part={p} compact active={p.id === activeId} onPick={pick} onHint={hint} />
                       <span className="own-part-action"><RowAction kind="delete" label="เอาออกจากคลัง" onClick={() => hidePart(p)} confirm={{ title: `เอา “${p.name}” ออกจากคลัง?`, description: 'โมเดลที่ใช้ชิ้นนี้อยู่ยังใช้ได้เหมือนเดิม', destructive: true, confirmText: 'เอาออก' }} /></span>
