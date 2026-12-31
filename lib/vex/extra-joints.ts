@@ -47,7 +47,25 @@ const HS_BORES: Record<number, string[]> = {
   4.94: ['276-5034', '276-5035', '276-3438'],
 }
 
+/** Air: M5 thread of a fitting (4) in the threaded hole of a cylinder, valve, tank or regulator (-4); plug (5) in a push-in opening (-5). */
+const thread = (p: [number, number, number], n: [number, number, number] = [0, -1, 0]) => dock(4, p, n, n[0] ? [0, 1, 0] : [1, 0, 0], 45)
+const m5 = (p: [number, number, number], n: [number, number, number] = [0, -1, 0]) => dock(-4, p, n, n[0] ? [0, 1, 0] : [1, 0, 0], 45)
+const pushIn = (p: [number, number, number], n: [number, number, number]) => dock(-5, p, n, n[0] ? [0, 1, 0] : [1, 0, 0], 45)
+
 export const EXTRA_JOINTS: Record<string, Row[]> = {
+  'v5_276-8642': [m5([-20.87, -6, 0]), m5([38.62, -6, 0])],
+  'v5_276-8644': [m5([-33.38, -6, 0]), m5([51.13, -6, 0])],
+  'v5_276-8750-v8': [m5([-45.88, -6, 0]), m5([63.62, -6, 0])],
+  'v5_276-8750-v10': [m5([-6, -18.19, -7.65]), m5([6, -18.19, -7.65]), m5([12.7, -7.69, -7.75], [1, 0, 0]), m5([-12.7, -7.69, -7.75], [-1, 0, 0])],
+  'v5_276-8750-v5': [m5([-97.1, -7.69, 0])],
+  'v5_276-8750-v6': [m5([-12.53, 9.73, -17.42], [-1, 0, 0]), m5([12.47, 9.73, -17.42], [1, 0, 0])],
+  'v5_276-8750': [thread([0, -7, 0]), pushIn([0, 11, 0], [0, 1, 0])],
+  'v5_276-8750-v2': [thread([0, -10.05, -6.04]), pushIn([0, 8.45, 11.64], [0, 0, 1])],
+  'v5_276-8750-v3': [thread([7.59, -9.7, 0]), pushIn([-12.6, -1.9, 0], [-1, 0, 0])],
+  'v5_-old-cylinder-fitting-kq2s04-m5-': [thread([0, -6.25, 0]), pushIn([0, 9.35, 0], [0, 1, 0])],
+  'v5_276-8750-v4': [pushIn([0, 12.1, 0], [0, 1, 0]), pushIn([18.7, -6.54, 0], [1, 0, 0]), pushIn([-18.7, -6.54, 0], [-1, 0, 0])],
+  'v5_276-8750-v7': [pushIn([-23.2, 0, -9.1], [-1, 0, 0]), pushIn([23.2, 0, -9.1], [1, 0, 0])],
+  'v5_276-8750-v9': [dock(5, [0, 1.2, 0], [0, -1, 0], [1, 0, 0], 45)],
   ...Object.fromEntries(Object.entries(HS_BORES).flatMap(([half, ids]) => ids.map((id) => [`v5_${id}`, bore(Number(half))]))),
   'v5_276-3881': insert,
   'v5_276-3881-v2': insert,

@@ -12,14 +12,16 @@ import {
   Maximize, Move, Pencil, Play, Redo2, RotateCw, Save, SaveAll, SkipForward, Trash2, Undo2, X, type LucideIcon,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { FormSelect } from '@/components/ui/form-select'
 import { PageLoading } from '@/components/ui/loading'
 import { Tooltip } from '@/components/ui/tooltip'
 import { authFetch } from '@/lib/auth-fetch'
+import { LINES } from '@/lib/vex/lines'
 import { LOOPS } from '@/lib/vex/loops'
 import { loadCatalog, loadPictures } from '@/lib/vex/part-files'
 import { partCategories } from '@/lib/vex/part-groups'
 import { MIXED_BUILD, PART_SYSTEMS, PART_SYSTEM_LOGO, USABLE_IN, systemOfBuild, systemOfPart, type BuildData, type PartSystem, type PartsCatalog, type PlacedPart } from '@/lib/vex/parts'
-import { NameDialog, PartsListDialog } from './dialogs'
+import { lineText, NameDialog, PartsListDialog, type LineRow } from './dialogs'
 import { BuilderEngine, type BuilderState } from './engine'
 import { GuideBar } from './guide-bar'
 import { BuilderHome, renameBuild, type Unfinished } from './home'
@@ -91,6 +93,7 @@ export default function Builder() {
   const [dialog, setDialog] = useState<'name' | 'rename' | 'list' | null>(null)
   /** when the model on the table was last changed */
   const [editedAt, setEditedAt] = useState<number | null>(null)
+  const [lines, setLines] = useState<LineRow[]>([])
   const [list, setList] = useState<PlacedPart[]>([])
   const [saving, setSaving] = useState(false)
   const savingRef = useRef(false)
@@ -305,6 +308,10 @@ export default function Builder() {
       e.preventDefault()
       return step[e.code]()
     }
+    if (state?.wiring && (e.code === 'Backspace' || e.code === 'Delete')) {
+      e.preventDefault()
+      return eng.backLine()
+    }
     if (state?.motion) {
       if (e.code === 'Escape') eng.stopMotion() // the other keys: motion-bar.tsx
       return
@@ -316,7 +323,7 @@ export default function Builder() {
           KeyR: () => eng.turn(e.shiftKey ? 15 : 90), KeyF: () => eng.tip('x'), KeyG: () => eng.tip('z'), KeyN: () => eng.nextJoint(e.shiftKey ? -1 : 1),
           BracketLeft: () => eng.slide(-1), BracketRight: () => eng.slide(1), ArrowDown: () => eng.slide(-1), ArrowUp: () => eng.slide(1), KeyM: () => eng.carry(false), KeyD: () => eng.carry(true), KeyJ: () => eng.selectJoined(),
           Delete: () => eng.remove(), Backspace: () => eng.remove(), Enter: () => eng.confirm(),
-          Escape: () => (state?.placing || state?.looping ? eng.cancel() : eng.clearSelection()),
+          Escape: () => (state?.placing || state?.looping || state?.wiring ? eng.cancel() : eng.clearSelection()),
         }
     const run = act[e.code]
     if (!run || (e.code === 'Enter' && el.closest('button'))) return
@@ -354,6 +361,8 @@ export default function Builder() {
   const guide = state?.guide
   const motion = state?.motion
   const looping = state?.looping
+  const wiring = state?.wiring
+  const line = state?.line
   const count = state?.count ?? 0
   const selected = state?.selected.length ?? 0
   const label = (ids: string[]) => (ids.length === 1 ? byId.get(ids[0])?.name ?? 'ชิ้นส่วน' : `${ids.length} ชิ้น`)
@@ -397,7 +406,7 @@ export default function Builder() {
             {!showing && <Tool side="left" icon={Undo2} label="ย้อนกลับ (Ctrl+Z)" onClick={() => eng().undo()} disabled={!state?.canUndo} />}
             {!showing && <Tool side="left" icon={Redo2} label="ทำซ้ำ (Ctrl+Shift+Z)" onClick={() => eng().redo()} disabled={!state?.canRedo} />}
             <Tool side="left" icon={Maximize} label="ดูทั้งโมเดล" onClick={() => eng().fit()} />
-            <Tool side="left" icon={ListChecks} label="ชิ้นส่วนที่ใช้" onClick={() => { setList(eng().data().parts); setDialog('list') }} disabled={!count} />
+            <Tool side="left" icon={ListChecks} label="ชิ้นส่วนที่ใช้" onClick={() => { setList(eng().data().parts); setLines(eng().lineLengths()); setDialog('list') }} disabled={!count} />
             <Tool side="left" icon={Camera} label="บันทึกเป็นรูป" onClick={picture} disabled={!count} />
           </div>
 
@@ -410,6 +419,28 @@ export default function Builder() {
                 <span className="py-2 text-base"><span className="font-semibold">{byId.get(looping.id)?.name}</span> · แตะ{LOOPS[looping.id].kind === 'chain' ? 'เฟืองโซ่' : 'รอก'}{looping.picked ? 'ตัวที่สอง' : 'ตัวแรก'}</span>
                 <Tool icon={X} label="เลิกคล้อง (Esc)" onClick={() => eng().cancel()} />
               </div>
+            )}
+            {wiring && (
+              <>
+                <p className="builder-hint">
+                  <span className="font-semibold">{LINES[wiring.id].label}</span>{' · '}
+                  {!wiring.from ? 'แตะช่องเสียบต้นทาง (จุดกลม)' : <>จาก {wiring.from} · แตะช่องปลายทาง หรือแตะผิวชิ้นส่วนที่อยากให้สายพาดผ่าน{wiring.via > 0 && ` (${wiring.via} จุด)`}</>}
+                </p>
+                <div className="builder-bar">
+                  <Tool icon={Undo2} label="ถอยหนึ่งจุด (Backspace)" onClick={() => eng().backLine()} disabled={!wiring.from} />
+                  <Tool icon={X} label="เลิกเดินสาย (Esc)" onClick={() => eng().cancel()} />
+                </div>
+              </>
+            )}
+            {line && (
+              <>
+                <p className="builder-hint"><span className="font-semibold">{LINES[line.id].label}</span> · {line.from} → {line.to} · {lineText(line)}</p>
+                <div className="builder-bar">
+                  {line.ports.length > 0 && <FormSelect className="w-44" value={String(line.port)} onValueChange={(v) => eng().setPort(Number(v))} options={line.ports.map((p) => ({ value: String(p.index), label: p.label }))} />}
+                  <Tool icon={Trash2} label="ถอดสาย (Delete)" danger onClick={() => eng().remove()} />
+                  <Tool icon={X} label="เลิกเลือก (Esc)" onClick={() => eng().clearSelection()} />
+                </div>
+              </>
             )}
             {placing && (
               <>
@@ -431,7 +462,7 @@ export default function Builder() {
                 </div>
               </>
             )}
-            {!placing && !looping && selected > 0 && (
+            {!placing && !looping && !wiring && !line && selected > 0 && (
               <>
                 <p className="builder-hint"><span className="font-semibold">เลือก {label(state!.selectedIds)}</span> · ลากลูกศรเพื่อเลื่อนหรือยกขึ้น</p>
                 <div className="builder-bar">
@@ -458,7 +489,7 @@ export default function Builder() {
 
       <NameDialog open={dialog === 'name'} initial={doc.id ? `${doc.name} (สำเนา)` : doc.name} saving={saving} onClose={() => setDialog(null)} onSave={(name) => save(name, true)} />
       <NameDialog open={dialog === 'rename'} rename initial={doc.name} saving={saving} onClose={() => setDialog(null)} onSave={rename} />
-      <PartsListDialog open={dialog === 'list'} parts={list} catalog={byId} onClose={() => setDialog(null)} />
+      <PartsListDialog open={dialog === 'list'} parts={list} lines={lines} catalog={byId} onClose={() => setDialog(null)} />
     </div>
   )
 }

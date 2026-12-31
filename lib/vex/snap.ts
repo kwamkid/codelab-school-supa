@@ -90,6 +90,14 @@ function dockGap(a: Joint, b: Joint): Vector3 {
   return d.addScaledVector(u, -clamp(d.dot(u), -half, half))
 }
 
+/** Two docks lie the same way round, or turned by a step that looks the same. */
+function sameTurn(a: Joint, b: Joint) {
+  const step = (Math.max(a.o, b.o, 1) * Math.PI) / 180
+  const angle = Math.acos(clamp(a.u.dot(b.u), -1, 1))
+  const over = angle - Math.round(angle / step) * step
+  return Math.abs(over) < 0.045 || Math.abs(a.u.dot(b.u)) > 0.999
+}
+
 /** How far a part has to jump for its joint to meet one it is already close to (dragging along an arrow), or null. */
 export function pullIn(mine: Joint, other: Joint): Vector3 | null {
   const mode = joinMode(mine, other)
@@ -98,7 +106,7 @@ export function pullIn(mine: Joint, other: Joint): Vector3 | null {
   if (mode === 'axle' || mode === 'ring' ? Math.abs(dot) < 0.999 : dot > -0.999) return null
   let gap: Vector3
   if (mode === 'dock') {
-    if (Math.abs(mine.u.dot(other.u)) < 0.999) return null
+    if (!sameTurn(mine, other)) return null
     gap = dockGap(mine, other)
   } else if (mode === 'flush') {
     gap = jointSegment(other)[0].sub(jointSegment(mine)[0])
@@ -124,7 +132,7 @@ export function isJoined(a: Joint, b: Joint): boolean {
   if (Math.abs(dot) < 0.999) return false
   if (mode === 'flush') return dot < 0 && jointSegment(a)[0].distanceTo(jointSegment(b)[0]) < TOL
   if (mode === 'ring') return a.p.distanceTo(b.p) < TOL
-  if (mode === 'dock') return dot < 0 && Math.abs(a.u.dot(b.u)) > 0.999 && dockGap(a, b).length() < TOL
+  if (mode === 'dock') return dot < 0 && sameTurn(a, b) && dockGap(a, b).length() < TOL
   if (mode === 'peg') {
     const [peg, hole] = a.k === 2 ? [a, b] : [b, a]
     const t = along(hole.p, peg.p, peg.n)

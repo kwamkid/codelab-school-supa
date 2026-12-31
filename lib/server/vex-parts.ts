@@ -3,6 +3,7 @@
 
 import { createServiceClient } from '@/lib/supabase/server'
 import { vexDb } from '@/lib/vex/supabase'
+import { MAX_VIA } from '@/lib/vex/lines'
 import { MAX_BUILD_PARTS, MIXED_BUILD, PART_SYSTEMS, systemOfBuild, type BuildData, type PartsCatalog } from '@/lib/vex/parts'
 
 const BUCKET = 'vex-parts'
@@ -55,7 +56,12 @@ export function parseBuildData(raw: any): BuildData {
       if (typeof p?.id !== 'string' || !/^[\w.-]{1,80}$/.test(p.id) || !nums(p.p, 3) || !nums(p.q, 4)) throw new Error('ข้อมูลโมเดลไม่ถูกต้อง')
       if (p.on === undefined) return { id: p.id, p: p.p, q: p.q }
       if (!nums(p.on, 2) || p.on[0] === p.on[1] || !p.on.every((i: number) => Number.isInteger(i) && i >= 0 && i < parts.length)) throw new Error('ข้อมูลโมเดลไม่ถูกต้อง')
-      return { id: p.id, p: p.p, q: p.q, on: [p.on[0], p.on[1]] as [number, number] }
+      const whole = (i: unknown, below: number) => Number.isInteger(i) && (i as number) >= 0 && (i as number) < below
+      const on = [p.on[0], p.on[1]] as [number, number]
+      if (p.at === undefined && p.via === undefined) return { id: p.id, p: p.p, q: p.q, on }
+      if (!nums(p.at, 2) || !p.at.every((i: number) => whole(i, 100))) throw new Error('ข้อมูลโมเดลไม่ถูกต้อง')
+      if (p.via !== undefined && (!Array.isArray(p.via) || p.via.length > MAX_VIA || !p.via.every((v: any) => nums(v, 4) && whole(v[0], parts.length)))) throw new Error('ข้อมูลโมเดลไม่ถูกต้อง')
+      return { id: p.id, p: p.p, q: p.q, on, at: [p.at[0], p.at[1]] as [number, number], ...(p.via?.length && { via: p.via }) }
     }),
   }
   const { system, mixed } = systemOfBuild(data)

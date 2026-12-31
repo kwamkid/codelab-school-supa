@@ -9,6 +9,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { formatNumber } from '@/lib/format'
+import { LINES } from '@/lib/vex/lines'
 import type { PlacedPart, VexPart } from '@/lib/vex/parts'
 import { PartPicture } from '../parts/part-tile'
 
@@ -37,7 +38,20 @@ export function NameDialog({ open, rename, initial, saving, onClose, onSave }: {
   )
 }
 
-export function PartsListDialog({ open, parts, catalog, onClose }: { open: boolean; parts: PlacedPart[]; catalog: Map<string, VexPart>; onClose: () => void }) {
+export interface LineRow {
+  id: string
+  from: string
+  to: string
+  need: number
+  stock: number | null
+}
+/** "ยาว 430 มม. ใช้สาย 600 มม." */
+export function lineText({ id, need, stock }: Pick<LineRow, 'id' | 'need' | 'stock'>) {
+  const { stock: sold } = LINES[id]
+  return `ยาว ${formatNumber(need)} มม. ${stock ? `ใช้สาย ${formatNumber(stock)} มม.` : sold.length ? 'ยาวกว่าสายสำเร็จรูป ต้องทำสายเอง' : LINES[id].kind === 'air' ? 'ตัดสายตามนี้' : ''}`.trim()
+}
+
+export function PartsListDialog({ open, parts, lines, catalog, onClose }: { open: boolean; parts: PlacedPart[]; lines: LineRow[]; catalog: Map<string, VexPart>; onClose: () => void }) {
   const rows = useMemo(() => {
     const n = new Map<string, number>()
     parts.forEach((p) => n.set(p.id, (n.get(p.id) ?? 0) + 1))
@@ -45,7 +59,11 @@ export function PartsListDialog({ open, parts, catalog, onClose }: { open: boole
       .filter((r): r is { part: VexPart; count: number } => !!r.part)
       .sort((a, b) => b.count - a.count || a.part.name.localeCompare(b.part.name))
   }, [parts, catalog])
-  const text = rows.map((r) => `${r.count} x ${r.part.name} (${r.part.pn})`).join('\n')
+  const text = [
+    ...rows.map((r) => `${r.count} x ${r.part.name}${r.part.pn ? ` (${r.part.pn})` : ''}`),
+    ...lines.map((l) => `${LINES[l.id].label}: ${l.from} → ${l.to}: ${lineText(l)}`),
+  ].join('\n')
+  const totals = Object.keys(LINES).map((id) => ({ id, mm: lines.filter((l) => l.id === id).reduce((sum, l) => sum + l.need, 0) })).filter((t) => t.mm)
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-h-[85vh] overflow-y-auto">
@@ -65,6 +83,20 @@ export function PartsListDialog({ open, parts, catalog, onClose }: { open: boole
             </li>
           ))}
         </ul>
+        {lines.length > 0 && (
+          <div className="space-y-2">
+            <h3 className="text-base font-semibold">ความยาวสาย</h3>
+            <ul className="space-y-2">
+              {lines.map((l, i) => (
+                <li key={i} className="text-base">
+                  <span className="block">{l.from} → {l.to}</span>
+                  <span className="block text-muted-foreground">{LINES[l.id].label} · {lineText(l)}</span>
+                </li>
+              ))}
+            </ul>
+            <p className="text-base font-semibold">{totals.map((t) => `${LINES[t.id].label} รวม ${formatNumber(t.mm)} มม.`).join(' · ')}</p>
+          </div>
+        )}
         {rows.length > 0 && <DialogFooter><CopyButton text={text} label="คัดลอกรายการ" /></DialogFooter>}
       </DialogContent>
     </Dialog>

@@ -11,7 +11,9 @@ import { overlaps, type Solid } from '@/lib/vex/collide'
 import { planGuide, type GuideStep } from '@/lib/vex/guide'
 import { fitLoop, LOOPS, wheelAxis, type LoopFit, type LoopWheel } from '@/lib/vex/loops'
 import { MotionSim, type Control, type DriveInfo } from '@/lib/vex/motion'
+import { LineShape } from './line-shape'
 import { LoopShape } from './loop-shape'
+import { LINES, MAX_VIA, aroundOwn, cannotJoin, noPlug, plugAt, plugsFor, plugsOf, stockLength, type LineEnd } from '@/lib/vex/lines'
 import { loadPartModel, type PartModel } from '@/lib/vex/part-model'
 import type { BuildData, VexPart } from '@/lib/vex/parts'
 import { familyOf, isJoined, joinMode, jointSegment, moveJoint, pullIn, rankJoints, restingQuat, SLIDE_STEP, solveJoin, type Joint, type JoinMode } from '@/lib/vex/snap'
@@ -23,11 +25,14 @@ interface Placed {
   q: T.Quaternion
   /** chain or belt: uids of its two wheels */
   on?: [number, number]
+  /** cable or tube: the plug on each of those parts, and what it is led over (`p` in the space of that part) */
+  at?: [number, number]
+  via?: { uid: number; p: T.Vector3 }[]
 }
 interface Shown {
   item: Placed
-  /** chain or belt */
-  loop?: LoopShape
+  /** drawn from the parts it is on: chain, belt, cable, tube */
+  loop?: LoopShape | LineShape
   obj: T.Group
   joints: Joint[]
   radius: number
@@ -107,11 +112,29 @@ export interface BuilderState {
   motion: { controls: (Pick<Control, 'kind' | 'motors' | 'train' | 'ratio' | 'rpm'> & { stuck: 1 | -1 | 0 })[]; drive: DriveInfo | null } | null
   /** putting a chain or belt on: its part and how many wheels are picked */
   looping: { id: string; picked: number } | null
+  /** laying a cable or tube: where it starts, how many points it is led over */
+  wiring: { id: string; from: string | null; via: number } | null
+  /** the one selected part is a cable or tube */
+  line: LineInfo | null
   /** the two selected parts are wheels a chain or belt fits */
   canLoop: string | null
 }
 
+export interface LineInfo {
+  id: string
+  from: string
+  to: string
+  /** cut length, mm, and the ready-made one that is long enough */
+  need: number
+  stock: number | null
+  /** free ports the hub end can move to, and the one it is in */
+  ports: { index: number; label: string }[]
+  port: number
+}
+
 const GUIDE_MS = 650
+/** A plug this close to the pointer is meant, px */
+const PLUG_PX = 26
 /** Driving in motion mode: mm and radians per second */
 const DRIVE_MM_S = 420
 const TURN_RAD_S = 1.7
@@ -133,6 +156,18 @@ const SOFT = /Belt|Band|Rope|Chain|Tread|Cable|Tire|Tubing|Hose/
 const cssColor = (name: string) => {
   const v = getComputedStyle(document.documentElement).getPropertyValue(name).trim().split(/\s+/)
   return new T.Color(`hsl(${v.join(', ')})`)
+}
+
+/** Round spot for the free plugs. */
+function roundDot() {
+  const c = document.createElement('canvas')
+  c.width = c.height = 32
+  const ctx = c.getContext('2d')!
+  ctx.beginPath()
+  ctx.arc(16, 16, 12, 0, Math.PI * 2)
+  ctx.fillStyle = ctx.strokeStyle = '#fff'
+  ctx.fill()
+  return new T.CanvasTexture(c)
 }
 
 export class BuilderEngine {
@@ -171,6 +206,10 @@ export class BuilderEngine {
   private guide: Guide | null = null
   private motion: Motion | null = null
   private looping: { id: string; first: number | null } | null = null
+  /** cable or tube being laid */
+  private wiring: { id: string; from: { uid: number; plug: number } | null; via: { uid: number; p: T.Vector3 }[] } | null = null
+  /** free plugs, shown while one is laid */
+  private plugs: T.Points
   private told = ''
   private triangles = new Map<string, Float32Array>()
 
@@ -210,7 +249,11 @@ export class BuilderEngine {
     this.marker = new T.Mesh(new T.TorusGeometry(3.4, 0.5, 8, 32), new T.MeshBasicMaterial({ color: this.highlight, depthTest: false, transparent: true }))
     this.marker.renderOrder = 10
     this.marker.visible = false
-    this.scene.add(this.dots, this.marker)
+    this.plugs = new T.Points(new T.BufferGeometry(), new T.PointsMaterial({ color: this.highlight, size: 12, sizeAttenuation: false, depthTest: false, transparent: true, map: roundDot() }))
+    this.plugs.frustumCulled = false
+    this.plugs.renderOrder = 9
+    this.plugs.visible = false
+    this.scene.add(this.dots, this.marker, this.plugs)
 
     // Before the orbit: a pointer that lands on an arrow must not turn the camera
     this.arrows = new TransformControls(this.camera, el)
@@ -261,6 +304,8 @@ export class BuilderEngine {
     if (this.ghost) this.tint(this.ghost.obj, null)
     this.grid.dispose()
     this.dots.geometry.dispose()
+    this.plugs.geometry.dispose()
+    ;(this.plugs.material as T.PointsMaterial).map?.dispose()
     this.marker.geometry.dispose()
     this.renderer.dispose()
     this.renderer.domElement.remove()
@@ -362,7 +407,7 @@ export class BuilderEngine {
 
   /** One frame of the bare model on white; the next draw() brings the rest back. */
   private shoot() {
-    const hidden = [this.grid, this.dots, this.marker, this.arrows.getHelper(), ...(this.ghost ? [this.ghost.obj] : [])]
+    const hidden = [this.grid, this.dots, this.marker, this.plugs, this.arrows.getHelper(), ...(this.ghost ? [this.ghost.obj] : [])]
     const was = hidden.map((o) => o.visible)
     hidden.forEach((o) => (o.visible = false))
     const back = this.scene.background
@@ -432,9 +477,23 @@ export class BuilderEngine {
 
   private syncLoop(item: Placed) {
     const old = this.shown.get(item.uid)
+    if (LINES[item.id]) {
+      const ends = this.endsOf(item)
+      if (!ends) return
+      const line = (old?.loop as LineShape) ?? new LineShape(LINES[item.id])
+      const p = line.fit(ends.a, ends.b, ends.via)
+      if (!old) {
+        line.obj.userData = { uid: item.uid }
+        this.scene.add(line.obj)
+      }
+      line.obj.position.copy(p)
+      line.obj.updateMatrixWorld(true)
+      this.shown.set(item.uid, { item: { ...item, p }, obj: line.obj, loop: line, joints: [], radius: line.radius })
+      return
+    }
     const [a, b] = item.on!.map((uid) => this.wheelOf(uid))
     if (!a || !b) return
-    const loop = old?.loop ?? new LoopShape(LOOPS[item.id])
+    const loop = (old?.loop as LoopShape) ?? new LoopShape(LOOPS[item.id])
     const p = loop.fit(a, b)
     if (!old) {
       loop.obj.userData = { uid: item.uid }
@@ -485,13 +544,15 @@ export class BuilderEngine {
     this.past = [...this.past, this.items].slice(-HISTORY)
     this.future = []
     const uids = new Set(items.map((i) => i.uid))
-    const whole = items.filter((i) => !i.on || i.on.every((uid) => uids.has(uid)))
+    const whole = items
+      .filter((i) => !i.on || i.on.every((uid) => uids.has(uid)))
+      .map((i) => (i.via?.some((v) => !uids.has(v.uid)) ? { ...i, via: i.via.filter((v) => uids.has(v.uid)) } : i))
     this.items = whole
     this.revision++
     this.sync()
     // a chain stays only while its two wheels still line up
     const off = whole.filter((i) => {
-      if (!i.on) return false
+      if (!i.on || LINES[i.id]) return false
       const [a, b] = i.on.map((uid) => this.wheelOf(uid))
       return !a || !b || !fitLoop(a, b, i.id).ok
     })
@@ -521,6 +582,8 @@ export class BuilderEngine {
         drive: this.motion.sim.driveInfo,
       },
       looping: this.looping && { id: this.looping.id, picked: this.looping.first === null ? 0 : 1 },
+      wiring: this.wiring && { id: this.wiring.id, from: this.wiring.from && this.plugName(this.wiring.from), via: this.wiring.via.length },
+      line: this.lineOfSelected(),
       canLoop: this.loopOfSelected(),
     }
     const text = JSON.stringify(now)
@@ -534,9 +597,11 @@ export class BuilderEngine {
     const place = new Map(this.items.map((i, k) => [i.uid, k]))
     return {
       v: 1,
-      parts: this.items.map(({ id, p, q, on }) => ({
+      parts: this.items.map(({ id, p, q, on, at, via }) => ({
         id, p: [n(p.x), n(p.y), n(p.z)], q: [n(q.x), n(q.y), n(q.z), n(q.w)],
         ...(on && { on: [place.get(on[0])!, place.get(on[1])!] as [number, number] }),
+        ...(at && { at }),
+        ...(via?.length && { via: via.map((v) => [place.get(v.uid)!, n(v.p.x), n(v.p.y), n(v.p.z)] as [number, number, number, number]) }),
       })),
     }
   }
@@ -554,6 +619,7 @@ export class BuilderEngine {
     this.stopGuide()
     this.stopMotion()
     this.looping = null
+    this.stopWiring()
     this.dropGhost()
     this.selected.clear()
     const first = this.nextUid
@@ -561,6 +627,8 @@ export class BuilderEngine {
     this.items = data.parts.map((p, i) => ({
       uid: first + i, id: p.id, p: new T.Vector3(...p.p), q: new T.Quaternion(...p.q).normalize(),
       ...(p.on && { on: [first + p.on[0], first + p.on[1]] as [number, number] }),
+      ...(p.at && { at: p.at }),
+      ...(p.via && { via: p.via.map(([k, x, y, z]) => ({ uid: first + k, p: new T.Vector3(x, y, z) })) }),
     }))
     this.past = []
     this.future = []
@@ -652,7 +720,8 @@ export class BuilderEngine {
   // ── arrows ──
   private placeArrows() {
     if (this.drag) return
-    if (!this.selected.size || this.ghost || this.busy) {
+    const solid = Array.from(this.selected).some((uid) => !this.shown.get(uid)?.loop) // a cable or chain goes where its ends are
+    if (!solid || this.ghost || this.busy) {
       this.arrows.detach()
       return
     }
@@ -801,6 +870,8 @@ export class BuilderEngine {
   async take(id: string) {
     if (this.busy) return
     if (LOOPS[id]) return this.startLoop(id)
+    if (LINES[id]) return this.startLine(id)
+    this.stopWiring()
     this.looping = null
     const mine = ++this.ticket
     try {
@@ -883,6 +954,10 @@ export class BuilderEngine {
   /** Put it back / stop placing. */
   cancel() {
     this.ticket++
+    if (this.wiring) {
+      this.stopWiring()
+      this.emit()
+    }
     if (this.looping) {
       this.looping = null
       this.select([])
@@ -1120,13 +1195,167 @@ export class BuilderEngine {
     this.putLoop(l.first, uid, l.id)
   }
 
+  // ── cables and air tubes ──
+  private plugEnd(uid: number, plug: number): LineEnd | null {
+    const s = this.shown.get(uid)
+    const found = s && plugsOf(s.item.id)[plug]
+    return found ? plugAt(found, s!.obj.position, s!.obj.quaternion) : null // where it is drawn: motion mode moves it
+  }
+
+  private endsOf(item: Placed) {
+    const [a, b] = item.on!.map((uid, i) => this.plugEnd(uid, item.at?.[i] ?? 0))
+    if (!a || !b) return null
+    const via = (item.via ?? []).flatMap((v) => {
+      const s = this.shown.get(v.uid)
+      return s ? [v.p.clone().applyQuaternion(s.obj.quaternion).add(s.obj.position)] : []
+    })
+    const around = (k: 0 | 1, target: T.Vector3) => {
+      const s = this.shown.get(item.on![k])!
+      const half = this.models.get(s.item.id)!.size.map((v) => v / 2) as [number, number, number]
+      return aroundOwn(plugsOf(s.item.id)[item.at?.[k] ?? 0], half, s.obj.position, s.obj.quaternion, target)
+    }
+    return { a, b, via: [...around(0, via[0] ?? b.p), ...via, ...around(1, via[via.length - 1] ?? a.p).reverse()] }
+  }
+
+  /** "Robot Brain พอร์ต 3" */
+  private plugName({ uid, plug }: { uid: number; plug: number }) {
+    const id = this.shown.get(uid)?.item.id ?? ''
+    const all = plugsOf(id)
+    return `${this.catalog.get(id)?.name ?? 'ชิ้นส่วน'}${all.length > 1 && all[plug] ? ` ${all[plug].label}` : ''}`
+  }
+
+  /** Plugs of the whole model that this line fits and nothing is in. */
+  private freePlugs(line: string) {
+    const used = new Set(this.items.flatMap((i) => (i.at && LINES[i.id] ? i.on!.map((uid, k) => `${uid}:${i.at![k]}`) : [])))
+    return this.items.flatMap((i) => (i.on ? [] : plugsFor(line, i.id).filter((x) => !used.has(`${i.uid}:${x.index}`)).map((x) => ({ uid: i.uid, id: i.id, plug: x.index, spec: x.plug }))))
+  }
+
+  startLine(id: string) {
+    if (this.busy) return
+    this.cancel()
+    this.select([])
+    this.wiring = { id, from: null, via: [] }
+    this.showPlugs()
+    this.emit()
+  }
+
+  private stopWiring() {
+    if (!this.wiring) return
+    this.wiring = null
+    this.plugs.visible = this.dots.visible = this.marker.visible = false
+    this.draw()
+  }
+
+  /** Take back the last point, then the first plug. */
+  backLine() {
+    const w = this.wiring
+    if (!w) return
+    if (w.via.length) w.via.pop()
+    else w.from = null
+    this.showPlugs()
+    this.emit()
+  }
+
+  private showPlugs() {
+    const w = this.wiring!
+    const start = w.from
+    const from = start && { id: this.shown.get(start.uid)!.item.id, uid: start.uid, plug: plugsOf(this.shown.get(start.uid)!.item.id)[start.plug] }
+    const spots = this.freePlugs(w.id).filter((x) => !from || !cannotJoin(w.id, from, { id: x.id, uid: x.uid, plug: x.spec })).map((x) => this.plugEnd(x.uid, x.plug)!.p)
+    this.setPoints(this.plugs, spots)
+    this.setPoints(this.dots, w.via.map((v) => v.p.clone().applyQuaternion(this.shown.get(v.uid)!.item.q).add(this.shown.get(v.uid)!.item.p)))
+    const at = start && this.plugEnd(start.uid, start.plug)
+    this.marker.visible = !!at
+    if (at) {
+      this.marker.position.copy(at.p)
+      this.marker.quaternion.setFromUnitVectors(new T.Vector3(0, 0, 1), at.n)
+    }
+    this.draw()
+  }
+
+  private setPoints(points: T.Points, spots: T.Vector3[]) {
+    points.geometry.dispose()
+    points.geometry = new T.BufferGeometry().setAttribute('position', new T.Float32BufferAttribute(spots.flatMap((p) => p.toArray()), 3))
+    points.visible = spots.length > 0
+  }
+
+  /** A tap while a line is laid: a plug, the part that has one, or a surface to lead it over. */
+  private pickPlug(x: number, y: number, hit: { uid: number; point: T.Vector3; normal: T.Vector3 } | null) {
+    const w = this.wiring!
+    const r = this.renderer.domElement.getBoundingClientRect()
+    const free = this.freePlugs(w.id).map((plug) => {
+      const at = this.plugEnd(plug.uid, plug.plug)!.p.project(this.camera)
+      return { ...plug, px: Math.hypot(((at.x + 1) / 2) * r.width + r.left - x, ((1 - at.y) / 2) * r.height + r.top - y) }
+    }).sort((a, b) => a.px - b.px)
+    // the part itself was tapped: its nearest plug, however far
+    const own = hit && hit.uid !== w.from?.uid ? free.find((f) => f.uid === hit.uid) : undefined
+    const plug = own ?? free.find((f) => f.px < PLUG_PX && f.uid !== w.from?.uid)
+    if (!plug) {
+      if (!hit) return
+      if (!w.from) return this.onError(noPlug(w.id, this.catalog.get(this.shown.get(hit.uid)!.item.id)?.name ?? ''))
+      if (w.via.length >= MAX_VIA) return this.onError(`พาดสายผ่านได้ไม่เกิน ${MAX_VIA} จุด`)
+      const s = this.shown.get(hit.uid)!
+      if (s.loop) return
+      const over = hit.point.clone().addScaledVector(hit.normal, LINES[w.id].thick / 2 + 0.4)
+      w.via.push({ uid: hit.uid, p: over.sub(s.item.p).applyQuaternion(s.item.q.clone().invert()) })
+      this.showPlugs()
+      return this.emit()
+    }
+    if (!w.from) {
+      w.from = { uid: plug.uid, plug: plug.plug }
+      this.showPlugs()
+      return this.emit()
+    }
+    const start = w.from
+    const first = { id: this.shown.get(start.uid)!.item.id, uid: start.uid, plug: plugsOf(this.shown.get(start.uid)!.item.id)[start.plug] }
+    const why = cannotJoin(w.id, first, { id: plug.id, uid: plug.uid, plug: plug.spec })
+    if (why) return this.onError(why)
+    // the hub end first, so its port can be changed later
+    const turned = !first.plug.hub && !!plug.spec.hub
+    const ends = [start, { uid: plug.uid, plug: plug.plug }]
+    if (turned) ends.reverse()
+    const uid = this.nextUid++
+    this.stopWiring()
+    this.commit([...this.items, {
+      uid, id: w.id, p: new T.Vector3(), q: new T.Quaternion(), on: [ends[0].uid, ends[1].uid], at: [ends[0].plug, ends[1].plug],
+      ...(w.via.length && { via: turned ? [...w.via].reverse() : w.via }),
+    }])
+    this.select([uid])
+  }
+
+  private lineOfSelected(): LineInfo | null {
+    if (this.selected.size !== 1 || this.busy) return null
+    const item = this.items.find((i) => this.selected.has(i.uid))
+    const shape = item && this.shown.get(item.uid)?.loop
+    if (!item?.at || !(shape instanceof LineShape)) return null
+    const hub = plugsOf(this.shown.get(item.on![0])!.item.id)
+    const now = { index: item.at[0], label: hub[item.at[0]]?.label ?? '' }
+    const ports = hub[item.at[0]]?.hub ? [now, ...this.freePlugs(item.id).filter((x) => x.uid === item.on![0]).map((x) => ({ index: x.plug, label: x.spec.label }))].sort((a, b) => a.index - b.index) : []
+    return { id: item.id, from: this.plugName({ uid: item.on![0], plug: item.at[0] }), to: this.plugName({ uid: item.on![1], plug: item.at[1] }), ...stockLength(item.id, shape.length), ports: ports.length > 1 ? ports : [], port: now.index }
+  }
+
+  /** Move the brain end of the selected cable to another port. */
+  setPort(port: number) {
+    const uid = Array.from(this.selected)[0]
+    if (!this.lineOfSelected()?.ports.some((p) => p.index === port)) return
+    this.commit(this.items.map((i) => (i.uid === uid ? { ...i, at: [port, i.at![1]] as [number, number] } : i)))
+    this.emit()
+  }
+
+  /** Every cable and tube with the length it needs, for the parts list. */
+  lineLengths() {
+    return this.items.flatMap((i) => {
+      const shape = this.shown.get(i.uid)?.loop
+      return i.at && shape instanceof LineShape ? [{ id: i.id, from: this.plugName({ uid: i.on![0], plug: i.at[0] }), to: this.plugName({ uid: i.on![1], plug: i.at[1] }), ...stockLength(i.id, shape.length) }] : []
+    })
+  }
+
   // ── motion: motors move the drawn model ──
   startMotion() {
     if (this.busy || this.items.length < 2) return
     this.cancel()
     this.select([])
     const solid = this.items.filter((i) => !i.on)
-    const loops = this.items.filter((i) => i.on)
+    const loops = this.items.filter((i) => LOOPS[i.id])
     const place = new Map(solid.map((i, k) => [i.uid, k]))
     const sim = new MotionSim(
       solid.map((i) => {
@@ -1218,15 +1447,16 @@ export class BuilderEngine {
       obj.quaternion.copy(q)
     })
     m.loops.forEach((uid, i) => {
-      const { loop, item } = this.shown.get(uid)!
+      const { loop, item } = this.shown.get(uid)! as Shown & { loop: LoopShape }
       const [a, b] = item.on!.map((wheel) => {
         const s = this.shown.get(wheel)!
         const turn = s.obj.quaternion.clone().multiply(s.item.q.clone().invert())
         const w = this.wheelOf(wheel)!
         return { name: w.name, p: w.p.sub(s.item.p).applyQuaternion(turn).add(s.obj.position), n: w.n.applyQuaternion(turn) }
       })
-      loop!.obj.position.copy(loop!.fit(a, b, m.sim.travel[i]))
+      loop.obj.position.copy(loop.fit(a, b, m.sim.travel[i]))
     })
+    this.items.forEach((i) => LINES[i.id] && this.syncLoop(i))
     const at = m.sim.place()
     const by = at.clone().sub(m.eye)
     this.camera.position.add(by)
@@ -1383,7 +1613,7 @@ export class BuilderEngine {
     this.ray.setFromCamera(new T.Vector2(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1), this.camera)
   }
 
-  private hit(): { uid: number; distance: number } | null {
+  private hit(): { uid: number; distance: number; point: T.Vector3; normal: T.Vector3 } | null {
     const objs: T.Object3D[] = []
     const ball = new T.Sphere()
     this.shown.forEach((s) => {
@@ -1394,7 +1624,10 @@ export class BuilderEngine {
     if (!first) return null
     let o: T.Object3D | null = first.object
     while (o && o.userData.uid === undefined) o = o.parent
-    return o ? { uid: o.userData.uid, distance: first.distance } : null
+    if (!o) return null
+    const normal = first.face ? first.face.normal.clone().transformDirection(first.object.matrixWorld) : new T.Vector3(0, 1, 0)
+    if (normal.dot(this.ray.ray.direction) > 0) normal.negate()
+    return { uid: o.userData.uid, distance: first.distance, point: first.point, normal }
   }
 
   /** A pin or screw already sits in this side of the hole: the next part goes on the pin, not in the hole. */
@@ -1517,6 +1750,7 @@ export class BuilderEngine {
     }
     if (this.motion) return
     if (this.looping) return hit ? this.pickWheel(hit.uid) : undefined
+    if (this.wiring) return this.pickPlug(e.clientX, e.clientY, hit)
     if (!hit) return this.select([])
     const many = e.shiftKey || e.metaKey || e.ctrlKey
     if (!many) return this.select([hit.uid])

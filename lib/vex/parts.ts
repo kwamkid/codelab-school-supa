@@ -45,6 +45,10 @@ export interface PlacedPart {
   q: [number, number, number, number]
   /** chain or belt: the two parts (places in the list) it runs over */
   on?: [number, number]
+  /** cable or tube: `on` = the parts at its ends, `at` = the plug on each (lib/vex/lines.ts) */
+  at?: [number, number]
+  /** points it is led over: [part it lies on, x, y, z in that part's own space] */
+  via?: [number, number, number, number][]
 }
 export interface BuildData {
   v: 1
