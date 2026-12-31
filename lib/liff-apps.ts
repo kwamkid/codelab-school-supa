@@ -51,6 +51,7 @@ export const CODELAB_APPS: CodeLabApp[] = [
     shots: [
       { title: 'รู้ว่าลูกลงสนามเมื่อไร', text: 'แมตช์ถัดไป สนามไหน อีกกี่คิว', image: shot('vex-hub-now') },
       { title: 'ดูทุกแมตช์ของทีมลูก', text: 'จับคู่กับทีมไหน ได้กี่คะแนน', image: shot('vex-hub-matches') },
+      { title: 'ดูอันดับทั้งงาน', text: 'ทีมลูกอยู่ที่เท่าไร ใครนำอยู่', image: shot('vex-hub-ranking') },
       { title: 'นับวันถึงงานถัดไป', text: 'เปิดแจ้งเตือนได้ ทั้งก่อนแข่งและเมื่อมีผล', image: shot('vex-hub-next') },
     ],
   },
