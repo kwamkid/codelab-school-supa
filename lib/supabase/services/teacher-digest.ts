@@ -205,7 +205,9 @@ export async function sendTeacherDailyDigest(dateStr: string): Promise<{ teacher
       await enqueueLineMessages(
         [t.line_user_id],
         // altText ตัดที่ 400 ตัว — LINE ปฏิเสธทั้งข้อความถ้ายาวเกิน
-        [{ type: 'flex', altText: altText.slice(0, 400), contents: buildDigestFlex(dateStr, items) }]
+        [{ type: 'flex', altText: altText.slice(0, 400), contents: buildDigestFlex(dateStr, items) }],
+        // "tomorrow" stops being true once that day starts in Bangkok
+        { expiresAt: `${dateStr}T00:00:00+07:00` }
       )
       sent++
     }

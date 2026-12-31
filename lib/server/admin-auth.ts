@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js'
 import { restSelect } from '@/lib/supabase/rest'
+import { noStoreFetch } from '@/lib/supabase/server'
 
 // Single shape (no discriminated union) — this project has `strict: false`,
 // so union narrowing on `ok` is unreliable. On error, `error`/`status` are set.
@@ -20,7 +21,8 @@ export async function requireSuperAdmin(token: string | null): Promise<SuperAdmi
 
   const supabaseAdmin = createClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SECRET_KEY!
+    process.env.SUPABASE_SECRET_KEY!,
+    { global: { fetch: noStoreFetch } }
   )
   const { data: { user }, error } = await supabaseAdmin.auth.getUser(token)
   if (error || !user) return { ok: false, error: 'Unauthorized', status: 401 }
@@ -55,7 +57,8 @@ export async function requireStaff(token: string | null): Promise<StaffResult> {
 
   const supabaseAdmin = createClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SECRET_KEY!
+    process.env.SUPABASE_SECRET_KEY!,
+    { global: { fetch: noStoreFetch } }
   )
   const { data: { user }, error } = await supabaseAdmin.auth.getUser(token)
   if (error || !user) return { ok: false, error: 'Unauthorized', status: 401 }
@@ -70,7 +73,7 @@ export async function requireStaff(token: string | null): Promise<StaffResult> {
   return { ok: true, authUserId: user.id, adminId: me.id, role: me.role }
 }
 
-interface AdminScope {
+export interface AdminScope {
   ok: boolean
   adminId?: string
   role?: 'super_admin' | 'branch_admin' | 'teacher'
@@ -104,7 +107,8 @@ export async function requireStaffScope(token: string | null, opts: { cache?: bo
 
   const supabaseAdmin = createClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SECRET_KEY!
+    process.env.SUPABASE_SECRET_KEY!,
+    { global: { fetch: noStoreFetch } }
   )
   const { data: { user }, error } = await supabaseAdmin.auth.getUser(token)
   if (error || !user) return { ok: false, error: 'Unauthorized', status: 401 }

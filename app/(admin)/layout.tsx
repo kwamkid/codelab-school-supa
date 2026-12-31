@@ -116,6 +116,9 @@ const MenuLink = ({ href, children, className, onClick }: MenuLinkProps) => {
 };
 
 // Internal Layout Component ที่อยู่ใน BranchProvider
+/** Side menu folds to icons while one of these is open. */
+const WIDE_PAGES = ['/vexteam/builder'];
+
 function AdminLayoutContent({ children }: { children: ReactNode }) {
   useAppShellViewport(); // frame = visible area (iOS keyboard) — hooks/useAppShellViewport.ts
   const { user, adminUser, signOut, loading: authLoading, isSuperAdmin, canManageSettings } = useAuth();
@@ -125,13 +128,19 @@ function AdminLayoutContent({ children }: { children: ReactNode }) {
   // เช็คเฉพาะบัญชีครู — แอดมินไม่ต้องผูก LINE
   const lineStatus = useTeacherLineStatus(adminUser?.role === 'teacher');
   // Desktop: collapse sidebar to an icon rail (persisted)
-  const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(() => {
+  const [railSaved, setRailSaved] = useState<boolean>(() => {
     if (typeof window !== 'undefined') return localStorage.getItem('sidebarCollapsed') === 'true';
     return false;
   });
   useEffect(() => {
-    if (typeof window !== 'undefined') localStorage.setItem('sidebarCollapsed', String(sidebarCollapsed));
-  }, [sidebarCollapsed]);
+    if (typeof window !== 'undefined') localStorage.setItem('sidebarCollapsed', String(railSaved));
+  }, [railSaved]);
+  // Pages that need the width start with the menu as a rail; opening it there does not change the saved choice
+  const wantsWidth = WIDE_PAGES.some((p) => pathname.startsWith(p));
+  const [railOpened, setRailOpened] = useState(false);
+  useEffect(() => { if (!wantsWidth) setRailOpened(false); }, [wantsWidth]);
+  const sidebarCollapsed = wantsWidth ? !railOpened : railSaved;
+  const setSidebarCollapsed = (collapsed: boolean) => (wantsWidth ? setRailOpened(!collapsed) : setRailSaved(collapsed));
   const [expandedItems, setExpandedItems] = useState<string[]>([]);
   const [navigating, setNavigating] = useState(false);
   
@@ -552,7 +561,7 @@ function AdminLayoutContent({ children }: { children: ReactNode }) {
                 <Button
                   variant="bare"
                   size="icon"
-                  onClick={() => setSidebarCollapsed((v) => !v)}
+                  onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
                   className={cn(
                     'hidden lg:inline-flex w-9 text-[#a99f99] hover:text-foreground',
                     sidebarCollapsed && 'lg:hidden lg:group-hover/logo:inline-flex'

@@ -2,7 +2,7 @@
 > What the app can do, in customer wording: what it does · what it uses/connects · limits · date.
 
 <!-- toc -->
-**Contents** (18)
+**Contents** (20)
 - Ad source on customers ("มาจากโฆษณา") — 2026-11-20
 - Meta Conversions API match keys — 2026-11-20
 - Summary page `/reports/summary` — 2026-11-20
@@ -21,6 +21,8 @@
 - Brand book — 2026-12-29
 - Marketing plans by special day — 2026-12-30
 - Phone app look — 2026-12-30
+- VEX parts library + 3D builder — 2026-12-31
+- Holidays move booked lessons — 2026-12-31
 <!-- /toc -->
 
 ---
@@ -82,5 +84,12 @@ Limits: content is edited in the source file, not in the page. Uses private stor
 Super admin only. "แผนการตลาด" (`/marketing/plans`) lists the year's camps in school breaks (Thai / international schools, draft weeks) and 18 special days with a draft idea, when to start and a status (has a plan / not done yet). A finished plan opens as tabs: overview with rounds to switch on per branch, one tab per theme (mission, sample table, how to build and shoot), scene and shopping list, giveaway with 3D model and print files, promotion with a ready post. Limits: list and plans are written in code, only the chosen rounds are saved from the page.
 
 ## Phone app look — 2026-12-30
-On a phone the staff app works like a native app: tabs at the bottom, a full menu page, pull down to refresh, forms opening as sheets from the bottom. Pages in the new look: Today, trial bookings, follow-up calls, classes and attendance, chat, teacher home, enrollments (list, detail, new) and leave/makeup. The computer layout is unchanged.
-Limits: other pages (parents, students, reports, class detail …) still use the older phone layout.
+On a phone the staff app works like a native app: tabs at the bottom, a full menu page, pull down to refresh, forms opening as sheets from the bottom. Pages in the new look: Today, trial bookings, follow-up calls, classes and attendance, chat, teacher home, enrollments, leave/makeup, parents, students and all reports. The computer layout is unchanged.
+Limits: settings, basic data, VEX, events, quiz and marketing pages still use the older phone layout.
+
+## VEX parts library + 3D builder — 2026-12-31
+Staff search 760 VEX parts (IQ 482, GO 75, V5 203), see size, part number and a 3D model they can turn. The builder opens on a start screen: choose GO, IQ or V5, continue unsaved work or open a saved model. Categories are icons on top, parts come up in a side panel in their real VEX colours, with a "used often" group. They pick a part, point at a hole or pin and it joins by itself (pins, screws, shafts with gears and wheels, tyres on hubs); batteries, brains, clips and sensors go into place too; drag the arrows to move or lift a part, turn, flip, slide, copy, move everything that is joined, undo, save for the team, list the parts needed, save a picture. "Take apart" shows how to build the model step by step with guide lines. GO and IQ parts mix; V5 is separate. A part that would run into another one turns red and cannot be dropped there. Saved models show their set logo and last save, and can be renamed; unsaved changes to a saved model sit on its own card. Works on computer and phone.
+Limits: staff only (VEX Robotics owns the models) · parts may overlap, no collision check · gears do not turn · about 220 IQ parts have an estimated colour · about 25 parts without holes or pins (belts, rubber bands, chain) only stand where you put them.
+
+## Holidays move booked lessons — 2026-12-31
+When a holiday is added after classes are already scheduled, the holidays page shows which lessons fall on it and offers to move them past the closure, extend the course end date and tell the parents on LINE (one short message: the holiday and the next lesson date). Lesson reminders and the teachers' daily summary skip holidays. Limits: parents without LINE linked must be told by phone.

@@ -10,8 +10,8 @@
 - 🎨 Apply the brand book to web + app — 2026-12-29
 - 📅 Marketing plans for the other special days and camps — 2026-12-30
 - 📣 Social content leftovers — 2026-12-30
-- 🗓️ Sessions left on holidays — 2026-12-30
 - 🔐 Supabase advisor leftovers — 2026-12-30
+- 🧹 Leftovers seen during the phone redesign — 2026-12-30
 <!-- /toc -->
 
 ---
@@ -73,8 +73,13 @@ Content folder `~/Projects/codelab/codelab-content/2027-01/`.
 - [ ] รอคุณแอม: VEX IQ China photos for the China album
 - [ ] Pre-Com post 27 Jan: `pre-com-2570.jpg` shows wrong ages, fix before use
 
-## 🗓️ Sessions left on holidays — 2026-12-30
-- [ ] รอคุณแอม: 64 class sessions between 24 Dec 2026 and 4 Jan 2027 are still `scheduled` although all 12 days are national holidays in `holidays` (เมืองทองธานี 41, พระราม 2 23; none checked in). Were they taught? If not, move or cancel them; `get_class_reminders` and the reminders route have no holiday check, and class reminders were logged during these days (latest 29 Dec), so parents may be reminded of closed days: fix that, and decide whether adding a holiday should shift existing sessions.
-
 ## 🔐 Supabase advisor leftovers — 2026-12-30
 - [ ] 102 warnings + 44 info left after the one RLS error was fixed (a618ccd). Not urgent; go through them by type.
+
+## 🧹 Leftovers seen during the phone redesign — 2026-12-30
+- [ ] `/reports/availability` is slow (7–10 s under load): `getDayConflicts` in `lib/utils/availability.ts` reads all classes, makeups and trials on every date change
+- [ ] `useAdminJson`: a failed load shows only a toast, the page then looks like "no data"
+- [ ] Dark mode on desktop: `CHART_COLORS.ink` line nearly invisible (`lib/chart-theme.ts`), selected `Tabs` bright white
+- [ ] Date picker "x" does nothing on chat-funnel, chat-admins, chat-export
+- [ ] `components/reports/report-phone.tsx` and `components/reports/phone/report-blocks.tsx` overlap: merge into one
+- [ ] `components/classes/makeup-class-dialog.tsx` is not imported anywhere: delete

@@ -16,22 +16,17 @@ Rules of what is built: `.claude/rules/design-system.md` → "Phone app shell".
 - 30 Dec 2026: ทดลองเรียน (list + detail), โทรตาม, คลาสเรียน + attendance checker, แชท, teacher home. Checked in 390/360px frames light/dark, desktop unchanged, production build OK. No data was saved while testing.
 - 30 Dec 2026: enrollments (list, detail, edit, by-class, new = `components/shared/compact-enrollment-form.tsx`) and /makeup (list, sheets, detail). Payment tabs no longer list cancelled enrollments. Nothing was submitted while testing.
 - 30 Dec 2026: 4 old bugs fixed (deposit, makeup detail save, bank account choice, cancelled in payment tabs) → `bugs/bugs_fixed.md`. All pushed (97558f1), Vercel deploy succeeded, `NPM_RC` works. No UAT cases: this project is not on the amgo board; checks are in `jobs/owner-checks.md`.
+- 30 Dec 2026: all other pages in the app look: class detail/new/edit, assistant, attendance (list, session picker, checker), parents, students, allergies, 15 reports — abee4c3. Chat list follows the top-bar branch (chats without a branch stay visible: 96% have none), branch picker on a trial booking without one, `paused` = พักเรียน everywhere, duplicate follow-up tab on `/trial` and dead enrollment/makeup files removed — f1a1ea5. Build + tsc OK, checked at 360/390px, nothing saved.
 
 ## Left
-- [ ] Deeper pages still in the old look on phones: class detail/new, parents, students, reports. Look rules: design-system.md "App look".
-- [ ] Top-bar branch picker does not filter the chat list.
-- [ ] Full-page checker `/attendance/[classId]/[sessionId]` keeps the old PageHeader on phones.
-- [ ] Trial booking without a branch: no control to set one on `/trial/[id]`.
-- [ ] Enrollment status `paused` has no label on the desktop list/detail (phone view has a tone in `enrollment-phone-view.tsx`).
-- [ ] Next 15+/React 19 upgrade → page slide transitions; then drop `scripts/sync-motion-css.mjs`.
-- [ ] รอคุณแอม: delete dead code? `unified-enrollment-form.tsx` + its steps, `makeup-detail-dialog.tsx`, `edit-makeup-schedule-dialog.tsx`.
-- [ ] รอคุณแอม: drop the "ควรโทรตาม" list on `/trial`? Same list as the โทรตาม tab (`/followups`).
+- [x] Pushed f1a1ea5 + abee4c3 to main (97558f1..9331db7, 2026-12-31).
+- [ ] รอคุณแอม: try branch `upgrade-next-16` (Next 16.5, React 19.3, page slides; `components/layout/page-slide.tsx`), then merge to main. tsc + build pass; never opened in a browser: Claude may not start a server. Needs a Vercel preview (push of the branch) or the owner running it.
 
 ## Resume note
-Resume at: class detail `/classes/[id]` in the phone look, then parents and students.
+Resume at: get the upgrade branch opened in a browser, then merge.
 ### State
-Everything committed and pushed. No scaffolding in the repo.
+Branch `upgrade-next-16` (8aa0764, local only, never pushed) is one commit on top of main abee4c3. Checked 2026-12-31: main is 13 commits ahead and a merge conflicts in `app/globals.css` only; run tsc + build again after merging (VEX builder is new since); worktree in the session scratchpad (may be cleaned: the branch stays). After merging, `npm install` and restart the dev server.
 ### Gotchas
-Phone look applies below `lg` only; desktop must stay unchanged. Production has real customers: block saves while testing (`knowledge/learning/dev-server.md`). Starting a dev or production server is denied for Claude; use the one the owner runs on port 3003.
+Do not merge untested. Check login (middleware is now `proxy.ts`), LINE callback, `/trial/[id]`, print/export image, charts, and the slide on a phone (top bar and tab bar must stay still). LIFF pages too.
 ### Read first
-`.claude/rules/design-system.md` "Phone app shell" + "App look" · approved design link at the top of this file.
+`.claude/rules/design-system.md` "Phone app shell".
