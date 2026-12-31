@@ -56,7 +56,8 @@ const takesAxle = (j: Joint) => isHole(j) || j.k === 4
 export function joinMode(a: Joint, b: Joint): JoinMode | null {
   if (a.f !== b.f) return null
   if (a.k > b.k) [a, b] = [b, a]
-  if (isHole(a) && b.k === 2) return b.r <= a.r + 0.35 && b.r >= a.r * 0.7 ? 'peg' : null
+  // V5 threads: motors, nuts … are drawn with the hole of the thread's core, up to 0.7 narrower than the screw
+  if (isHole(a) && b.k === 2) return b.r <= a.r + (a.f === 'v5' && a.k === 0 ? 0.72 : 0.35) && b.r >= a.r * 0.7 ? 'peg' : null
   if (b.k === 3 && takesAxle(a)) return b.r <= a.r + 0.1 && a.r <= b.r * 1.6 ? 'axle' : null
   if (a.k === 2 && b.k === 4) return a.f === 'v5' && a.r <= b.r * 1.45 ? 'peg' : null // spacers and wheels on screws
   if (a.k === 3 && b.k === 4) return a.r <= b.r + 0.1 ? 'axle' : null

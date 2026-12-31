@@ -53,7 +53,9 @@ export function parseBuildData(raw: any): BuildData {
     s: Object.keys(PART_SYSTEMS).includes(raw.s) ? raw.s : undefined,
     parts: parts.map((p: any) => {
       if (typeof p?.id !== 'string' || !/^[\w.-]{1,80}$/.test(p.id) || !nums(p.p, 3) || !nums(p.q, 4)) throw new Error('ข้อมูลโมเดลไม่ถูกต้อง')
-      return { id: p.id, p: p.p, q: p.q }
+      if (p.on === undefined) return { id: p.id, p: p.p, q: p.q }
+      if (!nums(p.on, 2) || p.on[0] === p.on[1] || !p.on.every((i: number) => Number.isInteger(i) && i >= 0 && i < parts.length)) throw new Error('ข้อมูลโมเดลไม่ถูกต้อง')
+      return { id: p.id, p: p.p, q: p.q, on: [p.on[0], p.on[1]] as [number, number] }
     }),
   }
   const { system, mixed } = systemOfBuild(data)

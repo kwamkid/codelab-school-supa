@@ -4,17 +4,18 @@
 // The model being built is kept in localStorage as a draft; unsaved work that is left for another model moves to
 // KEPT_KEY and stays on the start page, so nothing asks before starting or opening.
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { toast } from 'sonner'
 import {
-  Camera, Check, ChevronsDown, ChevronsUp, Copy, FilePlus2, FlipHorizontal2, FlipVertical2, House, Layers, Link2, ListChecks,
-  Maximize, Move, Pencil, Redo2, RotateCw, Save, SaveAll, SkipForward, Trash2, Undo2, X, type LucideIcon,
+  Cable, Camera, Check, ChevronsDown, ChevronsUp, Copy, FilePlus2, FlipHorizontal2, FlipVertical2, House, Layers, Link2, ListChecks,
+  Maximize, Move, Pencil, Play, Redo2, RotateCw, Save, SaveAll, SkipForward, Trash2, Undo2, X, type LucideIcon,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { PageLoading } from '@/components/ui/loading'
 import { Tooltip } from '@/components/ui/tooltip'
 import { authFetch } from '@/lib/auth-fetch'
+import { LOOPS } from '@/lib/vex/loops'
 import { loadCatalog, loadPictures } from '@/lib/vex/part-files'
 import { partCategories } from '@/lib/vex/part-groups'
 import { MIXED_BUILD, PART_SYSTEMS, PART_SYSTEM_LOGO, USABLE_IN, systemOfBuild, systemOfPart, type BuildData, type PartSystem, type PartsCatalog, type PlacedPart } from '@/lib/vex/parts'
@@ -22,6 +23,7 @@ import { NameDialog, PartsListDialog } from './dialogs'
 import { BuilderEngine, type BuilderState } from './engine'
 import { GuideBar } from './guide-bar'
 import { BuilderHome, renameBuild, type Unfinished } from './home'
+import { MotionBar } from './motion-bar'
 import { PartsBar } from './parts-bar'
 
 const DRAFT_KEY = 'vex-builder-draft'
@@ -274,6 +276,7 @@ export default function Builder() {
   }
   const goHome = () => {
     eng().stopGuide()
+    eng().stopMotion()
     eng().cancel()
     setThumb(eng().snapshot())
     setView('home')
@@ -302,6 +305,10 @@ export default function Builder() {
       e.preventDefault()
       return step[e.code]()
     }
+    if (state?.motion) {
+      if (e.code === 'Escape') eng.stopMotion() // the other keys: motion-bar.tsx
+      return
+    }
     const mod = e.metaKey || e.ctrlKey
     const act: Record<string, () => void> = mod
       ? { KeyZ: () => (e.shiftKey ? eng.redo() : eng.undo()), KeyY: () => eng.redo(), KeyS: quickSave, KeyA: () => eng.selectAll(), KeyD: () => eng.carry(true) }
@@ -309,7 +316,7 @@ export default function Builder() {
           KeyR: () => eng.turn(e.shiftKey ? 15 : 90), KeyF: () => eng.tip('x'), KeyG: () => eng.tip('z'), KeyN: () => eng.nextJoint(e.shiftKey ? -1 : 1),
           BracketLeft: () => eng.slide(-1), BracketRight: () => eng.slide(1), ArrowDown: () => eng.slide(-1), ArrowUp: () => eng.slide(1), KeyM: () => eng.carry(false), KeyD: () => eng.carry(true), KeyJ: () => eng.selectJoined(),
           Delete: () => eng.remove(), Backspace: () => eng.remove(), Enter: () => eng.confirm(),
-          Escape: () => (state?.placing ? eng.cancel() : eng.clearSelection()),
+          Escape: () => (state?.placing || state?.looping ? eng.cancel() : eng.clearSelection()),
         }
     const run = act[e.code]
     if (!run || (e.code === 'Enter' && el.closest('button'))) return
@@ -328,10 +335,25 @@ export default function Builder() {
   }, [])
   const hint = useCallback((id: string) => engine.current?.prefetch(id), [])
 
+  /** a mode that only shows the model */
+  const showing = !!state?.guide || !!state?.motion
+  const bottom = useRef<HTMLDivElement>(null)
+  // The guide / motion panel covers part of the view: the camera keeps the model above it
+  useLayoutEffect(() => {
+    const panel = bottom.current
+    if (!showing || !panel) return
+    const measure = () => engine.current?.setFoot(panel.offsetHeight)
+    measure()
+    const watch = new ResizeObserver(measure)
+    watch.observe(panel)
+    return () => { watch.disconnect(); engine.current?.setFoot(0) }
+  }, [showing])
   if (!catalog) return <PageLoading />
 
   const placing = state?.placing
   const guide = state?.guide
+  const motion = state?.motion
+  const looping = state?.looping
   const count = state?.count ?? 0
   const selected = state?.selected.length ?? 0
   const label = (ids: string[]) => (ids.length === 1 ? byId.get(ids[0])?.name ?? 'ชิ้นส่วน' : `${ids.length} ชิ้น`)
@@ -347,23 +369,24 @@ export default function Builder() {
         </Tooltip>
         <div className="builder-title">
           <Tooltip label={doc.canEdit ? 'เปลี่ยนชื่อ' : ''} box="inline-flex">
-            <Button variant="ghost" className="max-w-full px-2" aria-label={`เปลี่ยนชื่อโมเดล ${doc.name || 'โมเดลใหม่'}`} onClick={() => setDialog('rename')} disabled={!doc.canEdit || !!guide}>
+            <Button variant="ghost" className="max-w-full px-2" aria-label={`เปลี่ยนชื่อโมเดล ${doc.name || 'โมเดลใหม่'}`} onClick={() => setDialog('rename')} disabled={!doc.canEdit || showing}>
               <span className="truncate font-semibold">{doc.name || 'โมเดลใหม่'}{dirty && count ? ' *' : ''}</span><Pencil className="text-muted-foreground" />
             </Button>
           </Tooltip>
         </div>
-        {!guide && (
+        {!showing && (
           <>
             <Tooltip label="เริ่มโมเดลเปล่า ไม่บันทึกอันเดิม" box="inline-flex"><Button variant="ghost" className="px-3" aria-label="ใหม่" onClick={() => startNew(doc.system)}><FilePlus2 /><span className="hidden sm:inline">ใหม่</span></Button></Tooltip>
             {doc.id && <span className="hidden sm:inline-flex"><Tool icon={SaveAll} label="บันทึกเป็นโมเดลใหม่" onClick={() => setDialog('name')} disabled={!count || saving} /></span>}
             <Tooltip label="บันทึก (Ctrl+S)" box="inline-flex"><Button variant="ghost" className="px-3" aria-label="บันทึก" onClick={quickSave} disabled={!count || saving}><Save /><span className="hidden sm:inline">บันทึก</span></Button></Tooltip>
+            <Tooltip label="ให้มอเตอร์ขยับแขน กริปเปอร์ และล้อ" box="inline-flex"><Button variant="outline" className="px-3 sm:px-5" aria-label="ลองขยับ" onClick={() => eng().startMotion()} disabled={count < 2 || state?.loading}><Play /><span className="hidden sm:inline">ลองขยับ</span></Button></Tooltip>
             <Tooltip label="ดูวิธีประกอบ ถอดออกทีละขั้น" box="inline-flex"><Button className="px-3 sm:px-5" aria-label="ถอดทีละขั้น" onClick={() => eng().startGuide()} disabled={count < 2 || state?.loading}><Layers /><span className="hidden sm:inline">ถอดทีละขั้น</span></Button></Tooltip>
           </>
         )}
       </header>
 
       <div className="builder-main">
-        {!guide && view === 'work' && <PartsBar key={round} catalog={catalog} system={doc.system} activeId={placing && !placing.moving && placing.ids.length === 1 ? placing.ids[0] : undefined} startOpen={!count && !placing} onPick={take} onHint={hint} />}
+        {!showing && view === 'work' && <PartsBar key={round} catalog={catalog} system={doc.system} activeId={placing && !placing.moving && placing.ids.length === 1 ? placing.ids[0] : undefined} startOpen={!count && !placing} onPick={take} onHint={hint} />}
         <div className="builder-stage">
           <div ref={box} className="builder-canvas" data-placing={!!placing} />
           {count === 0 && !placing && !state?.loading && (
@@ -371,16 +394,23 @@ export default function Builder() {
           )}
 
           <div className="builder-tools">
-            {!guide && <Tool side="left" icon={Undo2} label="ย้อนกลับ (Ctrl+Z)" onClick={() => eng().undo()} disabled={!state?.canUndo} />}
-            {!guide && <Tool side="left" icon={Redo2} label="ทำซ้ำ (Ctrl+Shift+Z)" onClick={() => eng().redo()} disabled={!state?.canRedo} />}
+            {!showing && <Tool side="left" icon={Undo2} label="ย้อนกลับ (Ctrl+Z)" onClick={() => eng().undo()} disabled={!state?.canUndo} />}
+            {!showing && <Tool side="left" icon={Redo2} label="ทำซ้ำ (Ctrl+Shift+Z)" onClick={() => eng().redo()} disabled={!state?.canRedo} />}
             <Tool side="left" icon={Maximize} label="ดูทั้งโมเดล" onClick={() => eng().fit()} />
             <Tool side="left" icon={ListChecks} label="ชิ้นส่วนที่ใช้" onClick={() => { setList(eng().data().parts); setDialog('list') }} disabled={!count} />
             <Tool side="left" icon={Camera} label="บันทึกเป็นรูป" onClick={picture} disabled={!count} />
           </div>
 
-          <div className="builder-bottom">
+          <div ref={bottom} className="builder-bottom">
             {state?.loading && <p className="builder-hint">กำลังโหลดชิ้นส่วน...</p>}
             {guide && <GuideBar guide={guide} catalog={byId} engine={eng} />}
+            {motion && <MotionBar motion={motion} engine={eng} />}
+            {looping && (
+              <div className="builder-bar px-3">
+                <span className="py-2 text-base"><span className="font-semibold">{byId.get(looping.id)?.name}</span> · แตะ{LOOPS[looping.id].kind === 'chain' ? 'เฟืองโซ่' : 'รอก'}{looping.picked ? 'ตัวที่สอง' : 'ตัวแรก'}</span>
+                <Tool icon={X} label="เลิกคล้อง (Esc)" onClick={() => eng().cancel()} />
+              </div>
+            )}
             {placing && (
               <>
                 <p className="builder-hint">
@@ -401,13 +431,14 @@ export default function Builder() {
                 </div>
               </>
             )}
-            {!placing && selected > 0 && (
+            {!placing && !looping && selected > 0 && (
               <>
                 <p className="builder-hint"><span className="font-semibold">เลือก {label(state!.selectedIds)}</span> · ลากลูกศรเพื่อเลื่อนหรือยกขึ้น</p>
                 <div className="builder-bar">
                   <Tool icon={Move} label="ย้าย (M)" onClick={() => eng().carry(false)} />
                   <Tool icon={RotateCw} label="หมุน 90° (R)" onClick={() => eng().turn(90)} />
                   <Tooltip label="หยิบชิ้นเหมือนกันอีกชิ้นมาวาง (D)" box="inline-flex"><Button variant="ghost" className="px-3" onClick={() => eng().carry(true)}><Copy /> ทำสำเนา</Button></Tooltip>
+                  {state?.canLoop && <Button variant="ghost" className="px-3" onClick={() => eng().startLoop(state.canLoop!)}><Cable /> {LOOPS[state.canLoop].kind === 'chain' ? 'คล้องโซ่' : 'คล้องสายพาน'}</Button>}
                   <Tool icon={Link2} label="เลือกทุกชิ้นที่ต่อกันอยู่ (J)" onClick={() => eng().selectJoined()} />
                   <Tool icon={Trash2} label="ลบ (Delete)" danger onClick={() => eng().remove()} />
                   <Tool icon={X} label="เลิกเลือก (Esc)" onClick={() => eng().clearSelection()} />

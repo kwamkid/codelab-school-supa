@@ -43,6 +43,8 @@ export interface PlacedPart {
   id: string
   p: [number, number, number]
   q: [number, number, number, number]
+  /** chain or belt: the two parts (places in the list) it runs over */
+  on?: [number, number]
 }
 export interface BuildData {
   v: 1

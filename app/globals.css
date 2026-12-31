@@ -1416,6 +1416,21 @@ button.branch-compact[role='combobox'] { position: relative; width: auto; min-wi
   .guide-progress::-moz-progress-bar { @apply rounded-full bg-primary; }
   .guide-keys { @apply flex flex-wrap items-center justify-center gap-1; }
   .guide-count { @apply shrink-0 text-right text-base font-semibold; }
+  /* motion mode */
+  .motion-card { @apply max-w-2xl gap-1 select-none; }
+  .motion-title { @apply px-1 pr-24 text-base text-muted-foreground; min-height: 2.25rem; line-height: 2.25rem; }
+  .motion-rows { @apply flex flex-col gap-2 overflow-y-auto; max-height: 42vh; }
+  .motion-row { @apply flex items-center gap-2 px-1; }
+  .motion-name { @apply text-base font-semibold leading-snug; }
+  .motion-train { @apply text-base leading-snug text-muted-foreground; }
+  .motion-end { @apply ml-2 font-normal text-amber-700 dark:text-amber-300; }
+  .motion-key { @apply shrink-0 px-4; touch-action: none; }
+  .motion-key:active { @apply border-primary bg-primary text-primary-foreground; }
+  .motion-key[data-end='true'] { @apply opacity-50; }
+  .motion-pad { @apply grid shrink-0 gap-1; grid-template-columns: repeat(3, 2.75rem); }
+  .motion-pad .motion-key { @apply w-11 px-0; }
+  .motion-pad > :first-child { grid-column: 2; }
+  .motion-pad > :nth-child(2) { grid-column: 1; }
   /* start page */
   .builder-home { @apply absolute inset-0 z-30 overflow-y-auto bg-background; }
   .builder-home-in { @apply mx-auto max-w-6xl space-y-8 p-4 pb-12 md:p-8; }

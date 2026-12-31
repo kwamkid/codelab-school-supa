@@ -32,7 +32,26 @@ const sheet = (cols: number, rows: number, rim: boolean): Row[] => {
 }
 const posts = [-6.35, 6.35].flatMap((x) => [-6.35, 6.35].map((y) => face(x, y, 1.6, UP)))
 
+/** Square bore of the high strength wheels, gears and sprockets: a shaft insert goes in from either side (middle hole at x = z = 0, axis y). */
+const bore = (half: number): Row[] => [1, -1].map((s) => dock(-3, [0, s * half, 0], [0, s, 0], [1, 0, 0], 90))
+const insert: Row[] = [dock(3, [0, 0, -1], UP, [1, 0, 0], 90)]
+const HS_BORES: Record<number, string[]> = {
+  6.35: [
+    '276-8106', '276-8098', '276-8026', '276-7771', '276-3526', '276-3525', '276-8107', '276-8103', '276-8030', '276-2251', '276-8328', '276-7572', '276-8329',
+    '276-8330', '276-7747', '276-7573', '276-7748', '276-7573-v2', '276-7749',
+  ],
+  6.67: ['276-3876', '276-3877', '276-3878', '276-3879', '276-3880'],
+  6.99: ['276-2185'],
+  8.25: ['276-1489', '276-1496', '276-1497'],
+  9.96: ['276-1902'],
+  4.94: ['276-5034', '276-5035', '276-3438'],
+}
+
 export const EXTRA_JOINTS: Record<string, Row[]> = {
+  ...Object.fromEntries(Object.entries(HS_BORES).flatMap(([half, ids]) => ids.map((id) => [`v5_${id}`, bore(Number(half))]))),
+  'v5_276-3881': insert,
+  'v5_276-3881-v2': insert,
+
   // IQ 2nd gen: the battery slides into the brain from below, its button end sticks out
   'iq_g2-228-6480': [dock(1, [49.45, 0, -5.71], DOWN, [1, 0, 0])],
   'iq_g2-228-7045': [dock(-1, [52.7, 11.95, 0], [0, 1, 0], [1, 0, 0])],

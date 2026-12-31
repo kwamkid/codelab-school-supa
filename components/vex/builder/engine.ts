@@ -1,13 +1,17 @@
 // components/vex/builder/engine.ts — the 3D side of the builder: scene, pointer, joining, undo. No React.
 // The model is a plain list of placed parts; every change replaces the list, so undo = the previous list.
 // What is being placed (a new part, or picked-up ones) is the "ghost": one rigid group with its own joints.
-// Guide mode only moves the drawn copies: the model itself is never touched by it.
+// Guide mode and motion mode only move the drawn copies: the model itself is never touched by them.
+// A chain or belt is an item with `on` (the two wheels it runs over); its shape is made from where they are.
 
 import * as T from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { TransformControls } from 'three/examples/jsm/controls/TransformControls.js'
 import { overlaps, type Solid } from '@/lib/vex/collide'
 import { planGuide, type GuideStep } from '@/lib/vex/guide'
+import { fitLoop, LOOPS, wheelAxis, type LoopFit, type LoopWheel } from '@/lib/vex/loops'
+import { MotionSim, type Control, type DriveInfo } from '@/lib/vex/motion'
+import { LoopShape } from './loop-shape'
 import { loadPartModel, type PartModel } from '@/lib/vex/part-model'
 import type { BuildData, VexPart } from '@/lib/vex/parts'
 import { familyOf, isJoined, joinMode, jointSegment, moveJoint, pullIn, rankJoints, restingQuat, SLIDE_STEP, solveJoin, type Joint, type JoinMode } from '@/lib/vex/snap'
@@ -17,9 +21,13 @@ interface Placed {
   id: string
   p: T.Vector3
   q: T.Quaternion
+  /** chain or belt: uids of its two wheels */
+  on?: [number, number]
 }
 interface Shown {
   item: Placed
+  /** chain or belt */
+  loop?: LoopShape
   obj: T.Group
   joints: Joint[]
   radius: number
@@ -67,6 +75,22 @@ interface Guide {
   finish: (() => void) | null
 }
 
+interface Motion {
+  sim: MotionSim
+  /** uid per part of the solver */
+  uids: number[]
+  /** chains and belts, in the solver's order */
+  loops: number[]
+  /** what is held down now: control number → way */
+  held: Map<number, 1 | -1>
+  steer: { ahead: number; left: number }
+  /** controls that cannot go further that way */
+  stuck: Map<number, 1 | -1>
+  frame: number
+  last: number
+  eye: T.Vector3
+}
+
 export interface BuilderState {
   count: number
   selected: number[]
@@ -79,9 +103,18 @@ export interface BuilderState {
   revision: number
   /** take-apart guide: `at` of `total` steps are in place, `parts` = the ones floating */
   guide: { at: number; total: number; parts: string[] } | null
+  /** motion mode: what the motors move */
+  motion: { controls: (Pick<Control, 'kind' | 'motors' | 'train' | 'ratio' | 'rpm'> & { stuck: 1 | -1 | 0 })[]; drive: DriveInfo | null } | null
+  /** putting a chain or belt on: its part and how many wheels are picked */
+  looping: { id: string; picked: number } | null
+  /** the two selected parts are wheels a chain or belt fits */
+  canLoop: string | null
 }
 
 const GUIDE_MS = 650
+/** Driving in motion mode: mm and radians per second */
+const DRIVE_MM_S = 420
+const TURN_RAD_S = 1.7
 const FLOOR_STEP = 6.35
 const CELL = 12.7
 const REACH_PX = 30
@@ -136,6 +169,8 @@ export class BuilderEngine {
   private watcher: ResizeObserver
   private dead = false
   private guide: Guide | null = null
+  private motion: Motion | null = null
+  private looping: { id: string; first: number | null } | null = null
   private told = ''
   private triangles = new Map<string, Float32Array>()
 
@@ -214,11 +249,15 @@ export class BuilderEngine {
     cancelAnimationFrame(this.frame)
     if (this.guide) cancelAnimationFrame(this.guide.frame)
     this.guide?.lines.geometry.dispose()
+    if (this.motion) cancelAnimationFrame(this.motion.frame)
     this.watcher.disconnect()
     this.arrows.detach()
     this.arrows.dispose()
     this.orbit.dispose()
-    this.shown.forEach((s) => this.tint(s.obj, null))
+    this.shown.forEach((s) => {
+      this.tint(s.obj, null)
+      s.loop?.dispose()
+    })
     if (this.ghost) this.tint(this.ghost.obj, null)
     this.grid.dispose()
     this.dots.geometry.dispose()
@@ -236,25 +275,49 @@ export class BuilderEngine {
     })
   }
 
+  /** see setFoot */
+  private foot = 0
+
   private resize = () => {
     const w = this.box.clientWidth
     const h = this.box.clientHeight
     if (!w || !h) return
     this.renderer.setSize(w, h)
     this.camera.aspect = w / h
-    this.camera.updateProjectionMatrix()
+    this.setLens()
     this.renderer.render(this.scene, this.camera) // at once: setSize blanked the canvas
   }
 
-  /** Camera back to a view of the whole model. `room` = distance factor, `lift` = how far above the middle it sits (share of its radius). */
-  fit(room = this.guide ? 1.45 : 1.1, lift = this.guide ? 0.4 : 0) {
+  /** The picture moves up by half of what a panel covers, so the middle of the view is the middle of the free part. */
+  private setLens(foot = this.foot) {
+    const w = this.box.clientWidth
+    const h = this.box.clientHeight
+    if (foot) this.camera.setViewOffset(w, h, 0, foot / 2, w, h)
+    else this.camera.clearViewOffset()
+    this.camera.updateProjectionMatrix()
+  }
+
+  /** Height in px that the guide / motion panel covers at the bottom. */
+  setFoot(px: number) {
+    const h = this.box.clientHeight
+    const foot = Math.min(Math.max(0, Math.round(px)), Math.round(h * 0.6))
+    if (foot === this.foot) return
+    const first = !this.foot || !foot
+    this.foot = foot
+    this.setLens()
+    if (first) this.fit()
+    else this.draw()
+  }
+
+  /** Camera back to a view of the whole model. `room` = distance factor. */
+  fit(room = this.motion ? 1.3 : 1.1, foot = this.foot) {
     const box = new T.Box3()
     this.shown.forEach((s) => box.expandByObject(s.obj))
     if (box.isEmpty()) box.set(new T.Vector3(-70, 0, -70), new T.Vector3(70, 20, 70))
     const ball = box.getBoundingSphere(new T.Sphere())
-    const half = (this.camera.fov / 2) * (Math.PI / 180)
-    const dist = Math.max(60, (ball.radius / Math.sin(half) / Math.min(1, this.camera.aspect)) * room)
-    ball.center.y -= ball.radius * lift
+    const free = (this.box.clientHeight - foot) / (this.box.clientHeight || 1)
+    const half = Math.atan(Math.tan((this.camera.fov / 2) * (Math.PI / 180)) * Math.min(free, this.camera.aspect))
+    const dist = Math.max(60, (ball.radius / Math.sin(half)) * room)
     this.orbit.target.copy(ball.center)
     this.camera.position.copy(ball.center).add(new T.Vector3(0.6, 0.75, 0.9).normalize().multiplyScalar(dist))
     this.orbit.update()
@@ -268,6 +331,7 @@ export class BuilderEngine {
     const target = this.orbit.target.clone()
     const lit = Array.from(this.selected)
     this.select([], true)
+    this.setLens(0)
     this.fit(0.92, 0)
     this.shoot()
     const from = this.renderer.domElement
@@ -279,6 +343,7 @@ export class BuilderEngine {
     const ctx = small.getContext('2d')!
     ctx.imageSmoothingQuality = 'high'
     ctx.drawImage(from, (from.width - w) / 2, (from.height - h) / 2, w, h, 0, 0, 400, 300)
+    this.setLens()
     this.select(lit, true)
     this.camera.position.copy(eye)
     this.orbit.target.copy(target)
@@ -358,15 +423,39 @@ export class BuilderEngine {
     }
   }
 
+  /** A wheel as a chain or belt sees it. */
+  private wheelOf(uid: number): LoopWheel | null {
+    const s = this.shown.get(uid)
+    const axis = s && wheelAxis(s.item.p, s.joints)
+    return axis ? { ...axis, name: this.catalog.get(s!.item.id)?.name ?? '' } : null
+  }
+
+  private syncLoop(item: Placed) {
+    const old = this.shown.get(item.uid)
+    const [a, b] = item.on!.map((uid) => this.wheelOf(uid))
+    if (!a || !b) return
+    const loop = old?.loop ?? new LoopShape(LOOPS[item.id])
+    const p = loop.fit(a, b)
+    if (!old) {
+      loop.obj.userData = { uid: item.uid }
+      this.scene.add(loop.obj)
+    }
+    loop.obj.position.copy(p)
+    loop.obj.updateMatrixWorld(true)
+    this.shown.set(item.uid, { item: { ...item, p }, obj: loop.obj, loop, joints: [], radius: loop.radius })
+  }
+
   private sync() {
     const keep = new Set(this.items.map((i) => i.uid))
     this.shown.forEach((s, uid) => {
       if (keep.has(uid)) return
       this.tint(s.obj, null)
       this.scene.remove(s.obj)
+      s.loop?.dispose()
       this.shown.delete(uid)
     })
     for (const item of this.items) {
+      if (item.on) continue
       const old = this.shown.get(item.uid)
       if (old && old.item === item) continue
       const model = this.models.get(item.id)
@@ -386,6 +475,7 @@ export class BuilderEngine {
         radius: Math.hypot(...model.size) / 2,
       })
     }
+    this.items.forEach((item) => item.on && this.syncLoop(item))
     this.selected.forEach((uid) => keep.has(uid) || this.selected.delete(uid))
     this.placeArrows()
     this.draw()
@@ -394,9 +484,22 @@ export class BuilderEngine {
   private commit(items: Placed[]) {
     this.past = [...this.past, this.items].slice(-HISTORY)
     this.future = []
-    this.items = items
+    const uids = new Set(items.map((i) => i.uid))
+    const whole = items.filter((i) => !i.on || i.on.every((uid) => uids.has(uid)))
+    this.items = whole
     this.revision++
     this.sync()
+    // a chain stays only while its two wheels still line up
+    const off = whole.filter((i) => {
+      if (!i.on) return false
+      const [a, b] = i.on.map((uid) => this.wheelOf(uid))
+      return !a || !b || !fitLoop(a, b, i.id).ok
+    })
+    if (off.length) {
+      this.items = whole.filter((i) => !off.includes(i))
+      this.sync()
+      this.onError('ถอดโซ่หรือสายพานออกให้แล้ว เพราะเฟืองสองตัวไม่ตรงกัน')
+    }
     this.emit()
   }
 
@@ -413,6 +516,12 @@ export class BuilderEngine {
       loading: this.loading > 0,
       revision: this.revision,
       guide: this.guide && { at: this.guide.at, total: this.guide.steps.length, parts: this.floating().map((m) => this.shown.get(this.guide!.uids[m.part])!.item.id) },
+      motion: this.motion && {
+        controls: this.motion.sim.controls.map(({ kind, motors, train, ratio, rpm }, i) => ({ kind, motors, train, ratio, rpm, stuck: this.motion!.stuck.get(i) ?? 0 })),
+        drive: this.motion.sim.driveInfo,
+      },
+      looping: this.looping && { id: this.looping.id, picked: this.looping.first === null ? 0 : 1 },
+      canLoop: this.loopOfSelected(),
     }
     const text = JSON.stringify(now)
     if (text === this.told) return
@@ -422,9 +531,13 @@ export class BuilderEngine {
 
   data(): BuildData {
     const n = (v: number) => Math.round(v * 1e5) / 1e5
+    const place = new Map(this.items.map((i, k) => [i.uid, k]))
     return {
       v: 1,
-      parts: this.items.map(({ id, p, q }) => ({ id, p: [n(p.x), n(p.y), n(p.z)], q: [n(q.x), n(q.y), n(q.z), n(q.w)] })),
+      parts: this.items.map(({ id, p, q, on }) => ({
+        id, p: [n(p.x), n(p.y), n(p.z)], q: [n(q.x), n(q.y), n(q.z), n(q.w)],
+        ...(on && { on: [place.get(on[0])!, place.get(on[1])!] as [number, number] }),
+      })),
     }
   }
 
@@ -432,16 +545,23 @@ export class BuilderEngine {
   async open(data: BuildData): Promise<boolean> {
     const mine = ++this.ticket
     try {
-      await this.need(data.parts.map((p) => p.id))
+      await this.need(data.parts.filter((p) => !p.on).map((p) => p.id))
     } catch (e) {
       this.onError(e instanceof Error ? e.message : 'เปิดโมเดลไม่สำเร็จ')
       return false
     }
     if (this.dead || mine !== this.ticket) return false
     this.stopGuide()
+    this.stopMotion()
+    this.looping = null
     this.dropGhost()
     this.selected.clear()
-    this.items = data.parts.map((p) => ({ uid: this.nextUid++, id: p.id, p: new T.Vector3(...p.p), q: new T.Quaternion(...p.q).normalize() }))
+    const first = this.nextUid
+    this.nextUid += data.parts.length
+    this.items = data.parts.map((p, i) => ({
+      uid: first + i, id: p.id, p: new T.Vector3(...p.p), q: new T.Quaternion(...p.q).normalize(),
+      ...(p.on && { on: [first + p.on[0], first + p.on[1]] as [number, number] }),
+    }))
     this.past = []
     this.future = []
     this.sync()
@@ -451,7 +571,7 @@ export class BuilderEngine {
   }
 
   undo() {
-    if (this.guide) return
+    if (this.busy) return
     this.cancel()
     const last = this.past.pop()
     if (!last) return
@@ -460,7 +580,7 @@ export class BuilderEngine {
   }
 
   redo() {
-    if (this.guide) return
+    if (this.busy) return
     this.cancel()
     const next = this.future.pop()
     if (!next) return
@@ -474,6 +594,11 @@ export class BuilderEngine {
     this.select([])
     this.sync()
     this.emit()
+  }
+
+  /** A mode that only shows the model: nothing can be changed. */
+  private get busy() {
+    return !!this.guide || !!this.motion
   }
 
   // ── selection ──
@@ -498,7 +623,7 @@ export class BuilderEngine {
   }
 
   selectAll() {
-    if (this.guide) return
+    if (this.busy) return
     this.cancel()
     this.select(this.items.map((i) => i.uid))
   }
@@ -527,7 +652,7 @@ export class BuilderEngine {
   // ── arrows ──
   private placeArrows() {
     if (this.drag) return
-    if (!this.selected.size || this.ghost || this.guide) {
+    if (!this.selected.size || this.ghost || this.busy) {
       this.arrows.detach()
       return
     }
@@ -628,7 +753,7 @@ export class BuilderEngine {
         const gap = s.item.p.distanceTo(part.p)
         if (skip.has(uid) || gap > s.radius + radius) continue
         const other = this.catalog.get(s.item.id)
-        if (!other || SOFT.test(other.name)) continue
+        if (s.loop || !other || SOFT.test(other.name)) continue
         // teeth of two gears reach into each other, turned or not
         if (mine.c === 'gear' && other.c === 'gear' && gap > 0.6 * Math.max(...model.size, ...this.models.get(other.id)!.size) * 0.5) continue
         if (performance.now() > until) return null
@@ -658,7 +783,7 @@ export class BuilderEngine {
   }
 
   remove() {
-    if (this.guide) return
+    if (this.busy) return
     if (this.ghost?.moving.length) {
       const gone = new Set(this.ghost.moving)
       this.dropGhost()
@@ -674,7 +799,9 @@ export class BuilderEngine {
   // ── the part in hand ──
   /** Start placing a new part from the list. */
   async take(id: string) {
-    if (this.guide) return
+    if (this.busy) return
+    if (LOOPS[id]) return this.startLoop(id)
+    this.looping = null
     const mine = ++this.ticket
     try {
       await this.need([id])
@@ -689,8 +816,8 @@ export class BuilderEngine {
 
   /** Pick the selected parts up (move), or carry a copy of them. */
   carry(copy: boolean) {
-    if (this.guide) return
-    const picked = this.items.filter((i) => this.selected.has(i.uid))
+    if (this.busy) return
+    const picked = this.items.filter((i) => this.selected.has(i.uid) && !i.on)
     if (!picked.length) return
     const lead = picked[0]
     const back = lead.q.clone().invert()
@@ -726,7 +853,7 @@ export class BuilderEngine {
     const free = all.filter((j) => !used.has(j))
     this.tint(obj, 'ghost')
     this.scene.add(obj)
-    moving.forEach((uid) => {
+    this.withLoops(moving).forEach((uid) => {
       const s = this.shown.get(uid)
       if (s) s.obj.visible = false
     })
@@ -744,7 +871,7 @@ export class BuilderEngine {
     if (!g) return
     this.tint(g.obj, null)
     this.scene.remove(g.obj)
-    g.moving.forEach((uid) => {
+    this.withLoops(g.moving).forEach((uid) => {
       const s = this.shown.get(uid)
       if (s) s.obj.visible = true
     })
@@ -756,6 +883,11 @@ export class BuilderEngine {
   /** Put it back / stop placing. */
   cancel() {
     this.ticket++
+    if (this.looping) {
+      this.looping = null
+      this.select([])
+      this.emit()
+    }
     if (!this.ghost) return
     this.dropGhost()
     this.emit()
@@ -788,7 +920,7 @@ export class BuilderEngine {
 
   /** In hand: along the joint, or up / down when it is not joined. Placed and selected: up / down. */
   slide(steps: number) {
-    if (this.guide || this.drag) return
+    if (this.busy || this.drag) return
     const g = this.ghost
     if (!g) {
       const first = this.items.find((i) => this.selected.has(i.uid))
@@ -930,6 +1062,181 @@ export class BuilderEngine {
     this.select(placed.map((i) => i.uid))
   }
 
+  // ── chains and belts ──
+  /** These parts and the chains that hang on them. */
+  private withLoops(uids: number[]) {
+    return [...uids, ...this.items.filter((i) => i.on?.some((uid) => uids.includes(uid))).map((i) => i.uid)]
+  }
+
+  private loopOfSelected(): string | null {
+    if (this.selected.size !== 2 || this.busy) return null
+    const [a, b] = Array.from(this.selected, (uid) => this.wheelOf(uid))
+    if (!a || !b) return null
+    const kind = Object.entries(LOOPS).find(([, l]) => l.fits.test(a.name) && l.fits.test(b.name))
+    return kind ? kind[0] : null
+  }
+
+  /** Put a chain or belt on: over the two selected wheels, else the next two that are tapped. */
+  startLoop(id: string) {
+    if (this.busy) return
+    const two = this.loopOfSelected() ? Array.from(this.selected) : null
+    this.cancel()
+    if (two) return this.putLoop(two[0], two[1], id)
+    this.looping = { id, first: null }
+    this.select([])
+    this.emit()
+  }
+
+  private putLoop(a: number, b: number, id?: string) {
+    const [x, y] = [this.wheelOf(a), this.wheelOf(b)]
+    const fit: LoopFit = x && y ? fitLoop(x, y, id) : { ok: false, why: 'สองชิ้นนี้คล้องโซ่ไม่ได้' }
+    this.looping = null
+    if (fit.ok === false) {
+      this.onError(fit.why)
+      return this.emit()
+    }
+    if (this.items.some((i) => i.on?.includes(a) && i.on.includes(b))) {
+      this.onError('สองตัวนี้คล้องกันอยู่แล้ว')
+      return this.emit()
+    }
+    const uid = this.nextUid++
+    this.commit([...this.items, { uid, id: fit.id, p: x!.p.clone().lerp(y!.p, 0.5), q: new T.Quaternion(), on: [a, b] }])
+    this.select([uid])
+  }
+
+  private pickWheel(uid: number) {
+    const l = this.looping!
+    const wheel = this.wheelOf(uid)
+    const { kind, fits } = LOOPS[l.id]
+    // the first wheel decides: a 9P sprocket gets the 9P chain, whichever chain was picked
+    const id = wheel && (fits.test(wheel.name) ? l.id : l.first === null || l.first === uid ? Object.keys(LOOPS).find((k) => LOOPS[k].kind === kind && LOOPS[k].fits.test(wheel.name)) : null)
+    if (!id) return this.onError(kind === 'chain' ? 'ชิ้นนี้ไม่ใช่เฟืองโซ่ของโซ่เส้นนี้' : 'ชิ้นนี้ไม่ใช่รอกของสายพานเส้นนี้')
+    l.id = id
+    if (l.first === null || l.first === uid) {
+      l.first = uid
+      this.select([uid])
+      return this.emit()
+    }
+    this.putLoop(l.first, uid, l.id)
+  }
+
+  // ── motion: motors move the drawn model ──
+  startMotion() {
+    if (this.busy || this.items.length < 2) return
+    this.cancel()
+    this.select([])
+    const solid = this.items.filter((i) => !i.on)
+    const loops = this.items.filter((i) => i.on)
+    const place = new Map(solid.map((i, k) => [i.uid, k]))
+    const sim = new MotionSim(
+      solid.map((i) => {
+        const part = this.catalog.get(i.id)!
+        return { name: part.name, c: part.c, p: i.p, q: i.q, joints: this.shown.get(i.uid)!.joints, size: this.models.get(i.id)!.size, tris: this.meshOf(i.id), soft: SOFT.test(part.name) }
+      }),
+      loops.map((i) => ({ id: i.id, a: place.get(i.on![0])!, b: place.get(i.on![1])! })),
+    )
+    this.motion = { sim, uids: solid.map((i) => i.uid), loops: loops.map((i) => i.uid), held: new Map(), steer: { ahead: 0, left: 0 }, stuck: new Map(), frame: 0, last: 0, eye: new T.Vector3() }
+    this.fit()
+    this.emit()
+  }
+
+  stopMotion() {
+    const m = this.motion
+    if (!m) return
+    cancelAnimationFrame(m.frame)
+    this.resetMotion()
+    this.motion = null
+    this.shown.forEach((s) => {
+      if (s.loop) return
+      s.obj.position.copy(s.item.p)
+      s.obj.quaternion.copy(s.item.q)
+      s.obj.updateMatrixWorld(true)
+    })
+    this.items.forEach((i) => i.on && this.syncLoop(i))
+    this.fit()
+    this.emit()
+  }
+
+  resetMotion() {
+    const m = this.motion
+    if (!m) return
+    m.sim.reset()
+    m.held.clear()
+    m.stuck.clear()
+    m.steer = { ahead: 0, left: 0 }
+    this.pose()
+    this.emit()
+  }
+
+  /** Hold a control down (1 = up / open, -1 = back) or let it go (0). */
+  holdControl(control: number, way: 1 | -1 | 0) {
+    const m = this.motion
+    if (!m) return
+    if (way) m.held.set(control, way)
+    else m.held.delete(control)
+    this.runMotion()
+  }
+
+  /** Drive: ahead and left, -1 … 1. */
+  steer(ahead: number, left: number) {
+    const m = this.motion
+    if (!m?.sim.canDrive) return
+    m.steer = { ahead, left }
+    this.runMotion()
+  }
+
+  private runMotion() {
+    const m = this.motion
+    if (!m || m.frame) return
+    m.last = performance.now()
+    const tick = () => {
+      m.frame = 0
+      if (this.dead || this.motion !== m) return
+      const now = performance.now()
+      const dt = Math.min(0.04, (now - m.last) / 1000)
+      m.last = now
+      m.held.forEach((way, i) => {
+        if (m.stuck.get(i) === way) return
+        // a big step that hits something may still go part of the way
+        if (m.sim.run(m.sim.controls[i], way, dt) || m.sim.run(m.sim.controls[i], way, dt / 4)) m.stuck.delete(i)
+        else m.stuck.set(i, way)
+      })
+      if (m.steer.ahead || m.steer.left) m.sim.drive(m.steer.ahead * DRIVE_MM_S * dt, m.steer.left * TURN_RAD_S * dt)
+      this.pose()
+      this.emit()
+      if (m.held.size || m.steer.ahead || m.steer.left) m.frame = requestAnimationFrame(tick)
+    }
+    m.frame = requestAnimationFrame(tick)
+  }
+
+  /** Draw the model as the solver has it now; the camera and the floor grid go along. */
+  private pose() {
+    const m = this.motion!
+    m.sim.world().forEach(({ p, q }, i) => {
+      const { obj } = this.shown.get(m.uids[i])!
+      obj.position.copy(p)
+      obj.quaternion.copy(q)
+    })
+    m.loops.forEach((uid, i) => {
+      const { loop, item } = this.shown.get(uid)!
+      const [a, b] = item.on!.map((wheel) => {
+        const s = this.shown.get(wheel)!
+        const turn = s.obj.quaternion.clone().multiply(s.item.q.clone().invert())
+        const w = this.wheelOf(wheel)!
+        return { name: w.name, p: w.p.sub(s.item.p).applyQuaternion(turn).add(s.obj.position), n: w.n.applyQuaternion(turn) }
+      })
+      loop!.obj.position.copy(loop!.fit(a, b, m.sim.travel[i]))
+    })
+    const at = m.sim.place()
+    const by = at.clone().sub(m.eye)
+    this.camera.position.add(by)
+    this.orbit.target.add(by)
+    m.eye.copy(at)
+    this.grid.position.x = Math.round(at.x / CELL) * CELL
+    this.grid.position.z = Math.round(at.z / CELL) * CELL
+    this.draw()
+  }
+
   // ── take-apart guide ──
   /** Triangles of a part, part space (guide and overlap check). */
   private meshOf(id: string): Float32Array {
@@ -957,11 +1264,16 @@ export class BuilderEngine {
 
   /** Work out the steps and show the finished model. */
   startGuide() {
-    if (this.guide || this.items.length < 2) return
+    if (this.busy || this.items.length < 2) return
     this.cancel()
     this.select([])
     const steps = planGuide(
-      this.items.map((i) => ({ id: i.id, p: i.p, q: i.q, joints: this.shown.get(i.uid)!.joints, size: this.models.get(i.id)!.size, tris: this.meshOf(i.id) })),
+      this.items.map((i) => {
+        const s = this.shown.get(i.uid)!
+        // a chain has no shape of its own to get stuck with
+        if (s.loop) return { id: i.id, p: s.item.p, q: i.q, joints: [], size: [1, 1, 1], tris: new Float32Array(0) }
+        return { id: i.id, p: i.p, q: i.q, joints: s.joints, size: this.models.get(i.id)!.size, tris: this.meshOf(i.id) }
+      }),
     )
     const lines = new T.LineSegments(new T.BufferGeometry(), new T.LineDashedMaterial({ color: this.highlight, dashSize: 4, gapSize: 2.5, depthTest: false, transparent: true }))
     lines.renderOrder = 8
@@ -1203,6 +1515,8 @@ export class BuilderEngine {
       }
       return
     }
+    if (this.motion) return
+    if (this.looping) return hit ? this.pickWheel(hit.uid) : undefined
     if (!hit) return this.select([])
     const many = e.shiftKey || e.metaKey || e.ctrlKey
     if (!many) return this.select([hit.uid])
