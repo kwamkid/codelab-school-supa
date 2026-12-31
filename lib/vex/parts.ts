@@ -2,36 +2,11 @@
 
 export type PartSystem = 'iq' | 'go' | 'v5'
 export const PART_SYSTEMS: Record<PartSystem, string> = { iq: 'VEX IQ', go: 'VEX GO', v5: 'VEX V5' }
+export const PART_SYSTEM_LOGO: Record<PartSystem, string> = { iq: '/vex/vex-iq-plain.svg', go: '/vex/vex-go.webp', v5: '/vex/vex-v5-plain.svg' }
 /** Body colour of models whose CAD file carries no colour. */
 export const PART_TINT: Record<PartSystem, string> = { iq: '#7f93b8', go: '#8fb3a5', v5: '#9aa0aa' }
 
-/** Joining pieces a shade darker, so they stand out between beams of the same colour. */
-export const JOINER_TINT = '#46536f'
-const JOINERS = ['pin', 'standoff', 'connector', 'shaft']
-const RUBBER_TINT = '#2b2d31'
-const RUBBER = /\b(tire|belt|rubber|silicone|tread)\b(?!.*\banchor\b)/i
-export const partTint = (p: VexPart) =>
-  RUBBER.test(p.name) ? RUBBER_TINT : p.s !== 'v5' && JOINERS.includes(p.c) ? JOINER_TINT : PART_TINT[p.s]
-
-/** Colours a part can be painted with in the builder. Saved by key: never rename one. */
-export const PART_COLORS = {
-  red: { th: 'แดง', hex: '#d3232e' },
-  orange: { th: 'ส้ม', hex: '#f26a21' },
-  yellow: { th: 'เหลือง', hex: '#f7c600' },
-  lime: { th: 'เขียวอ่อน', hex: '#8cc63f' },
-  green: { th: 'เขียว', hex: '#00843d' },
-  teal: { th: 'เขียวน้ำทะเล', hex: '#00a3ad' },
-  sky: { th: 'ฟ้า', hex: '#3fa9e5' },
-  blue: { th: 'น้ำเงิน', hex: '#0057b8' },
-  purple: { th: 'ม่วง', hex: '#6f3fa0' },
-  pink: { th: 'ชมพู', hex: '#e8308a' },
-  white: { th: 'ขาว', hex: '#f2f3f5' },
-  silver: { th: 'เทาอ่อน', hex: '#b1b5bb' },
-  gray: { th: 'เทาเข้ม', hex: '#565b63' },
-  black: { th: 'ดำ', hex: '#1f2126' },
-} as const
-export type PartColor = keyof typeof PART_COLORS
-export const isPartColor = (v: unknown): v is PartColor => typeof v === 'string' && Object.prototype.hasOwnProperty.call(PART_COLORS, v)
+export const partTint = (p: VexPart) => p.hex ?? PART_TINT[p.s]
 
 export interface VexPart {
   id: string
@@ -48,6 +23,10 @@ export interface VexPart {
   q: number | null
   /** the CAD file has its own colours */
   col: boolean
+  /** real colour in the VEX kits, for models whose CAD carries none */
+  hex?: string
+  /** hex is the colour of the part's family: no VEX poster or kit list shows this part */
+  est?: boolean
   mat?: string[]
   /** lengths it can be cut to / ordered in */
   range?: string[]
@@ -56,19 +35,36 @@ export interface VexPart {
 export interface PartsCatalog {
   cats: [string, string][]
   parts: VexPart[]
+  /** one file per set with all its pictures (made by scripts/upload-vex-parts.mjs) */
+  packs?: Partial<Record<PartSystem, string>>
 }
 
 export interface PlacedPart {
   id: string
   p: [number, number, number]
   q: [number, number, number, number]
-  /** painted colour; none = the part's own */
-  c?: PartColor
 }
 export interface BuildData {
   v: 1
+  /** the set it was started with; missing on models saved before 31 Dec 2026 */
+  s?: PartSystem
   parts: PlacedPart[]
 }
+
+/** Sets whose parts go into a model of this set: IQ and GO share pins and pitch, V5 stands alone. */
+export const USABLE_IN: Record<PartSystem, PartSystem[]> = { iq: ['iq', 'go'], go: ['go', 'iq'], v5: ['v5'] }
+/** Part ids start with their set: iq_… go_… v5_… */
+export const systemOfPart = (id: string): PartSystem => (id.startsWith('v5_') ? 'v5' : id.startsWith('go_') ? 'go' : 'iq')
+/** Set of a model + whether it holds parts that cannot go together. */
+export function systemOfBuild(d: BuildData): { system: PartSystem; mixed: boolean } {
+  const found = d.parts.map((p) => systemOfPart(p.id))
+  const v5 = found.filter((x) => x === 'v5').length
+  const mixed = v5 > 0 && v5 < found.length
+  const guess: PartSystem = v5 > found.length / 2 ? 'v5' : found.length && found.every((x) => x === 'go') ? 'go' : 'iq'
+  const fits = d.s && (!found.length || (d.s === 'v5') === (guess === 'v5'))
+  return { system: fits ? d.s! : guess, mixed }
+}
+export const MIXED_BUILD = 'ชิ้นส่วน V5 ใช้ร่วมกับ IQ หรือ GO ไม่ได้ ลบออกให้เหลือชุดเดียวก่อน'
 export const MAX_BUILD_PARTS = 1500
 
 export interface BuildRow {
@@ -77,6 +73,8 @@ export interface BuildRow {
   part_count: number
   created_by_name: string | null
   updated_at: string
+  /** small picture, data URL */
+  thumb: string | null
   canEdit: boolean
 }
 

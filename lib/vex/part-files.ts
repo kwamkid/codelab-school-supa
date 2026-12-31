@@ -5,7 +5,7 @@
 
 import { useEffect, useState } from 'react'
 import { authFetch } from '@/lib/auth-fetch'
-import type { PartsCatalog } from './parts'
+import { systemOfPart, type PartSystem, type PartsCatalog } from './parts'
 
 let catalog: Promise<PartsCatalog> | null = null
 
@@ -73,16 +73,43 @@ export function partFileUrl(file: string): Promise<string | null> {
   return p
 }
 
+// ── pictures: one pack per set, so opening a category never waits ──
+const pictures = new Map<string, string>()
+const packs = new Map<PartSystem, Promise<void>>()
+
+/** Load every picture of a set (once). Fails quietly: usePartThumb then asks for single files. */
+export function loadPictures(system: PartSystem): Promise<void> {
+  const known = packs.get(system)
+  if (known) return known
+  const job = (async () => {
+    const name = (await loadCatalog()).packs?.[system]
+    const url = name && (await partFileUrl(name))
+    if (!url) return
+    const res = await fetch(url)
+    if (!res.ok) return
+    const file = await res.arrayBuffer()
+    const head = new DataView(file).getUint32(0, true)
+    const list: [string, number][] = JSON.parse(new TextDecoder().decode(new Uint8Array(file, 4, head)))
+    let at = 4 + head
+    for (const [id, bytes] of list) {
+      pictures.set(id, URL.createObjectURL(new Blob([new Uint8Array(file, at, bytes)], { type: 'image/webp' })))
+      at += bytes
+    }
+  })().catch(() => {})
+  packs.set(system, job)
+  return job
+}
+
 export function usePartThumb(id: string): string | null {
-  const file = `thumbs/${id}.webp`
-  const [url, setUrl] = useState<string | null>(() => cached(file))
+  const [url, setUrl] = useState<string | null>(() => pictures.get(id) ?? null)
   useEffect(() => {
     let alive = true
-    setUrl(cached(file))
-    partFileUrl(file).then((u) => alive && setUrl(u))
+    const show = (u: string | null) => alive && setUrl(u)
+    show(pictures.get(id) ?? null)
+    if (!pictures.has(id)) loadPictures(systemOfPart(id)).then(() => pictures.get(id) ?? partFileUrl(`thumbs/${id}.webp`)).then(show)
     return () => {
       alive = false
     }
-  }, [file])
+  }, [id])
   return url
 }

@@ -1,17 +1,18 @@
 // components/vex/builder/engine.ts — the 3D side of the builder: scene, pointer, joining, undo. No React.
 // The model is a plain list of placed parts; every change replaces the list, so undo = the previous list.
 // What is being placed (a new part, or picked-up ones) is the "ghost": one rigid group with its own joints.
+// Guide mode only moves the drawn copies: the model itself is never touched by it.
 
 import * as T from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
+import { planGuide, type GuideStep } from '@/lib/vex/guide'
 import { loadPartModel, type PartModel } from '@/lib/vex/part-model'
-import { isPartColor, PART_COLORS, type BuildData, type PartColor, type VexPart } from '@/lib/vex/parts'
+import type { BuildData, VexPart } from '@/lib/vex/parts'
 import { isJoined, joinMode, jointSegment, moveJoint, rankJoints, restingQuat, solveJoin, type Joint, type JoinMode } from '@/lib/vex/snap'
 
 interface Placed {
   uid: number
   id: string
-  c?: PartColor
   p: T.Vector3
   q: T.Quaternion
 }
@@ -23,7 +24,6 @@ interface Shown {
 }
 interface GhostPart {
   id: string
-  c?: PartColor
   p: T.Vector3
   q: T.Quaternion
 }
@@ -45,21 +45,33 @@ interface Ghost {
   options: number
 }
 
+interface Guide {
+  steps: GuideStep[]
+  /** uid per index used in the steps */
+  uids: number[]
+  /** steps in place; the parts of steps[at] float beside their spot */
+  at: number
+  lines: T.LineSegments
+  /** running animation */
+  frame: number
+  finish: (() => void) | null
+}
+
 export interface BuilderState {
   count: number
   selected: number[]
   selectedIds: string[]
-  placing: { ids: string[]; moving: boolean; joined: JoinMode | null; options: number; pick: number; ready: boolean } | null
-  /** colour of what is selected / in hand: null = its own, 'mixed' = several */
-  color: PartColor | 'mixed' | null
-  canPaint: boolean
+  placing: { ids: string[]; moving: boolean; joined: JoinMode | null; options: number; pick: number } | null
   canUndo: boolean
   canRedo: boolean
   loading: boolean
   /** goes up with every change of the model itself */
   revision: number
+  /** take-apart guide: `at` of `total` steps are in place, `parts` = the ones floating */
+  guide: { at: number; total: number; parts: string[] } | null
 }
 
+const GUIDE_MS = 650
 const FLOOR_STEP = 6.35
 const CELL = 12.7
 const REACH_PX = 30
@@ -83,7 +95,6 @@ export class BuilderEngine {
   private marker: T.Mesh
   private shown = new Map<number, Shown>()
   private models = new Map<string, PartModel>()
-  private paints = new Map<string, T.MeshStandardMaterial>()
   private items: Placed[] = []
   private past: Placed[][] = []
   private future: Placed[][] = []
@@ -100,6 +111,9 @@ export class BuilderEngine {
   private highlight: T.Color
   private watcher: ResizeObserver
   private dead = false
+  private guide: Guide | null = null
+  private told = ''
+  private triangles = new Map<string, Float32Array>()
 
   constructor(
     private box: HTMLElement,
@@ -158,11 +172,12 @@ export class BuilderEngine {
   dispose() {
     this.dead = true
     cancelAnimationFrame(this.frame)
+    if (this.guide) cancelAnimationFrame(this.guide.frame)
+    this.guide?.lines.geometry.dispose()
     this.watcher.disconnect()
     this.orbit.dispose()
     this.shown.forEach((s) => this.tint(s.obj, null))
     if (this.ghost) this.tint(this.ghost.obj, null)
-    this.paints.forEach((m) => m.dispose())
     this.grid.dispose()
     this.dots.geometry.dispose()
     this.marker.geometry.dispose()
@@ -186,40 +201,72 @@ export class BuilderEngine {
     this.renderer.setSize(w, h)
     this.camera.aspect = w / h
     this.camera.updateProjectionMatrix()
-    this.draw()
+    this.renderer.render(this.scene, this.camera) // at once: setSize blanked the canvas
   }
 
-  /** Camera back to a view of the whole model. */
-  fit() {
+  /** Camera back to a view of the whole model. `room` = distance factor, `lift` = how far above the middle it sits (share of its radius). */
+  fit(room = this.guide ? 1.45 : 1.1, lift = this.guide ? 0.4 : 0) {
     const box = new T.Box3()
     this.shown.forEach((s) => box.expandByObject(s.obj))
     if (box.isEmpty()) box.set(new T.Vector3(-70, 0, -70), new T.Vector3(70, 20, 70))
     const ball = box.getBoundingSphere(new T.Sphere())
     const half = (this.camera.fov / 2) * (Math.PI / 180)
-    const dist = Math.max(60, (ball.radius / Math.sin(half) / Math.min(1, this.camera.aspect)) * 1.1)
+    const dist = Math.max(60, (ball.radius / Math.sin(half) / Math.min(1, this.camera.aspect)) * room)
+    ball.center.y -= ball.radius * lift
     this.orbit.target.copy(ball.center)
     this.camera.position.copy(ball.center).add(new T.Vector3(0.6, 0.75, 0.9).normalize().multiplyScalar(dist))
     this.orbit.update()
     this.draw()
   }
 
+  /** Small JPEG of the whole model from the standard side, for the list of saved models. */
+  snapshot(): string | null {
+    if (!this.items.length || !this.box.clientWidth) return null
+    const eye = this.camera.position.clone()
+    const target = this.orbit.target.clone()
+    const lit = Array.from(this.selected)
+    this.select([], true)
+    this.fit(0.8, 0)
+    this.shoot()
+    const from = this.renderer.domElement
+    const w = Math.min(from.width, from.height * (4 / 3))
+    const h = w * 0.75
+    const small = document.createElement('canvas')
+    small.width = 400
+    small.height = 300
+    const ctx = small.getContext('2d')!
+    ctx.imageSmoothingQuality = 'high'
+    ctx.drawImage(from, (from.width - w) / 2, (from.height - h) / 2, w, h, 0, 0, 400, 300)
+    this.select(lit, true)
+    this.camera.position.copy(eye)
+    this.orbit.target.copy(target)
+    this.orbit.update()
+    this.draw()
+    return small.toDataURL('image/jpeg', 0.82)
+  }
+
   /** PNG of the model on its own (no grid, no part in hand). */
   picture(): string {
+    this.shoot()
+    const url = this.renderer.domElement.toDataURL('image/png')
+    this.draw()
+    return url
+  }
+
+  /** One frame of the bare model on white; the next draw() brings the rest back. */
+  private shoot() {
     const hidden = [this.grid, this.dots, this.marker, ...(this.ghost ? [this.ghost.obj] : [])]
     const was = hidden.map((o) => o.visible)
     hidden.forEach((o) => (o.visible = false))
     const back = this.scene.background
     this.scene.background = new T.Color('#ffffff')
     this.renderer.render(this.scene, this.camera)
-    const url = this.renderer.domElement.toDataURL('image/png')
     this.scene.background = back
     hidden.forEach((o, i) => (o.visible = was[i]))
-    this.draw()
-    return url
   }
 
   /** Own materials for a lit-up or see-through copy; null puts the shared ones back. */
-  private tint(obj: T.Object3D, look: 'selected' | 'painted' | 'ghost' | null) {
+  private tint(obj: T.Object3D, look: 'selected' | 'ghost' | 'guide' | null) {
     obj.traverse((o) => {
       const mesh = o as T.Mesh
       if (!mesh.isMesh) return
@@ -233,7 +280,7 @@ export class BuilderEngine {
       mesh.userData.shared = shared
       const m = shared.clone()
       m.emissive.copy(this.highlight)
-      m.emissiveIntensity = look === 'selected' ? 0.45 : look === 'ghost' ? 0.2 : 0.06
+      m.emissiveIntensity = look === 'selected' ? 0.45 : look === 'guide' ? 0.12 : 0.2
       if (look === 'ghost') {
         m.transparent = true
         m.opacity = 0.8
@@ -242,51 +289,13 @@ export class BuilderEngine {
     })
   }
 
-  /** Chosen colour on one copy of a part. The copy must not be lit up (tint null) at that moment. */
-  private paintCopy(obj: T.Object3D, id: string, c?: PartColor) {
-    const own = this.models.get(id)?.paint
-    if (!own) return
-    let mat = own
-    if (c) {
-      const key = `${own.uuid}:${c}`
-      mat = this.paints.get(key) ?? own.clone()
-      mat.color.set(PART_COLORS[c].hex)
-      this.paints.set(key, mat)
-    }
-    obj.traverse((o) => {
-      const mesh = o as T.Mesh
-      if (!mesh.isMesh || !(mesh.material === own || mesh.userData.painted)) return
-      mesh.material = mat
-      mesh.userData.painted = true
-    })
-  }
-
-  /** Paint what is in hand or selected; undefined = back to the part's own colour. */
-  paint(c?: PartColor) {
-    const g = this.ghost
-    if (g) {
-      this.tint(g.obj, null)
-      g.parts.forEach((part, i) => {
-        if (!this.models.get(part.id)?.paint) return
-        part.c = c
-        this.paintCopy(g.obj.children[i], part.id, c)
-      })
-      this.tint(g.obj, 'ghost')
-      this.draw()
-      this.emit()
-      return
-    }
-    const hits = (i: Placed) => this.selected.has(i.uid) && !!this.models.get(i.id)?.paint && i.c !== c
-    if (!this.items.some(hits)) return
-    this.commit(this.items.map((i) => (hits(i) ? { ...i, c } : i)))
-    this.selected.forEach((uid) => {
-      const s = this.shown.get(uid)
-      if (s) this.tint(s.obj, 'painted') // a faint glow only, so the new colour can be judged
-    })
-    this.draw()
-  }
-
   // ── model ──
+  /** Load a part before it is asked for, so taking it is instant. */
+  prefetch(id: string) {
+    const part = this.catalog.get(id)
+    if (part && !this.models.has(id)) loadPartModel(part).then((m) => this.models.set(id, m), () => {})
+  }
+
   private async need(ids: string[]) {
     const missing = Array.from(new Set(ids)).filter((id) => !this.models.has(id))
     if (!missing.length) return
@@ -327,11 +336,6 @@ export class BuilderEngine {
       if (!old) {
         obj.userData = { uid: item.uid }
         this.scene.add(obj)
-        if (item.c) this.paintCopy(obj, item.id, item.c)
-      } else if (old.item.c !== item.c) {
-        this.tint(obj, null)
-        this.paintCopy(obj, item.id, item.c)
-        if (this.selected.has(item.uid)) this.tint(obj, 'selected')
       }
       this.shown.set(item.uid, {
         item,
@@ -353,28 +357,31 @@ export class BuilderEngine {
     this.emit()
   }
 
+  /** Tell the page, but only when something it shows has changed (the pointer moves far more often than that). */
   private emit() {
     const g = this.ghost
-    const inHand: { id: string; c?: PartColor }[] = (g ? g.parts : this.items.filter((i) => this.selected.has(i.uid))).filter((i) => this.models.get(i.id)?.paint)
-    this.onState({
-      color: inHand.every((i) => i.c === inHand[0].c) ? inHand[0]?.c ?? null : 'mixed',
-      canPaint: inHand.length > 0,
+    const now: BuilderState = {
       count: this.items.length,
       selected: Array.from(this.selected),
       selectedIds: this.items.filter((i) => this.selected.has(i.uid)).map((i) => i.id),
-      placing: g && { ids: g.parts.map((p) => p.id), moving: g.moving.length > 0, joined: g.mode, options: g.options, pick: g.options ? ((g.pick % g.options) + g.options) % g.options : 0, ready: g.obj.visible },
+      placing: g && { ids: g.parts.map((p) => p.id), moving: g.moving.length > 0, joined: g.mode, options: g.options, pick: g.options ? ((g.pick % g.options) + g.options) % g.options : 0 },
       canUndo: this.past.length > 0,
       canRedo: this.future.length > 0,
       loading: this.loading > 0,
       revision: this.revision,
-    })
+      guide: this.guide && { at: this.guide.at, total: this.guide.steps.length, parts: this.floating().map((m) => this.shown.get(this.guide!.uids[m.part])!.item.id) },
+    }
+    const text = JSON.stringify(now)
+    if (text === this.told) return
+    this.told = text
+    this.onState(now)
   }
 
   data(): BuildData {
     const n = (v: number) => Math.round(v * 1e5) / 1e5
     return {
       v: 1,
-      parts: this.items.map(({ id, p, q, c }) => ({ ...(c && { c }), id, p: [n(p.x), n(p.y), n(p.z)], q: [n(q.x), n(q.y), n(q.z), n(q.w)] })),
+      parts: this.items.map(({ id, p, q }) => ({ id, p: [n(p.x), n(p.y), n(p.z)], q: [n(q.x), n(q.y), n(q.z), n(q.w)] })),
     }
   }
 
@@ -388,9 +395,10 @@ export class BuilderEngine {
       return false
     }
     if (this.dead || mine !== this.ticket) return false
+    this.stopGuide()
     this.dropGhost()
     this.selected.clear()
-    this.items = data.parts.map((p) => ({ uid: this.nextUid++, id: p.id, p: new T.Vector3(...p.p), q: new T.Quaternion(...p.q).normalize(), c: isPartColor(p.c) ? p.c : undefined }))
+    this.items = data.parts.map((p) => ({ uid: this.nextUid++, id: p.id, p: new T.Vector3(...p.p), q: new T.Quaternion(...p.q).normalize() }))
     this.past = []
     this.future = []
     this.sync()
@@ -400,6 +408,7 @@ export class BuilderEngine {
   }
 
   undo() {
+    if (this.guide) return
     this.cancel()
     const last = this.past.pop()
     if (!last) return
@@ -408,6 +417,7 @@ export class BuilderEngine {
   }
 
   redo() {
+    if (this.guide) return
     this.cancel()
     const next = this.future.pop()
     if (!next) return
@@ -424,7 +434,7 @@ export class BuilderEngine {
   }
 
   // ── selection ──
-  private select(uids: number[]) {
+  private select(uids: number[], quiet = false) {
     this.selected.forEach((uid) => {
       const s = this.shown.get(uid)
       if (s && !uids.includes(uid)) this.tint(s.obj, null)
@@ -434,6 +444,7 @@ export class BuilderEngine {
       if (s && !this.selected.has(uid)) this.tint(s.obj, 'selected')
     })
     this.selected = new Set(uids)
+    if (quiet) return
     this.draw()
     this.emit()
   }
@@ -443,6 +454,7 @@ export class BuilderEngine {
   }
 
   selectAll() {
+    if (this.guide) return
     this.cancel()
     this.select(this.items.map((i) => i.uid))
   }
@@ -465,6 +477,7 @@ export class BuilderEngine {
   }
 
   remove() {
+    if (this.guide) return
     if (this.ghost?.moving.length) {
       const gone = new Set(this.ghost.moving)
       this.dropGhost()
@@ -480,6 +493,7 @@ export class BuilderEngine {
   // ── the part in hand ──
   /** Start placing a new part from the list. */
   async take(id: string) {
+    if (this.guide) return
     const mine = ++this.ticket
     try {
       await this.need([id])
@@ -494,11 +508,12 @@ export class BuilderEngine {
 
   /** Pick the selected parts up (move), or carry a copy of them. */
   carry(copy: boolean) {
+    if (this.guide) return
     const picked = this.items.filter((i) => this.selected.has(i.uid))
     if (!picked.length) return
     const lead = picked[0]
     const back = lead.q.clone().invert()
-    const parts = picked.map((i) => ({ id: i.id, c: i.c, p: i.p.clone().sub(lead.p).applyQuaternion(back), q: back.clone().multiply(i.q) }))
+    const parts = picked.map((i) => ({ id: i.id, p: i.p.clone().sub(lead.p).applyQuaternion(back), q: back.clone().multiply(i.q) }))
     this.hold(parts, lead.q.clone(), copy ? [] : picked.map((i) => i.uid))
   }
 
@@ -512,7 +527,6 @@ export class BuilderEngine {
       const copy = model.scene.clone()
       copy.position.copy(part.p)
       copy.quaternion.copy(part.q)
-      if (part.c) this.paintCopy(copy, part.id, part.c)
       obj.add(copy)
       for (const x of [-0.5, 0.5]) for (const y of [-0.5, 0.5]) for (const z of [-0.5, 0.5]) {
         corners.push(new T.Vector3(x * model.size[0], y * model.size[1], z * model.size[2]).applyQuaternion(part.q).add(part.p))
@@ -641,15 +655,14 @@ export class BuilderEngine {
     this.emit()
   }
 
-  /** Drop the part in hand where it is shown. New parts stay in hand for the next one. */
+  /** Drop the part in hand where it is shown. The hand is free again and the part is selected: move, turn or copy it from there. */
   confirm() {
     const g = this.ghost
-    if (!g?.obj.visible) return
+    if (!g) return
     const root = g.obj
     const placed = g.parts.map((part, i) => ({
       uid: g.moving[i] ?? this.nextUid++,
       id: part.id,
-      c: part.c,
       p: part.p.clone().applyQuaternion(root.quaternion).add(root.position),
       q: root.quaternion.clone().multiply(part.q).normalize(),
     }))
@@ -659,14 +672,142 @@ export class BuilderEngine {
       return
     }
     const moved = new Set(g.moving)
-    if (moved.size) this.dropGhost()
+    this.dropGhost()
     this.commit([...this.items.filter((i) => !moved.has(i.uid)), ...placed])
-    if (moved.size) return this.select(placed.map((i) => i.uid))
-    // next copy: off the joint just used, until the pointer moves
-    g.target = null
-    g.slide = 0
-    g.obj.visible = false
-    this.marker.visible = false
+    this.select(placed.map((i) => i.uid))
+  }
+
+  // ── take-apart guide ──
+  private meshOf(id: string): Float32Array {
+    const known = this.triangles.get(id)
+    if (known) return known
+    const { scene } = this.models.get(id)!
+    scene.updateMatrixWorld(true)
+    const out: number[] = []
+    const v = new T.Vector3()
+    scene.traverse((o) => {
+      const mesh = o as T.Mesh
+      if (!mesh.isMesh) return
+      const pos = mesh.geometry.getAttribute('position')
+      const index = mesh.geometry.index
+      const count = index ? index.count : pos.count
+      for (let i = 0; i < count; i++) {
+        v.fromBufferAttribute(pos, index ? index.getX(i) : i).applyMatrix4(mesh.matrixWorld)
+        out.push(v.x, v.y, v.z)
+      }
+    })
+    const tris = new Float32Array(out)
+    this.triangles.set(id, tris)
+    return tris
+  }
+
+  /** Work out the steps and show the finished model. */
+  startGuide() {
+    if (this.guide || this.items.length < 2) return
+    this.cancel()
+    this.select([])
+    const steps = planGuide(
+      this.items.map((i) => ({ id: i.id, p: i.p, q: i.q, joints: this.shown.get(i.uid)!.joints, size: this.models.get(i.id)!.size, tris: this.meshOf(i.id) })),
+    )
+    const lines = new T.LineSegments(new T.BufferGeometry(), new T.LineDashedMaterial({ color: this.highlight, dashSize: 4, gapSize: 2.5, depthTest: false, transparent: true }))
+    lines.renderOrder = 8
+    lines.frustumCulled = false
+    this.scene.add(lines)
+    this.guide = { steps, uids: this.items.map((i) => i.uid), at: steps.length, lines, frame: 0, finish: null }
+    this.fit()
+    this.emit()
+  }
+
+  stopGuide() {
+    const g = this.guide
+    if (!g) return
+    g.finish?.()
+    this.float(0, false)
+    this.guide = null
+    this.scene.remove(g.lines)
+    g.lines.geometry.dispose()
+    ;(g.lines.material as T.Material).dispose()
+    this.shown.forEach((s) => {
+      s.obj.position.copy(s.item.p)
+      s.obj.visible = true
+    })
+    this.draw()
+    this.emit()
+  }
+
+  private floating() {
+    return this.guide?.steps[this.guide.at] ?? []
+  }
+
+  /** Floating parts at `t` of their way out (0 = in place), with guide lines back to their spot. */
+  private float(t: number, lit = true) {
+    const g = this.guide!
+    const points: number[] = []
+    for (const m of this.floating()) {
+      const s = this.shown.get(g.uids[m.part])
+      if (!s) continue
+      s.obj.visible = true
+      s.obj.position.copy(s.item.p).addScaledVector(m.dir, m.dist * t)
+      if (lit !== !!s.obj.userData.lit) {
+        this.tint(s.obj, lit ? 'guide' : null)
+        s.obj.userData.lit = lit
+      }
+      if (t > 0) for (const a of m.anchors) points.push(a.x, a.y, a.z, a.x + m.dir.x * m.dist * t, a.y + m.dir.y * m.dist * t, a.z + m.dir.z * m.dist * t)
+    }
+    g.lines.geometry.dispose()
+    g.lines.geometry = new T.BufferGeometry().setAttribute('position', new T.Float32BufferAttribute(points, 3))
+    if (points.length) g.lines.computeLineDistances()
+    g.lines.visible = points.length > 0
+    this.draw()
+  }
+
+  private animate(from: number, to: number, done: () => void) {
+    const g = this.guide!
+    const finish = () => {
+      cancelAnimationFrame(g.frame)
+      g.finish = null
+      this.float(to)
+      done()
+    }
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return finish()
+    g.finish = finish
+    const start = performance.now()
+    const tick = () => {
+      const k = Math.min(1, (performance.now() - start) / GUIDE_MS)
+      if (k === 1) return finish()
+      this.float(from + (to - from) * (1 - (1 - k) ** 3))
+      g.frame = requestAnimationFrame(tick)
+    }
+    tick()
+  }
+
+  /** One step: 1 = put the floating parts on, -1 = take the next ones off. */
+  stepGuide(by: 1 | -1) {
+    const g = this.guide
+    if (!g) return
+    g.finish?.()
+    if (by === 1) {
+      if (g.at >= g.steps.length) return
+      this.animate(1, 0, () => this.showStep(g.at + 1))
+    } else {
+      if (g.at <= 1) return
+      this.showStep(g.at - 1, 0)
+      this.animate(0, 1, () => {})
+    }
+  }
+
+  /** Jump: `at` steps in place, the next one floating at `t`. */
+  showStep(at: number, t = 1) {
+    const g = this.guide
+    if (!g) return
+    g.finish?.()
+    this.float(0, false)
+    g.at = Math.max(1, Math.min(g.steps.length, at))
+    g.steps.forEach((step, i) => step.forEach((m) => {
+      const s = this.shown.get(g.uids[m.part])
+      if (s) s.obj.visible = i <= g.at
+    }))
+    this.float(t)
     this.emit()
   }
 
@@ -754,7 +895,6 @@ export class BuilderEngine {
     this.dots.geometry.dispose()
     this.dots.geometry = new T.BufferGeometry().setAttribute('position', new T.Float32BufferAttribute(dots, 3))
     this.dots.visible = dots.length > 0
-    g.obj.visible = true
     this.place()
   }
 
@@ -785,13 +925,24 @@ export class BuilderEngine {
     if (!d || d.id !== e.pointerId || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 6) return
     if (this.ghost) {
       // Mouse: the part is already under the pointer → drop it. Finger: show it there first, the button drops it.
-      const shown = this.ghost.obj.visible && e.pointerType === 'mouse'
-      if (!shown) this.aim(e.clientX, e.clientY)
-      else this.confirm()
+      if (e.pointerType !== 'mouse') return this.aim(e.clientX, e.clientY)
+      if (this.queued) this.aim(e.clientX, e.clientY) // the last move is not drawn yet
+      this.confirm()
       return
     }
     this.cast(e.clientX, e.clientY)
     const hit = this.hit()
+    if (this.guide) {
+      // a tapped part comes off (with everything that was put on after it)
+      const part = hit ? this.guide.uids.indexOf(hit.uid) : -1
+      const step = this.guide.steps.findIndex((s) => s.some((m) => m.part === part))
+      if (step === this.guide.at) this.stepGuide(1)
+      else if (step > 0) {
+        this.showStep(step, 0)
+        this.animate(0, 1, () => {})
+      }
+      return
+    }
     if (!hit) return this.select([])
     const many = e.shiftKey || e.metaKey || e.ctrlKey
     if (!many) return this.select([hit.uid])

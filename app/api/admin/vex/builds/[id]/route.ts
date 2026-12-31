@@ -3,7 +3,7 @@
 
 import { NextResponse } from 'next/server'
 import { requireViewer } from '@/lib/vex/api'
-import { buildsTable, cleanBuildName, parseBuildData } from '@/lib/server/vex-parts'
+import { buildsTable, cleanBuildName, cleanThumb, parseBuildData } from '@/lib/server/vex-parts'
 
 export const dynamic = 'force-dynamic'
 
@@ -39,6 +39,7 @@ export async function PATCH(request: Request, { params }: Ctx) {
       const data = parseBuildData(body.data)
       patch.data = data
       patch.part_count = data.parts.length
+      patch.thumb = cleanThumb(body.thumb)
     }
     const { error } = await buildsTable().update(patch).eq('id', params.id)
     if (error) throw new Error(error.message)

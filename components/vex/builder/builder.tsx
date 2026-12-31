@@ -1,52 +1,64 @@
 'use client'
 
-// 3D builder UI around BuilderEngine: parts panel, toolbars, keyboard, save/open.
-// The model being built is kept in localStorage as a draft, so a reload or a stale page never loses it.
+// 3D builder UI around BuilderEngine: start page (home.tsx) ↔ work page (parts bar, tools, take-apart guide), save/open.
+// The model being built is kept in localStorage as a draft; unsaved work that is left for another model moves to
+// KEPT_KEY and stays on the start page, so nothing asks before starting or opening.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { toast } from 'sonner'
 import {
-  Camera, Check, ChevronsDown, ChevronsUp, Copy, FilePlus2, FlipHorizontal2, FlipVertical2, FolderOpen, Link2, ListChecks,
-  Maximize, Move, Palette, Plus, Redo2, RotateCw, Save, SaveAll, SkipForward, Trash2, Undo2, X, type LucideIcon,
+  Camera, Check, ChevronsDown, ChevronsUp, Copy, FilePlus2, FlipHorizontal2, FlipVertical2, House, Layers, Link2, ListChecks,
+  Maximize, Move, Redo2, RotateCw, Save, SaveAll, SkipForward, Trash2, Undo2, X, type LucideIcon,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { useConfirm } from '@/components/ui/confirm-dialog'
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { PageLoading } from '@/components/ui/loading'
 import { Tooltip } from '@/components/ui/tooltip'
 import { authFetch } from '@/lib/auth-fetch'
-import { loadCatalog } from '@/lib/vex/part-files'
-import type { BuildData, PartsCatalog, PlacedPart } from '@/lib/vex/parts'
-import { PartBrowser } from '../parts/part-browser'
-import { ColorPicker } from './color-picker'
-import { NameDialog, OpenDialog, PartsListDialog } from './dialogs'
+import { loadCatalog, loadPictures } from '@/lib/vex/part-files'
+import { partCategories } from '@/lib/vex/part-groups'
+import { MIXED_BUILD, PART_SYSTEMS, PART_SYSTEM_LOGO, USABLE_IN, systemOfBuild, systemOfPart, type BuildData, type PartSystem, type PartsCatalog, type PlacedPart } from '@/lib/vex/parts'
+import { NameDialog, PartsListDialog } from './dialogs'
 import { BuilderEngine, type BuilderState } from './engine'
+import { GuideBar } from './guide-bar'
+import { BuilderHome, type Unfinished } from './home'
+import { PartsBar } from './parts-bar'
 
 const DRAFT_KEY = 'vex-builder-draft'
+const KEPT_KEY = 'vex-builder-kept'
 interface Doc {
   id: string | null
   name: string
   canEdit: boolean
+  system: PartSystem
 }
-interface Draft extends Doc {
+interface Draft extends Omit<Doc, 'system'> {
   data: BuildData
   dirty: boolean
+  thumb?: string | null
 }
-const NEW_DOC: Doc = { id: null, name: '', canEdit: true }
+const newDoc = (system: PartSystem): Doc => ({ id: null, name: '', canEdit: true, system })
 
-function readDraft(): Draft | null {
+function readDraft(key: string): Draft | null {
   try {
-    const d = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null')
-    return Array.isArray(d?.data?.parts) ? d : null
+    const d = JSON.parse(localStorage.getItem(key) || 'null')
+    return Array.isArray(d?.data?.parts) && d.data.parts.length ? d : null
   } catch {
     return null
   }
 }
+function writeDraft(key: string, d: Draft | null) {
+  try {
+    if (d) localStorage.setItem(key, JSON.stringify(d))
+    else localStorage.removeItem(key)
+  } catch {
+    /* storage full or blocked: the model still works, it just has no draft */
+  }
+}
 
-function Tool({ icon: Icon, label, onClick, disabled, danger }: { icon: LucideIcon; label: string; onClick: () => void; disabled?: boolean; danger?: boolean }) {
+function Tool({ icon: Icon, label, onClick, disabled, danger, side }: { icon: LucideIcon; label: string; onClick: () => void; disabled?: boolean; danger?: boolean; side?: 'left' }) {
   return (
-    <Tooltip label={label} box="inline-flex">
+    <Tooltip label={label} box="inline-flex" side={side}>
       <Button variant="ghost" size="icon" aria-label={label} onClick={onClick} disabled={disabled} className={danger ? 'text-red-600 hover:text-red-700' : undefined}>
         <Icon className="size-5" />
       </Button>
@@ -58,83 +70,147 @@ const JOIN_TEXT = { peg: 'ต่อด้วยหมุด', axle: 'เสี�
 
 export default function Builder() {
   const params = useSearchParams()
-  const confirm = useConfirm()
   const [catalog, setCatalog] = useState<PartsCatalog | null>(null)
   const byId = useMemo(() => new Map((catalog?.parts ?? []).map((p) => [p.id, p])), [catalog])
   const box = useRef<HTMLDivElement>(null)
   const engine = useRef<BuilderEngine | null>(null)
+  const eng = useCallback(() => engine.current!, [])
   const [state, setState] = useState<BuilderState | null>(null)
-  const [doc, setDoc] = useState<Doc>(NEW_DOC)
+  const [view, setView] = useState<'home' | 'work'>('home')
+  const [ready, setReady] = useState(false)
+  const [doc, setDoc] = useState<Doc>(() => newDoc('iq'))
   const [dirty, setDirty] = useState(false)
-  const [dialog, setDialog] = useState<'parts' | 'open' | 'name' | 'list' | null>(null)
+  const [kept, setKept] = useState<Draft | null>(null)
+  const [thumb, setThumb] = useState<string | null>(null)
+  /** changes with every model started or opened: the parts bar starts over */
+  const [round, setRound] = useState(0)
+  const [dialog, setDialog] = useState<'name' | 'list' | null>(null)
   const [list, setList] = useState<PlacedPart[]>([])
   const [saving, setSaving] = useState(false)
   const savingRef = useRef(false)
   const revision = state?.revision ?? 0
+  const live = useRef({ doc, dirty, kept })
+  live.current = { doc, dirty, kept }
 
   useEffect(() => {
     loadCatalog().then(setCatalog).catch((e) => toast.error(e.message))
   }, [])
 
-  const openBuild = useCallback(async (id: string) => {
-    const res = await authFetch(`/api/admin/vex/builds/${id}`)
-    const json = await res.json().catch(() => ({}))
-    if (!res.ok) {
-      toast.error(json.error || 'เปิดโมเดลไม่สำเร็จ')
-      return
-    }
-    if (!(await engine.current?.open(json.build.data))) return
-    setDoc({ id, name: json.build.name, canEdit: json.build.canEdit })
-    setDirty(false)
+  // Part pictures of the set in use first, the others while nothing else is going on
+  useEffect(() => {
+    if (!catalog || !ready) return
+    const order: PartSystem[] = [...USABLE_IN[doc.system], 'go', 'iq', 'v5']
+    order.reduce((before, s) => before.then(() => loadPictures(s)), Promise.resolve())
+    // and the 3D files nearly every model needs
+    if (view === 'work') loadPictures(doc.system).then(() => partCategories(catalog, doc.system)[0].groups.forEach((g) => g.parts.forEach((p) => engine.current?.prefetch(p.id))))
+  }, [catalog, ready, doc.system, view])
+
+  // Working: the app's top bar gives its room to the model (html.builder-open, like an open chat room)
+  useEffect(() => {
+    document.documentElement.classList.toggle('builder-open', view === 'work')
+    return () => document.documentElement.classList.remove('builder-open')
+  }, [view])
+
+  const keep = useCallback((d: Draft | null) => {
+    writeDraft(KEPT_KEY, d)
+    setKept(d)
   }, [])
 
-  // Engine + what to start with: ?id= (unless its draft is newer) → draft → empty; then ?part= in hand
-  const startId = params.get('id')
-  const startPart = params.get('part')
-  const start = useRef({ startId, startPart })
+  /** Put a model on the table. False = could not be loaded, nothing changed. */
+  const show = useCallback(async (d: Draft) => {
+    if (!(await engine.current?.open(d.data))) return false
+    const { system, mixed } = systemOfBuild(d.data)
+    if (mixed) toast.warning(MIXED_BUILD, { duration: 10_000 })
+    setDoc({ id: d.id, name: d.name, canEdit: d.canEdit, system })
+    setDirty(d.dirty)
+    setRound((n) => n + 1)
+    if (!d.data.parts.length) writeDraft(DRAFT_KEY, null)
+    return true
+  }, [])
+
+  /** Leave the current model for another one; unsaved work is kept and one press brings it back. */
+  const swap = useCallback(async (next: Draft) => {
+    const e = engine.current
+    if (!e) return false
+    const { doc: d, dirty: unsaved } = live.current
+    const left: Draft = { ...d, dirty: true, data: { ...e.data(), s: d.system }, thumb: unsaved ? e.snapshot() : null }
+    if (!(await show(next))) return false
+    setView('work')
+    if (unsaved && left.data.parts.length) {
+      keep(left)
+      toast('เก็บโมเดลที่ยังไม่บันทึกไว้ให้แล้ว', { description: 'กลับมาทำต่อได้จากหน้าแรก', duration: 10_000, action: { label: 'เอากลับมา', onClick: () => resume.current() } })
+    }
+    return true
+  }, [keep, show])
+
+  const resume = useRef(() => {})
+  resume.current = async () => {
+    const back = live.current.kept
+    if (!back) return
+    keep(null)
+    if (!(await swap(back))) keep(back)
+  }
+
+  const fetchBuild = useCallback(async (id: string): Promise<Draft | null> => {
+    const res = await authFetch(`/api/admin/vex/builds/${id}`)
+    const json = await res.json().catch(() => ({}))
+    if (res.ok) return { id, name: json.build.name, canEdit: json.build.canEdit, dirty: false, data: json.build.data }
+    toast.error(json.error || 'เปิดโมเดลไม่สำเร็จ')
+    return null
+  }, [])
+
+  // Engine + what to start with: ?id= → that model · ?part= → that part in hand · otherwise the start page
+  const start = useRef({ id: params.get('id'), part: params.get('part') })
   useEffect(() => {
     if (!catalog || !box.current) return
-    const eng = new BuilderEngine(box.current, byId, setState, (m) => toast.error(m))
-    engine.current = eng
+    const e = new BuilderEngine(box.current, byId, setState, (m) => toast.error(m))
+    engine.current = e
     ;(async () => {
-      const draft = readDraft()
-      const { startId: id, startPart: part } = start.current
-      if (id && !(draft?.id === id && draft.dirty) && !(draft?.dirty && draft.data.parts.length)) await openBuild(id)
-      else if (draft?.data.parts.length && (await eng.open(draft.data))) {
-        setDoc({ id: draft.id, name: draft.name, canEdit: draft.canEdit })
-        setDirty(draft.dirty)
-        if (id && draft.id !== id) {
-          toast.info('ยังมีโมเดลที่ไม่ได้บันทึกค้างอยู่', { duration: 15_000, action: { label: 'ทิ้งแล้วเปิดจากลิงก์', onClick: () => openBuild(id) } })
-        }
+      const { id, part } = start.current
+      const draft = readDraft(DRAFT_KEY)
+      setKept(readDraft(KEPT_KEY))
+      if (draft && (await show(draft))) {
+        live.current = { ...live.current, doc: { ...draft, system: systemOfBuild(draft.data).system }, dirty: draft.dirty }
+        setThumb(e.snapshot())
       }
-      if (part && engine.current === eng) await eng.take(part)
+      if (engine.current !== e) return
+      if (id && !(draft?.id === id && draft.dirty)) {
+        const build = await fetchBuild(id)
+        if (build && engine.current === e) await swap(build)
+      } else if (id) setView('work')
+      if (part && engine.current === e) {
+        const s = systemOfPart(part)
+        if (!USABLE_IN[live.current.doc.system].includes(s)) await swap({ ...newDoc(s), dirty: false, data: { v: 1, s, parts: [] } })
+        setView('work')
+        await e.take(part)
+      }
+      if (engine.current === e) setReady(true)
     })()
     return () => {
-      eng.dispose()
-      if (engine.current === eng) engine.current = null
+      e.dispose()
+      if (engine.current === e) engine.current = null
     }
-  }, [catalog, byId, openBuild])
+  }, [catalog, byId, fetchBuild, show, swap])
 
   // Every change → unsaved
   useEffect(() => {
     if (revision) setDirty(true)
   }, [revision])
   useEffect(() => {
-    const eng = engine.current
-    if (!eng || !state || state.loading) return
-    const draft: Draft = { ...doc, dirty, data: eng.data() }
-    try {
-      if (draft.data.parts.length || draft.id) localStorage.setItem(DRAFT_KEY, JSON.stringify(draft))
-      else if (revision) localStorage.removeItem(DRAFT_KEY)
-    } catch {
-      /* storage full or blocked: the model still works, it just has no draft */
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- state changes on every pointer move; only these matter
-  }, [revision, dirty, doc])
+    const e = engine.current
+    if (!e || !ready) return
+    const { system, ...rest } = doc
+    const draft: Draft = { ...rest, dirty, data: { ...e.data(), s: system } }
+    writeDraft(DRAFT_KEY, draft.data.parts.length ? draft : null)
+  }, [ready, revision, dirty, doc])
+
+  // The address follows the model, so a reload or a copied link opens it again
+  useEffect(() => {
+    if (ready) window.history.replaceState(null, '', `${window.location.pathname}${view === 'work' && doc.id ? `?id=${doc.id}` : ''}`)
+  }, [ready, view, doc.id])
 
   const save = async (name: string, asNew: boolean) => {
-    const eng = engine.current
-    if (!eng || savingRef.current) return
+    if (!engine.current || savingRef.current) return
     savingRef.current = true
     setSaving(true)
     try {
@@ -142,11 +218,11 @@ export default function Builder() {
       const res = await authFetch(target ? `/api/admin/vex/builds/${target}` : '/api/admin/vex/builds', {
         method: target ? 'PATCH' : 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, data: eng.data() }),
+        body: JSON.stringify({ name, data: { ...eng().data(), s: doc.system }, thumb: eng().snapshot() }),
       })
       const json = await res.json().catch(() => ({}))
       if (!res.ok) throw new Error(json.error || 'บันทึกไม่สำเร็จ')
-      setDoc({ id: target ?? json.id, name, canEdit: true })
+      setDoc({ ...doc, id: target ?? json.id, name, canEdit: true })
       setDirty(false)
       setDialog(null)
       toast.success('บันทึกโมเดลแล้ว')
@@ -158,37 +234,17 @@ export default function Builder() {
     }
   }
 
-  const leaveOk = async () =>
-    !dirty || !state?.count || confirm({ title: 'โมเดลนี้ยังไม่ได้บันทึก', description: 'ถ้าทำต่อ ส่วนที่ยังไม่บันทึกจะหายไป', confirmText: 'ทิ้งแล้วทำต่อ', destructive: true })
-
-  /** Blank model at once, without saving or asking; the toast brings the old one back. */
-  const startNew = async () => {
-    const eng = engine.current
-    if (!eng) return
-    const left = { doc, data: eng.data() }
-    const unsaved = dirty && left.data.parts.length > 0
-    if (!(await eng.open({ v: 1, parts: [] }))) return
-    setDoc(NEW_DOC)
-    setDirty(false)
-    localStorage.removeItem(DRAFT_KEY)
-    if (!unsaved) return
-    toast('เริ่มโมเดลใหม่แล้ว อันเดิมไม่ได้บันทึก', {
-      duration: 15_000,
-      action: {
-        label: 'เอาอันเดิมกลับมา',
-        onClick: async () => {
-          if (!(await engine.current?.open(left.data))) return
-          setDoc(left.doc)
-          setDirty(true)
-        },
-      },
-    })
-  }
-
+  const startNew = (system: PartSystem) => swap({ ...newDoc(system), dirty: false, data: { v: 1, s: system, parts: [] } })
   const openSaved = async (id: string) => {
-    if (!(await leaveOk())) return
-    setDialog(null)
-    await openBuild(id)
+    if (id === doc.id && state?.count) return setView('work') // already on the table, maybe with newer changes
+    const build = await fetchBuild(id)
+    if (build) await swap(build)
+  }
+  const goHome = () => {
+    eng().stopGuide()
+    eng().cancel()
+    setThumb(eng().snapshot())
+    setView('home')
   }
 
   const quickSave = () => (doc.id && doc.canEdit ? save(doc.name, false) : setDialog('name'))
@@ -207,7 +263,13 @@ export default function Builder() {
   keys.current = (e) => {
     const eng = engine.current
     const el = e.target as HTMLElement
-    if (!eng || dialog || el.closest('input, textarea, [contenteditable], [role="dialog"], [role="alertdialog"], [role="listbox"]')) return
+    if (!eng || dialog || view === 'home' || el.closest('input, textarea, [contenteditable], [role="dialog"], [role="alertdialog"], [role="listbox"]')) return
+    if (state?.guide) {
+      const step: Record<string, () => void> = { ArrowLeft: () => eng.stepGuide(-1), ArrowRight: () => eng.stepGuide(1), Home: () => eng.showStep(1), End: () => eng.showStep(state.guide!.total), Escape: () => eng.stopGuide() }
+      if (!step[e.code]) return
+      e.preventDefault()
+      return step[e.code]()
+    }
     const mod = e.metaKey || e.ctrlKey
     const act: Record<string, () => void> = mod
       ? { KeyZ: () => (e.shiftKey ? eng.redo() : eng.undo()), KeyY: () => eng.redo(), KeyS: quickSave, KeyA: () => eng.selectAll(), KeyD: () => eng.carry(true) }
@@ -228,98 +290,101 @@ export default function Builder() {
     return () => window.removeEventListener('keydown', on)
   }, [])
 
+  const take = useCallback((id: string) => {
+    ;(document.activeElement as HTMLElement | null)?.blur() // else Enter presses the tile again instead of placing
+    engine.current?.take(id)
+  }, [])
+  const hint = useCallback((id: string) => engine.current?.prefetch(id), [])
+
   if (!catalog) return <PageLoading />
 
-  const eng = () => engine.current!
   const placing = state?.placing
+  const guide = state?.guide
+  const count = state?.count ?? 0
   const selected = state?.selected.length ?? 0
   const label = (ids: string[]) => (ids.length === 1 ? byId.get(ids[0])?.name ?? 'ชิ้นส่วน' : `${ids.length} ชิ้น`)
-  const take = (id: string) => {
-    setDialog(null)
-    ;(document.activeElement as HTMLElement | null)?.blur() // else Enter presses the tile again instead of placing
-    eng().take(id)
-  }
+  const unfinished: Unfinished[] = []
+  if (count && (dirty || !doc.id)) unfinished.push({ key: 'now', name: doc.name, count, thumb, dirty, open: () => setView('work') })
+  if (kept) unfinished.push({ key: 'kept', name: kept.name, count: kept.data.parts.length, thumb: kept.thumb ?? null, dirty: true, open: () => resume.current() })
 
   return (
     <div className="builder">
-      <aside className="builder-side" aria-label="ชิ้นส่วน">
-        <PartBrowser catalog={catalog} compact initialSystem="iq" activeId={placing && !placing.moving && placing.ids.length === 1 ? placing.ids[0] : undefined} onPick={(p) => take(p.id)} />
-      </aside>
+      <header className="builder-head">
+        <Tooltip label="หน้าแรก: เลือกชุด เปิดโมเดล" box="inline-flex">
+          <Button variant="ghost" className="px-3" aria-label="หน้าแรก" onClick={goHome}><House /><img className="builder-logo" src={PART_SYSTEM_LOGO[doc.system]} alt={PART_SYSTEMS[doc.system]} /></Button>
+        </Tooltip>
+        <span className="builder-title">{doc.name || 'โมเดลใหม่'}{dirty && count ? ' *' : ''}</span>
+        {!guide && (
+          <>
+            <Tooltip label="เริ่มโมเดลเปล่า ไม่บันทึกอันเดิม" box="inline-flex"><Button variant="ghost" className="px-3" aria-label="ใหม่" onClick={() => startNew(doc.system)}><FilePlus2 /><span className="hidden sm:inline">ใหม่</span></Button></Tooltip>
+            {doc.id && <span className="hidden sm:inline-flex"><Tool icon={SaveAll} label="บันทึกเป็นโมเดลใหม่" onClick={() => setDialog('name')} disabled={!count || saving} /></span>}
+            <Tooltip label="บันทึก (Ctrl+S)" box="inline-flex"><Button variant="ghost" className="px-3" aria-label="บันทึก" onClick={quickSave} disabled={!count || saving}><Save /><span className="hidden sm:inline">บันทึก</span></Button></Tooltip>
+            <Tooltip label="ดูวิธีประกอบ ถอดออกทีละขั้น" box="inline-flex"><Button className="px-3 sm:px-5" aria-label="ถอดทีละขั้น" onClick={() => eng().startGuide()} disabled={count < 2 || state?.loading}><Layers /><span className="hidden sm:inline">ถอดทีละขั้น</span></Button></Tooltip>
+          </>
+        )}
+      </header>
 
       <div className="builder-main">
-        <div ref={box} className="builder-canvas" data-placing={!!placing} />
-        {state?.count === 0 && !placing && !state.loading && (
-          <div className="builder-empty"><p className="max-w-sm">เลือกชิ้นส่วน แล้วแตะตรงที่จะวาง<br />ชี้ที่รูหรือหมุดของชิ้นอื่น ชิ้นใหม่จะต่อเข้าให้เอง</p></div>
-        )}
-
-        <div className="builder-top">
-          <div className="builder-bar">
-            <span className="builder-title">{doc.name || 'โมเดลใหม่'}{dirty && state?.count ? ' *' : ''}</span>
-            <Tool icon={Save} label="บันทึก (Ctrl+S)" onClick={quickSave} disabled={!state?.count || saving} />
-            {doc.id && <Tool icon={SaveAll} label="บันทึกเป็นโมเดลใหม่" onClick={() => setDialog('name')} disabled={!state?.count || saving} />}
-            <Tool icon={FolderOpen} label="เปิดโมเดล" onClick={() => setDialog('open')} />
-            <Tooltip label="เริ่มโมเดลเปล่า ไม่บันทึกอันเดิม" box="inline-flex">
-              <Button variant="ghost" className="px-3" onClick={startNew}><FilePlus2 /> ใหม่</Button>
-            </Tooltip>
-          </div>
-          <div className="builder-bar">
-            <Tool icon={Undo2} label="ย้อนกลับ (Ctrl+Z)" onClick={() => eng().undo()} disabled={!state?.canUndo} />
-            <Tool icon={Redo2} label="ทำซ้ำ (Ctrl+Shift+Z)" onClick={() => eng().redo()} disabled={!state?.canRedo} />
-            <Tool icon={Maximize} label="ดูทั้งโมเดล" onClick={() => eng().fit()} />
-            <Tool icon={ListChecks} label="ชิ้นส่วนที่ใช้" onClick={() => { setList(eng().data().parts); setDialog('list') }} disabled={!state?.count} />
-            <Tool icon={Camera} label="บันทึกเป็นรูป" onClick={picture} disabled={!state?.count} />
-          </div>
-        </div>
-
-        <div className="builder-bottom">
-          {state?.loading && <p className="builder-hint">กำลังโหลดชิ้นส่วน...</p>}
-          {placing && (
-            <>
-              <p className="builder-hint">
-                <span className="font-semibold">{label(placing.ids)}</span>{' · '}
-                {!placing.ready ? 'แตะตรงที่จะวางชิ้นต่อไป' : placing.joined ? JOIN_TEXT[placing.joined] : 'วางบนพื้น'}
-                {placing.ready && placing.options > 1 && ` · จุดต่อ ${placing.pick + 1}/${placing.options}`}
-              </p>
-              <div className="builder-bar">
-                <Button onClick={() => eng().confirm()} disabled={!placing.ready}><Check /> วาง</Button>
-                <Tool icon={RotateCw} label="หมุน 90° (R) · ทีละ 15° (Shift+R)" onClick={() => eng().turn(90)} />
-                <Tool icon={FlipVertical2} label="พลิกหน้า-หลัง (F)" onClick={() => eng().tip('x')} />
-                <Tool icon={FlipHorizontal2} label="พลิกซ้าย-ขวา (G)" onClick={() => eng().tip('z')} />
-                <Tool icon={SkipForward} label="ใช้รูหรือหมุดถัดไป (N)" onClick={() => eng().nextJoint(1)} disabled={placing.options < 2} />
-                <Tool icon={ChevronsDown} label="เลื่อนเข้า ( [ )" onClick={() => eng().slide(-1)} disabled={!placing.joined || placing.joined === 'flush'} />
-                <Tool icon={ChevronsUp} label="เลื่อนออก ( ] )" onClick={() => eng().slide(1)} disabled={!placing.joined || placing.joined === 'flush'} />
-                <ColorPicker icon={Palette} value={state.color} disabled={!state.canPaint} onPick={(c) => eng().paint(c)} />
-                {placing.moving && <Tool icon={Trash2} label="ลบ (Delete)" danger onClick={() => eng().remove()} />}
-                <Tool icon={X} label={placing.moving ? 'คืนที่เดิม (Esc)' : 'เลิกวาง (Esc)'} onClick={() => eng().cancel()} />
-              </div>
-            </>
+        {!guide && view === 'work' && <PartsBar key={round} catalog={catalog} system={doc.system} activeId={placing && !placing.moving && placing.ids.length === 1 ? placing.ids[0] : undefined} startOpen={!count && !placing} onPick={take} onHint={hint} />}
+        <div className="builder-stage">
+          <div ref={box} className="builder-canvas" data-placing={!!placing} />
+          {count === 0 && !placing && !state?.loading && (
+            <div className="builder-empty"><p className="max-w-sm">เลือกหมวดด้านบน กดชิ้นส่วน แล้วแตะตรงที่จะวาง<br />ชี้ที่รูหรือหมุดของชิ้นอื่น ชิ้นใหม่จะต่อเข้าให้เอง</p></div>
           )}
-          {!placing && selected > 0 && (
-            <>
-              <p className="builder-hint"><span className="font-semibold">เลือก {label(state!.selectedIds)}</span></p>
-              <div className="builder-bar">
-                <Tool icon={Move} label="ย้าย (M)" onClick={() => eng().carry(false)} />
-                <Tool icon={RotateCw} label="หมุน 90° (R)" onClick={() => eng().turn(90)} />
-                <ColorPicker icon={Palette} value={state!.color} disabled={!state!.canPaint} onPick={(c) => eng().paint(c)} />
-                <Tool icon={Copy} label="ทำสำเนา (D)" onClick={() => eng().carry(true)} />
-                <Tool icon={Link2} label="เลือกทุกชิ้นที่ต่อกันอยู่ (J)" onClick={() => eng().selectJoined()} />
-                <Tool icon={Trash2} label="ลบ (Delete)" danger onClick={() => eng().remove()} />
-                <Tool icon={X} label="เลิกเลือก (Esc)" onClick={() => eng().clearSelection()} />
-              </div>
-            </>
-          )}
-          <Button className="pointer-events-auto shadow-lg lg:hidden" variant={placing || selected ? 'secondary' : 'default'} onClick={() => setDialog('parts')}><Plus /> เลือกชิ้นส่วน</Button>
+
+          <div className="builder-tools">
+            {!guide && <Tool side="left" icon={Undo2} label="ย้อนกลับ (Ctrl+Z)" onClick={() => eng().undo()} disabled={!state?.canUndo} />}
+            {!guide && <Tool side="left" icon={Redo2} label="ทำซ้ำ (Ctrl+Shift+Z)" onClick={() => eng().redo()} disabled={!state?.canRedo} />}
+            <Tool side="left" icon={Maximize} label="ดูทั้งโมเดล" onClick={() => eng().fit()} />
+            <Tool side="left" icon={ListChecks} label="ชิ้นส่วนที่ใช้" onClick={() => { setList(eng().data().parts); setDialog('list') }} disabled={!count} />
+            <Tool side="left" icon={Camera} label="บันทึกเป็นรูป" onClick={picture} disabled={!count} />
+          </div>
+
+          <div className="builder-bottom">
+            {state?.loading && <p className="builder-hint">กำลังโหลดชิ้นส่วน...</p>}
+            {guide && <GuideBar guide={guide} catalog={byId} engine={eng} />}
+            {placing && (
+              <>
+                <p className="builder-hint">
+                  <span className="font-semibold">{label(placing.ids)}</span>{' · '}
+                  {placing.joined ? JOIN_TEXT[placing.joined] : 'วางบนพื้น'}
+                  {placing.options > 1 && ` · จุดต่อ ${placing.pick + 1}/${placing.options}`}
+                </p>
+                <div className="builder-bar">
+                  <Button onClick={() => eng().confirm()}><Check /> วาง</Button>
+                  <Tool icon={RotateCw} label="หมุน 90° (R) · ทีละ 15° (Shift+R)" onClick={() => eng().turn(90)} />
+                  <Tool icon={FlipVertical2} label="พลิกหน้า-หลัง (F)" onClick={() => eng().tip('x')} />
+                  <Tool icon={FlipHorizontal2} label="พลิกซ้าย-ขวา (G)" onClick={() => eng().tip('z')} />
+                  <Tool icon={SkipForward} label="ใช้รูหรือหมุดถัดไป (N)" onClick={() => eng().nextJoint(1)} disabled={placing.options < 2} />
+                  <Tool icon={ChevronsDown} label="เลื่อนเข้า ( [ )" onClick={() => eng().slide(-1)} disabled={!placing.joined || placing.joined === 'flush'} />
+                  <Tool icon={ChevronsUp} label="เลื่อนออก ( ] )" onClick={() => eng().slide(1)} disabled={!placing.joined || placing.joined === 'flush'} />
+                  {placing.moving && <Tool icon={Trash2} label="ลบ (Delete)" danger onClick={() => eng().remove()} />}
+                  <Tool icon={X} label={placing.moving ? 'คืนที่เดิม (Esc)' : 'เลิกวาง (Esc)'} onClick={() => eng().cancel()} />
+                </div>
+              </>
+            )}
+            {!placing && selected > 0 && (
+              <>
+                <p className="builder-hint"><span className="font-semibold">เลือก {label(state!.selectedIds)}</span></p>
+                <div className="builder-bar">
+                  <Tool icon={Move} label="ย้าย (M)" onClick={() => eng().carry(false)} />
+                  <Tool icon={RotateCw} label="หมุน 90° (R)" onClick={() => eng().turn(90)} />
+                  <Tooltip label="หยิบชิ้นเหมือนกันอีกชิ้นมาวาง (D)" box="inline-flex"><Button variant="ghost" className="px-3" onClick={() => eng().carry(true)}><Copy /> ทำสำเนา</Button></Tooltip>
+                  <Tool icon={Link2} label="เลือกทุกชิ้นที่ต่อกันอยู่ (J)" onClick={() => eng().selectJoined()} />
+                  <Tool icon={Trash2} label="ลบ (Delete)" danger onClick={() => eng().remove()} />
+                  <Tool icon={X} label="เลิกเลือก (Esc)" onClick={() => eng().clearSelection()} />
+                </div>
+              </>
+            )}
+          </div>
         </div>
       </div>
 
-      <Dialog open={dialog === 'parts'} onOpenChange={(o) => !o && setDialog(null)}>
-        <DialogContent className="flex h-[85vh] flex-col gap-3 overflow-hidden">
-          <DialogHeader><DialogTitle>เลือกชิ้นส่วน</DialogTitle></DialogHeader>
-          <PartBrowser catalog={catalog} compact initialSystem="iq" onPick={(p) => take(p.id)} />
-        </DialogContent>
-      </Dialog>
+      {view === 'home' && (ready ? (
+        <BuilderHome unfinished={unfinished} onStart={startNew} onOpen={openSaved} onDeleted={(id) => { if (id === doc.id) { setDoc({ ...doc, id: null, canEdit: true }); setDirty(true) } }} />
+      ) : <div className="builder-home"><PageLoading /></div>)}
+
       <NameDialog open={dialog === 'name'} initial={doc.id ? `${doc.name} (สำเนา)` : doc.name} saving={saving} onClose={() => setDialog(null)} onSave={(name) => save(name, true)} />
-      <OpenDialog open={dialog === 'open'} onClose={() => setDialog(null)} onOpen={openSaved} onDeleted={(id) => { if (id === doc.id) { setDoc({ ...doc, id: null, canEdit: true }); setDirty(true) } }} />
       <PartsListDialog open={dialog === 'list'} parts={list} catalog={byId} onClose={() => setDialog(null)} />
     </div>
   )

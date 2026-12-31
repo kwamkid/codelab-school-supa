@@ -1,5 +1,6 @@
 'use client'
 
+import { memo } from 'react'
 import { Box } from 'lucide-react'
 import { usePartThumb } from '@/lib/vex/part-files'
 import type { VexPart } from '@/lib/vex/parts'
@@ -14,12 +15,22 @@ export function PartPicture({ part, small }: { part: VexPart; small?: boolean })
   )
 }
 
-export function PartTile({ part, compact, active, onPick }: { part: VexPart; compact?: boolean; active?: boolean; onPick: (part: VexPart) => void }) {
+interface PartTileProps {
+  part: VexPart
+  /** builder tray: small picture, no part number */
+  compact?: boolean
+  active?: boolean
+  onPick: (part: VexPart) => void
+  /** the pointer is over it: a press is likely next */
+  onHint?: (part: VexPart) => void
+}
+
+export const PartTile = memo(function PartTile({ part, compact, active, onPick, onHint }: PartTileProps) {
   return (
-    <button type="button" aria-pressed={active} onClick={() => onPick(part)} className={cn('part-tile press-flat', compact && 'part-tile-compact')}>
+    <button type="button" aria-pressed={active} onClick={() => onPick(part)} onPointerEnter={onHint && (() => onHint(part))} className={cn('part-tile press-flat', compact && 'part-tile-compact')}>
       <PartPicture part={part} />
       <span className="part-name">{part.name}</span>
       {!compact && <span className="text-sm text-muted-foreground">{part.pn}</span>}
     </button>
   )
-}
+})

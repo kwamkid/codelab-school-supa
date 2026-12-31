@@ -1,22 +1,15 @@
 'use client'
 
-// Dialogs of the 3D builder: name a model · open a saved one · list the parts it needs.
+// Dialogs of the 3D builder: name a model · list the parts it needs.
 
 import { useEffect, useMemo, useState } from 'react'
-import { toast } from 'sonner'
-import { FolderOpen } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { CopyButton } from '@/components/ui/copy-button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { EmptyState } from '@/components/ui/empty-state'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { SectionLoading } from '@/components/ui/loading'
-import { RowAction } from '@/components/ui/row-actions'
-import { useAdminJson } from '@/hooks/useAdminJson'
-import { authFetch } from '@/lib/auth-fetch'
-import { formatNumber, thaiDateTimeLabel } from '@/lib/format'
-import type { BuildRow, PlacedPart, VexPart } from '@/lib/vex/parts'
+import { formatNumber } from '@/lib/format'
+import type { PlacedPart, VexPart } from '@/lib/vex/parts'
 import { PartPicture } from '../parts/part-tile'
 
 export function NameDialog({ open, initial, saving, onClose, onSave }: { open: boolean; initial: string; saving: boolean; onClose: () => void; onSave: (name: string) => void }) {
@@ -39,51 +32,6 @@ export function NameDialog({ open, initial, saving, onClose, onSave }: { open: b
             <Button type="submit" disabled={!name.trim() || saving}>{saving ? 'กำลังบันทึก...' : 'บันทึก'}</Button>
           </DialogFooter>
         </form>
-      </DialogContent>
-    </Dialog>
-  )
-}
-
-export function OpenDialog({ open, onClose, onOpen, onDeleted }: { open: boolean; onClose: () => void; onOpen: (id: string) => void; onDeleted: (id: string) => void }) {
-  const { data, loading, reload } = useAdminJson<{ builds: BuildRow[] }>(open ? '/api/admin/vex/builds' : null)
-  const remove = async (b: BuildRow) => {
-    const res = await authFetch(`/api/admin/vex/builds/${b.id}`, { method: 'DELETE' })
-    if (!res.ok) {
-      toast.error((await res.json().catch(() => ({}))).error || 'ลบไม่สำเร็จ')
-      return
-    }
-    toast.success('ลบโมเดลแล้ว')
-    onDeleted(b.id)
-    reload()
-  }
-  return (
-    <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-h-[85vh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle>เปิดโมเดล</DialogTitle>
-          <DialogDescription className="text-base">โมเดลที่ทีมงานบันทึกไว้</DialogDescription>
-        </DialogHeader>
-        {loading && !data ? <SectionLoading /> : !data?.builds.length ? (
-          <EmptyState icon={FolderOpen} title="ยังไม่มีโมเดลที่บันทึกไว้" />
-        ) : (
-          <div className="pick-list">
-            {data.builds.map((b) => (
-              <div key={b.id} className="flex items-center gap-1 pr-2">
-                <button type="button" className="press-flat pick-row min-w-0 flex-1" onClick={() => onOpen(b.id)}>
-                  <span className="min-w-0 text-left">
-                    <span className="block truncate text-base font-medium">{b.name}</span>
-                    <span className="block text-sm text-muted-foreground">
-                      {formatNumber(b.part_count)} ชิ้น · {b.created_by_name ?? 'ทีมงาน'} · {thaiDateTimeLabel(b.updated_at)}
-                    </span>
-                  </span>
-                </button>
-                {b.canEdit && (
-                  <RowAction kind="delete" onClick={() => remove(b)} confirm={{ title: `ลบโมเดล “${b.name}”?`, description: 'ลบแล้วกู้คืนไม่ได้', destructive: true, confirmText: 'ลบ' }} />
-                )}
-              </div>
-            ))}
-          </div>
-        )}
       </DialogContent>
     </Dialog>
   )
