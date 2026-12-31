@@ -431,7 +431,7 @@ export default function Builder() {
             <Tooltip label="เริ่มโมเดลเปล่า ไม่บันทึกอันเดิม" box="inline-flex"><Button variant="ghost" className="px-3" aria-label="ใหม่" onClick={() => startNew(doc.system)}><FilePlus2 /><span className="hidden sm:inline">ใหม่</span></Button></Tooltip>
             {doc.id && <span className="hidden sm:inline-flex"><Tool icon={SaveAll} label="บันทึกเป็นโมเดลใหม่" onClick={() => setDialog('name')} disabled={!count || saving} /></span>}
             <Tooltip label="บันทึก (Ctrl+S)" box="inline-flex"><Button variant="ghost" className="px-3" aria-label="บันทึก" onClick={quickSave} disabled={!count || saving}><Save /><span className="hidden sm:inline">บันทึก</span></Button></Tooltip>
-            <Tooltip label="ให้มอเตอร์ขยับแขน กริปเปอร์ และล้อ" box="inline-flex"><Button variant="outline" className="px-3 sm:px-5" aria-label="ลองขยับ" onClick={() => eng().startMotion()} disabled={count < 2 || state?.loading}><Play /><span className="hidden sm:inline">ลองขยับ</span></Button></Tooltip>
+            <Tooltip label="ให้มอเตอร์ขยับแขน กริปเปอร์ และล้อ" box="inline-flex"><Button variant="outline" className="px-3 sm:px-5" aria-label="ลองขยับ" onClick={() => eng().startMotion()} disabled={count < 2 || state?.loading}><Play /><span className="hidden sm:inline">ลองขยับ <span className="font-normal">Preview</span></span></Button></Tooltip>
             <Tooltip label="ดูวิธีประกอบ ถอดออกทีละขั้น" box="inline-flex"><Button className="px-3 sm:px-5" aria-label="ถอดทีละขั้น" onClick={() => eng().startGuide()} disabled={count < 2 || state?.loading}><Layers /><span className="hidden sm:inline">ถอดทีละขั้น</span></Button></Tooltip>
           </>
         )}

@@ -2,8 +2,8 @@
 
 // Motion mode controls: hold a button and the motors move the model. Shows the gears and chains the power goes through.
 
-import { useEffect, useRef, type ReactNode } from 'react'
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, RotateCcw, X } from 'lucide-react'
+import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
+import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, RotateCcw, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Tooltip } from '@/components/ui/tooltip'
 import type { Stage } from '@/lib/vex/motion'
@@ -13,10 +13,10 @@ type Motion = NonNullable<BuilderState['motion']>
 type Way = 1 | -1
 
 const KIND = {
-  lift: { label: 'แขนยก', on: 'ขึ้น', off: 'ลง' },
-  claw: { label: 'กริปเปอร์', on: 'อ้า', off: 'หนีบ' },
-  piston: { label: 'กระบอกลม', on: 'ยืด', off: 'หด' },
-  spin: { label: 'มอเตอร์', on: 'หมุนไป', off: 'หมุนกลับ' },
+  lift: { label: 'แขนยก', en: 'Lift', on: ['ขึ้น', 'Up'], off: ['ลง', 'Down'] },
+  claw: { label: 'กริปเปอร์', en: 'Claw', on: ['อ้า', 'Open'], off: ['หนีบ', 'Close'] },
+  piston: { label: 'กระบอกลม', en: 'Cylinder', on: ['ยืด', 'Extend'], off: ['หด', 'Retract'] },
+  spin: { label: 'มอเตอร์', en: 'Motor', on: ['หมุนไป', 'Forward'], off: ['หมุนกลับ', 'Reverse'] },
 } as const
 const STAGE = { gear: 'เฟือง', chain: 'โซ่', belt: 'สายพาน' } as const
 /** Keys of the first four controls: on, off */
@@ -57,6 +57,47 @@ function HoldButton({ label, hint, disabled, onHold, children }: { label: string
   )
 }
 
+/** Big round stick: push it where the robot should go. The arrow keys move it too. */
+function Stick({ keys, onSteer }: { keys: { ahead: number; left: number }; onSteer: (ahead: number, left: number) => void }) {
+  const ring = useRef<HTMLDivElement>(null)
+  const finger = useRef<number | null>(null)
+  const show = (x: number, y: number) => {
+    ring.current?.style.setProperty('--stick-x', String(x))
+    ring.current?.style.setProperty('--stick-y', String(y))
+  }
+  useEffect(() => {
+    if (finger.current === null) show(-keys.left, -keys.ahead)
+  }, [keys])
+  const push = (e: ReactPointerEvent) => {
+    if (finger.current !== e.pointerId) return
+    const r = ring.current!.getBoundingClientRect()
+    let x = (e.clientX - r.left - r.width / 2) / (r.width * 0.32)
+    let y = (e.clientY - r.top - r.height / 2) / (r.height * 0.32)
+    const far = Math.hypot(x, y)
+    if (far > 1) { x /= far; y /= far }
+    show(x, y)
+    // straight is straight: a little off to the side does not count
+    const still = (v: number) => (Math.abs(v) < 0.18 ? 0 : v)
+    onSteer(-still(y), -still(x))
+  }
+  const drop = (e: ReactPointerEvent) => {
+    if (finger.current !== e.pointerId) return
+    finger.current = null
+    show(0, 0)
+    onSteer(0, 0)
+  }
+  return (
+    <div
+      ref={ring} className="stick" role="group" aria-label="จอยขับรถ Drive"
+      onPointerDown={(e) => { if (finger.current !== null) return; finger.current = e.pointerId; e.currentTarget.setPointerCapture(e.pointerId); push(e) }}
+      onPointerMove={push} onPointerUp={drop} onPointerCancel={drop} onLostPointerCapture={drop} onContextMenu={(e) => e.preventDefault()}
+    >
+      <ChevronUp /><ChevronRight /><ChevronDown /><ChevronLeft />
+      <span className="stick-knob" />
+    </div>
+  )
+}
+
 export function MotionBar({ motion, engine }: { motion: Motion; engine: () => BuilderEngine }) {
   const { controls, drive, air } = motion
   const airless = air.filter((a) => a.missing.length)
@@ -67,6 +108,7 @@ export function MotionBar({ motion, engine }: { motion: Motion; engine: () => Bu
     return same.length > 1 ? `${KIND[c.kind].label} ${same.indexOf(controls[i]) + 1}` : KIND[c.kind].label
   })
   const count = controls.length
+  const [keys, setKeys] = useState({ ahead: 0, left: 0 })
 
   // Keyboard: arrows drive, Q/A W/S E/D R/F run the controls
   useEffect(() => {
@@ -75,6 +117,7 @@ export function MotionBar({ motion, engine }: { motion: Motion; engine: () => Bu
       let left = 0
       pressed.current.forEach((k) => { if (ARROWS[k]) { ahead += ARROWS[k][0]; left += ARROWS[k][1] } })
       engine().steer(ahead, left)
+      setKeys({ ahead, left })
     }
     const press = (code: string, down: boolean) => {
       const at = KEYS.findIndex((pair) => pair.includes(code))
@@ -102,49 +145,44 @@ export function MotionBar({ motion, engine }: { motion: Motion; engine: () => Bu
     }
   }, [engine, count])
 
-  const pad = (label: string, icon: ReactNode, ahead: number, left: number) => (
-    <HoldButton label={label} onHold={(d) => engine().steer(d ? ahead : 0, d ? left : 0)}>{icon}</HoldButton>
-  )
-
   return (
-    <div className="guide-card motion-card">
-      <p className="motion-title">กดค้างเพื่อขยับ</p>
-      {!count && !drive && !air.length && <p className="guide-note">ยังไม่มีอะไรให้ขยับ ต่อเพลาเข้ากับมอเตอร์ก่อน แล้วใส่ล้อ เฟือง หรือแขนบนเพลานั้น</p>}
-      {airless.map((a, i) => <p key={i} className="guide-note"><span className="font-semibold">{a.name} ยังไม่ขยับ</span>: {a.missing.join(' · ')}</p>)}
-      {leaks.map((text) => <p key={text} className="guide-note">{text}</p>)}
-      <div className="motion-rows">
-        {controls.map((c, i) => {
-          const run = (way: Way) => (down: boolean) => engine().holdControl(i, down ? way : 0)
-          const key = (n: 0 | 1) => (KEYS[i] ? `คีย์ ${KEYS[i][n].slice(3)}` : undefined)
-          return (
-            <div key={i} className="motion-row">
-              <div className="min-w-0 flex-1">
-                <p className="motion-name">{names[i]}{c.stuck !== 0 && <span className="motion-end">สุดระยะ</span>}</p>
-                <p className="motion-train">{c.kind === 'piston' ? `ก้านสูบออก ${c.stroke} มม.${c.group > 1 ? ` · ${c.group} กระบอก` : ''} · วาล์วมีแค่ยืดสุดหรือหดสุด หยุดกลางทางไม่ได้` : trainText(c.train, c.ratio)}{c.rpm > 0 && ` · ${round(c.rpm)} รอบ/นาที`}{c.motors > 1 && ` · มอเตอร์ ${c.motors} ตัว`}</p>
+    <div className="motion-stage">
+      {drive && (
+        <div className="motion-drive">
+          <Stick keys={keys} onSteer={(ahead, left) => engine().steer(ahead, left)} />
+          <p className="motion-chip"><span className="font-semibold">ขับรถ Drive</span><span className="max-sm:hidden"> · ปุ่มลูกศร ↑ ↓ ← →</span></p>
+        </div>
+      )}
+      <div className="guide-card motion-card">
+        <p className="motion-title">{count ? 'กดค้าง Hold' : 'ลองขยับ Preview'}</p>
+        {!count && !drive && !air.length && <p className="guide-note">ยังไม่มีอะไรให้ขยับ ต่อเพลาเข้ากับมอเตอร์ก่อน แล้วใส่ล้อ เฟือง หรือแขนบนเพลานั้น</p>}
+        <div className="motion-rows">
+          {airless.map((a, i) => <p key={i} className="guide-note"><span className="font-semibold">{a.name} ยังไม่ขยับ</span>: {a.missing.join(' · ')}</p>)}
+          {leaks.map((text) => <p key={text} className="guide-note">{text}</p>)}
+          {controls.map((c, i) => {
+            const run = (way: Way) => (down: boolean) => engine().holdControl(i, down ? way : 0)
+            const key = (n: 0 | 1) => (KEYS[i] ? `คีย์ ${KEYS[i][n].slice(3)}` : undefined)
+            const { on, off, en } = KIND[c.kind]
+            return (
+              <div key={i} className="motion-row">
+                <div className="min-w-0 flex-1">
+                  <p className="motion-name">{names[i]} <span className="font-normal">{en}</span>{c.stuck !== 0 && <span className="motion-end">สุดระยะ</span>}</p>
+                  <p className="motion-train">{c.kind === 'piston' ? `ก้านสูบออก ${c.stroke} มม.${c.group > 1 ? ` · ${c.group} กระบอก` : ''} · หยุดกลางทางไม่ได้` : trainText(c.train, c.ratio)}{c.rpm > 0 && ` · ${round(c.rpm)} รอบ/นาที`}{c.motors > 1 && ` · มอเตอร์ ${c.motors} ตัว`}</p>
+                </div>
+                <div className="motion-keys">
+                  {([[1, on], [-1, off]] as const).map(([way, [th, english]], n) => (
+                    <HoldButton key={way} label={`${names[i]} ${th}`} hint={key(n as 0 | 1)} disabled={c.stuck === way} onHold={run(way)}><span>{th}</span><span className="motion-en">{english}</span></HoldButton>
+                  ))}
+                </div>
               </div>
-              <HoldButton label={`${names[i]} ${KIND[c.kind].on}`} hint={key(0)} disabled={c.stuck === 1} onHold={run(1)}>{KIND[c.kind].on}</HoldButton>
-              <HoldButton label={`${names[i]} ${KIND[c.kind].off}`} hint={key(1)} disabled={c.stuck === -1} onHold={run(-1)}>{KIND[c.kind].off}</HoldButton>
-            </div>
-          )
-        })}
-        {drive && (
-          <div className="motion-row">
-            <div className="min-w-0 flex-1">
-              <p className="motion-name">ขับรถ</p>
-              <p className="motion-train">{trainText(drive.train, drive.ratio)}{drive.speed > 0 && ` · วิ่งเร็วสุด ${round(drive.speed, 2)} ม./วินาที`}{drive.motors > 1 && ` · มอเตอร์ ${drive.motors} ตัว`}</p>
-            </div>
-            <div className="motion-pad">
-              {pad('เดินหน้า', <ArrowUp />, 1, 0)}
-              {pad('เลี้ยวซ้าย', <ArrowLeft />, 0, 1)}
-              {pad('ถอยหลัง', <ArrowDown />, -1, 0)}
-              {pad('เลี้ยวขวา', <ArrowRight />, 0, -1)}
-            </div>
-          </div>
-        )}
-      </div>
-      <div className="guide-close">
-        <Tooltip label="กลับท่าเริ่มต้น"><Button variant="ghost" size="icon" aria-label="กลับท่าเริ่มต้น" onClick={() => engine().resetMotion()}><RotateCcw /></Button></Tooltip>
-        <Tooltip label="ปิด (Esc)"><Button variant="ghost" size="icon" aria-label="ปิดโหมดขยับ" onClick={() => engine().stopMotion()}><X /></Button></Tooltip>
+            )
+          })}
+          {drive && <p className="motion-train px-1">ล้อ Wheels · {trainText(drive.train, drive.ratio)}{drive.speed > 0 && ` · เร็วสุด ${round(drive.speed, 2)} ม./วินาที`}{drive.motors > 1 && ` · มอเตอร์ ${drive.motors} ตัว`}</p>}
+        </div>
+        <div className="guide-close">
+          <Tooltip label="กลับท่าเริ่มต้น"><Button variant="ghost" size="icon" aria-label="กลับท่าเริ่มต้น" onClick={() => engine().resetMotion()}><RotateCcw /></Button></Tooltip>
+          <Tooltip label="ปิด (Esc)"><Button variant="ghost" size="icon" aria-label="ปิดโหมดขยับ" onClick={() => engine().stopMotion()}><X /></Button></Tooltip>
+        </div>
       </div>
     </div>
   )

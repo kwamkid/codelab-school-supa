@@ -11,6 +11,7 @@ import { overlaps, type Solid } from '@/lib/vex/collide'
 import { planGuide, type GuideStep } from '@/lib/vex/guide'
 import { fitLoop, LOOPS, wheelAxis, type LoopFit, type LoopWheel } from '@/lib/vex/loops'
 import { MotionSim, type Control, type DriveInfo, type MotionPart, type MotionPiston } from '@/lib/vex/motion'
+import { Field } from './field'
 import { LineShape } from './line-shape'
 import { cloudOf, hugCorners, Space } from '@/lib/vex/route'
 import { LoopShape } from './loop-shape'
@@ -100,6 +101,15 @@ interface Motion {
   frame: number
   last: number
   eye: T.Vector3
+  /** turned so far, as the camera has followed it */
+  heading: number
+  /** what the robot really does now: it takes a moment to follow `steer` */
+  going: { ahead: number; left: number }
+  /** top speed, mm/s and rad/s */
+  top: { ahead: number; left: number }
+  field: Field | null
+  /** from the middle of the robot to its furthest corner, mm */
+  reach: number
 }
 
 export interface BuilderState {
@@ -146,6 +156,10 @@ const PLUG_PX = 26
 /** Driving in motion mode: mm and radians per second */
 const DRIVE_MM_S = 420
 const TURN_RAD_S = 1.7
+const MAX_MM_S = 1500
+const MAX_RAD_S = 3.2
+/** Full speed after 1 / this seconds */
+const PICKUP = 4
 const FLOOR_STEP = 6.35
 const CELL = 12.7
 const REACH_PX = 30
@@ -387,7 +401,7 @@ export class BuilderEngine {
   }
 
   /** Camera back to a view of the whole model. `room` = distance factor. */
-  fit(room = this.motion ? 1.3 : 1.1, foot = this.foot) {
+  fit(room = this.motion ? (this.motion.field ? 1.55 : 1.3) : 1.1, foot = this.foot) {
     const box = new T.Box3()
     this.shown.forEach((s) => box.expandByObject(s.obj))
     if (box.isEmpty()) box.set(new T.Vector3(-70, 0, -70), new T.Vector3(70, 20, 70))
@@ -396,7 +410,13 @@ export class BuilderEngine {
     const half = Math.atan(Math.tan((this.camera.fov / 2) * (Math.PI / 180)) * Math.min(free, this.camera.aspect))
     const dist = Math.max(60, (ball.radius / Math.sin(half)) * room)
     this.orbit.target.copy(ball.center)
-    this.camera.position.copy(ball.center).add(new T.Vector3(0.6, 0.75, 0.9).normalize().multiplyScalar(dist))
+    const from = new T.Vector3(0.6, 0.75, 0.9)
+    // driving: from behind, a little to the side
+    if (this.motion?.field) {
+      const { forward, heading } = this.motion.sim.chassis
+      from.copy(forward).negate().applyAxisAngle(new T.Vector3(0, 1, 0), heading + 0.45).setY(0.62)
+    }
+    this.camera.position.copy(ball.center).add(from.normalize().multiplyScalar(dist))
     this.orbit.update()
     this.draw()
   }
@@ -1634,7 +1654,16 @@ export class BuilderEngine {
       return { body, rod: parts.push(rod) - 1, stroke, valve: a.valve, p: new T.Vector3(shoulder, 0, 0).applyQuaternion(q).add(p), n: new T.Vector3(-1, 0, 0).applyQuaternion(q) }
     })
     const sim = new MotionSim(parts, loops.map((i) => ({ id: i.id, a: place.get(i.on![0])!, b: place.get(i.on![1])! })), pistons)
-    this.motion = { sim, pistons, air: air.map((a) => ({ name: this.catalog.get(this.shown.get(a.uid)!.item.id)!.name, missing: a.missing, leaks: a.leaks })), uids: solid.map((i) => i.uid), loops: loops.map((i) => i.uid), held: new Map(), steer: { ahead: 0, left: 0 }, stuck: new Map(), frame: 0, last: 0, eye: new T.Vector3() }
+    this.motion = { sim, pistons, air: air.map((a) => ({ name: this.catalog.get(this.shown.get(a.uid)!.item.id)!.name, missing: a.missing, leaks: a.leaks })), uids: solid.map((i) => i.uid), loops: loops.map((i) => i.uid), held: new Map(), steer: { ahead: 0, left: 0 }, stuck: new Map(), frame: 0, last: 0, eye: new T.Vector3(), heading: 0, going: { ahead: 0, left: 0 }, top: { ahead: DRIVE_MM_S, left: TURN_RAD_S }, field: null, reach: 0 }
+    if (sim.canDrive) {
+      const { pivot } = sim.chassis
+      const speed = Math.min(MAX_MM_S, (sim.driveInfo?.speed ?? 0) * 1000 || DRIVE_MM_S)
+      this.shown.forEach((s) => { this.motion!.reach = Math.max(this.motion!.reach, Math.hypot(s.item.p.x - pivot.x, s.item.p.z - pivot.z)) })
+      this.motion.top = { ahead: speed, left: Math.min(MAX_RAD_S, speed / 220) }
+      this.motion.field = new Field(this.catalog.get(solid[0].id)!.s, pivot)
+      this.scene.add(this.motion.field.obj)
+      this.grid.visible = false
+    }
     this.fit()
     this.emit()
   }
@@ -1644,6 +1673,11 @@ export class BuilderEngine {
     if (!m) return
     cancelAnimationFrame(m.frame)
     this.resetMotion()
+    if (m.field) {
+      this.scene.remove(m.field.obj)
+      m.field.dispose()
+      this.grid.visible = true
+    }
     this.motion = null
     this.shown.forEach((s) => {
       if (s.loop) return
@@ -1663,6 +1697,7 @@ export class BuilderEngine {
     m.held.clear()
     m.stuck.clear()
     m.steer = { ahead: 0, left: 0 }
+    m.going = { ahead: 0, left: 0 }
     this.pose()
     this.emit()
   }
@@ -1703,12 +1738,37 @@ export class BuilderEngine {
           if (m.sim.controls[i].kind === 'piston') m.held.delete(i)
         }
       })
-      if (m.steer.ahead || m.steer.left) m.sim.drive(m.steer.ahead * DRIVE_MM_S * dt, m.steer.left * TURN_RAD_S * dt)
+      this.roll(m, dt)
       this.pose()
       this.emit()
-      if (m.held.size || m.steer.ahead || m.steer.left) m.frame = requestAnimationFrame(tick)
+      if (m.held.size || m.going.ahead || m.going.left) m.frame = requestAnimationFrame(tick)
     }
     m.frame = requestAnimationFrame(tick)
+  }
+
+  /** One frame of driving: speed up or slow down towards what is asked for, stop at the walls. */
+  private roll(m: Motion, dt: number) {
+    for (const k of ['ahead', 'left'] as const) {
+      const off = m.steer[k] - m.going[k]
+      const by = dt * PICKUP
+      m.going[k] = Math.abs(off) <= by ? m.steer[k] : m.going[k] + Math.sign(off) * by
+    }
+    const ahead = m.going.ahead * m.top.ahead * dt
+    const left = m.going.left * m.top.left * dt
+    if (!ahead && !left) return
+    // the wheels are solved in small turns only
+    const steps = Math.ceil(Math.max(Math.abs(ahead) / 9, Math.abs(left) / 0.05))
+    for (let i = 0; i < steps; i++) {
+      const was = m.sim.place()
+      m.sim.drive(ahead / steps, left / steps)
+      if (!m.field) continue
+      const now = m.sim.place()
+      for (const k of ['x', 'z'] as const) {
+        const room = Math.max(0, m.field.half[k] - m.reach)
+        if (Math.abs(now[k]) > room && Math.abs(now[k]) > Math.abs(was[k])) now[k] = was[k]
+      }
+      m.sim.slip(now)
+    }
   }
 
   /** Draw the model as the solver has it now; the camera and the floor grid go along. */
@@ -1742,6 +1802,15 @@ export class BuilderEngine {
     this.camera.position.add(by)
     this.orbit.target.add(by)
     m.eye.copy(at)
+    // the camera turns with the robot, so "ahead" on the stick stays ahead on the screen
+    const { pivot, heading } = m.sim.chassis
+    if (heading !== m.heading) {
+      const centre = pivot.add(at)
+      const up = new T.Vector3(0, 1, 0)
+      for (const v of [this.camera.position, this.orbit.target]) v.sub(centre).applyAxisAngle(up, heading - m.heading).add(centre)
+      m.heading = heading
+      this.orbit.update()
+    }
     this.grid.position.x = Math.round(at.x / CELL) * CELL
     this.grid.position.z = Math.round(at.z / CELL) * CELL
     this.draw()
