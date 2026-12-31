@@ -8,7 +8,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { useSearchParams } from 'next/navigation'
 import { toast } from 'sonner'
 import {
-  Cable, Camera, Check, ChevronsDown, ChevronsUp, Copy, FilePlus2, FlipHorizontal2, FlipVertical2, House, Layers, Link2, ListChecks,
+  Cable, Camera, Check, ChevronsDown, ChevronsUp, Copy, FilePlus2, FlipHorizontal2, FlipVertical2, Hand, House, Layers, Link2, ListChecks,
   Maximize, Move, Pencil, Play, Redo2, RotateCw, Save, SaveAll, SkipForward, Spline, Trash2, Undo2, X, type LucideIcon,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -62,10 +62,10 @@ function writeDraft(key: string, d: Draft | null) {
   }
 }
 
-function Tool({ icon: Icon, label, onClick, disabled, danger, side }: { icon: LucideIcon; label: string; onClick: () => void; disabled?: boolean; danger?: boolean; side?: 'left' }) {
+function Tool({ icon: Icon, label, onClick, disabled, danger, side, on }: { icon: LucideIcon; label: string; onClick: () => void; disabled?: boolean; danger?: boolean; side?: 'left'; on?: boolean }) {
   return (
     <Tooltip label={label} box="inline-flex" side={side}>
-      <Button variant="ghost" size="icon" aria-label={label} onClick={onClick} disabled={disabled} className={danger ? 'text-red-600 hover:text-red-700' : undefined}>
+      <Button variant={on ? 'default' : 'ghost'} size="icon" aria-label={label} aria-pressed={on} onClick={onClick} disabled={disabled} className={danger ? 'text-red-600 hover:text-red-700' : undefined}>
         <Icon className="size-5" />
       </Button>
     </Tooltip>
@@ -336,6 +336,28 @@ export default function Builder() {
     return () => window.removeEventListener('keydown', on)
   }, [])
 
+  // Hand: a drag slides the view instead of turning it. Space held down does the same for as long as it is held.
+  const [hand, setHand] = useState(false)
+  const [space, setSpace] = useState(false)
+  useEffect(() => {
+    const down = (e: KeyboardEvent) => {
+      if (e.code !== 'Space' || (e.target as HTMLElement).closest('button, a, input, textarea, [contenteditable], [role="dialog"], [role="listbox"]')) return
+      e.preventDefault()
+      setSpace(true)
+    }
+    const up = (e: KeyboardEvent) => { if (e.code === 'Space') setSpace(false) }
+    const drop = () => setSpace(false)
+    window.addEventListener('keydown', down)
+    window.addEventListener('keyup', up)
+    window.addEventListener('blur', drop)
+    return () => {
+      window.removeEventListener('keydown', down)
+      window.removeEventListener('keyup', up)
+      window.removeEventListener('blur', drop)
+    }
+  }, [])
+  useEffect(() => { engine.current?.setHand(hand || space) }, [hand, space, state])
+
   const take = useCallback((id: string) => {
     ;(document.activeElement as HTMLElement | null)?.blur() // else Enter presses the tile again instead of placing
     engine.current?.take(id)
@@ -397,7 +419,7 @@ export default function Builder() {
       <div className="builder-main">
         {!showing && view === 'work' && <PartsBar key={round} catalog={catalog} system={doc.system} activeId={placing && !placing.moving && placing.ids.length === 1 ? placing.ids[0] : undefined} startOpen={!count && !placing} onPick={take} onHint={hint} />}
         <div className="builder-stage">
-          <div ref={box} className="builder-canvas" data-placing={!!placing} />
+          <div ref={box} className="builder-canvas" data-hand={hand || space} data-placing={!!placing} />
           {count === 0 && !placing && !state?.loading && (
             <div className="builder-empty"><p className="max-w-sm">เลือกหมวดด้านบน กดชิ้นส่วน แล้วแตะตรงที่จะวาง<br />ชี้ที่รูหรือหมุดของชิ้นอื่น ชิ้นใหม่จะต่อเข้าให้เอง</p></div>
           )}
@@ -405,6 +427,7 @@ export default function Builder() {
           <div className="builder-tools">
             {!showing && <Tool side="left" icon={Undo2} label="ย้อนกลับ (Ctrl+Z)" onClick={() => eng().undo()} disabled={!state?.canUndo} />}
             {!showing && <Tool side="left" icon={Redo2} label="ทำซ้ำ (Ctrl+Shift+Z)" onClick={() => eng().redo()} disabled={!state?.canRedo} />}
+            <Tool side="left" icon={Hand} on={hand} label={'เลื่อนมุมมองซ้ายขวาขึ้นลง\nหรือกด Space ค้างแล้วลาก · ลากด้วยเมาส์ขวา · ลากสองนิ้ว'} onClick={() => setHand(!hand)} />
             <Tool side="left" icon={Maximize} label="ดูทั้งโมเดล" onClick={() => eng().fit()} />
             <Tool side="left" icon={ListChecks} label="ชิ้นส่วนที่ใช้" onClick={() => { setList(eng().data().parts); setLines(eng().lineLengths()); setDialog('list') }} disabled={!count} />
             <Tool side="left" icon={Camera} label="บันทึกเป็นรูป" onClick={picture} disabled={!count} />

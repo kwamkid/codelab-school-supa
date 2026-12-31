@@ -229,6 +229,7 @@ export class BuilderEngine {
   private bend: Bend | null = null
   /** free plugs while a line is laid; the bends of the selected line otherwise */
   private plugs: T.Points
+  private hand = false
   private told = ''
   private triangles = new Map<string, Float32Array>()
 
@@ -1431,8 +1432,15 @@ export class BuilderEngine {
     return (best as { uid: number } | null)?.uid ?? null
   }
 
+  /** One finger or the left button slides the view instead of turning it. */
+  setHand(on: boolean) {
+    this.hand = on
+    this.orbit.mouseButtons.LEFT = on ? T.MOUSE.PAN : T.MOUSE.ROTATE
+    this.orbit.touches = on ? { ONE: T.TOUCH.PAN, TWO: T.TOUCH.DOLLY_ROTATE } : { ONE: T.TOUCH.ROTATE, TWO: T.TOUCH.DOLLY_PAN }
+  }
+
   private onGrab = (e: PointerEvent) => {
-    if (this.touches || e.button !== 0 || e.shiftKey || e.metaKey || e.ctrlKey || this.busy || this.ghost || this.looping || this.wiring) return
+    if (this.hand || this.touches || e.button !== 0 || e.shiftKey || e.metaKey || e.ctrlKey || this.busy || this.ghost || this.looping || this.wiring) return
     this.bend = this.bendAt(e.clientX, e.clientY, e.pointerType !== 'mouse')
     if (!this.bend) return
     this.orbit.enabled = false

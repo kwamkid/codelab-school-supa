@@ -1371,11 +1371,14 @@ button.branch-compact[role='combobox'] { position: relative; width: auto; min-wi
   .builder-head { @apply sticky top-0 z-20 flex h-14 shrink-0 items-center gap-1 border-b border-border bg-card px-2; }
   .builder-logo { @apply h-4 w-auto sm:h-6; }
   .builder-title { @apply flex min-w-0 flex-1 text-base; }
+  .builder-title > * { @apply min-w-0 max-w-full; }
   /* row 1 = category icons, row 2 = parts panel + model */
   .builder-main { @apply grid min-h-0 min-w-0 flex-1 bg-slate-50 dark:bg-slate-900; grid-template: auto minmax(0, 1fr) / auto minmax(0, 1fr); }
   .builder-stage { @apply relative min-h-0 overflow-hidden; grid-area: 2 / 2; }
   .builder-canvas { @apply absolute inset-0; touch-action: none; }
   .builder-canvas canvas { @apply block outline-none; }
+  .builder-canvas[data-hand='true'] canvas { cursor: grab; }
+  .builder-canvas[data-hand='true'] canvas:active { cursor: grabbing; }
   .builder-canvas[data-placing='true'] canvas { cursor: crosshair; }
   .builder-cats { grid-area: 1 / 1 / 2 / 3; @apply flex min-w-0 items-stretch gap-1 overflow-x-auto border-b border-border bg-card px-2 py-1.5; scrollbar-width: none; }
   .builder-cats::-webkit-scrollbar { display: none; }
