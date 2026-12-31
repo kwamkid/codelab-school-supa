@@ -1358,6 +1358,8 @@ button.branch-compact[role='combobox'] { position: relative; width: auto; min-wi
   .part-pic { @apply relative grid aspect-square w-full place-items-center overflow-hidden rounded-lg bg-slate-100 text-slate-400 dark:bg-slate-200; }
   .part-pic img { @apply size-full object-contain p-1.5; }
   .part-pic-sm { @apply size-14 shrink-0; }
+  .part-pic-mini { @apply rounded bg-transparent dark:bg-transparent; }
+  .part-pic-mini img { @apply p-0; }
   .part-name { @apply line-clamp-2 text-base leading-snug text-foreground; overflow-wrap: anywhere; }
   .part-tile-compact .part-name { @apply text-sm leading-snug; }
   .part-view { @apply relative h-72 cursor-grab overflow-hidden rounded-2xl bg-slate-100 active:cursor-grabbing dark:bg-slate-200 md:h-full md:min-h-96; touch-action: none; }
@@ -1368,7 +1370,7 @@ button.branch-compact[role='combobox'] { position: relative; width: auto; min-wi
   .builder { @apply relative flex h-full min-h-0 flex-col; }
   .builder-head { @apply sticky top-0 z-20 flex h-14 shrink-0 items-center gap-1 border-b border-border bg-card px-2; }
   .builder-logo { @apply h-4 w-auto sm:h-6; }
-  .builder-title { @apply min-w-0 flex-1 truncate px-2 text-base font-semibold; }
+  .builder-title { @apply flex min-w-0 flex-1 text-base; }
   /* row 1 = category icons, row 2 = parts panel + model */
   .builder-main { @apply grid min-h-0 min-w-0 flex-1 bg-slate-50 dark:bg-slate-900; grid-template: auto minmax(0, 1fr) / auto minmax(0, 1fr); }
   .builder-stage { @apply relative min-h-0 overflow-hidden; grid-area: 2 / 2; }
@@ -1379,9 +1381,9 @@ button.branch-compact[role='combobox'] { position: relative; width: auto; min-wi
   .builder-cats::-webkit-scrollbar { display: none; }
   .builder-cat { @apply flex min-w-[4.75rem] shrink-0 flex-col items-center gap-1 rounded-xl px-1.5 py-1.5 text-base leading-tight text-foreground transition-colors hover:bg-muted; }
   .builder-cat[aria-pressed='true'] { @apply bg-primary/10 font-semibold text-primary; }
-  .builder-cat-pic { @apply grid size-11 place-items-center rounded-lg dark:bg-slate-200; }
-  .builder-cat-pic img { @apply size-10 object-contain; }
-  .builder-cat-pic svg { @apply size-7 text-slate-600; }
+  .builder-cat-pic { @apply grid h-9 place-items-center; }
+  .builder-cat-pic svg { @apply size-8 text-slate-600 dark:text-slate-300; }
+  .builder-cat[aria-pressed='true'] svg { @apply text-primary; }
   .builder-shelf { @apply mr-1 flex shrink-0 items-center gap-1 rounded-xl bg-muted p-1; }
   .builder-shelf-btn { @apply grid h-full w-20 place-items-center rounded-lg px-2 opacity-60 transition-colors; }
   .builder-shelf-btn[aria-pressed='true'] { @apply bg-white opacity-100 shadow-sm; }
@@ -1391,6 +1393,10 @@ button.branch-compact[role='combobox'] { position: relative; width: auto; min-wi
   @media (max-width: 1023px) { .builder-tray { grid-area: 2 / 1 / 3 / 3; @apply m-2 self-start rounded-2xl shadow-xl; max-height: 50vh; } }
   .builder-tray-head { @apply flex shrink-0 items-center gap-2 px-3 pt-2; }
   .builder-tray-body { @apply min-h-0 space-y-3 overflow-y-auto p-2 pb-3; }
+  /* group inside a category = a folder row, parts = picture tiles: the two never look alike */
+  .group-list { @apply flex flex-col gap-1; }
+  .group-row { @apply flex w-full items-center gap-3 rounded-xl p-2 text-left text-base transition-colors hover:bg-muted; }
+  .group-pics { @apply grid size-16 shrink-0 grid-cols-2 content-center gap-0.5 rounded-lg bg-slate-100 p-1 dark:bg-slate-200; }
   .builder-bottom { @apply pointer-events-none absolute inset-x-0 bottom-0 z-10 flex flex-col items-center gap-2 p-3; padding-bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px)); }
   .builder-bar { @apply pointer-events-auto flex max-w-full flex-wrap items-center justify-center rounded-xl bg-card p-1 shadow-lg sm:gap-1; }
   .builder-bar button[aria-label] { @apply max-sm:w-9; }
@@ -1424,6 +1430,8 @@ button.branch-compact[role='combobox'] { position: relative; width: auto; min-wi
   .build-pic { @apply grid aspect-[4/3] w-full place-items-center overflow-hidden bg-white text-slate-300; }
   .build-pic img { @apply size-full object-cover; }
   .build-name { @apply w-full truncate px-4 pt-3 text-base font-semibold text-foreground; }
-  .build-meta { @apply px-4 pb-4 pt-1 text-base text-muted-foreground; }
-  .build-card-action { @apply absolute right-2 top-2 rounded-lg bg-white/90 shadow-sm; }
+  .build-meta { @apply px-4 pt-1 text-base text-muted-foreground; }
+  .build-time { @apply px-4 pb-4 text-base text-muted-foreground; }
+  .build-logo { @apply absolute left-3 top-3 h-6 max-w-24 object-contain object-left; }
+  .build-card-action { @apply absolute flex right-2 top-2 rounded-lg bg-white/90 shadow-sm; }
 }

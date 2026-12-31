@@ -75,6 +75,7 @@ export interface BuildRow {
   updated_at: string
   /** small picture, data URL */
   thumb: string | null
+  system: PartSystem | null
   canEdit: boolean
 }
 

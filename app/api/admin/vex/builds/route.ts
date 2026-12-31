@@ -12,7 +12,7 @@ export async function GET(request: Request) {
   const staff = await requireViewer(request)
   if (!staff.ok) return NextResponse.json({ error: staff.error }, { status: staff.status })
   const { data, error } = await buildsTable()
-    .select('id,name,part_count,created_by,created_by_name,updated_at,thumb')
+    .select('id,name,part_count,created_by,created_by_name,updated_at,thumb,system:data->>s')
     .order('updated_at', { ascending: false })
     .limit(120)
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })

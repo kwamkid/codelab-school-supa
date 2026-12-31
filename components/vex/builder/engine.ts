@@ -6,6 +6,7 @@
 import * as T from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { TransformControls } from 'three/examples/jsm/controls/TransformControls.js'
+import { overlaps, type Solid } from '@/lib/vex/collide'
 import { planGuide, type GuideStep } from '@/lib/vex/guide'
 import { loadPartModel, type PartModel } from '@/lib/vex/part-model'
 import type { BuildData, VexPart } from '@/lib/vex/parts'
@@ -46,6 +47,12 @@ interface Ghost {
   moving: number[]
   mode: JoinMode | null
   options: number
+  /** the part of the model it runs into where it is now */
+  blocked: string | null
+  /** what `blocked` was worked out for */
+  checked: string
+  /** joints of this part for the target it was last held at, the ones that do not run into anything first */
+  order: { key: string; list: Joint[] } | null
 }
 
 interface Guide {
@@ -64,7 +71,7 @@ export interface BuilderState {
   count: number
   selected: number[]
   selectedIds: string[]
-  placing: { ids: string[]; moving: boolean; joined: JoinMode | null; options: number; pick: number; lift: number } | null
+  placing: { ids: string[]; moving: boolean; joined: JoinMode | null; options: number; pick: number; lift: number; blocked: string | null } | null
   canUndo: boolean
   canRedo: boolean
   loading: boolean
@@ -81,6 +88,14 @@ const REACH_PX = 30
 const REACH_MM = 9
 const REACH_OWN_MM = 60
 const HISTORY = 100
+/** While the pointer moves, looking for overlaps may take this long (ms); the drop itself always checks everything. */
+const CHECK_MS = 40
+/** Joints tried to find one that does not run into anything */
+const TRY_JOINTS = 6
+/** An arrow key goes through a part that is in the way when there is room within this many steps */
+const MAX_HOP = 60
+/** Bend in real life, so their stiff CAD shape says nothing */
+const SOFT = /Belt|Band|Rope|Chain|Tread|Cable|Tire|Tubing|Hose/
 
 const cssColor = (name: string) => {
   const v = getComputedStyle(document.documentElement).getPropertyValue(name).trim().split(/\s+/)
@@ -117,6 +132,7 @@ export class BuilderEngine {
   private touches = 0
   private pointer: { x: number; y: number } | null = null
   private highlight: T.Color
+  private alarm: T.Color
   private watcher: ResizeObserver
   private dead = false
   private guide: Guide | null = null
@@ -134,6 +150,7 @@ export class BuilderEngine {
     const el = this.renderer.domElement
     box.append(el)
     this.highlight = cssColor('--primary')
+    this.alarm = cssColor('--destructive')
 
     this.scene.add(new T.HemisphereLight('#ffffff', '#9aa3b5', 2.1))
     const key = new T.DirectionalLight('#ffffff', 2.4)
@@ -251,7 +268,7 @@ export class BuilderEngine {
     const target = this.orbit.target.clone()
     const lit = Array.from(this.selected)
     this.select([], true)
-    this.fit(0.8, 0)
+    this.fit(0.92, 0)
     this.shoot()
     const from = this.renderer.domElement
     const w = Math.min(from.width, from.height * (4 / 3))
@@ -291,7 +308,7 @@ export class BuilderEngine {
   }
 
   /** Own materials for a lit-up or see-through copy; null puts the shared ones back. */
-  private tint(obj: T.Object3D, look: 'selected' | 'ghost' | 'guide' | null) {
+  private tint(obj: T.Object3D, look: 'selected' | 'ghost' | 'blocked' | 'guide' | null) {
     obj.traverse((o) => {
       const mesh = o as T.Mesh
       if (!mesh.isMesh) return
@@ -304,9 +321,9 @@ export class BuilderEngine {
       }
       mesh.userData.shared = shared
       const m = shared.clone()
-      m.emissive.copy(this.highlight)
-      m.emissiveIntensity = look === 'selected' ? 0.45 : look === 'guide' ? 0.12 : 0.2
-      if (look === 'ghost') {
+      m.emissive.copy(look === 'blocked' ? this.alarm : this.highlight)
+      m.emissiveIntensity = look === 'blocked' ? 0.7 : look === 'selected' ? 0.45 : look === 'guide' ? 0.12 : 0.2
+      if (look === 'ghost' || look === 'blocked') {
         m.transparent = true
         m.opacity = 0.8
       }
@@ -390,7 +407,7 @@ export class BuilderEngine {
       count: this.items.length,
       selected: Array.from(this.selected),
       selectedIds: this.items.filter((i) => this.selected.has(i.uid)).map((i) => i.id),
-      placing: g && { ids: g.parts.map((p) => p.id), moving: g.moving.length > 0, joined: g.mode, options: g.options, pick: g.options ? ((g.pick % g.options) + g.options) % g.options : 0, lift: Math.round(g.lift) },
+      placing: g && { ids: g.parts.map((p) => p.id), moving: g.moving.length > 0, joined: g.mode, options: g.options, pick: g.options ? ((g.pick % g.options) + g.options) % g.options : 0, lift: Math.round(g.lift), blocked: g.blocked && (this.catalog.get(g.blocked)?.name ?? g.blocked) },
       canUndo: this.past.length > 0,
       canRedo: this.future.length > 0,
       loading: this.loading > 0,
@@ -554,8 +571,18 @@ export class BuilderEngine {
     const d = this.drag
     this.drag = null
     this.marker.visible = false
-    if (d && d.by.length() > 0.01) this.shift(d.by)
-    else this.placeArrows()
+    if (d && d.by.length() > 0.01) {
+      const wall = this.wallFor(d.by)
+      if (!wall) this.shift(d.by)
+      else {
+        this.selected.forEach((uid) => {
+          const s = this.shown.get(uid)!
+          s.obj.position.copy(s.item.p)
+        })
+        this.tellBlocked(wall)
+        this.placeArrows()
+      }
+    } else this.placeArrows()
     this.draw()
   }
 
@@ -586,6 +613,44 @@ export class BuilderEngine {
 
   private shift(by: T.Vector3) {
     this.commit(this.items.map((i) => (this.selected.has(i.uid) ? { ...i, p: i.p.clone().add(by) } : i)))
+  }
+
+  // ── overlaps ──
+  /** First part of the model these ones run into (its catalogue id), or null. `until` = give up then (performance.now()). */
+  private wall(parts: { id: string; p: T.Vector3; q: T.Quaternion }[], skip: Set<number>, until = Infinity): string | null {
+    for (const part of parts) {
+      const mine = this.catalog.get(part.id)
+      const model = this.models.get(part.id)
+      if (!mine || !model || SOFT.test(mine.name)) continue
+      const radius = Math.hypot(...model.size) / 2
+      let solid: Solid | null = null
+      for (const [uid, s] of Array.from(this.shown)) {
+        const gap = s.item.p.distanceTo(part.p)
+        if (skip.has(uid) || gap > s.radius + radius) continue
+        const other = this.catalog.get(s.item.id)
+        if (!other || SOFT.test(other.name)) continue
+        // teeth of two gears reach into each other, turned or not
+        if (mine.c === 'gear' && other.c === 'gear' && gap > 0.6 * Math.max(...model.size, ...this.models.get(other.id)!.size) * 0.5) continue
+        if (performance.now() > until) return null
+        solid ??= { p: part.p, q: part.q, joints: model.joints.map((j) => moveJoint(j, part.p, part.q)), tris: this.meshOf(part.id) }
+        if (overlaps(solid, { p: s.item.p, q: s.item.q, joints: s.joints, tris: this.meshOf(s.item.id) })) return s.item.id
+      }
+    }
+    return null
+  }
+
+  /** The same for the selected parts moved by `by`. */
+  private wallFor(by: T.Vector3) {
+    return this.wall(this.items.filter((i) => this.selected.has(i.uid)).map((i) => ({ ...i, p: i.p.clone().add(by) })), this.selected)
+  }
+
+  private tellBlocked(id: string) {
+    this.onError(`วางตรงนี้ไม่ได้ ทับกับ ${this.catalog.get(id)?.name ?? 'ชิ้นอื่น'}`)
+  }
+
+  /** The parts in hand if they were dropped at p, q. */
+  private dropped(p: T.Vector3, q: T.Quaternion) {
+    return this.ghost!.parts.map((part) => ({ id: part.id, p: part.p.clone().applyQuaternion(q).add(p), q: q.clone().multiply(part.q).normalize() }))
   }
 
   private stepOf(id: string) {
@@ -668,7 +733,7 @@ export class BuilderEngine {
     const start = moving.length ? this.shown.get(moving[0])!.item.p.clone() : this.orbit.target.clone()
     this.ghost = {
       parts, joints: free.length ? free : all, corners, obj, base, roll: 0, slide: 0, pick: 0,
-      target: null, floor: start.setY(0), lift, moving, mode: null, options: 0,
+      target: null, floor: start.setY(0), lift, moving, mode: null, options: 0, blocked: null, checked: '', order: null,
     }
     if (this.pointer) this.aim(this.pointer.x, this.pointer.y)
     else this.place()
@@ -728,8 +793,17 @@ export class BuilderEngine {
     if (!g) {
       const first = this.items.find((i) => this.selected.has(i.uid))
       if (!first) return
-      const by = Math.max(steps * this.stepOf(first.id), Math.min(0, -this.lowest(this.selected)))
-      if (Math.abs(by) > 0.01) this.shift(new T.Vector3(0, by, 0))
+      const floor = Math.min(0, -this.lowest(this.selected))
+      let wall: string | null = null
+      for (let hop = 1; hop <= MAX_HOP; hop++) {
+        const by = new T.Vector3(0, Math.max(steps * hop * this.stepOf(first.id), floor), 0)
+        if (Math.abs(by.y) < 0.01) return
+        const hit = this.wallFor(by)
+        if (!hit) return this.shift(by)
+        wall ??= hit
+        if (by.y === floor) break
+      }
+      this.tellBlocked(wall!)
       return
     }
     if (g.target) g.slide += steps
@@ -760,6 +834,31 @@ export class BuilderEngine {
     return [...list].sort((a, b) => fits.get(b)! - fits.get(a)!)
   }
 
+  /** The part's joints for this target, best first; one that would run into something waits behind the ones that do not. */
+  private jointsFor(target: NonNullable<Ghost['target']>): Joint[] {
+    const g = this.ghost!
+    const j = target.joint
+    const key = [...j.p.toArray(), ...j.n.toArray(), j.k, ...g.base.toArray(), g.roll].map((v) => v.toFixed(3)).join()
+    if (g.order?.key === key) return g.order.list
+    const list = this.mostPegsIn(rankJoints(j, g.joints, g.base))
+    if (!list.length) return list
+    const until = performance.now() + CHECK_MS
+    const skip = new Set(g.moving)
+    // one hole of every face first: when a hub or a rim is in the way, it is for all holes of that face
+    const faces = new Map<string, Joint>()
+    for (const x of list) {
+      const face = [...x.n.toArray(), x.p.dot(x.n)].map((v) => v.toFixed(1)).join()
+      if (!faces.has(face)) faces.set(face, x)
+    }
+    const tries = Array.from(new Set([list[0], ...Array.from(faces.values()).slice(0, TRY_JOINTS), ...list.slice(1, TRY_JOINTS)]))
+    const free = tries.find((joint) => {
+      const pose = solveJoin({ target: j, ghost: joint, base: g.base, roll: g.roll, slide: g.slide, at: target.at, near: target.near })
+      return pose && performance.now() < until && !this.wall(this.dropped(pose.p, pose.q), skip, until)
+    })
+    g.order = { key, list: free ? [free, ...list.filter((x) => x !== free)] : list }
+    return g.order.list
+  }
+
   /** Where the ghost goes, from its target or the floor. */
   private place() {
     const g = this.ghost
@@ -769,7 +868,7 @@ export class BuilderEngine {
     g.mode = null
     g.options = 0
     if (g.target) {
-      const list = this.mostPegsIn(rankJoints(g.target.joint, g.joints, g.base))
+      const list = this.jointsFor(g.target)
       g.options = list.length
       const joint = list[((g.pick % list.length) + list.length) % list.length]
       const pose = joint && solveJoin({ target: g.target.joint, ghost: joint, base: g.base, roll: g.roll, slide: g.slide, at: g.target.at, near: g.target.near })
@@ -787,6 +886,13 @@ export class BuilderEngine {
     g.obj.position.copy(p)
     g.obj.quaternion.copy(q)
     g.obj.updateMatrixWorld(true)
+    const spot = [...p.toArray(), ...q.toArray()].map((v) => v.toFixed(3)).join()
+    if (spot !== g.checked) {
+      g.checked = spot
+      const was = g.blocked
+      g.blocked = this.wall(this.dropped(p, q), new Set(g.moving), performance.now() + CHECK_MS)
+      if (!was !== !g.blocked) this.tint(g.obj, g.blocked ? 'blocked' : 'ghost')
+    }
     this.marker.visible = !!g.mode
     if (g.mode && g.target) {
       const j = g.target.joint
@@ -802,18 +908,15 @@ export class BuilderEngine {
     const g = this.ghost
     if (!g) return
     const root = g.obj
-    const placed = g.parts.map((part, i) => ({
-      uid: g.moving[i] ?? this.nextUid++,
-      id: part.id,
-      p: part.p.clone().applyQuaternion(root.quaternion).add(root.position),
-      q: root.quaternion.clone().multiply(part.q).normalize(),
-    }))
+    const placed = this.dropped(root.position, root.quaternion).map((part, i) => ({ uid: g.moving[i] ?? this.nextUid++, ...part }))
     const same = (a: Placed, b: Placed) => a.id === b.id && a.p.distanceTo(b.p) < 0.2 && Math.abs(a.q.dot(b.q)) > 0.9999
     if (!g.moving.length && placed.every((n) => this.items.some((i) => same(i, n)))) {
       this.onError('มีชิ้นนี้อยู่ตรงนี้แล้ว')
       return
     }
     const moved = new Set(g.moving)
+    const wall = this.wall(placed, moved)
+    if (wall) return this.tellBlocked(wall)
     const joined = !!g.mode
     this.dropGhost()
     this.commit([...this.items.filter((i) => !moved.has(i.uid)), ...placed])
@@ -828,6 +931,7 @@ export class BuilderEngine {
   }
 
   // ── take-apart guide ──
+  /** Triangles of a part, part space (guide and overlap check). */
   private meshOf(id: string): Float32Array {
     const known = this.triangles.get(id)
     if (known) return known

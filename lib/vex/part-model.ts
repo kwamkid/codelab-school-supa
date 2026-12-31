@@ -19,6 +19,9 @@ export interface PartModel {
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
 /** Colour Onshape gives a part nobody coloured */
 const UNPAINTED = 'cad1ee'
+/** V5 aluminium comes out of the CAD nearly white and vanishes on a light page: bare aluminium grey instead */
+const CAD_ALUMINIUM = 'e7e7e7'
+const ALUMINIUM = '#bfc4ca'
 const models = new Map<string, Promise<PartModel>>()
 
 export function loadPartModel(part: VexPart): Promise<PartModel> {
@@ -33,6 +36,7 @@ export function loadPartModel(part: VexPart): Promise<PartModel> {
       if (!mesh.isMesh) return
       const m = mesh.material as MeshStandardMaterial
       if (m.name === 'none' || m.color.getHexString() === UNPAINTED) m.color = new Color(partTint(part))
+      else if (part.s === 'v5' && (part.c === 'structure' || part.c === 'gusset') && m.color.getHexString() === CAD_ALUMINIUM) m.color = new Color(ALUMINIUM)
       m.roughness = 0.5
       m.metalness = 0.05
     })

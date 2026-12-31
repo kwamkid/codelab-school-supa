@@ -4,7 +4,7 @@
 // (phone: over its top half) and drills down category → group → parts. Knows nothing about the 3D side: it only says which part was picked.
 
 import { memo, useEffect, useMemo, useState } from 'react'
-import { ArrowLeft, Search, SearchX, X } from 'lucide-react'
+import { ArrowLeft, ChevronRight, Search, SearchX, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
 import { SearchInput } from '@/components/ui/search-input'
@@ -15,9 +15,12 @@ import { partFileUrl } from '@/lib/vex/part-files'
 import { FREQUENT, partCategories, type PartGroup } from '@/lib/vex/part-groups'
 import { ALL, PART_SYSTEMS, PART_SYSTEM_LOGO, USABLE_IN, filterParts, type PartSystem, type PartsCatalog, type VexPart } from '@/lib/vex/parts'
 import { PartPicture, PartTile } from '../parts/part-tile'
+import { CategoryIcon } from './category-icon'
 
 const SEARCH = 'search'
 const MAX_FOUND = 80
+/** Four parts from across a group: its folder shows a mix, never one part that looks ready to pick. */
+const spread = (parts: VexPart[]) => (parts.length <= 4 ? parts : [0, 1, 2, 3].map((i) => parts[Math.floor((i * (parts.length - 1)) / 3)]))
 
 interface PartsBarProps {
   catalog: PartsCatalog
@@ -85,7 +88,7 @@ export const PartsBar = memo(function PartsBar({ catalog, system, activeId, star
         </button>
         {categories.map((c) => (
           <button key={c.key} type="button" className="press-flat builder-cat" aria-pressed={open === c.key} onClick={() => press(c.key)}>
-            <span className="builder-cat-pic"><img src={`/vex/cats/${c.key}.webp`} alt="" /></span>
+            <span className="builder-cat-pic"><CategoryIcon name={c.key} /></span>
             {c.label}
           </button>
         ))}
@@ -104,12 +107,15 @@ export const PartsBar = memo(function PartsBar({ catalog, system, activeId, star
           </div>
           <div className="builder-tray-body">
             {category && open !== FREQUENT && !group && (
-              <div className="part-grid part-grid-compact">
+              <div className="group-list">
                 {category.groups.map((g) => (
-                  <button key={g.key} type="button" className="press-flat part-tile part-tile-compact" onClick={() => setGroupKey(g.key)}>
-                    <PartPicture part={g.parts[0]} />
-                    <span className="part-name font-semibold">{g.label}</span>
-                    <span className="text-sm text-muted-foreground">{formatNumber(g.parts.length)} แบบ</span>
+                  <button key={g.key} type="button" className="press-flat group-row" onClick={() => setGroupKey(g.key)}>
+                    <span className="group-pics">{spread(g.parts).map((p) => <PartPicture key={p.id} part={p} mini />)}</span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate font-semibold">{g.label}</span>
+                      <span className="block text-muted-foreground">{formatNumber(g.parts.length)} แบบ</span>
+                    </span>
+                    <ChevronRight className="size-5 shrink-0 text-muted-foreground" />
                   </button>
                 ))}
               </div>

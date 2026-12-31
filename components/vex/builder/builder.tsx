@@ -9,7 +9,7 @@ import { useSearchParams } from 'next/navigation'
 import { toast } from 'sonner'
 import {
   Camera, Check, ChevronsDown, ChevronsUp, Copy, FilePlus2, FlipHorizontal2, FlipVertical2, House, Layers, Link2, ListChecks,
-  Maximize, Move, Redo2, RotateCw, Save, SaveAll, SkipForward, Trash2, Undo2, X, type LucideIcon,
+  Maximize, Move, Pencil, Redo2, RotateCw, Save, SaveAll, SkipForward, Trash2, Undo2, X, type LucideIcon,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { PageLoading } from '@/components/ui/loading'
@@ -21,7 +21,7 @@ import { MIXED_BUILD, PART_SYSTEMS, PART_SYSTEM_LOGO, USABLE_IN, systemOfBuild, 
 import { NameDialog, PartsListDialog } from './dialogs'
 import { BuilderEngine, type BuilderState } from './engine'
 import { GuideBar } from './guide-bar'
-import { BuilderHome, type Unfinished } from './home'
+import { BuilderHome, renameBuild, type Unfinished } from './home'
 import { PartsBar } from './parts-bar'
 
 const DRAFT_KEY = 'vex-builder-draft'
@@ -36,6 +36,8 @@ interface Draft extends Omit<Doc, 'system'> {
   data: BuildData
   dirty: boolean
   thumb?: string | null
+  /** last change, ms */
+  at?: number
 }
 const newDoc = (system: PartSystem): Doc => ({ id: null, name: '', canEdit: true, system })
 
@@ -84,13 +86,15 @@ export default function Builder() {
   const [thumb, setThumb] = useState<string | null>(null)
   /** changes with every model started or opened: the parts bar starts over */
   const [round, setRound] = useState(0)
-  const [dialog, setDialog] = useState<'name' | 'list' | null>(null)
+  const [dialog, setDialog] = useState<'name' | 'rename' | 'list' | null>(null)
+  /** when the model on the table was last changed */
+  const [editedAt, setEditedAt] = useState<number | null>(null)
   const [list, setList] = useState<PlacedPart[]>([])
   const [saving, setSaving] = useState(false)
   const savingRef = useRef(false)
   const revision = state?.revision ?? 0
-  const live = useRef({ doc, dirty, kept })
-  live.current = { doc, dirty, kept }
+  const live = useRef({ doc, dirty, kept, editedAt })
+  live.current = { doc, dirty, kept, editedAt }
 
   useEffect(() => {
     loadCatalog().then(setCatalog).catch((e) => toast.error(e.message))
@@ -123,6 +127,7 @@ export default function Builder() {
     if (mixed) toast.warning(MIXED_BUILD, { duration: 10_000 })
     setDoc({ id: d.id, name: d.name, canEdit: d.canEdit, system })
     setDirty(d.dirty)
+    setEditedAt(d.at ?? null)
     setRound((n) => n + 1)
     if (!d.data.parts.length) writeDraft(DRAFT_KEY, null)
     return true
@@ -132,8 +137,8 @@ export default function Builder() {
   const swap = useCallback(async (next: Draft) => {
     const e = engine.current
     if (!e) return false
-    const { doc: d, dirty: unsaved } = live.current
-    const left: Draft = { ...d, dirty: true, data: { ...e.data(), s: d.system }, thumb: unsaved ? e.snapshot() : null }
+    const { doc: d, dirty: unsaved, editedAt: at } = live.current
+    const left: Draft = { ...d, dirty: true, data: { ...e.data(), s: d.system }, thumb: unsaved ? e.snapshot() : null, at: at ?? undefined }
     if (!(await show(next))) return false
     setView('work')
     if (unsaved && left.data.parts.length) {
@@ -194,15 +199,17 @@ export default function Builder() {
 
   // Every change → unsaved
   useEffect(() => {
-    if (revision) setDirty(true)
+    if (!revision) return
+    setDirty(true)
+    setEditedAt(Date.now())
   }, [revision])
   useEffect(() => {
     const e = engine.current
     if (!e || !ready) return
     const { system, ...rest } = doc
-    const draft: Draft = { ...rest, dirty, data: { ...e.data(), s: system } }
+    const draft: Draft = { ...rest, dirty, data: { ...e.data(), s: system }, at: editedAt ?? undefined }
     writeDraft(DRAFT_KEY, draft.data.parts.length ? draft : null)
-  }, [ready, revision, dirty, doc])
+  }, [ready, revision, dirty, doc, editedAt])
 
   // The address follows the model, so a reload or a copied link opens it again
   useEffect(() => {
@@ -234,9 +241,34 @@ export default function Builder() {
     }
   }
 
+  /** New name, model untouched: a saved one at once on the server, an unsaved one with its first save. */
+  const rename = async (name: string) => {
+    if (doc.id) {
+      if (savingRef.current) return
+      savingRef.current = true
+      setSaving(true)
+      const ok = await renameBuild(doc.id, name)
+      savingRef.current = false
+      setSaving(false)
+      if (!ok) return
+    }
+    setDoc({ ...doc, name })
+    setDialog(null)
+  }
+  /** A model was renamed from the start page. */
+  const renamed = (id: string, name: string) => {
+    if (id === doc.id) setDoc({ ...doc, name })
+    if (kept?.id === id) keep({ ...kept, name })
+  }
+  const discard = async (key: Unfinished['key']) => {
+    if (key === 'kept') return keep(null)
+    await show({ ...newDoc(doc.system), dirty: false, data: { v: 1, s: doc.system, parts: [] } })
+  }
+
   const startNew = (system: PartSystem) => swap({ ...newDoc(system), dirty: false, data: { v: 1, s: system, parts: [] } })
   const openSaved = async (id: string) => {
     if (id === doc.id && state?.count) return setView('work') // already on the table, maybe with newer changes
+    if (id === kept?.id) return resume.current()
     const build = await fetchBuild(id)
     if (build) await swap(build)
   }
@@ -304,8 +336,8 @@ export default function Builder() {
   const selected = state?.selected.length ?? 0
   const label = (ids: string[]) => (ids.length === 1 ? byId.get(ids[0])?.name ?? 'ชิ้นส่วน' : `${ids.length} ชิ้น`)
   const unfinished: Unfinished[] = []
-  if (count && (dirty || !doc.id)) unfinished.push({ key: 'now', name: doc.name, count, thumb, dirty, open: () => setView('work') })
-  if (kept) unfinished.push({ key: 'kept', name: kept.name, count: kept.data.parts.length, thumb: kept.thumb ?? null, dirty: true, open: () => resume.current() })
+  if (count && (dirty || !doc.id)) unfinished.push({ key: 'now', id: doc.id, name: doc.name, system: doc.system, count, thumb, at: editedAt, open: () => setView('work') })
+  if (kept) unfinished.push({ key: 'kept', id: kept.id, name: kept.name, system: systemOfBuild(kept.data).system, count: kept.data.parts.length, thumb: kept.thumb ?? null, at: kept.at ?? null, open: () => resume.current() })
 
   return (
     <div className="builder">
@@ -313,7 +345,13 @@ export default function Builder() {
         <Tooltip label="หน้าแรก: เลือกชุด เปิดโมเดล" box="inline-flex">
           <Button variant="ghost" className="px-3" aria-label="หน้าแรก" onClick={goHome}><House /><img className="builder-logo" src={PART_SYSTEM_LOGO[doc.system]} alt={PART_SYSTEMS[doc.system]} /></Button>
         </Tooltip>
-        <span className="builder-title">{doc.name || 'โมเดลใหม่'}{dirty && count ? ' *' : ''}</span>
+        <div className="builder-title">
+          <Tooltip label={doc.canEdit ? 'เปลี่ยนชื่อ' : ''} box="inline-flex">
+            <Button variant="ghost" className="max-w-full px-2" aria-label={`เปลี่ยนชื่อโมเดล ${doc.name || 'โมเดลใหม่'}`} onClick={() => setDialog('rename')} disabled={!doc.canEdit || !!guide}>
+              <span className="truncate font-semibold">{doc.name || 'โมเดลใหม่'}{dirty && count ? ' *' : ''}</span><Pencil className="text-muted-foreground" />
+            </Button>
+          </Tooltip>
+        </div>
         {!guide && (
           <>
             <Tooltip label="เริ่มโมเดลเปล่า ไม่บันทึกอันเดิม" box="inline-flex"><Button variant="ghost" className="px-3" aria-label="ใหม่" onClick={() => startNew(doc.system)}><FilePlus2 /><span className="hidden sm:inline">ใหม่</span></Button></Tooltip>
@@ -347,11 +385,11 @@ export default function Builder() {
               <>
                 <p className="builder-hint">
                   <span className="font-semibold">{label(placing.ids)}</span>{' · '}
-                  {placing.joined ? JOIN_TEXT[placing.joined] : placing.lift ? `ลอยสูง ${placing.lift} มม.` : 'วางบนพื้น'}
+                  {placing.blocked ? <span className="font-semibold text-red-600">ทับกับ {placing.blocked} วางตรงนี้ไม่ได้</span> : placing.joined ? JOIN_TEXT[placing.joined] : placing.lift ? `ลอยสูง ${placing.lift} มม.` : 'วางบนพื้น'}
                   {placing.options > 1 && ` · จุดต่อ ${placing.pick + 1}/${placing.options}`}
                 </p>
                 <div className="builder-bar">
-                  <Button onClick={() => eng().confirm()}><Check /> วาง</Button>
+                  <Button onClick={() => eng().confirm()} disabled={!!placing.blocked}><Check /> วาง</Button>
                   <Tool icon={RotateCw} label="หมุน 90° (R) · ทีละ 15° (Shift+R)" onClick={() => eng().turn(90)} />
                   <Tool icon={FlipVertical2} label="พลิกหน้า-หลัง (F)" onClick={() => eng().tip('x')} />
                   <Tool icon={FlipHorizontal2} label="พลิกซ้าย-ขวา (G)" onClick={() => eng().tip('z')} />
@@ -381,10 +419,14 @@ export default function Builder() {
       </div>
 
       {view === 'home' && (ready ? (
-        <BuilderHome unfinished={unfinished} onStart={startNew} onOpen={openSaved} onDeleted={(id) => { if (id === doc.id) { setDoc({ ...doc, id: null, canEdit: true }); setDirty(true) } }} />
+        <BuilderHome unfinished={unfinished} onStart={startNew} onOpen={openSaved} onRenamed={renamed} onDiscard={discard} onDeleted={(id) => {
+          if (id === doc.id) { setDoc({ ...doc, id: null, canEdit: true }); setDirty(true) }
+          if (kept?.id === id) keep({ ...kept, id: null, canEdit: true })
+        }} />
       ) : <div className="builder-home"><PageLoading /></div>)}
 
       <NameDialog open={dialog === 'name'} initial={doc.id ? `${doc.name} (สำเนา)` : doc.name} saving={saving} onClose={() => setDialog(null)} onSave={(name) => save(name, true)} />
+      <NameDialog open={dialog === 'rename'} rename initial={doc.name} saving={saving} onClose={() => setDialog(null)} onSave={rename} />
       <PartsListDialog open={dialog === 'list'} parts={list} catalog={byId} onClose={() => setDialog(null)} />
     </div>
   )

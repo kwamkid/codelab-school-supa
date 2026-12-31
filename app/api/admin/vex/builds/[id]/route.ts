@@ -30,7 +30,7 @@ export async function PATCH(request: Request, { params }: Ctx) {
   if (r.fail) return r.fail
   try {
     const body = await request.json()
-    const patch: Record<string, unknown> = { updated_at: new Date().toISOString() }
+    const patch: Record<string, unknown> = {}
     if (body?.name !== undefined) {
       patch.name = cleanBuildName(body.name)
       if (!patch.name) return NextResponse.json({ error: 'กรุณาตั้งชื่อโมเดล' }, { status: 400 })
@@ -38,9 +38,11 @@ export async function PATCH(request: Request, { params }: Ctx) {
     if (body?.data !== undefined) {
       const data = parseBuildData(body.data)
       patch.data = data
+      patch.updated_at = new Date().toISOString() // "last saved" on the card: a new name alone does not count
       patch.part_count = data.parts.length
       patch.thumb = cleanThumb(body.thumb)
     }
+    if (!Object.keys(patch).length) return NextResponse.json({ error: 'ไม่มีข้อมูลให้แก้' }, { status: 400 })
     const { error } = await buildsTable().update(patch).eq('id', params.id)
     if (error) throw new Error(error.message)
     return NextResponse.json({ ok: true })

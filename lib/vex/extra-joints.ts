@@ -66,6 +66,11 @@ const steps = (n: number) => Array.from({ length: n }, (_, i) => (i - (n - 1) / 
 
 /** Used instead of what the scan found: for parts where it took inner walls for holes. */
 export const OWN_JOINTS: Record<string, Row[]> = {
+  // Lock nuts: their CAD hole is narrower than the thread of the screw, so the scan's joints refused every screw.
+  // One joint only, on the flat side: the nylon ring or the washer always ends up where it belongs (the low profile nut is the same both ways).
+  'v5_275-1027': [[0, 0, 0, -2.45, 0, 0, -1, 2.28, 0, 0]],
+  'v5_275-1026': [[0, 0, 1.79, 0, 0, 1, 0, 2.28, 0, 0]],
+  'v5_276-7767': [2.38, -2.38].map((z) => [0, 0, 0, z, 0, 0, Math.sign(z), 2.28, 0, 0]),
   // V5 brain: seven holes on each long side, four on each end, four screw holes underneath
   'v5_276-4810': [
     ...steps(7).flatMap((x) => [49.91, -49.91].map((y) => [0, x - 1.02, y, -11.5, 0, Math.sign(y), 0, 2, 0, 8.9])),

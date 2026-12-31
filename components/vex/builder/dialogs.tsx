@@ -12,15 +12,15 @@ import { formatNumber } from '@/lib/format'
 import type { PlacedPart, VexPart } from '@/lib/vex/parts'
 import { PartPicture } from '../parts/part-tile'
 
-export function NameDialog({ open, initial, saving, onClose, onSave }: { open: boolean; initial: string; saving: boolean; onClose: () => void; onSave: (name: string) => void }) {
+export function NameDialog({ open, rename, initial, saving, onClose, onSave }: { open: boolean; /** only the name changes */ rename?: boolean; initial: string; saving: boolean; onClose: () => void; onSave: (name: string) => void }) {
   const [name, setName] = useState(initial)
   useEffect(() => { if (open) setName(initial) }, [open, initial])
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>บันทึกโมเดล</DialogTitle>
-          <DialogDescription className="text-base">ทุกคนในทีมงานเปิดดูโมเดลนี้ได้</DialogDescription>
+          <DialogTitle>{rename ? 'เปลี่ยนชื่อโมเดล' : 'บันทึกโมเดล'}</DialogTitle>
+          <DialogDescription className="text-base">{rename ? 'ตัวโมเดลไม่เปลี่ยน' : 'ทุกคนในทีมงานเปิดดูโมเดลนี้ได้'}</DialogDescription>
         </DialogHeader>
         <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); if (name.trim() && !saving) onSave(name.trim()) }}>
           <div className="space-y-2">

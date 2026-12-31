@@ -6,10 +6,10 @@ import { usePartThumb } from '@/lib/vex/part-files'
 import type { VexPart } from '@/lib/vex/parts'
 import { cn } from '@/lib/utils'
 
-export function PartPicture({ part, small }: { part: VexPart; small?: boolean }) {
+export function PartPicture({ part, small, mini }: { part: VexPart; small?: boolean; /** one of the four on a group folder */ mini?: boolean }) {
   const url = usePartThumb(part.id)
   return (
-    <span className={cn('part-pic', small && 'part-pic-sm')}>
+    <span className={cn('part-pic', small && 'part-pic-sm', mini && 'part-pic-mini')}>
       {url ? <img src={url} alt="" loading="lazy" decoding="async" /> : <Box className="size-6" />}
     </span>
   )
