@@ -9,7 +9,7 @@ import { useSearchParams } from 'next/navigation'
 import { toast } from 'sonner'
 import {
   Cable, Camera, Check, ChevronsDown, ChevronsUp, Copy, FilePlus2, FlipHorizontal2, FlipVertical2, Hand, Rotate3d, House, Layers, Link2, ListChecks,
-  Maximize, Move, Pencil, Play, Redo2, RotateCw, Save, SaveAll, SkipForward, Spline, Trash2, Undo2, X, type LucideIcon,
+  Maximize, Move, Pencil, Play, Redo2, RotateCcw, RotateCw, Save, SaveAll, SkipForward, Spline, Trash2, Undo2, X, type LucideIcon,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { FormSelect } from '@/components/ui/form-select'
@@ -69,6 +69,20 @@ function Tool({ icon: Icon, label, onClick, disabled, danger, side, on }: { icon
         <Icon className="size-5" />
       </Button>
     </Tooltip>
+  )
+}
+
+const TURN_STEPS = [45, 90] as const
+type TurnStep = (typeof TURN_STEPS)[number]
+
+/** Turn left / right by the chosen angle */
+function Turner({ step, onStep, onTurn }: { step: TurnStep; onStep: (s: TurnStep) => void; onTurn: (way: 1 | -1) => void }) {
+  return (
+    <div className="builder-turn">
+      <Tool icon={RotateCcw} label={`หมุนซ้าย ${step}° (←)`} onClick={() => onTurn(-1)} />
+      {TURN_STEPS.map((s) => <Button key={s} variant="ghost" className="builder-angle" aria-pressed={s === step} onClick={() => onStep(s)}>{s}°</Button>)}
+      <Tool icon={RotateCw} label={`หมุนขวา ${step}° (→)`} onClick={() => onTurn(1)} />
+    </div>
   )
 }
 
@@ -297,6 +311,7 @@ export default function Builder() {
   }
 
   const [hand, setHand] = useState(false)
+  const [step, setStep] = useState<TurnStep>(90)
   // Keyboard, off while a dialog is open or something is typed
   const keys = useRef<(e: KeyboardEvent) => void>(() => {})
   keys.current = (e) => {
@@ -327,6 +342,7 @@ export default function Builder() {
       ? { KeyZ: () => (e.shiftKey ? eng.redo() : eng.undo()), KeyY: () => eng.redo(), KeyS: quickSave, KeyA: () => eng.selectAll(), KeyD: () => eng.carry(true) }
       : {
           KeyR: () => eng.turn(e.shiftKey ? 15 : 90), KeyF: () => eng.tip('x'), KeyG: () => eng.tip('z'), KeyN: () => eng.nextJoint(e.shiftKey ? -1 : 1),
+          ArrowLeft: () => eng.spin(-1, e.shiftKey ? 15 : step), ArrowRight: () => eng.spin(1, e.shiftKey ? 15 : step),
           BracketLeft: () => eng.slide(-1), BracketRight: () => eng.slide(1), ArrowDown: () => eng.slide(-1), ArrowUp: () => eng.slide(1), KeyM: () => eng.carry(false), KeyD: () => eng.carry(true), KeyJ: () => eng.selectJoined(),
           Delete: () => eng.remove(), Backspace: () => eng.remove(), Enter: () => eng.confirm(),
           Escape: () => (state?.placing || state?.looping || state?.wiring ? eng.cancel() : eng.clearSelection()),
@@ -481,7 +497,7 @@ export default function Builder() {
                 </p>
                 <div className="builder-bar">
                   <Button onClick={() => eng().confirm()} disabled={!!placing.blocked}><Check /> วาง</Button>
-                  <Tool icon={RotateCw} label="หมุน 90° (R) · ทีละ 15° (Shift+R)" onClick={() => eng().turn(90)} />
+                  <Turner step={step} onStep={setStep} onTurn={(way) => eng().spin(way, step)} />
                   <Tool icon={FlipVertical2} label="พลิกหน้า-หลัง (F)" onClick={() => eng().tip('x')} />
                   <Tool icon={FlipHorizontal2} label="พลิกซ้าย-ขวา (G)" onClick={() => eng().tip('z')} />
                   <Tool icon={SkipForward} label="ใช้รูหรือหมุดถัดไป (N)" onClick={() => eng().nextJoint(1)} disabled={placing.options < 2} />
@@ -497,7 +513,7 @@ export default function Builder() {
                 <p className="builder-hint"><span className="font-semibold">เลือก {label(state!.selectedIds)}</span> · ลากลูกศรเพื่อเลื่อนหรือยกขึ้น</p>
                 <div className="builder-bar">
                   <Tool icon={Move} label="ย้าย (M)" onClick={() => eng().carry(false)} />
-                  <Tool icon={RotateCw} label="หมุน 90° (R)" onClick={() => eng().turn(90)} />
+                  <Turner step={step} onStep={setStep} onTurn={(way) => eng().spin(way, step)} />
                   <Tooltip label="หยิบชิ้นเหมือนกันอีกชิ้นมาวาง (D)" box="inline-flex"><Button variant="ghost" className="px-3" onClick={() => eng().carry(true)}><Copy /> ทำสำเนา</Button></Tooltip>
                   {state?.canLoop && <Button variant="ghost" className="px-3" onClick={() => eng().startLoop(state.canLoop!)}><Cable /> {LOOPS[state.canLoop].kind === 'chain' ? 'คล้องโซ่' : 'คล้องสายพาน'}</Button>}
                   <Tool icon={Link2} label="เลือกทุกชิ้นที่ต่อกันอยู่ (J)" onClick={() => eng().selectJoined()} />

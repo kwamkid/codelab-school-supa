@@ -1012,6 +1012,22 @@ export class BuilderEngine {
     this.place()
   }
 
+  /** Turn as seen on the screen: 1 = clockwise, -1 = the other way. */
+  spin(way: 1 | -1, deg: number) {
+    if (this.busy) return
+    if (!this.ghost && this.selected.size) this.carryInPlace()
+    const g = this.ghost
+    if (!g) return
+    // what only fits in certain ways goes to the next one at every press
+    const by = way * (g.mode === 'dock' ? 90 : deg)
+    const was = g.obj.quaternion.clone().invert()
+    this.turn(-by)
+    // a joint can point either way: look at what it did, and go the other way when that was wrong
+    const { x, y, z, w } = g.obj.quaternion.clone().multiply(was)
+    const seen = new T.Vector3(x, y, z).multiplyScalar(Math.sign(w) || 1).dot(this.camera.position.clone().sub(g.obj.position))
+    if (seen * way > 1e-6) this.turn(2 * by)
+  }
+
   /** Tip the part over: which side meets the target changes with it. */
   tip(axis: 'x' | 'z') {
     if (!this.ghost && this.selected.size) this.carryInPlace()
