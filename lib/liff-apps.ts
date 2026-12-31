@@ -3,6 +3,7 @@
 // screenshots in public/apps/shots (demo or public data only, never a real child's name).
 
 import type { DeviceKind } from '@/components/ui/device-frame'
+import { VEX_HUB_URL } from '@/lib/vex/hub-link'
 
 export interface AppShot {
   title: string
@@ -29,6 +30,8 @@ export interface CodeLabApp {
 
 const shot = (name: string) => `/apps/shots/${name}.webp`
 export const VEX_3D = 'vex-3d'
+/** opened with the kids' team numbers in the link (vexHubLink) */
+export const VEX_HUB = 'vex-hub'
 
 export const CODELAB_APPS: CodeLabApp[] = [
   {
@@ -42,7 +45,7 @@ export const CODELAB_APPS: CodeLabApp[] = [
     ],
   },
   {
-    key: 'vex-hub', name: 'VEX Hub', text: 'คิวแข่งและคะแนนสดของทีม', icon: '/apps/vex-hub.png', url: 'https://vex.codelabthailand.com',
+    key: VEX_HUB, name: 'VEX Hub', text: 'คิวแข่งและคะแนนสดของทีม', icon: '/apps/vex-hub.png', url: VEX_HUB_URL,
     intro: 'ตามผลแข่ง VEX ของทีมลูกแบบสด ดูจากที่ไหนก็ได้',
     access: 'ใช้ได้เลย ไม่ต้องสมัคร',
     shots: [

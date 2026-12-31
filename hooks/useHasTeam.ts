@@ -7,17 +7,18 @@
 import { useEffect, useLayoutEffect, useState } from 'react'
 import { useLiff } from '@/components/liff/liff-provider'
 import { liffFetch } from '@/lib/line/liff-fetch'
+import type { HubTeam } from '@/lib/vex/hub-link'
 
 const HAS_TEAM_KEY = 'liff:has-team'
 const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect
-let asked: { userId: string; answer: Promise<boolean> } | null = null
+let asked: { userId: string; answer: Promise<HubTeam[]> } | null = null
 
-function ask(userId: string): Promise<boolean> {
+function ask(userId: string): Promise<HubTeam[]> {
   if (asked?.userId === userId) return asked.answer
   const answer = liffFetch('/api/liff/team', { lineUserId: userId, action: 'has-team' }).then((res) => {
-    const value = !!res?.hasTeam
-    try { window.localStorage.setItem(HAS_TEAM_KEY, value ? '1' : '0') } catch { /* no storage: ask again next time */ }
-    return value
+    const teams: HubTeam[] = res?.teams ?? []
+    try { window.localStorage.setItem(HAS_TEAM_KEY, teams.length ? '1' : '0') } catch { /* no storage: ask again next time */ }
+    return teams
   })
   answer.catch(() => { asked = null })
   asked = { userId, answer }
@@ -38,9 +39,22 @@ export function useHasTeam(): boolean {
     if (!profile?.userId) return
     let active = true
     // a failed check keeps the remembered answer: the tab never disappears because of the network
-    ask(profile.userId).then((v) => { if (active) setHasTeam(v) }).catch(() => {})
+    ask(profile.userId).then((v) => { if (active) setHasTeam(v.length > 0) }).catch(() => {})
     return () => { active = false }
   }, [profile?.userId])
 
   return hasTeam
+}
+
+/** Team numbers of the family's kids, for links that open on their team. Empty until known (or none). */
+export function useFamilyTeams(): HubTeam[] {
+  const { profile } = useLiff()
+  const [teams, setTeams] = useState<HubTeam[]>([])
+  useEffect(() => {
+    if (!profile?.userId) return
+    let active = true
+    ask(profile.userId).then((v) => { if (active) setTeams(v) }).catch(() => {})
+    return () => { active = false }
+  }, [profile?.userId])
+  return teams
 }

@@ -35,6 +35,7 @@ import {
 import { recordMakeupAttendance, updateMakeupAttendance } from '@/lib/services/makeup';
 import { Check, X } from 'lucide-react';
 import { Tooltip } from '@/components/ui/tooltip';
+import { VexHubRow } from '@/components/teacher/vex-hub-row';
 import CareTabs from '@/components/dashboard/care-tabs';
 import { Section } from '@/components/ui/section';
 import { useTeacherKpi, TeacherKpiSummary, TeacherKpiAdvice } from '@/components/teacher/my-kpi-card';
@@ -471,6 +472,7 @@ export default function TeacherHomePage() {
       ) : (<>
       {/* เด็กที่ต้องดูแล: แพ้ (วันที่กำลังดู) · วันเกิด — tabs */}
       <CareTabs teacherId={teacherId} date={selectedDate} showPhoto={false} summary />
+      <VexHubRow teacherId={teacherId} />
 
       {isPhone ? (
         <>

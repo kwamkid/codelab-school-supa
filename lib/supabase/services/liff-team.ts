@@ -7,6 +7,7 @@
 //
 // บ้านที่ไม่มีลูกอยู่ทีม → hasTeam:false และแท็บทีมจะไม่ขึ้นเลย
 
+import type { HubTeam } from '@/lib/vex/hub-link';
 import { createServiceClient } from '../server';
 import { vexDb } from '@/lib/vex/supabase';
 import { currentSeason } from '@/lib/vex/seasons';
@@ -51,20 +52,20 @@ async function resolveFamilyKids(supabase: any, viewer: ViewerContext) {
   const season = await currentSeason();
   const { data: kids } = await db
     .from('kids')
-    .select('id, team_id, nickname, full_name, student_id, teams!inner(season)')
+    .select('id, team_id, nickname, full_name, student_id, teams!inner(season, team_number, level)')
     .in('student_id', studentIds)
     .eq('teams.season', season);
 
   return { students: students || [], kids: kids || [] };
 }
 
-/** เบา ๆ สำหรับ bottom nav — บ้านนี้มีลูกอยู่ทีมไหม */
-export async function familyHasTeam(lineUserId: string): Promise<boolean> {
+/** Light check: which VEX teams this family's kids are in this season ([] = none; menu + VEX Hub link). */
+export async function familyTeams(lineUserId: string): Promise<HubTeam[]> {
   const supabase = createServiceClient() as any;
   const viewer = await getViewerContext(supabase, lineUserId);
-  if (!viewer) return false;
+  if (!viewer) return [];
   const { kids } = await resolveFamilyKids(supabase, viewer);
-  return kids.length > 0;
+  return kids.map((k: any) => ({ team_number: k.teams.team_number, level: k.teams.level }));
 }
 
 // ---- ข้อมูลทั้งหมดของแท็บทีม ---------------------------------------------

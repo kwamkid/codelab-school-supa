@@ -13,9 +13,11 @@ import { RobotDemo } from '@/components/liff/robot-demo'
 import { useLiff } from '@/components/liff/liff-provider'
 import { LiffPageHeader } from '@/components/liff/page-header'
 import { useBuilderKids } from '@/hooks/useBuilderKids'
+import { useFamilyTeams } from '@/hooks/useHasTeam'
 import { usePageRefresh } from '@/hooks/usePageRefresh'
-import { CODELAB_APPS, VEX_3D } from '@/lib/liff-apps'
+import { CODELAB_APPS, VEX_3D, VEX_HUB } from '@/lib/liff-apps'
 import { openOutside, outsideLink } from '@/lib/line/open-outside'
+import { vexHubLink } from '@/lib/vex/hub-link'
 
 function BuilderAccess() {
   const { kids, load, renew } = useBuilderKids()
@@ -29,7 +31,8 @@ export default function LiffAppPage() {
   const { liff } = useLiff()
   const { key } = useParams<{ key: string }>()
   const app = CODELAB_APPS.find((a) => a.key === key)
-  const { url } = app ?? {}
+  const teams = useFamilyTeams()
+  const url = app?.key === VEX_HUB ? vexHubLink(teams) : app?.url
   return (
     <>
       <LiffPageHeader title={app?.name ?? 'แอปของ CodeLab'} onBack={() => router.back()}>

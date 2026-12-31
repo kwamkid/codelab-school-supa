@@ -12,7 +12,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { resolveLiffUser } from '@/lib/line/verify-liff-token';
 import {
   getTeamData,
-  familyHasTeam,
+  familyTeams,
   proposePractice,
   updatePractice,
   deletePractice,
@@ -30,7 +30,8 @@ export async function POST(request: NextRequest) {
     const action = (body.action as string) || 'data';
 
     if (action === 'has-team') {
-      return NextResponse.json({ success: true, hasTeam: await familyHasTeam(user.lineUserId) });
+      const teams = await familyTeams(user.lineUserId);
+      return NextResponse.json({ success: true, hasTeam: teams.length > 0, teams });
     }
 
     if (action === 'data') {
