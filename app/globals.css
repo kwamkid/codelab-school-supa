@@ -530,6 +530,7 @@ html.keyboard-open .pb-safe { padding-bottom: 0.5rem; }
     --tw-exit-opacity: 1 !important; --tw-exit-scale: 1 !important; --tw-exit-translate-x: 0 !important; --tw-exit-translate-y: 100% !important;
   }
   html.app-sheets [data-slot='dialog-content'][data-dragging] { transition: none; }
+  html.app-sheets [data-slot='dialog-content']:focus { outline: none; } /* the sheet itself takes focus on touch screens: no ring round it */
   /* keyboard up: the sheet stands on it, inside the visible area */
   html.app-sheets.keyboard-open :is([data-slot='dialog-content'], [data-slot='alert-dialog-content']) {
     top: var(--app-shell-h, 100dvh) !important; bottom: auto !important; border-bottom-width: 0 !important;
@@ -1080,9 +1081,17 @@ button.branch-compact[role='combobox'] { position: relative; width: auto; min-wi
   .liff-avatar svg { @apply size-5; }
   /* icon of another CodeLab app in a row, same size as .tone-icon */
   .app-icon { @apply size-11 shrink-0 rounded-xl object-cover; }
-  /* what an app does: sentence, then its real screen rising from the card's lower edge */
-  .app-shot { @apply space-y-1 overflow-hidden pt-4 text-center; }
-  .app-shot img { @apply mx-auto mt-3 block w-64 rounded-t-2xl border border-b-0 border-border; }
+  /* tour of an app (components/liff/app-tour.tsx): one phone stays put while the page scrolls, its screens and
+     captions slide sideways. --tour-x = screen number with fraction; phone = .device-phone at --device-scale */
+  .app-tour { @apply -mx-4; }
+  .app-tour-stage { @apply sticky top-0 flex flex-col items-center gap-4 overflow-hidden py-4; height: calc(var(--app-shell-h, 100dvh) - var(--liff-nav-h, 0px)); touch-action: pan-y; }
+  .app-tour-step { height: 70vh; }
+  .app-tour-track { @apply flex; transform: translateX(calc(var(--tour-x, 0) * -100%)); will-change: transform; }
+  .app-tour-text { @apply w-full shrink-0 px-6 text-center; }
+  .app-tour-track img { @apply h-full w-full shrink-0 object-cover object-top; }
+  .app-tour-dots { @apply flex shrink-0 gap-1.5; }
+  .app-tour-dots span { @apply h-2 w-2 rounded-full bg-foreground/20; transition: width var(--m-base) var(--m-ease-out), background-color var(--m-base) var(--m-ease-out); }
+  .app-tour-dots span[data-on='true'] { @apply w-5 bg-primary; }
   /* student code + PIN side by side, big enough to read out */
   .login-code { @apply grid grid-cols-2 gap-3; }
   .login-code dt { @apply text-muted-foreground; }

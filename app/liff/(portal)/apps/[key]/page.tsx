@@ -7,6 +7,7 @@ import { useParams, useRouter } from 'next/navigation'
 import { ExternalLink } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { CopyButton } from '@/components/ui/copy-button'
+import { AppTour } from '@/components/liff/app-tour'
 import { BuilderCode } from '@/components/liff/builder-code'
 import { useLiff } from '@/components/liff/liff-provider'
 import { LiffPageHeader } from '@/components/liff/page-header'
@@ -45,14 +46,7 @@ export default function LiffAppPage() {
           </div>
         )}
         {app?.key === VEX_3D && <BuilderAccess />}
-        {app?.shots.map((s) => (
-          <section key={s.image} className="soft-card app-shot">
-            <h2 className="font-semibold">{s.title}</h2>
-            <p className="text-muted-foreground">{s.text}</p>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={s.image} alt={`หน้าจอ ${app.name}: ${s.title}`} width={780} height={1200} loading="lazy" />
-          </section>
-        ))}
+        {app && <AppTour name={app.name} shots={app.shots} />}
       </div>
     </>
   )

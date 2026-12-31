@@ -4,7 +4,7 @@
 // LINE button, red band with CodeLab Man. Look = `.liff-*`, `.date-block*`, `.man-band*`, `.line-btn` in globals.css.
 
 import type { ReactNode } from 'react'
-import { ChevronRight, MessageCircle, type LucideIcon } from 'lucide-react'
+import { ChevronRight, Loader2, MessageCircle, type LucideIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { THAI_WEEKDAYS_SHORT, THAI_MONTHS_SHORT } from '@/lib/format'
 
@@ -38,8 +38,8 @@ export function DateBlock({ date, top = 'weekday', tone = 'blue' }: { date: stri
 }
 
 /** One thing to do / one link: icon tile, title, small text, chevron. Put rows inside `.soft-card`. */
-export function LiffRow({ icon: Icon, image, tone = 'slate', title, text, end, onClick }: {
-  icon?: LucideIcon; /** app icon instead of a drawn one */ image?: string; tone?: LiffTone; title: ReactNode; text?: ReactNode; end?: ReactNode; onClick?: () => void
+export function LiffRow({ icon: Icon, image, tone = 'slate', title, text, end, busy, onClick }: {
+  icon?: LucideIcon; /** app icon instead of a drawn one */ image?: string; tone?: LiffTone; title: ReactNode; text?: ReactNode; end?: ReactNode; /** tapped, its page is on the way */ busy?: boolean; onClick?: () => void
 }) {
   const body = (
     <>
@@ -50,7 +50,7 @@ export function LiffRow({ icon: Icon, image, tone = 'slate', title, text, end, o
         {text && <span className="block text-muted-foreground">{text}</span>}
       </span>
       {end}
-      {onClick && <ChevronRight className="soft-row-chevron" />}
+      {onClick && (busy ? <Loader2 className="soft-row-chevron animate-spin" aria-label="กำลังเปิด" /> : <ChevronRight className="soft-row-chevron" />)}
     </>
   )
   return onClick
