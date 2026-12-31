@@ -5,6 +5,7 @@
 import { Color, Mesh, type Material, type MeshStandardMaterial, type Object3D } from 'three'
 import { moveTris, type CadNode, type Solid } from './import-match'
 import type { Tris } from './shape'
+import { splitStep } from './step-split'
 
 const OCCT: Record<string, string> = { step: 'step', stp: 'step', iges: 'iges', igs: 'iges', brep: 'brep' }
 export const MAX_CAD_BYTES = 200 * 1024 * 1024
@@ -22,6 +23,8 @@ const CLOSED: Record<string, string> = {
   dwg: 'ส่งออกเป็น STEP แทน',
   skp: 'SketchUp: File > Export > 3D Model แล้วเลือก STL',
 }
+
+type ReadTell = (text: string, share?: number) => void
 
 export interface CadFile {
   name: string
@@ -74,23 +77,65 @@ function occtSolids(m: OcctMesh): Solid[] {
   })
 }
 
-function readOcct(format: string, bytes: ArrayBuffer): Promise<CadNode> {
+interface OcctFile {
+  success: boolean
+  root: OcctNode
+  meshes: OcctMesh[]
+}
+const TOO_MUCH = 'ไฟล์นี้ใหญ่หรือซับซ้อนเกินกว่าที่เบราว์เซอร์จะเปิดได้ ลองส่งออกเป็น GLB แทน'
+/** A piece of this size is read in about 15 s; the reader itself gives up (empty shapes) somewhere above 40 MB */
+const PIECE_BYTES = 8_000_000
+
+function askOcct(format: string, buffer: Uint8Array): Promise<OcctFile> {
   return new Promise((done, fail) => {
     const worker = new Worker('/vendor/occt/occt-import-js-worker.js')
-    const stop = (e: string) => {
+    worker.onerror = () => {
       worker.terminate()
-      fail(new Error(e))
+      fail(new Error(TOO_MUCH))
     }
-    worker.onerror = () => stop('ไฟล์นี้ใหญ่หรือซับซ้อนเกินกว่าที่เบราว์เซอร์จะเปิดได้ ลองส่งออกเป็น GLB แทน')
-    worker.onmessage = ({ data }: MessageEvent<{ success: boolean; root: OcctNode; meshes: OcctMesh[] }>) => {
+    worker.onmessage = ({ data }: MessageEvent<OcctFile>) => {
       worker.terminate()
-      if (!data?.success || !data.meshes?.length) return fail(new Error('อ่านไฟล์นี้ไม่ได้ หรือในไฟล์ไม่มีชิ้นงาน 3D'))
-      const node = (n: OcctNode): CadNode => ({ name: n.name, solids: n.meshes.flatMap((i) => occtSolids(data.meshes[i])), children: n.children.map(node) })
-      done(node(data.root))
+      if (!data?.success || !data.meshes?.length) fail(new Error('อ่านไฟล์นี้ไม่ได้ หรือในไฟล์ไม่มีชิ้นงาน 3D'))
+      else done(data)
     }
-    const buffer = new Uint8Array(bytes)
     worker.postMessage({ format, buffer, params: { linearUnit: 'millimeter', linearDeflectionType: 'absolute_value', linearDeflection: 0.15, angularDeflection: 0.5 } }, [buffer.buffer])
   })
+}
+
+const shapeOf = (n: OcctNode): string => `${n.meshes.join()}(${n.children.map(shapeOf).join('')})`
+
+async function readOcct(format: string, bytes: ArrayBuffer, tell?: ReadTell): Promise<CadNode> {
+  const whole = new Uint8Array(bytes)
+  const pieces = (format === 'step' && (await splitStep(whole, PIECE_BYTES, () => new Promise((r) => setTimeout(r, 0))))) || [whole]
+  const total = pieces.length
+  // side by side, but leave the computer some room
+  const lanes = Math.max(1, Math.min(4, Math.floor((navigator.hardwareConcurrency || 2) / 2)))
+  let file: OcctFile | null = null
+  let tree = ''
+  let next = 0
+  let done = 0
+  const lane = async () => {
+    while (next < total) {
+      const k = next++
+      const got = await askOcct(format, pieces[k])
+      if (!file) {
+        file = got
+        tree = shapeOf(got.root)
+      } else {
+        if (got.meshes.length !== file.meshes.length || shapeOf(got.root) !== tree) throw new Error(TOO_MUCH)
+        // same solids in the same order: the real one is where it is more than the tiny stand-in
+        got.meshes.forEach((m, i) => {
+          if (m.index.array.length > file!.meshes[i].index.array.length) file!.meshes[i] = m
+        })
+      }
+      if (total > 1) tell?.(`อ่านไฟล์ ${++done}/${total}`, done / total)
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(lanes, total) }, lane))
+  const { root, meshes } = file!
+  if (meshes.every((m) => !m.index.array.length)) throw new Error(TOO_MUCH) // it ran out of room
+  const node = (n: OcctNode): CadNode => ({ name: n.name, solids: n.meshes.flatMap((i) => occtSolids(meshes[i])), children: n.children.map(node) })
+  return node(root)
 }
 
 function trisOf(mesh: Mesh): Tris {
@@ -121,14 +166,14 @@ export function scaleTree(n: CadNode, by: number): CadNode {
   return by === 1 ? n : { ...n, solids: n.solids.map((s) => ({ ...s, tris: s.tris.map((v) => v * by) })), children: n.children.map((c) => scaleTree(c, by)) }
 }
 
-export async function readCad(file: File): Promise<CadFile> {
+export async function readCad(file: File, tell?: ReadTell): Promise<CadFile> {
   const [, name, ext] = file.name.match(/^(.*)\.([^.]+)$/) ?? [null, file.name, '']
   const kind = ext.toLowerCase()
   if (CLOSED[kind]) throw new Error(`เปิดไฟล์ .${kind} ตรง ๆ ไม่ได้ ให้ส่งออกใหม่ก่อน (${CLOSED[kind]})`)
   if (!file.size) throw new Error('ไฟล์นี้ว่างเปล่า')
   if (file.size > MAX_CAD_BYTES) throw new Error('ไฟล์ใหญ่เกิน 200 MB')
   const bytes = await file.arrayBuffer()
-  if (OCCT[kind]) return { name, root: await readOcct(OCCT[kind], bytes), zUp: true, unitless: false }
+  if (OCCT[kind]) return { name, root: await readOcct(OCCT[kind], bytes, tell), zUp: true, unitless: false }
   let root: Object3D
   let coloured = true
   if (kind === 'stl') {

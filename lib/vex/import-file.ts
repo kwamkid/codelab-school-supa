@@ -102,7 +102,13 @@ export async function toParts(r: Recognised, { system, withOwn, tell }: { system
     const s = models.get(part.id)!
     return pose.p.dot(up) - Math.max(...s) / 2
   }
-  const turn = upright(all, low, r.file.zUp)
+  const wheels = all.flatMap(({ part, pose }) => {
+    if (part.c !== 'wheel' || !/Wheel(?! Hub)/.test(part.name)) return []
+    const s = models.get(part.id)!
+    const thin = s.indexOf(Math.min(...s))
+    return [{ axle: new Vector3(+(thin === 0), +(thin === 1), +(thin === 2)).applyQuaternion(pose.q), at: pose.p }]
+  })
+  const turn = upright(wheels, all.map((x) => x.pose.p), r.file.zUp)
   const box = corners.flat().map((c) => c.applyQuaternion(turn))
   const min = new Vector3(Infinity, Infinity, Infinity), max = min.clone().negate()
   box.forEach((c) => { min.min(c); max.max(c) })

@@ -63,7 +63,7 @@ export function ImportDialog({ open, file: dropped, parts, model, onClose, onIns
     const mine = turn.current
     tell('กำลังอ่านไฟล์ ไฟล์ใหญ่อาจใช้เวลาเป็นนาที')
     const { readCad, recognise } = await import('@/lib/vex/import-file')
-    const cad = source instanceof File ? await readCad(source) : source
+    const cad = source instanceof File ? await readCad(source, tell) : source
     if (mine !== turn.current) return
     const { parts: all, model: m } = ctx.current
     const found = await recognise(cad, all, { prefer: m?.system, unit, tell })

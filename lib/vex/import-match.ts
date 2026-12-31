@@ -271,19 +271,34 @@ export async function matchTree(root: CadNode, { parts, load, onProgress, rest }
   return { found, own: whole }
 }
 
-/** Turn that stands the model on its wheels; without wheels the file's own up (`zUp`: Z, else Y). */
-export function upright(found: MatchResult['found'], low: (up: Vector3, id: number) => number, zUp: boolean): Quaternion {
+/** Which way up. A robot stands on its wheels: their axles and centres lie in one flat layer, whatever way the file was drawn.
+ *  Of the two sides of that layer the one with most of the robot is the top. Without wheels: as the program that made it has it. */
+export function upright(wheels: { axle: Vector3; at: Vector3 }[], centres: Vector3[], zUp: boolean): Quaternion {
   const y = new Vector3(0, 1, 0)
-  const wheels = found.map((f, i) => ({ f, i })).filter(({ f }) => f.part.c === 'wheel' && /Wheel(?! Hub)/.test(f.part.name))
+  const asDrawn = zUp ? new Vector3(0, 0, 1) : y
   if (wheels.length >= 3) {
-    let best = { score: 0, up: y }
-    for (const up of [new Vector3(0, 0, 1), y, new Vector3(1, 0, 0), new Vector3(0, 0, -1), new Vector3(0, -1, 0), new Vector3(-1, 0, 0)]) {
-      const lows = wheels.map(({ i }) => low(up, i))
-      const floor = Math.min(...found.map((_, i) => low(up, i)))
-      const score = lows.filter((h) => h < floor + 4).length
-      if (score > best.score && score >= 3) best = { score, up }
+    const middle = (list: number[]) => list.sort((a, b) => a - b)[list.length >> 1]
+    const ways = [new Vector3(0, 0, 1), y, new Vector3(1, 0, 0)]
+    for (const a of wheels) for (const b of wheels) {
+      for (const v of [b.axle, b.at.clone().sub(a.at)]) {
+        const up = a.axle.clone().cross(v)
+        if (up.length() > 0.2 * v.length() && v.length() > 0.5) ways.push(up.normalize())
+      }
     }
-    if (best.score) return new Quaternion().setFromUnitVectors(best.up, y)
+    let best = { off: Infinity, up: asDrawn }
+    for (const up of ways) {
+      // a wheel of an intake may stand elsewhere, so not all have to agree
+      if (wheels.filter((w) => Math.abs(w.axle.dot(up)) < 0.05).length < wheels.length * 0.7) continue
+      const level = middle(wheels.map((w) => w.at.dot(up)))
+      const off = wheels.reduce((s, w) => s + Math.min(60, Math.abs(w.at.dot(up) - level)), 0) / wheels.length
+      if (off < best.off - 0.5) best = { off, up }
+    }
+    if (best.off < 25) {
+      const level = middle(wheels.map((w) => w.at.dot(best.up)))
+      const above = centres.reduce((s, c) => s + c.dot(best.up) - level, 0) / Math.max(1, centres.length)
+      const flip = Math.abs(above) > 4 ? above < 0 : best.up.dot(asDrawn) < -0.1
+      return new Quaternion().setFromUnitVectors(best.up.clone().multiplyScalar(flip ? -1 : 1), y)
+    }
   }
   return zUp ? new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), -Math.PI / 2) : new Quaternion()
 }
