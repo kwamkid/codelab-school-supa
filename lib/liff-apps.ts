@@ -47,11 +47,11 @@ export const CODELAB_APPS: CodeLabApp[] = [
   {
     key: VEX_HUB, name: 'VEX Hub', text: 'คิวแข่งและคะแนนสดของทีม', icon: '/apps/vex-hub.png', url: VEX_HUB_URL,
     intro: 'ตามผลแข่ง VEX ของทีมลูกแบบสด ดูจากที่ไหนก็ได้',
-    access: 'ใช้ได้เลย ไม่ต้องสมัคร',
+    access: 'ไม่ต้องสมัคร ไม่ต้องล็อกอิน',
     shots: [
-      { title: 'เห็นทุกทีมในงานเดียว', text: 'อันดับ แพ้ชนะ และแมตช์ล่าสุดของทีมที่ติดตาม', image: shot('vex-hub-event') },
-      { title: 'ดูทุกแมตช์ของทีมลูก', text: 'เจอทีมไหน กี่โมง ได้กี่คะแนน', image: shot('vex-hub-team') },
-      { title: 'รู้ล่วงหน้าว่าแข่งงานไหน', text: 'เปิดแจ้งเตือนได้ ทั้งก่อนแข่งและตอนผลออก', image: shot('vex-hub-monitor') },
+      { title: 'รู้ว่าลูกลงสนามเมื่อไร', text: 'แมตช์ถัดไป สนามไหน อีกกี่คิว', image: shot('vex-hub-now') },
+      { title: 'ดูทุกแมตช์ของทีมลูก', text: 'จับคู่กับทีมไหน ได้กี่คะแนน', image: shot('vex-hub-matches') },
+      { title: 'นับวันถึงงานถัดไป', text: 'เปิดแจ้งเตือนได้ ทั้งก่อนแข่งและเมื่อมีผล', image: shot('vex-hub-next') },
     ],
   },
   {
