@@ -259,7 +259,8 @@ export function applyMods(meshes: Tris[], joints: Joint[], size: number[], mods:
         return hi - lo < 1 ? [] : [{ ...j, p: j.p.setComponent(a, (lo + hi) / 2), l: hi - lo }]
       }
       const room = Math.abs(comp(j.n, a)) > 0.9 ? 0 : j.r * 0.9 // half a hole is no hole
-      return x - room < from || x + room > to ? [] : [j]
+      // at an end that was not cut everything stays
+      return (from > low + 0.05 && x - room < from) || (to < -low - 0.05 && x + room > to) ? [] : [j]
     })
   }
   // 3. bend, from the low end up: what lies below a bend stays where it is

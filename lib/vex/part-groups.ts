@@ -1,7 +1,7 @@
 // lib/vex/part-groups.ts — how the builder's parts bar drills down: category icon → group → parts.
 // Groups are read from the part names; a group with nothing in it is not shown.
 
-import { filterParts, type PartsCatalog, type PartSystem, type VexPart } from './parts'
+import { OWN, filterParts, type PartsCatalog, type PartSystem, type VexPart } from './parts'
 
 export const FREQUENT = 'frequent'
 export interface PartGroup {
@@ -18,7 +18,7 @@ export interface PartCategory {
 /** Short names under the icons. Order = order in the bar. */
 const SHORT: [string, string][] = [
   ['pin', 'หมุด'], ['beam', 'คาน'], ['plate', 'แผ่น'], ['structure', 'โครงโลหะ'], ['gusset', 'แผ่นยึดมุม'], ['screw', 'สกรู'], ['connector', 'ข้อต่อ'], ['standoff', 'เสาค้ำ'],
-  ['wheel', 'ล้อ'], ['shaft', 'เพลา'], ['gear', 'เฟือง'], ['electronics', 'ไฟฟ้า'], ['pulley', 'รอก'], ['turntable', 'แท่นหมุน'], ['panel', 'แผง'], ['pneumatic', 'ระบบลม'], ['other', 'อื่น ๆ'],
+  ['wheel', 'ล้อ'], ['shaft', 'เพลา'], ['gear', 'เฟือง'], ['electronics', 'ไฟฟ้า'], ['pulley', 'รอก'], ['turntable', 'แท่นหมุน'], ['panel', 'แผง'], ['pneumatic', 'ระบบลม'], ['other', 'อื่น ๆ'], [OWN, 'ชิ้นของเรา'],
 ]
 
 /** First rule that matches the name wins; the last one takes the rest. */

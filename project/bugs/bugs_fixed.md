@@ -3,7 +3,8 @@
 > Fixed bugs, newest on top: symptom → root cause → fix → links.
 
 <!-- toc -->
-**Contents** (10)
+**Contents** (11)
+- 2026-12-31 — Five cut V5 channels in the parts library were 1000 times too big
 - 2026-12-31 — Teacher "tomorrow" LINE messages stuck or a day late; parents reminded on holidays
 - 2026-12-30 — Small bugs found while redoing the phone pages (abee4c3)
 - 2026-12-30 — New enrollment recorded the deposit as the full payment
@@ -15,6 +16,9 @@
 - 2026-12-26 — Parent LIFF: opening a trip link in a browser and logging in landed on /liff home
 - 2026-12-26 — Trip hotel maps: route line missing after unfolding a card
 <!-- /toc -->
+
+## 2026-12-31 — Five cut V5 channels in the parts library were 1000 times too big
+- Root cause: `source/cut-lengths.mjs` (vex-parts folder) applied the scale of the parent node twice when it wrote the cut GLB. Fix: bake the world matrix once; the 5 files (276-6240-002, 276-2319, 276-2288, 276-4359-25, 276-2298-25) rebuilt and uploaded.
 
 ## 2026-12-31 — Teacher "tomorrow" LINE messages stuck or a day late; parents reminded on holidays
 - Root cause 1: Next 14.2 caches `fetch` for good in GET-only route handlers even with `dynamic = 'force-dynamic'` (`revalidate ??= false` in app-route/module.js). The cron routes kept reading a cached empty `line_notification_queue`; rows only left when a staff save hit the POST route. Fix: `noStoreFetch` in `lib/supabase/server.ts`, used by `createServiceClient` and `lib/server/admin-auth.ts`. Every new server-side Supabase client must pass it.
