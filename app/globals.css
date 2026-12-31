@@ -1086,6 +1086,9 @@ button.branch-compact[role='combobox'] { position: relative; width: auto; min-wi
   .liff-hero-title { @apply relative mt-4 w-56 text-2xl font-bold leading-snug; overflow-wrap: anywhere; }
   .liff-hero-text { @apply relative mt-0.5 w-52 text-base; }
   .liff-hero-man { @apply pointer-events-none absolute -right-4 bottom-0 size-48 object-contain; }
+  /* child chips stay above CodeLab Man on a narrow phone; the red ring keeps a white chip off his white shirt */
+  .liff-hero-extra { @apply relative; }
+  .liff-hero-extra button { box-shadow: 0 0 0 3px hsl(var(--primary)); }
   .liff-hero-overlap { @apply relative -mt-12; }
 
   .liff-section { @apply space-y-2; }
@@ -1133,7 +1136,7 @@ button.branch-compact[role='combobox'] { position: relative; width: auto; min-wi
   .month-dot { @apply size-1.5 rounded-full; }
 
   /* the 4 parts of the VEX tab: icon over name, equal widths */
-  .vex-tabs { @apply grid h-auto w-full grid-cols-4 gap-1 bg-foreground/10 p-1 text-foreground; border-radius: var(--app-radius); }
+  .vex-tabs.vex-tabs { @apply grid h-auto w-full grid-cols-4 gap-1 bg-foreground/10 p-1 text-foreground; border-radius: var(--app-radius); }
   .vex-tab.vex-tab { @apply h-auto flex-col gap-0.5 whitespace-normal rounded-[0.875rem] px-0.5 py-2 text-center text-sm font-semibold leading-tight; }
   .vex-tab svg { @apply size-5; }
 

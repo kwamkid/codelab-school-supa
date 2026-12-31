@@ -54,7 +54,7 @@ function Hero({ title, text, pose = 'hello', children }: { title: React.ReactNod
       <img src="/logo-white.svg" alt="CodeLab" className="liff-hero-logo brand-white" />
       <h1 className="liff-hero-title">{title}</h1>
       <div className="liff-hero-text">{text}</div>
-      {children}
+      {children && <div className="liff-hero-extra">{children}</div>}
     </header>
   )
 }

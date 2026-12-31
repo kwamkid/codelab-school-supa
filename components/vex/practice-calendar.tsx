@@ -28,6 +28,7 @@ import { th } from 'date-fns/locale'
 import { toast } from 'sonner'
 import { ChevronLeft, ChevronRight, X, Plus, Pencil, Trash2, CalendarPlus } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { thaiDateLabel, thaiFullWeekdayDateLabel } from '@/lib/format'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -225,7 +226,7 @@ export function PracticeCalendar({
         >
           <ChevronLeft className="h-5 w-5" />
         </button>
-        <div className="font-bold text-lg">{format(currentDate, 'MMMM yyyy', { locale: th })}</div>
+        <div className="font-bold text-lg">{format(currentDate, 'MMMM', { locale: th })} {currentDate.getFullYear() + 543}</div>
         <button
           type="button"
           onClick={() => setCurrentDate(addMonths(currentDate, 1))}
@@ -502,7 +503,7 @@ function ProposeModal({
       title="จองวันซ้อม"
       subtitle={
         daysCount === 1
-          ? format(new Date(dates[0] + 'T00:00:00'), 'EEEE d MMMM yyyy', { locale: th })
+          ? thaiFullWeekdayDateLabel(dates[0])
           : `${daysCount} วัน (เวลาเดียวกันทุกวัน)`
       }
       onClose={onClose}
@@ -635,7 +636,7 @@ function DetailModal({
         <div className="flex items-center justify-between">
           <span className="text-gray-500">วันที่</span>
           <span className="font-medium">
-            {format(new Date(practice.practice_date + 'T00:00:00'), 'd MMM yyyy', { locale: th })}
+            {thaiDateLabel(practice.practice_date, { year: true })}
           </span>
         </div>
 

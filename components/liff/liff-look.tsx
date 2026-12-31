@@ -1,7 +1,7 @@
 'use client'
 
 // Puts the parent-app look on <html> while a portal page is open: colours of `.liff-theme` for sheets
-// (portaled to <body>) + phone dialogs as bottom sheets (`app-sheets`) + pull to refresh of the document.
+// (portaled to <body>) + phone dialogs as bottom sheets (`app-sheets`) + pull to refresh of <body>.
 
 import { useEffect, useRef, type ReactNode } from 'react'
 import { PullToRefresh } from '@/components/layout/pull-to-refresh'
@@ -9,10 +9,11 @@ import { useAppShellViewport } from '@/hooks/useAppShellViewport'
 
 export function LiffLook({ children }: { children: ReactNode }) {
   useAppShellViewport({ pinned: false })
-  // the document scrolls, not a box; children's effects (PullToRefresh) run after this render
+  // <body> is what scrolls (globals.css: html + body are both height 100% + overflow-x hidden, so
+  // document.scrollingElement stays at 0 forever); PullToRefresh's effect runs after this render
   const scrollRef = useRef<HTMLElement>(null as unknown as HTMLElement)
   if (typeof document !== 'undefined' && !scrollRef.current) {
-    scrollRef.current = document.scrollingElement as HTMLElement
+    scrollRef.current = document.body
   }
   useEffect(() => {
     document.documentElement.classList.add('liff-theme')

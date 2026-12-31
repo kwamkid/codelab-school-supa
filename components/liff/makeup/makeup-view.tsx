@@ -110,7 +110,7 @@ export function MakeupView({ call, userKey, onBack }: { call: LiffCall; userKey:
     const teacher = m.makeupTeacher?.nickname || m.makeupTeacher?.name
     return (
       <div key={m.id} className="soft-row items-start">
-        {s?.date && <DateBlock date={ymd(s.date)} tone={m.status === 'completed' ? 'slate' : 'violet'} />}
+        {s?.date && <DateBlock date={ymd(s.date)} top="month" tone={m.status === 'completed' ? 'slate' : 'violet'} />}
         <div className="ml-1 min-w-0 flex-1">
           <p className="font-semibold">{m.subject}</p>
           {s?.date && <p>{thaiWeekdayDateLabel(ymd(s.date))} {hm(s.startTime)}-{hm(s.endTime)} น.</p>}
@@ -143,7 +143,7 @@ export function MakeupView({ call, userKey, onBack }: { call: LiffCall; userKey:
                 {pending.map((m) => (
                   <div key={m.id} className="soft-card space-y-3 py-3.5">
                     <div className="flex items-start gap-2">
-                      <DateBlock date={ymd(m.originalSessionDate)} tone="yellow" />
+                      <DateBlock date={ymd(m.originalSessionDate)} top="month" tone="yellow" />
                       <div className="ml-1 min-w-0 flex-1">
                         <p className="font-semibold">{m.subject}</p>
                         <p className="text-muted-foreground">{leaveLine(m)}</p>

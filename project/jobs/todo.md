@@ -16,6 +16,12 @@
 
 ---
 
+## 🤖 VEX 3D Builder for students — 2026-12-31
+
+- [ ] รอคุณแอม: written permission from VEX before students can open the 3D parts (licence, see `vex-parts` notes)
+- [ ] Student login: username = student code + 6-digit PIN (only kids with a VEX course), lockout after wrong PINs, new table with RLS in the same migration; PIN shown/reset in the parent app (ครอบครัว)
+- [ ] Builder card in the parent app for families with a VEX course (not shown today on purpose)
+
 ## 📊 Teacher attendance data — 2026-11-20
 - [x] Teachers "เช็ค" and "แพรวรุ่ง": sessions checked (Sep–Nov) but 0 students marked present/late — check whether these classes have no enrolled students or were all marked absent (`get_teacher_monthly_report`, attendance rows)
   → they never checked: rows were auto-written by makeup requests / LIFF leave (checked_by NULL). RPCs now exclude them via `attendance_is_auto()` — 842c08c
