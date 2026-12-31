@@ -92,6 +92,18 @@ export function addDaysYmd(ymd: string, n: number): string {
   return d.toISOString().slice(0, 10)
 }
 
+/** Whole days between two 'YYYY-MM-DD' (b − a). */
+export function daysBetweenYmd(a: string, b: string): number {
+  const t = (v: string) => Date.UTC(+v.slice(0, 4), +v.slice(5, 7) - 1, +v.slice(8, 10))
+  return Math.round((t(b) - t(a)) / 86_400_000)
+}
+
+/** A coming day from today: 'วันนี้' · 'พรุ่งนี้' · 'อีก 12 วัน' */
+export function daysAwayLabel(ymd: string, today = bangkokToday()): string {
+  const n = daysBetweenYmd(today, ymd)
+  return n <= 0 ? 'วันนี้' : n === 1 ? 'พรุ่งนี้' : `อีก ${n} วัน`
+}
+
 const thaiNumber = new Intl.NumberFormat('th-TH')
 
 /** 1234567 → '1,234,567' */

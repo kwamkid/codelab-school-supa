@@ -4,13 +4,13 @@
 // แอปผู้ปกครอง (components/liff/bottom-nav.tsx) และแอปทีม (/team)
 // เดิมสองที่ก๊อปโค้ดกันมา แก้สไตล์ทีต้องไล่แก้ทั้งคู่
 //
+// Look = the staff app's tabs (`.app-tab*`), frame `.liff-nav` in globals.css
 // กดแล้วติดสถานะ "กำลังไป" (ไอคอนหมุน + ไฮไลต์) ทันทีก่อนหน้าใหม่จะโหลดเสร็จ
 // เพื่อให้รู้สึกว่าแตะแล้วตอบสนอง
 
 import { useEffect, useState, useTransition } from 'react'
 import { usePathname, useRouter } from 'next/navigation'
 import { Loader2, type LucideIcon } from 'lucide-react'
-import { cn } from '@/lib/utils'
 
 export interface BottomTab {
   /** path ที่จะไปเมื่อแตะ (ใช้เป็น key ด้วย) */
@@ -39,14 +39,8 @@ export function BottomTabBar({ tabs }: { tabs: BottomTab[] }) {
   }
 
   return (
-    <nav
-      className="fixed bottom-0 inset-x-0 z-50 bg-white border-t border-gray-200 shadow-[0_-1px_8px_rgba(0,0,0,0.04)]"
-      style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
-    >
-      <div
-        className="mx-auto max-w-md grid"
-        style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}
-      >
+    <nav className="liff-nav">
+      <div className="liff-nav-tabs">
         {tabs.map((tab) => {
           const isPending = pendingPath === tab.path
           const active = isPending || (!pendingPath && tab.match(pathname))
@@ -56,28 +50,13 @@ export function BottomTabBar({ tabs }: { tabs: BottomTab[] }) {
               key={tab.path}
               type="button"
               onClick={() => go(tab.path)}
-              className={cn(
-                'relative flex flex-col items-center justify-center gap-0.5 py-2 transition-all duration-150',
-                'hover:bg-gray-50 active:bg-gray-100 active:scale-95',
-                active ? 'text-primary' : 'text-gray-400 hover:text-gray-600'
-              )}
+              aria-current={active ? 'page' : undefined}
+              className="app-tab"
             >
-              {/* ขีดไฮไลต์ด้านบนของแท็บที่เลือกอยู่ */}
-              <span
-                className={cn(
-                  'absolute top-0 h-0.5 w-8 rounded-full bg-primary transition-opacity',
-                  active ? 'opacity-100' : 'opacity-0'
-                )}
-              />
-              {isPending ? (
-                <Loader2 className="h-6 w-6 animate-spin" />
-              ) : (
-                <Icon
-                  className={cn('h-6 w-6 transition-transform', active && 'fill-primary/10 scale-110')}
-                  strokeWidth={active ? 2.4 : 2}
-                />
-              )}
-              <span className={cn('text-[11px]', active && 'font-semibold')}>{tab.label}</span>
+              <span className="app-tab-icon">
+                {isPending ? <Loader2 className="animate-spin" /> : <Icon strokeWidth={active ? 2.4 : 2} />}
+              </span>
+              <span className="app-tab-label">{tab.label}</span>
             </button>
           )
         })}

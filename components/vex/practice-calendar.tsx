@@ -9,7 +9,7 @@
 // coloured by its approval status. Below the grid, a list of this month's
 // proposals. Tapping a chip opens its detail.
 
-import { useState, useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import {
   startOfMonth,
   endOfMonth,
@@ -112,6 +112,8 @@ export function PracticeCalendar({
 }: Props) {
   const formKids = proposableKids && proposableKids.length > 0 ? proposableKids : kids
   const [practices, setPractices] = useState<Practice[]>(initialPractices)
+  // the page re-read the team (pull to refresh, silent revalidate after a cached view)
+  useEffect(() => setPractices(initialPractices), [initialPractices])
   const [currentDate, setCurrentDate] = useState(new Date())
   const [kidFilter, setKidFilter] = useState<string>('all') // kid id
   // แท็บสถานะของรายการเดือนนี้ — ค่าเริ่มต้นเลือกให้เอง: ถ้ามีที่รออนุมัติให้เปิด
@@ -218,7 +220,7 @@ export function PracticeCalendar({
         <button
           type="button"
           onClick={() => setCurrentDate(subMonths(currentDate, 1))}
-          className="h-9 w-9 inline-flex items-center justify-center rounded-md border bg-white text-gray-600 hover:bg-gray-50"
+          className="inline-flex size-11 items-center justify-center rounded-xl bg-white text-gray-600 hover:bg-gray-50"
           aria-label="เดือนก่อนหน้า"
         >
           <ChevronLeft className="h-5 w-5" />
@@ -227,7 +229,7 @@ export function PracticeCalendar({
         <button
           type="button"
           onClick={() => setCurrentDate(addMonths(currentDate, 1))}
-          className="h-9 w-9 inline-flex items-center justify-center rounded-md border bg-white text-gray-600 hover:bg-gray-50"
+          className="inline-flex size-11 items-center justify-center rounded-xl bg-white text-gray-600 hover:bg-gray-50"
           aria-label="เดือนถัดไป"
         >
           <ChevronRight className="h-5 w-5" />
@@ -263,7 +265,7 @@ export function PracticeCalendar({
       )}
 
       {/* Month grid */}
-      <div className="bg-white rounded-xl border overflow-hidden">
+      <div className="overflow-hidden rounded-2xl bg-white">
         <div className="grid grid-cols-7 bg-gray-50">
           {WEEKDAYS.map((w, i) => (
             <div
@@ -382,7 +384,7 @@ export function PracticeCalendar({
                 key={p.id}
                 type="button"
                 onClick={() => setViewing(p)}
-                className="w-full text-left bg-white rounded-lg border p-3 flex items-center justify-between gap-3 hover:bg-gray-50"
+                className="w-full text-left bg-white rounded-2xl p-3.5 flex items-center justify-between gap-3 hover:bg-gray-50"
               >
                 <div className="min-w-0">
                   <StudentBadge name={kidName(p.kid_id)} />

@@ -101,7 +101,7 @@ function AddStudentContent() {
   const minDateStr = minDate.toISOString().split('T')[0]
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen">
       {/* Header */}
       <LiffPageHeader title="เพิ่มข้อมูลนักเรียน" onBack={() => router.push('/liff/profile')} />
 

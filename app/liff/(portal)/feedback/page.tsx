@@ -1,215 +1,155 @@
 'use client'
 
-import { useEffect, useState } from 'react'
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Button } from "@/components/ui/button"
-import { Badge } from "@/components/ui/badge"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { Loader2, MessageSquare, Calendar, User, School } from 'lucide-react'
-import { useLiff } from '@/components/liff/liff-provider'
+// "ผลงาน" — what the teacher wrote and photographed in each lesson (URL stays /liff/feedback: LINE messages link here)
+
+import { useCallback, useEffect, useState } from 'react'
+import { Share2 } from 'lucide-react'
+import { FormSelect } from '@/components/ui/form-select'
+import { Lightbox } from '@/components/ui/lightbox'
+import { Skeleton } from '@/components/ui/skeleton'
 import { StudentBadge, StudentChips } from '@/components/ui/student-badge'
 import { TeacherBadge } from '@/components/ui/teacher-badge'
-import { PageLoading } from '@/components/ui/loading'
-import { Skeleton, SkeletonRows, } from '@/components/ui/skeleton'
+import { useLiff } from '@/components/liff/liff-provider'
 import { LiffPageHeader } from '@/components/liff/page-header'
-import { formatDate } from '@/lib/utils'
+import { LiffMore } from '@/components/liff/parts'
+import { usePageRefresh } from '@/hooks/usePageRefresh'
 import { liffFetch } from '@/lib/line/liff-fetch'
 import { getLiffCache, setLiffCache } from '@/lib/line/liff-cache'
+import { kidName } from '@/lib/line/kid-name'
+import { shareToLine } from '@/lib/line/share'
+import { thaiDateLabel } from '@/lib/format'
 import { toast } from 'sonner'
 
-interface FeedbackData {
+interface Work {
   id: string
   studentId: string
   studentName: string
-  className: string
   subjectName: string
-  subjectColor?: string | null
   sessionNumber: number
-  sessionDate: Date
+  sessionDate: string
   feedback: string
   photos: string[]
   teacherName: string
   teacherImage?: string | null
 }
+interface WorkData { students: any[]; feedbacks: Work[] }
 
-// Cache stores raw (string) dates — sessionStorage JSON round-trips them — so
-// revive to Date at read time.
-const reviveFeedbacks = (list: any[]): FeedbackData[] =>
-  (list || []).map((f: any) => ({ ...f, sessionDate: new Date(f.sessionDate) }))
+const PAGE = 10
 
-function FeedbackContent() {
-  const { profile, isLoggedIn, isLoading: liffLoading } = useLiff()
-  const cacheKey = profile?.userId ? `feedback:${profile.userId}` : null
-  const cached = cacheKey ? getLiffCache<{ students: any[]; feedbacks: any[] }>(cacheKey) : undefined
-  const [loading, setLoading] = useState(!cached)
-  const [feedbacks, setFeedbacks] = useState<FeedbackData[]>(cached ? reviveFeedbacks(cached.feedbacks) : [])
-  const [students, setStudents] = useState<any[]>(cached?.students ?? [])
-  const [selectedStudentId, setSelectedStudentId] = useState<string>('')
-  const [selectedSubject, setSelectedSubject] = useState<string>('all')
-  
-  useEffect(() => {
-    if (!liffLoading && isLoggedIn && profile?.userId) {
-      loadData()
-    }
-  }, [liffLoading, isLoggedIn, profile])
+export default function WorkPage() {
+  const { liff, profile, isLoading } = useLiff()
+  const userId = profile?.userId
+  const cacheKey = userId ? `feedback:${userId}` : null
+  const [data, setData] = useState<WorkData | null>(() => (cacheKey ? getLiffCache<WorkData>(cacheKey) ?? null : null))
+  const [failed, setFailed] = useState(false)
+  const [studentId, setStudentId] = useState('')
+  const [subject, setSubject] = useState('all')
+  const [limit, setLimit] = useState(PAGE)
+  const [zoom, setZoom] = useState<{ images: string[]; index: number } | null>(null)
 
-  const loadData = async () => {
-    if (!profile?.userId) return
-
+  const load = useCallback(async () => {
+    if (!userId || !cacheKey) return
     try {
-      // Only show the loader on first load (no cache); revalidate silently otherwise.
-      if (feedbacks.length === 0) setLoading(true)
-
-      // Fetch via server route (service role + verified LINE ID token)
-      const json = await liffFetch('/api/liff/feedback', { lineUserId: profile.userId })
-
-      const studentsData = json.students || []
-      setStudents(studentsData)
-
-      setFeedbacks(reviveFeedbacks(json.feedbacks || []))
-      // Cache the raw payload (JSON-safe for the sessionStorage layer).
-      if (cacheKey) setLiffCache(cacheKey, { students: studentsData, feedbacks: json.feedbacks || [] })
+      const json = await liffFetch('/api/liff/feedback', { lineUserId: userId })
+      const next = { students: json.students || [], feedbacks: json.feedbacks || [] }
+      setData(next)
+      setLiffCache(cacheKey, next)
+      setFailed(false)
     } catch (error) {
       console.error('Error loading feedback:', error)
-      toast.error(error instanceof Error ? `โหลด feedback ไม่ได้: ${error.message}` : 'ไม่สามารถโหลดข้อมูลได้')
-    } finally {
-      setLoading(false)
+      setFailed(true)
+      toast.error('โหลดผลงานไม่สำเร็จ')
     }
-  }
+  }, [userId, cacheKey])
 
-  // Scope everything to the selected student first, so the subject chips show
-  // that student's courses (not a global list that ignores the selection).
-  const studentFeedbacks = selectedStudentId
-    ? feedbacks.filter(f => f.studentId === selectedStudentId)
-    : feedbacks
-  const subjects = [...new Set(studentFeedbacks.map(f => f.subjectName))]
-  const filteredFeedbacks = studentFeedbacks.filter(
-    f => selectedSubject === 'all' || f.subjectName === selectedSubject
-  )
+  useEffect(() => {
+    if (isLoading || !cacheKey) return
+    const cached = getLiffCache<WorkData>(cacheKey)
+    if (cached) setData(cached)
+    load()
+  }, [isLoading, cacheKey, load])
+  usePageRefresh(load)
 
-  // สลับแท็บมาแล้วยังไม่มีข้อมูล → วาดโครงหน้าไว้ก่อน
-  if (loading || liffLoading) {
-    return (
-      <div className="min-h-screen bg-gray-50">
-        <LiffPageHeader title="Teacher Feedback" />
-        <div className="p-3 space-y-3">
-          <div className="flex gap-2">
-            <Skeleton className="h-10 w-24 rounded-full" />
-            <Skeleton className="h-10 w-24 rounded-full" />
-          </div>
-          <SkeletonRows count={4} className="rounded-lg overflow-hidden" />
-        </div>
-      </div>
-    )
-  }
+  const students = data?.students ?? []
+  // Scope to the chosen kid first, so the course list shows that kid's courses only
+  const ofKid = (data?.feedbacks ?? []).filter((f) => !studentId || f.studentId === studentId)
+  const subjects = Array.from(new Set(ofKid.map((f) => f.subjectName).filter(Boolean)))
+  const works = ofKid.filter((f) => subject === 'all' || f.subjectName === subject)
+
+  const share = (w: Work) => shareToLine(liff, {
+    text: [`ผลงานของ${kidName(w.studentName)} · ${w.subjectName}`, w.feedback, 'CodeLab'].filter(Boolean).join('\n'),
+    images: w.photos,
+    sent: 'แชร์ผลงานแล้ว',
+  })
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      {/* Header */}
-      <LiffPageHeader title="Teacher Feedback" />
-
-      <div className="p-3 space-y-3">
-        {/* เลือกลูก — ชิปสีประจำตัว (StudentChips ตัวเดียวกับหน้าตารางเรียน/หน้าทีม) */}
-        {students.length > 1 && (
-          <StudentChips
-            options={students.map((student: any) => ({
-              id: student.id,
-              name: student.nickname || student.name,
-            }))}
-            value={selectedStudentId}
-            // Reset the subject filter — the new student's courses differ,
-            // and a stale subject would show an empty list.
-            onChange={(id) => { setSelectedStudentId(id); setSelectedSubject('all') }}
-            allLabel="ทุกคน"
-            className="pb-2"
-          />
-        )}
-
-        {/* Subject Filter — scrolls horizontally so 3+ course names don't squeeze */}
-        <Tabs value={selectedSubject} onValueChange={setSelectedSubject} className="w-full">
-          <div className="overflow-x-auto pb-1">
-            <TabsList className="inline-flex w-max">
-              <TabsTrigger value="all">ทั้งหมด</TabsTrigger>
-              {subjects.map(subject => (
-                <TabsTrigger key={subject} value={subject} className="text-xs whitespace-nowrap">
-                  {subject}
-                </TabsTrigger>
-              ))}
-            </TabsList>
-          </div>
-        </Tabs>
-
-        {/* Feedback List */}
-        {filteredFeedbacks.length === 0 ? (
-          <Card>
-            <CardContent className="pt-6">
-              <div className="text-center py-8">
-                <MessageSquare className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-                <p className="text-muted-foreground">ยังไม่มี feedback จากครู</p>
-              </div>
-            </CardContent>
-          </Card>
+    <>
+      <LiffPageHeader title="ผลงาน" />
+      <div className="liff-body">
+        {!data ? (
+          failed
+            ? <p className="soft-card soft-card-note">โหลดข้อมูลไม่สำเร็จ ลองดึงหน้าลงเพื่อโหลดใหม่</p>
+            : [0, 1].map((i) => <div key={i} className="soft-card space-y-3 py-4"><Skeleton className="h-48 w-full" /><Skeleton className="h-6 w-40" /><Skeleton className="h-12 w-full" /></div>)
         ) : (
-          <div className="space-y-3">
-            {filteredFeedbacks.map((feedback) => (
-              <Card key={feedback.id}>
-                {/* Card's own gap separates header/content — extra pb just stacks */}
-                <CardHeader className="pb-0">
-                  <div className="flex justify-between items-start gap-2">
-                    <div className="min-w-0">
-                      {/* Same title/dot/badge treatment as the home + schedule cards */}
-                      <div className="flex items-center gap-2">
-                        <div
-                          className="w-4 h-4 rounded-full shrink-0"
-                          style={{ backgroundColor: feedback.subjectColor || '#94A3B8' }}
-                        />
-                        <CardTitle className="text-lg truncate">{feedback.subjectName}</CardTitle>
-                      </div>
-                      <div className="flex items-center gap-2 mt-1 ml-6 text-sm text-muted-foreground">
-                        <span>ครั้งที่ {feedback.sessionNumber}</span>
-                      </div>
-                    </div>
-                    <div className="flex flex-col items-end gap-1 shrink-0">
-                      <StudentBadge name={feedback.studentName} size="md" />
-                      <span className="text-xs text-muted-foreground">{formatDate(feedback.sessionDate, 'short')}</span>
-                    </div>
+          <>
+            {students.length > 1 && (
+              <StudentChips
+                options={students.map((s: any) => ({ id: s.id, name: s.nickname || s.name }))}
+                value={studentId}
+                // the new kid's courses differ: a stale course would show an empty list
+                onChange={(id) => { setStudentId(id); setSubject('all'); setLimit(PAGE) }}
+                allLabel="ทุกคน"
+              />
+            )}
+            {subjects.length > 1 && (
+              <FormSelect
+                value={subject}
+                onValueChange={(v) => { setSubject(v); setLimit(PAGE) }}
+                options={[{ value: 'all', label: 'ทุกคอร์ส' }, ...subjects.map((s) => ({ value: s, label: s }))]}
+              />
+            )}
+
+            {!works.length && <p className="soft-card soft-card-note">ครูจะส่งผลงานมาให้ดูที่นี่หลังเรียน</p>}
+
+            {works.slice(0, limit).map((w) => (
+              <article key={w.id} className="soft-card overflow-hidden px-0">
+                {w.photos?.length > 0 && (
+                  <div className={w.photos.length > 1 ? 'grid grid-cols-2 gap-0.5' : undefined}>
+                    {w.photos.map((url, i) => (
+                      <button key={url} type="button" onClick={() => setZoom({ images: w.photos, index: i })} className="press-flat block w-full" aria-label="ดูรูปใหญ่">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={url} alt={`ผลงานของ${kidName(w.studentName)}`} loading="lazy" className="work-photo" />
+                      </button>
+                    ))}
                   </div>
-                </CardHeader>
-                <CardContent>
-                  <div className="space-y-3">
-                    {feedback.feedback && (
-                      <div className="bg-blue-50 p-4 rounded-lg">
-                        <p className="text-base font-normal whitespace-pre-wrap">{feedback.feedback}</p>
-                      </div>
-                    )}
-                    {feedback.photos && feedback.photos.length > 0 && (
-                      <div className="flex flex-wrap gap-2">
-                        {feedback.photos.map((url) => (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <a key={url} href={url} target="_blank" rel="noopener noreferrer">
-                            <img
-                              src={url}
-                              alt="รูปจากครู"
-                              className="h-28 w-28 rounded-lg object-cover border"
-                            />
-                          </a>
-                        ))}
-                      </div>
-                    )}
-                    <TeacherBadge name={feedback.teacherName} imageUrl={feedback.teacherImage} size="lg" />
+                )}
+                <div className="space-y-2 px-3.5 py-3">
+                  <div className="flex items-start gap-2">
+                    <div className="min-w-0 flex-1">
+                      <h2 className="text-lg font-bold leading-snug">{w.subjectName}</h2>
+                      <p className="text-muted-foreground">ครั้งที่ {w.sessionNumber} · {thaiDateLabel(w.sessionDate)}</p>
+                    </div>
+                    <StudentBadge name={w.studentName} size="md" />
                   </div>
-                </CardContent>
-              </Card>
+                  {w.feedback && <p className="whitespace-pre-wrap">{w.feedback}</p>}
+                  <div className="flex items-center justify-between gap-2">
+                    <TeacherBadge name={w.teacherName} imageUrl={w.teacherImage} size="md" />
+                    <LiffMore onClick={() => share(w)}><Share2 className="size-5" />แชร์</LiffMore>
+                  </div>
+                </div>
+              </article>
             ))}
-          </div>
+            {works.length > limit && (
+              <LiffMoreButton onClick={() => setLimit(limit + PAGE)} left={works.length - limit} />
+            )}
+          </>
         )}
       </div>
-    </div>
+      {zoom && <Lightbox images={zoom.images} index={zoom.index} onIndexChange={(index) => setZoom({ ...zoom, index })} onClose={() => setZoom(null)} />}
+    </>
   )
 }
 
-export default function FeedbackPage() {
-  return (
-      <FeedbackContent />
-  )
+function LiffMoreButton({ onClick, left }: { onClick: () => void; left: number }) {
+  return <div className="text-center"><LiffMore onClick={onClick}>ดูอีก {left} รายการ</LiffMore></div>
 }

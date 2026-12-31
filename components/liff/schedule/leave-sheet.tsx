@@ -1,0 +1,113 @@
+'use client'
+
+// "แจ้งลา": reason → confirm → sent, with the way to ask for a makeup day.
+// The quota line is read beside it and never blocks the request (the server has the last word).
+
+import { useEffect, useRef, useState } from 'react'
+import { Button } from '@/components/ui/button'
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { LiffOptions, ManBand } from '@/components/liff/parts'
+import type { ScheduleEvent } from '@/components/liff/schedule-calendar'
+import type { LiffCall } from '@/components/liff/schedule/schedule-view'
+import { eventYmd, kidOf, timeRange } from '@/components/liff/schedule/event-view'
+import { kidName } from '@/lib/line/kid-name'
+import { thaiWeekdayDateLabel } from '@/lib/format'
+import { toast } from 'sonner'
+
+const REASONS = [
+  { value: 'ป่วย', label: 'ป่วย' },
+  { value: 'ติดธุระ', label: 'ติดธุระ' },
+  { value: 'เดินทาง', label: 'เดินทาง' },
+] as const
+type Reason = (typeof REASONS)[number]['value']
+
+interface Props { call: LiffCall; onDone: () => unknown; onMakeup: () => void }
+
+export function LeaveSheet({ event, onClose, ...rest }: Props & { event: ScheduleEvent | null; onClose: () => void }) {
+  const [busy, setBusy] = useState(false)
+  return (
+    <Dialog open={!!event} onOpenChange={(o) => { if (!o && !busy) onClose() }}>
+      <DialogContent className="sm:max-w-md">
+        {event && <LeaveBody key={event.id} event={event} busy={busy} setBusy={setBusy} onClose={onClose} {...rest} />}
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+function LeaveBody({ event, call, busy, setBusy, onClose, onDone, onMakeup }: Props & {
+  event: ScheduleEvent; busy: boolean; setBusy: (v: boolean) => void; onClose: () => void
+}) {
+  const p = event.extendedProps
+  const [reason, setReason] = useState<Reason>('ป่วย')
+  const [sent, setSent] = useState(false)
+  const [quota, setQuota] = useState<{ used: number; limit: number | null } | null>(null)
+  const sending = useRef(false)
+
+  useEffect(() => {
+    let active = true
+    call('makeup', {})
+      .then((res) => {
+        const stats = res?.makeupData?.[p.studentId]?.classes?.[p.classId || event.classId]?.stats
+        if (active && stats) setQuota({ used: stats.totalUsed, limit: stats.quotaLimit ?? null })
+      })
+      .catch(() => {})
+    return () => { active = false }
+  }, [call, p.studentId, p.classId, event.classId])
+
+  const submit = async () => {
+    if (sending.current) return
+    sending.current = true
+    setBusy(true)
+    try {
+      await call('leave-request', {
+        studentId: p.studentId,
+        classId: p.classId || event.classId,
+        scheduleId: p.scheduleId,
+        // "ลาผ่านระบบ LIFF" marks a leave the family may cancel itself
+        reason: `${reason} (ลาผ่านระบบ LIFF)`,
+        type: 'scheduled',
+      })
+      setSent(true)
+      onDone()
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'ไม่สามารถบันทึกการลาได้')
+    } finally {
+      sending.current = false
+      setBusy(false)
+    }
+  }
+
+  const full = quota?.limit != null && quota.used >= quota.limit
+  const lesson = `${thaiWeekdayDateLabel(eventYmd(event))} ${timeRange(event)}`
+  return (
+    <>
+      <DialogHeader>
+        <DialogTitle>{sent ? 'แจ้งลาแล้ว' : 'แจ้งลา'}</DialogTitle>
+        <DialogDescription className="sr-only">{p.subjectName} {lesson}</DialogDescription>
+      </DialogHeader>
+      {sent ? (
+        <div className="space-y-4 text-base">
+          <ManBand pose="thumbsup" small={`${kidName(kidOf(event))} · ${p.subjectName}`} big="แจ้งลาเรียบร้อย"><p>{lesson}</p></ManBand>
+          <Button size="lg" className="w-full" onClick={onMakeup}>นัดวันเรียนชดเชย</Button>
+          <Button size="lg" variant="secondary" className="w-full" onClick={onClose}>ปิด</Button>
+        </div>
+      ) : (
+        <div className="space-y-4 text-base">
+          <div>
+            <p className="text-lg font-bold">{p.subjectName} · {kidName(kidOf(event))}</p>
+            <p className="text-muted-foreground">{lesson}{p.sessionNumber ? ` · ครั้งที่ ${p.sessionNumber}` : ''}</p>
+          </div>
+          <LiffOptions<Reason> label="เหตุผล" options={[...REASONS]} value={reason} onChange={setReason} disabled={busy} />
+          {quota && (
+            <p className="text-muted-foreground">
+              {full ? `ใช้สิทธิ์ลาแล้วเรียนชดเชยครบ ${quota.limit} ครั้งแล้ว ติดต่อแอดมินทาง LINE`
+                : quota.limit == null ? 'ลาแล้วเรียนชดเชยได้'
+                : `ลาแล้วเรียนชดเชยได้ ใช้สิทธิ์ไป ${quota.used} จาก ${quota.limit} ครั้ง`}
+            </p>
+          )}
+          <Button size="lg" className="w-full" disabled={busy || full} onClick={submit}>{busy ? 'กำลังบันทึก…' : 'ยืนยันลา'}</Button>
+        </div>
+      )}
+    </>
+  )
+}

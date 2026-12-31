@@ -1,0 +1,93 @@
+'use client'
+
+// Small building blocks of the parent app: titled section, date block, task row, one-choice list,
+// LINE button, red band with CodeLab Man. Look = `.liff-*`, `.date-block*`, `.man-band*`, `.line-btn` in globals.css.
+
+import type { ReactNode } from 'react'
+import { ChevronRight, MessageCircle, type LucideIcon } from 'lucide-react'
+import { cn } from '@/lib/utils'
+import { THAI_WEEKDAYS_SHORT, THAI_MONTHS_SHORT } from '@/lib/format'
+
+export type LiffTone = 'blue' | 'orange' | 'aqua' | 'yellow' | 'magenta' | 'green' | 'violet' | 'red' | 'slate'
+export type ManPose = 'hello' | 'cheer' | 'thumbsup'
+export const manSrc = (pose: ManPose) => `/brand/man/${pose}.svg`
+
+export function LiffSection({ title, action, children }: { title?: ReactNode; action?: ReactNode; children: ReactNode }) {
+  return (
+    <section className="liff-section">
+      {title && <div className="liff-section-head"><h2 className="liff-section-title">{title}</h2>{action}</div>}
+      {children}
+    </section>
+  )
+}
+
+export function LiffMore({ children, onClick }: { children: ReactNode; onClick: () => void }) {
+  return <button type="button" onClick={onClick} className="liff-more">{children}</button>
+}
+
+/** 'YYYY-MM-DD' as a coloured block. `top="month"` = month over the day (coming lessons), else the weekday */
+export function DateBlock({ date, top = 'weekday', tone = 'blue' }: { date: string; top?: 'weekday' | 'month'; tone?: LiffTone }) {
+  const [y, m, d] = date.slice(0, 10).split('-').map(Number)
+  const wd = THAI_WEEKDAYS_SHORT[new Date(Date.UTC(y, m - 1, d)).getUTCDay()]
+  return (
+    <span className="date-block" data-tone={tone}>
+      <span className="date-block-top">{top === 'month' ? THAI_MONTHS_SHORT[m - 1] : wd}</span>
+      <span className="date-block-day">{d}</span>
+    </span>
+  )
+}
+
+/** One thing to do / one link: icon tile, title, small text, chevron. Put rows inside `.soft-card`. */
+export function LiffRow({ icon: Icon, tone = 'slate', title, text, end, onClick }: {
+  icon: LucideIcon; tone?: LiffTone; title: ReactNode; text?: ReactNode; end?: ReactNode; onClick?: () => void
+}) {
+  const body = (
+    <>
+      <span className="tone-icon" data-tone={tone}><Icon /></span>
+      <span className="ml-1 min-w-0 flex-1">
+        <span className="block font-semibold">{title}</span>
+        {text && <span className="block text-muted-foreground">{text}</span>}
+      </span>
+      {end}
+      {onClick && <ChevronRight className="soft-row-chevron" />}
+    </>
+  )
+  return onClick
+    ? <button type="button" onClick={onClick} className="soft-row press-flat">{body}</button>
+    : <div className="soft-row">{body}</div>
+}
+
+export function LiffOptions<T extends string>({ label, options, value, onChange, disabled }: {
+  label: string; options: { value: T; label: string }[]; value: T; onChange: (v: T) => void; disabled?: boolean
+}) {
+  return (
+    <div className="space-y-2">
+      <p className="font-semibold">{label}</p>
+      <div role="radiogroup" aria-label={label} className="liff-options">
+        {options.map((o) => (
+          <button key={o.value} type="button" role="radio" aria-checked={o.value === value} disabled={disabled} onClick={() => onChange(o.value)} className="liff-option press-flat">
+            {o.label}
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+export function LineButton({ children, onClick, className }: { children: ReactNode; onClick: () => void; className?: string }) {
+  return <button type="button" onClick={onClick} className={cn('line-btn', className)}><MessageCircle />{children}</button>
+}
+
+export function ManBand({ pose, small, big, children }: { pose: ManPose; small?: ReactNode; big: ReactNode; children?: ReactNode }) {
+  return (
+    <div className="man-band">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={manSrc(pose)} alt="" className="man-band-img" />
+      <div className="relative min-w-0">
+        {small && <p>{small}</p>}
+        <p className="text-xl font-bold leading-snug">{big}</p>
+        {children}
+      </div>
+    </div>
+  )
+}

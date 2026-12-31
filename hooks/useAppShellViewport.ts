@@ -7,7 +7,8 @@
 // keep the document pinned at 0, and tag <html class="keyboard-open"> so CSS drops the bottom safe area.
 import { useEffect } from 'react'
 
-export function useAppShellViewport() {
+// `pinned: false` (parent app): the document itself scrolls there, so only the size + classes are kept in step.
+export function useAppShellViewport({ pinned = true }: { pinned?: boolean } = {}) {
   useEffect(() => {
     const vv = window.visualViewport
     if (!vv) return
@@ -19,9 +20,10 @@ export function useAppShellViewport() {
     const apply = () => {
       if (vv.scale > 1.01) return // pinch zoom is not the keyboard
       if (window.innerWidth !== lastW) { lastW = window.innerWidth; maxH = 0 } // rotate / resize / browser zoom
-      if (vv.height > 0) root.style.setProperty('--app-shell-h', `${Math.round(vv.height)}px`)
+      if (vv.height > 0) root.style.setProperty('--app-shell-h', `${Math.round(vv.height + (pinned ? 0 : vv.offsetTop))}px`)
       maxH = Math.max(maxH, vv.height, window.innerHeight)
       root.classList.toggle('keyboard-open', maxH - vv.height > 100)
+      if (!pinned) return
       if (window.scrollY > 0 || vv.offsetTop > 0) window.scrollTo(0, 0)
     }
     apply()
@@ -43,5 +45,5 @@ export function useAppShellViewport() {
       root.style.removeProperty('--app-shell-h')
       root.classList.remove('keyboard-open', 'app-sheets')
     }
-  }, [])
+  }, [pinned])
 }

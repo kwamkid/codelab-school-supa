@@ -202,7 +202,7 @@ function EditParentProfileContent() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen">
       {/* Header */}
       <LiffPageHeader title="แก้ไขข้อมูลผู้ปกครอง" onBack={navigateBack} />
 

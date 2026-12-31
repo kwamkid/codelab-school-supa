@@ -15,7 +15,7 @@ const TABS: BottomTab[] = [
 export default function LeaveTestLayout({ children }: { children: React.ReactNode }) {
   return (
     <RoleGate roles={['super_admin', 'branch_admin']}>
-      <div className="min-h-screen bg-gray-50 pb-[72px]">{children}</div>
+      <div className="liff-nav-space min-h-screen">{children}</div>
       <BottomTabBar tabs={TABS} />
     </RoleGate>
   )

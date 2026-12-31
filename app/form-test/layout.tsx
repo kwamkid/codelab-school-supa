@@ -3,5 +3,5 @@
 // Same look as the parent LIFF app; no admin shell.
 
 export default function FormTestLayout({ children }: { children: React.ReactNode }) {
-  return <div className="liff-theme min-h-screen bg-gray-50">{children}</div>
+  return <div className="liff-theme liff-ground">{children}</div>
 }

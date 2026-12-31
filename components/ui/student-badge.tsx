@@ -18,26 +18,32 @@ const PALETTE = [
   {
     soft: 'bg-green-50 text-green-700 dark:bg-green-500/15 dark:text-green-400',
     solid: 'bg-green-600 text-white',
+    dot: 'bg-green-600',
   },
   {
     soft: 'bg-blue-50 text-blue-700 dark:bg-blue-500/15 dark:text-blue-400',
     solid: 'bg-blue-600 text-white',
+    dot: 'bg-blue-600',
   },
   {
     soft: 'bg-purple-50 text-purple-700 dark:bg-purple-500/15 dark:text-purple-400',
     solid: 'bg-purple-600 text-white',
+    dot: 'bg-purple-600',
   },
   {
     soft: 'bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-400',
     solid: 'bg-amber-500 text-white',
+    dot: 'bg-amber-500',
   },
   {
     soft: 'bg-rose-50 text-rose-700 dark:bg-rose-500/15 dark:text-rose-400',
     solid: 'bg-rose-600 text-white',
+    dot: 'bg-rose-600',
   },
   {
     soft: 'bg-cyan-50 text-cyan-700 dark:bg-cyan-500/15 dark:text-cyan-400',
     solid: 'bg-cyan-600 text-white',
+    dot: 'bg-cyan-600',
   },
 ] as const
 
@@ -45,6 +51,11 @@ function paletteFor(name: string) {
   let h = 0
   for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) | 0
   return PALETTE[Math.abs(h) % PALETTE.length]
+}
+
+/** the kid's colour as a small dot (calendar) */
+export function studentDot(name: string): string {
+  return paletteFor(name).dot
 }
 
 /** สีประจำตัวเด็ก (soft) — เผื่ออยากเอาไปทาพื้นหลังแถว/จุดสีเอง */
@@ -106,10 +117,13 @@ export function StudentChips({
   onChange,
   allLabel,
   size = 'md',
+  onBrand,
   className,
 }: {
   options: StudentChipOption[]
   value: string
+  /** on the red hero of the parent app: chosen = dark, the others = white with the kid's colour */
+  onBrand?: boolean
   onChange: (id: string) => void
   allLabel?: string
   size?: keyof typeof CHIP_SIZES
@@ -125,7 +139,7 @@ export function StudentChips({
           className={cn(
             'shrink-0 rounded-full font-semibold transition-colors',
             CHIP_SIZES[size],
-            value === '' ? 'bg-gray-800 text-white' : 'bg-gray-100 text-gray-600'
+            value === '' ? 'bg-gray-900 text-white' : onBrand ? 'bg-white text-gray-900' : 'bg-foreground/10 text-gray-700'
           )}
         >
           {allLabel}
@@ -142,7 +156,7 @@ export function StudentChips({
             className={cn(
               'shrink-0 rounded-full font-semibold transition-colors',
               CHIP_SIZES[size],
-              active ? colors.solid : colors.soft
+              onBrand ? (active ? 'bg-gray-900 text-white' : cn(colors.soft, 'bg-white')) : active ? colors.solid : colors.soft
             )}
           >
             {o.name}

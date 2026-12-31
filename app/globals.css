@@ -37,12 +37,24 @@
     --cl-danger: #ef4444;
     --cl-info: #0ea5e9;
     --cl-line: #00b900;
+
+    /* Main button fill (components/ui/button.tsx "default"); the parent app sets its own red below */
+    --btn: #F4511E;
+    --btn-hover: #D63B0E;
+    --btn-active: #C43000;
   }
 
-  /* LIFF parent portal: soften card borders for a frame-light mobile look.
-     (secondary/muted/accent now inherit the corrected light grays from :root.) */
+  /* LIFF parent portal — CodeLab red as the only loud colour, warm ground, borderless white cards
+     (owner approved 31 Dec 2026). Also set on <html> by components/liff/liff-look.tsx, so sheets
+     (portaled to <body>) get the same colours. #ef443a with white text is under 4.5:1 → #d63328. */
   .liff-theme {
-    --border: 220 14% 96%;
+    --primary: 4 69% 50%;
+    --ring: 4 69% 50%;
+    --border: 20 22% 93%;
+    --btn: #d63328;
+    --btn-hover: #bd2a20;
+    --btn-active: #a8241b;
+    --brand-ink: #b4271e;
   }
 
   /* Tighter cards for the mobile parent portal. The shared Card carries its own
@@ -51,6 +63,9 @@
   .liff-theme [data-slot='card'] {
     padding-block: 1rem;
     gap: 0.75rem;
+    border-width: 0;
+    border-radius: var(--app-radius);
+    box-shadow: var(--app-shadow);
   }
 
   .dark {
@@ -1045,22 +1060,85 @@ button.branch-compact[role='combobox'] { position: relative; width: auto; min-wi
   /* set on the LIFF portal wrapper = height of the fixed bottom tab bar */
   /* every parent-portal page = one phone-width column, centred on a computer (bottom tabs are max-w-md too) */
   .liff-frame { @apply mx-auto w-full max-w-md; }
-  .liff-nav-space { --liff-nav-h: calc(60px + env(safe-area-inset-bottom)); }
+  .liff-ground { @apply min-h-screen; background: hsl(var(--app-ground)); }
+  .liff-nav-space { --liff-nav-h: calc(var(--tabbar-base) + env(safe-area-inset-bottom, 0px)); padding-bottom: calc(var(--liff-nav-h) + 0.75rem); }
   .liff-nav-space .form-step-nav { @apply pb-3; }
-  /* LIFF page header (owner 2026-12-26): white bar, full logo centred, back / action at the sides,
-     page title on its own line below. Top padding = the phone's notch only (none on computers / in LINE). */
-  .liff-header {
-    @apply grid h-14 grid-cols-[3rem_1fr_3rem] items-center border-b border-gray-100 bg-white px-4;
-    box-sizing: content-box;
-    padding-top: env(safe-area-inset-top);
-  }
-  .liff-header-side { @apply flex items-center; }
-  .liff-header-logo { @apply mx-auto h-6 w-auto; }
-  /* red title band; a page can put its intro (name, place, dates) inside it, white text (owner 2026-12-26) */
-  .liff-page-title { @apply space-y-2 rounded-b-3xl bg-gradient-to-br from-primary to-orange-500 px-5 pb-5 pt-3 text-white; }
-  .liff-page-title-text { @apply truncate text-xl font-semibold; }
-  .liff-page-title:has(> :nth-child(2)) { @apply pb-6; }
-  .liff-page-title:has(> :nth-child(2)) .liff-page-title-text { @apply text-base font-medium opacity-90; }
+  .liff-nav { @apply fixed inset-x-0 bottom-0 z-50 border-t border-border bg-card; padding-bottom: env(safe-area-inset-bottom, 0px); }
+  .liff-nav-tabs { @apply mx-auto grid max-w-md; height: var(--tabbar-base); grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+  html.keyboard-open .liff-nav { display: none; }
+  .liff-body { @apply space-y-3 px-4 py-3; }
+
+  /* white CodeLab logo on a red surface, straight on the colour (no plate behind it) */
+  .brand-white { filter: brightness(0) invert(1); }
+
+  /* page header = one red bar: mark (or back), title, action. A page intro may follow in the red. */
+  .liff-header { @apply bg-primary text-white; padding-top: env(safe-area-inset-top, 0px); }
+  .liff-header-bar { @apply flex h-14 items-center gap-2.5 px-4; }
+  .liff-header-logo { @apply h-7 w-auto shrink-0; }
+  .liff-header-title { @apply -mt-1 min-w-0 flex-1 truncate pt-1 text-xl font-bold leading-relaxed; }
+  .liff-header-intro { @apply space-y-2 px-4 pb-5; }
+  .liff-header-btn { @apply inline-flex size-11 shrink-0 items-center justify-center rounded-full text-white active:bg-white/20 disabled:opacity-60; }
+  .liff-header-btn svg { @apply size-6; }
+
+  /* home hero: greeting + CodeLab Man; the first card overlaps its lower edge */
+  .liff-hero { @apply relative overflow-hidden bg-primary px-4 pb-16 text-white; padding-top: calc(env(safe-area-inset-top, 0px) + 1.125rem); }
+  .liff-hero-logo { @apply relative h-6 w-auto; }
+  .liff-hero-title { @apply relative mt-4 w-56 text-2xl font-bold leading-snug; overflow-wrap: anywhere; }
+  .liff-hero-text { @apply relative mt-0.5 w-52 text-base; }
+  .liff-hero-man { @apply pointer-events-none absolute -right-4 bottom-0 size-48 object-contain; }
+  .liff-hero-overlap { @apply relative -mt-12; }
+
+  .liff-section { @apply space-y-2; }
+  .liff-section-head { @apply flex min-h-8 items-center justify-between gap-2 px-0.5 pt-1; }
+  .liff-section-title { @apply text-lg font-bold leading-relaxed; }
+  .liff-more { @apply -my-2 inline-flex min-h-11 shrink-0 items-center gap-1 px-1 text-base font-semibold; color: var(--brand-ink); }
+
+  /* date block of a lesson / match row */
+  .date-block { @apply w-[3.25rem] shrink-0 rounded-xl py-1 text-center; background: var(--tone-soft); color: var(--tone-ink); }
+  .date-block-top { @apply block text-sm font-semibold leading-5; }
+  .date-block-day { @apply block text-xl font-bold leading-6; }
+
+  /* lessons of a course as bricks: filled = done, outlined = next, pale = to come, tinted = missed / on leave.
+     --brick = subject colour, --brick-n = bricks per row (set by components/liff/course-bricks.tsx) */
+  .course-bricks { @apply grid gap-1; grid-template-columns: repeat(var(--brick-n, 10), minmax(0, 1fr)); }
+  .course-brick { @apply h-3 rounded bg-foreground/10; }
+  .course-bricks-lg .course-brick { @apply h-[1.125rem]; }
+  .course-brick[data-state='done'] { background: var(--brick); }
+  .course-brick[data-state='off'] { background: color-mix(in srgb, var(--brick) 30%, transparent); }
+  .course-brick[data-state='next'] { @apply bg-card; box-shadow: inset 0 0 0 2px var(--brick); }
+  .course-no { @apply inline-flex size-7 shrink-0 items-center justify-center rounded-lg text-sm font-bold text-muted-foreground; box-shadow: inset 0 0 0 2px hsl(var(--border)); }
+  .course-no[data-state='done'] { background: var(--brick); box-shadow: none; color: #fff; }
+  .course-no[data-state='next'] { box-shadow: inset 0 0 0 2px var(--brick); @apply text-foreground; }
+
+  /* one-choice list inside a sheet (reason, day …) */
+  .liff-options { @apply flex flex-col gap-2; }
+  .liff-option { @apply flex min-h-12 w-full items-center rounded-xl bg-foreground/5 px-4 text-left text-base font-semibold text-foreground; }
+  .liff-option[aria-checked='true'] { @apply bg-foreground text-background; }
+
+  /* LINE green carries dark text: white on it is under 3:1 */
+  .line-btn { @apply inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl px-4 text-base font-bold disabled:opacity-60; background: #06c755; color: #10240f; }
+  .line-btn svg { @apply size-5; }
+  .liff-amount { @apply text-2xl font-bold; color: var(--brand-ink); }
+  /* red picture band with CodeLab Man (renew, leave sent, course finished) */
+  .man-band { @apply relative flex min-h-32 items-center overflow-hidden bg-primary py-4 pl-4 text-white; border-radius: var(--app-radius); padding-right: 9.5rem; }
+  .man-band-img { @apply pointer-events-none absolute -bottom-5 -right-2 size-40 object-contain; }
+  .liff-bottom-bar { @apply fixed inset-x-0 z-40 mx-auto max-w-md bg-card px-4 py-2.5; bottom: var(--liff-nav-h, 0px); box-shadow: 0 -1px 0 hsl(var(--border)); }
+
+  /* month calendar of the parent app */
+  .month-day { @apply flex h-11 flex-col items-center justify-center rounded-xl text-base; }
+  .month-day[data-past='true'] { @apply text-muted-foreground; }
+  .month-day[data-has='true'] { @apply font-bold; }
+  .month-day[data-today='true'] { @apply text-primary; box-shadow: inset 0 0 0 1.5px hsl(var(--primary) / 0.45); }
+  .month-day[aria-pressed='true'] { @apply bg-foreground text-background; box-shadow: none; }
+  .month-dot { @apply size-1.5 rounded-full; }
+
+  /* the 4 parts of the VEX tab: icon over name, equal widths */
+  .vex-tabs { @apply grid h-auto w-full grid-cols-4 gap-1 bg-foreground/10 p-1 text-foreground; border-radius: var(--app-radius); }
+  .vex-tab.vex-tab { @apply h-auto flex-col gap-0.5 whitespace-normal rounded-[0.875rem] px-0.5 py-2 text-center text-sm font-semibold leading-tight; }
+  .vex-tab svg { @apply size-5; }
+
+  .work-photo { @apply block max-h-96 w-full object-cover; }
+  .work-thumb { @apply size-24 shrink-0 self-stretch object-cover; }
   /* page tabs inside the parent app (white strip under the header) */
   .liff-tabs { @apply sticky top-0 z-20 bg-white px-4; }
 

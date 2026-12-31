@@ -1,573 +1,184 @@
 'use client'
 
-// components/liff/makeup/makeup-view.tsx — moved out of app/liff/(portal)/makeup/page.tsx (2026-12-10).
+// components/liff/makeup/makeup-view.tsx — ลาและเรียนชดเชย: รอนัด · นัดแล้ว · เรียนชดเชยแล้ว ของลูกคนที่เลือก
+// (every course together, so nothing hides behind a course picker) + leave quota per course.
 
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Button } from "@/components/ui/button"
-import { Badge } from "@/components/ui/badge"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { Alert, AlertDescription } from "@/components/ui/alert"
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { ChevronLeft, Loader2, Calendar, CalendarOff, AlertCircle, CheckCircle, Clock, MapPin, User, Info, X } from 'lucide-react'
-import type { LiffCall } from '@/components/liff/schedule/schedule-view'
-import { toast } from 'sonner'
+import { Button } from '@/components/ui/button'
+import { useConfirm } from '@/components/ui/confirm-dialog'
+import { Pill } from '@/components/ui/pill'
+import { Skeleton } from '@/components/ui/skeleton'
 import { StudentChips } from '@/components/ui/student-badge'
 import { LiffPageHeader } from '@/components/liff/page-header'
-import { PageLoading } from '@/components/ui/loading'
-import { formatDate, formatTime, getDayName } from '@/lib/utils'
-import { cn } from '@/lib/utils'
+import { DateBlock, LiffSection } from '@/components/liff/parts'
+import { RequestDaySheet, type MakeupRequest } from '@/components/liff/makeup/request-day-sheet'
+import type { LiffCall } from '@/components/liff/schedule/schedule-view'
+import { usePageRefresh } from '@/hooks/usePageRefresh'
+import { bangkokToday, thaiWeekdayDateLabel } from '@/lib/format'
+import { toast } from 'sonner'
 
 interface ClassMakeupData {
   classId: string
-  className: string
   subjectName: string
-  subjectColor?: string
   makeups: any[]
-  stats: {
-    total: number
-    pending: number
-    scheduled: number
-    completed: number
-    selfRequested: number
-    absences: number
-    systemGenerated: number
-    totalUsed: number
-    quotaRemaining: number | null
-    quotaLimit?: number | null
-  }
+  stats: { totalUsed: number; quotaLimit?: number | null }
 }
+interface StudentMakeupData { classes: Record<string, ClassMakeupData> }
+interface MakeupData { students: any[]; makeupData: Record<string, StudentMakeupData> }
 
-interface StudentMakeupData {
-  student: {
-    id: string
-    name: string
-    nickname?: string
-  }
-  classes: Record<string, ClassMakeupData>
-  overallStats: {
-    totalMakeups: number
-    totalPending: number
-    totalScheduled: number
-    totalCompleted: number
-  }
-}
+const ymd = (v: any) => String(v || '').slice(0, 10)
+const hm = (v: any) => String(v || '').slice(0, 5)
+/** stored reason 'ป่วย (ลาผ่านระบบ LIFF)' → 'ป่วย' */
+const reasonText = (r: any) => String(r || '').replace(/\s*\(?ลาผ่านระบบ LIFF\)?\s*/g, '').trim()
 
 /**
- * Parent "ลาและเรียนชดเชย" (leave list + cancel) — shared by the LIFF page (app/liff/(portal)/makeup) and
+ * Leave + makeup list of the family — shared by the LIFF page (app/liff/(portal)/makeup) and
  * the admin test page (app/form-test/leave). `userKey` = who is viewing (null = not ready); `call` → routes
  * makeup | cancel-leave. `onBack` replaces the default back-to-/liff.
  */
 export function MakeupView({ call, userKey, onBack }: { call: LiffCall; userKey: string | null; onBack?: () => void }) {
   const router = useRouter()
+  const confirm = useConfirm()
   const back = () => (onBack ? onBack() : router.push('/liff'))
-  const [loading, setLoading] = useState(true)
-  const [students, setStudents] = useState<any[]>([])
-  const [makeupData, setMakeupData] = useState<Record<string, StudentMakeupData>>({})
-  const [selectedStudentId, setSelectedStudentId] = useState<string>('')
-  const [selectedClassId, setSelectedClassId] = useState<string>('')
-  const [activeTab, setActiveTab] = useState('leave')
+  const [data, setData] = useState<MakeupData | null>(null)
+  const [failed, setFailed] = useState(false)
+  const [studentId, setStudentId] = useState('')
   const [cancellingId, setCancellingId] = useState<string | null>(null)
-  const [confirmCancelOpen, setConfirmCancelOpen] = useState(false)
-  const [selectedMakeup, setSelectedMakeup] = useState<any>(null)
+  const [asking, setAsking] = useState<MakeupRequest | null>(null)
 
-  // Fallback only — the real per-class limit comes from the server (admin setting).
-  const DEFAULT_MAKEUP_QUOTA = 4
-
-  useEffect(() => {
-    if (userKey) loadData()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [userKey])
-
-  const loadData = async () => {
+  const load = useCallback(async () => {
     if (!userKey) return
-
     try {
-      setLoading(true)
-
-      // Fetch via server route (service role + verified LINE ID token) —
-      // makeup_classes/enrollments/class_schedules are RLS-blocked client-side.
-      const data = await call('makeup', {})
-
-      const activeStudents = data.students || []
-      const makeupDataMap: Record<string, StudentMakeupData> = data.makeupData || {}
-      setStudents(activeStudents)
-
-      // Pick sensible defaults for the selectors
-      let firstStudentWithData: string | null = null
-      let firstClassWithData: string | null = null
-      for (const student of activeStudents) {
-        const sd = makeupDataMap[student.id]
-        if (!sd) continue
-        if (!firstClassWithData) {
-          const classWithMakeup = Object.values(sd.classes).find((c: any) => c.stats.total > 0)
-          if (classWithMakeup) firstClassWithData = (classWithMakeup as any).classId
-        }
-        if (!firstStudentWithData && sd.overallStats.totalMakeups > 0) {
-          firstStudentWithData = student.id
-        }
-      }
-
-      setMakeupData(makeupDataMap)
-
-      if (activeStudents.length === 1) {
-        setSelectedStudentId(activeStudents[0].id)
-        const studentData = makeupDataMap[activeStudents[0].id]
-        if (studentData) {
-          const classIds = Object.keys(studentData.classes)
-          if (classIds.length > 0) {
-            setSelectedClassId(classIds[0])
-          }
-        }
-      } else if (firstStudentWithData) {
-        setSelectedStudentId(firstStudentWithData)
-        setSelectedClassId(firstClassWithData || '')
-      } else if (activeStudents.length > 0) {
-        setSelectedStudentId(activeStudents[0].id)
-      }
+      const res = await call('makeup', {})
+      setData({ students: res.students || [], makeupData: res.makeupData || {} })
+      setFailed(false)
     } catch (error) {
       console.error('Error loading data:', error)
+      setFailed(true)
       toast.error('ไม่สามารถโหลดข้อมูลได้')
-    } finally {
-      setLoading(false)
     }
-  }
+  }, [call, userKey])
+  useEffect(() => { load() }, [load])
+  usePageRefresh(load)
 
-  const handleCancelLeave = (makeup: any) => {
-    setSelectedMakeup(makeup)
-    setConfirmCancelOpen(true)
-  }
+  const students = data?.students ?? []
+  // the kid who has something waiting opens first
+  const defaultId = useMemo(() => {
+    const has = (id: string, status?: string) => Object.values(data?.makeupData[id]?.classes ?? {})
+      .some((c) => c.makeups.some((m) => (status ? m.status === status : m.status !== 'cancelled')))
+    const list = data?.students ?? []
+    return (list.find((s) => has(s.id, 'pending')) ?? list.find((s) => has(s.id)) ?? list[0])?.id ?? ''
+  }, [data])
+  const activeId = studentId || defaultId
+  const student = students.find((s) => s.id === activeId)
+  const classes = Object.values(data?.makeupData[activeId]?.classes ?? {})
+  const items = classes.flatMap((c) => c.makeups.map((m) => ({ ...m, subject: c.subjectName })))
+  const of = (status: string) => items.filter((m) => m.status === status)
+  const pending = of('pending')
+  const scheduled = of('scheduled').sort((a, b) => ymd(a.makeupSchedule?.date).localeCompare(ymd(b.makeupSchedule?.date)))
+  const completed = of('completed').sort((a, b) => ymd(b.makeupSchedule?.date).localeCompare(ymd(a.makeupSchedule?.date)))
+  const today = bangkokToday()
 
-  const submitCancelLeave = async () => {
-    if (!selectedMakeup) return
+  // ลาที่ครอบครัวแจ้งเองผ่าน portal เท่านั้นที่ยกเลิกเองได้ (ของแอดมิน/ระบบ ต้องให้แอดมินจัดการ)
+  const canCancel = (m: any) => m.status === 'pending' && ymd(m.originalSessionDate) > today
+    && (m.requestedVia === 'liff' || m.reason?.includes('ลาผ่านระบบ LIFF'))
 
+  const cancelLeave = async (m: any) => {
+    const ok = await confirm({
+      title: 'ยกเลิกการลา',
+      description: `${m.subject} ${thaiWeekdayDateLabel(ymd(m.originalSessionDate))} น้องจะกลับมาเรียนตามปกติในคาบนี้`,
+      confirmText: 'ยกเลิกการลา',
+      cancelText: 'ปิด',
+    })
+    if (!ok) return
+    setCancellingId(m.id)
     try {
-      setCancellingId(selectedMakeup.id)
-      
-      await call('cancel-leave', {
-        makeupId: selectedMakeup.id,
-        studentId: selectedMakeup.studentId,
-        classId: selectedMakeup.originalClassId,
-        scheduleId: selectedMakeup.originalScheduleId,
-      })
-
-      toast.success('ยกเลิกการลาเรียนเรียบร้อยแล้ว')
-      setConfirmCancelOpen(false)
-      
-      await loadData()
+      await call('cancel-leave', { makeupId: m.id, studentId: m.studentId, classId: m.originalClassId, scheduleId: m.originalScheduleId })
+      toast.success('ยกเลิกการลาแล้ว')
+      await load()
     } catch (error) {
-      console.error('Error cancelling leave:', error)
       toast.error(error instanceof Error ? error.message : 'ไม่สามารถยกเลิกการลาได้')
     } finally {
       setCancellingId(null)
     }
   }
 
-  const handleStudentChange = (studentId: string) => {
-    setSelectedStudentId(studentId)
-    const studentData = makeupData[studentId]
-    if (studentData) {
-      const classIds = Object.keys(studentData.classes)
-      if (classIds.length > 0) {
-        setSelectedClassId(classIds[0])
-      } else {
-        setSelectedClassId('')
-      }
-    }
-  }
-
-  const selectedStudentData = selectedStudentId ? makeupData[selectedStudentId] : null
-  const selectedClassData = selectedStudentData && selectedClassId ? 
-    selectedStudentData.classes[selectedClassId] : null
-  
-  // quotaRemaining === null means unlimited (admin set the limit to 0).
-  const canRequestMore = selectedClassData
-    ? selectedClassData.stats.quotaRemaining === null || selectedClassData.stats.quotaRemaining > 0
-    : true
-
-  if (!userKey || loading) {
-    return <PageLoading />
+  const leaveLine = (m: any) => `แทนคาบ ${thaiWeekdayDateLabel(ymd(m.originalSessionDate))}${m.originalSessionNumber ? ` · ครั้งที่ ${m.originalSessionNumber}` : ''}`
+  const bookedRow = (m: any) => {
+    const s = m.makeupSchedule
+    const teacher = m.makeupTeacher?.nickname || m.makeupTeacher?.name
+    return (
+      <div key={m.id} className="soft-row items-start">
+        {s?.date && <DateBlock date={ymd(s.date)} tone={m.status === 'completed' ? 'slate' : 'violet'} />}
+        <div className="ml-1 min-w-0 flex-1">
+          <p className="font-semibold">{m.subject}</p>
+          {s?.date && <p>{thaiWeekdayDateLabel(ymd(s.date))} {hm(s.startTime)}-{hm(s.endTime)} น.</p>}
+          <p className="text-muted-foreground">{[m.makeupBranchName, m.makeupRoomName, teacher && `ครู${String(teacher).replace(/^ครู/, '')}`].filter(Boolean).join(' · ')}</p>
+          <p className="text-muted-foreground">{leaveLine(m)}</p>
+        </div>
+        {m.attendance?.status === 'absent' && <Pill tone="red">ไม่ได้มา</Pill>}
+      </div>
+    )
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <>
       <LiffPageHeader title="ลาและเรียนชดเชย" onBack={back} />
-
-      <div className="p-3 space-y-3">
-        {/* เลือกลูก — ชิปสีประจำตัว (StudentChips ตัวเดียวกับหน้าอื่นในแอป) */}
-        {students.length > 1 && (
-          <StudentChips
-            options={students.map((student: any) => ({
-              id: student.id,
-              name: student.nickname || student.name,
-            }))}
-            value={selectedStudentId}
-            onChange={handleStudentChange}
-            className="pb-2"
-          />
-        )}
-
-        {selectedStudentData && Object.keys(selectedStudentData.classes).length > 0 && (
-          <Select value={selectedClassId} onValueChange={setSelectedClassId}>
-            <SelectTrigger className="w-full">
-              <SelectValue placeholder="เลือกคลาส" />
-            </SelectTrigger>
-            <SelectContent>
-              {Object.values(selectedStudentData.classes).map((classData) => (
-                <SelectItem key={classData.classId} value={classData.classId}>
-                  <div className="flex items-center gap-2">
-                    {classData.subjectColor && (
-                      <div 
-                        className="w-3 h-3 rounded-full" 
-                        style={{ backgroundColor: classData.subjectColor }}
-                      />
-                    )}
-                    <span>{classData.subjectName}</span>
-                    {classData.stats.totalUsed > 0 && (
-                      <span className="text-xs text-muted-foreground">
-                        (ใช้ {classData.stats.totalUsed}/{classData.stats.quotaLimit ?? DEFAULT_MAKEUP_QUOTA})
-                      </span>
-                    )}
-                  </div>
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        )}
-
-        {selectedClassData && (
-          <Alert className={cn(
-            "border",
-            canRequestMore ? "border-blue-200 bg-blue-50" : "border-orange-200 bg-orange-50"
-          )}>
-            <Info className={cn(
-              "h-4 w-4",
-              canRequestMore ? "text-blue-600" : "text-orange-600"
-            )} />
-            <AlertDescription>
-              <div className="flex flex-col gap-1">
-                <div className="flex items-center justify-between">
-                  <span className={canRequestMore ? "text-blue-700" : "text-orange-700"}>
-                    สิทธิ์ลาล่วงหน้า: ใช้ไป {selectedClassData.stats.totalUsed}/{selectedClassData.stats.quotaLimit ?? DEFAULT_MAKEUP_QUOTA} ครั้ง
-                  </span>
-                  {!canRequestMore && (
-                    <Badge variant="secondary" className="bg-orange-100 text-orange-700">
-                      เต็มแล้ว
-                    </Badge>
-                  )}
-                </div>
-              </div>
-            </AlertDescription>
-          </Alert>
-        )}
-
-        {students.length === 0 ? (
-          <Card>
-            <CardContent className="pt-6">
-              <div className="text-center py-8">
-                <CalendarOff className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-                <p className="text-muted-foreground mb-4">ไม่พบข้อมูลนักเรียน</p>
-                <Button onClick={back}>
-                  กลับหน้าหลัก
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
-        ) : !selectedClassData || selectedClassData.makeups.length === 0 ? (
-          <Card>
-            <CardContent className="pt-6">
-              <div className="text-center py-8">
-                <CalendarOff className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-                <p className="text-muted-foreground">ไม่มีประวัติการลาเรียนในคลาสนี้</p>
-              </div>
-            </CardContent>
-          </Card>
+      <div className="liff-body">
+        {!data ? (
+          failed
+            ? <p className="soft-card soft-card-note">โหลดข้อมูลไม่สำเร็จ ลองดึงหน้าลงเพื่อโหลดใหม่</p>
+            : <div className="soft-card space-y-3 py-4"><Skeleton className="h-6 w-40" /><Skeleton className="h-14 w-full" /><Skeleton className="h-14 w-full" /></div>
         ) : (
           <>
-            <div className="grid grid-cols-3 gap-3">
-              <Card className="border-0 shadow-sm">
-                <CardContent className="p-3 text-center">
-                  <p className="text-2xl font-bold text-orange-600">{selectedClassData.stats.pending}</p>
-                  <p className="text-xs text-muted-foreground">รอนัด</p>
-                </CardContent>
-              </Card>
-              <Card className="border-0 shadow-sm">
-                <CardContent className="p-3 text-center">
-                  <p className="text-2xl font-bold text-blue-600">{selectedClassData.stats.scheduled}</p>
-                  <p className="text-xs text-muted-foreground">นัดแล้ว</p>
-                </CardContent>
-              </Card>
-              <Card className="border-0 shadow-sm">
-                <CardContent className="p-3 text-center">
-                  <p className="text-2xl font-bold text-green-600">{selectedClassData.stats.completed}</p>
-                  <p className="text-xs text-muted-foreground">เรียนชดเชยแล้ว</p>
-                </CardContent>
-              </Card>
-            </div>
+            {students.length > 1 && (
+              <StudentChips options={students.map((s: any) => ({ id: s.id, name: s.nickname || s.name }))} value={activeId} onChange={setStudentId} />
+            )}
 
-            <Tabs value={activeTab} onValueChange={setActiveTab}>
-              <TabsList className="grid w-full grid-cols-2">
-                <TabsTrigger value="leave">รายการชดเชย</TabsTrigger>
-                <TabsTrigger value="makeup">นัดเรียนแล้ว</TabsTrigger>
-              </TabsList>
+            {items.filter((m) => m.status !== 'cancelled').length === 0 && <p className="soft-card soft-card-note">ยังไม่มีการลาหรือเรียนชดเชย</p>}
 
-              <TabsContent value="leave" className="space-y-3">
-                {selectedClassData.makeups.map((makeup) => {
-                  const now = new Date()
-                  const originalDate = makeup.originalSessionDate?.toDate ? 
-                    makeup.originalSessionDate.toDate() : new Date(makeup.originalSessionDate)
-                  // ลาที่ครอบครัวแจ้งเองผ่าน portal เท่านั้นที่ยกเลิกเองได้
-                  // (ของแอดมิน/ระบบ ต้องให้แอดมินจัดการ) — ผู้รับเพิ่มเติมยกเลิกของ
-                  // คนในบ้านได้เหมือนกัน เพราะเป็นครอบครัวเดียวกัน
-                  const selfRequested =
-                    makeup.requestedVia === 'liff' || makeup.reason?.includes('ลาผ่านระบบ LIFF')
-                  const canCancel = makeup.status === 'pending' &&
-                                   originalDate > now &&
-                                   selfRequested
-                  
-                  return (
-                    <Card key={makeup.id} className="border-0 shadow-sm">
-                      <CardContent className="p-3">
-                        <div className="flex items-start justify-between mb-3">
-                          <div className="flex items-center gap-2">
-                            {selectedClassData.subjectColor && (
-                              <div 
-                                className="w-4 h-4 rounded-full" 
-                                style={{ backgroundColor: selectedClassData.subjectColor }}
-                              />
-                            )}
-                            <div>
-                              <p className="font-medium">{selectedClassData.subjectName}</p>
-                              <p className="text-sm text-muted-foreground">
-                                ครั้งที่ {makeup.originalSessionNumber}
-                              </p>
-                            </div>
-                          </div>
-                          <div className="flex items-center gap-2">
-                            <Badge 
-                              variant={
-                                makeup.status === 'completed' ? 'default' :
-                                makeup.status === 'scheduled' ? 'secondary' :
-                                makeup.status === 'cancelled' ? 'destructive' : 'outline'
-                              }
-                              className="text-xs"
-                            >
-                              {makeup.status === 'pending' ? 'รอนัด' :
-                               makeup.status === 'scheduled' ? 'นัดแล้ว' :
-                               makeup.status === 'completed' ? 'เรียนแล้ว' : 
-                               'ยกเลิก'}
-                            </Badge>
-                            {canCancel && (
-                              <Button
-                                size="sm"
-                                variant="outline"
-                                onClick={() => handleCancelLeave(makeup)}
-                                disabled={cancellingId === makeup.id}
-                              >
-                                {cancellingId === makeup.id ? (
-                                  <Loader2 className="h-4 w-4 animate-spin" />
-                                ) : (
-                                  <>
-                                    <X className="h-4 w-4 mr-1" />
-                                    ยกเลิกการลา
-                                  </>
-                                )}
-                              </Button>
-                            )}
-                          </div>
-                        </div>
-
-                        <div className="space-y-2 text-sm">
-                          <div className="flex items-center gap-2 text-muted-foreground">
-                            <Calendar className="h-4 w-4" />
-                            <span>วันที่ลา: {formatDate(makeup.originalSessionDate, 'long')}</span>
-                          </div>
-                          
-                          <div className="flex items-center gap-2 text-muted-foreground">
-                            <AlertCircle className="h-4 w-4" />
-                            <span>เหตุผล: {makeup.reason}</span>
-                          </div>
-
-                          {selfRequested && makeup.type === 'scheduled' && (
-                            <div className="flex items-center gap-2 text-blue-600">
-                              <Info className="h-4 w-4" />
-                              <span className="text-base">
-                                ลาผ่านระบบ (นับใน quota)
-                                {makeup.requestedByName ? ` · แจ้งโดย ${makeup.requestedByName}` : ''}
-                              </span>
-                            </div>
-                          )}
-                          
-                          {makeup.type === 'ad-hoc' && (
-                            <div className="flex items-center gap-2 text-gray-500">
-                              <Info className="h-4 w-4" />
-                              <span className="text-xs">Makeup จากระบบ (ไม่นับใน quota)</span>
-                            </div>
-                          )}
-
-                          {makeup.status === 'scheduled' && makeup.makeupSchedule && (
-                            <div className="mt-3 pt-3 border-t">
-                              <p className="font-medium text-green-600 mb-1">นัดเรียนชดเชย:</p>
-                              <p className="text-muted-foreground">
-                                {formatDate(makeup.makeupSchedule.date, 'long')} 
-                                {' '}เวลา {formatTime(makeup.makeupSchedule.startTime)} - {formatTime(makeup.makeupSchedule.endTime)}
-                              </p>
-                            </div>
-                          )}
-                        </div>
-                      </CardContent>
-                    </Card>
-                  )
-                })}
-              </TabsContent>
-
-              <TabsContent value="makeup" className="space-y-3">
-                {selectedClassData.makeups
-                  .filter(m => m.status === 'scheduled' || m.status === 'completed')
-                  .sort((a, b) => {
-                    const dateA = a.makeupSchedule?.date?.toDate ? 
-                      a.makeupSchedule.date.toDate() : new Date(a.makeupSchedule?.date)
-                    const dateB = b.makeupSchedule?.date?.toDate ? 
-                      b.makeupSchedule.date.toDate() : new Date(b.makeupSchedule?.date)
-                    return dateA - dateB
-                  })
-                  .map((makeup) => {
-                    const makeupDate = makeup.makeupSchedule?.date?.toDate ? 
-                      makeup.makeupSchedule.date.toDate() : new Date(makeup.makeupSchedule?.date)
-                    const isPast = makeupDate < new Date()
-                    
-                    return (
-                      <Card key={makeup.id} className={isPast ? 'opacity-75 border-0 shadow-sm' : 'border-0 shadow-sm'}>
-                        <CardContent className="p-3">
-                          <div className="flex items-start justify-between mb-3">
-                            <div>
-                              <p className="font-medium">{selectedClassData.subjectName}</p>
-                              <p className="text-sm text-muted-foreground">
-                                แทนครั้งที่ {makeup.originalSessionNumber}
-                              </p>
-                            </div>
-                            <Badge 
-                              variant={makeup.status === 'completed' ? 'default' : 'secondary'}
-                              className="text-xs"
-                            >
-                              {makeup.status === 'completed' ? 'เรียนแล้ว' : 'นัดแล้ว'}
-                            </Badge>
-                          </div>
-
-                          <div className="space-y-2 text-sm">
-                            <div className="flex items-center gap-2">
-                              <Calendar className="h-4 w-4 text-primary" />
-                              <span className="font-medium">
-                                {getDayName(makeupDate.getDay())}, {formatDate(makeupDate, 'long')}
-                              </span>
-                            </div>
-                            
-                            <div className="flex items-center gap-2 text-muted-foreground">
-                              <Clock className="h-4 w-4" />
-                              <span>
-                                {formatTime(makeup.makeupSchedule.startTime)} - {formatTime(makeup.makeupSchedule.endTime)}
-                              </span>
-                            </div>
-
-                            <div className="flex items-center gap-2 text-muted-foreground">
-                              <MapPin className="h-4 w-4" />
-                              <span>
-                                {makeup.makeupBranchName} - ห้อง {makeup.makeupRoomName}
-                              </span>
-                            </div>
-
-                            <div className="flex items-center gap-2 text-muted-foreground">
-                              <User className="h-4 w-4" />
-                              <span>
-                                ครู{makeup.makeupTeacher?.nickname || makeup.makeupTeacher?.name}
-                              </span>
-                            </div>
-
-                            {makeup.attendance && (
-                              <div className="mt-3 pt-3 border-t">
-                                {makeup.attendance.status === 'present' ? (
-                                  <div className="flex items-center gap-2 text-green-600">
-                                    <CheckCircle className="h-4 w-4" />
-                                    <span>เข้าเรียนแล้ว</span>
-                                  </div>
-                                ) : (
-                                  <div className="flex items-center gap-2 text-red-600">
-                                    <AlertCircle className="h-4 w-4" />
-                                    <span>ขาดเรียน</span>
-                                  </div>
-                                )}
-                              </div>
-                            )}
-                          </div>
-                        </CardContent>
-                      </Card>
-                    )
-                  })}
-                  
-                {selectedClassData.makeups.filter(m => m.status === 'scheduled' || m.status === 'completed').length === 0 && (
-                  <Card>
-                    <CardContent className="pt-6">
-                      <div className="text-center py-8">
-                        <Calendar className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-                        <p className="text-muted-foreground">ยังไม่มีตารางเรียนชดเชย</p>
+            {pending.length > 0 && (
+              <LiffSection title={`รอนัดวัน ${pending.length} ครั้ง`}>
+                {pending.map((m) => (
+                  <div key={m.id} className="soft-card space-y-3 py-3.5">
+                    <div className="flex items-start gap-2">
+                      <DateBlock date={ymd(m.originalSessionDate)} tone="yellow" />
+                      <div className="ml-1 min-w-0 flex-1">
+                        <p className="font-semibold">{m.subject}</p>
+                        <p className="text-muted-foreground">{leaveLine(m)}</p>
+                        {(reasonText(m.reason) || m.requestedByName) && (
+                          <p className="text-muted-foreground">{[reasonText(m.reason), m.requestedByName && `แจ้งโดย ${m.requestedByName}`].filter(Boolean).join(' · ')}</p>
+                        )}
                       </div>
-                    </CardContent>
-                  </Card>
-                )}
-              </TabsContent>
-            </Tabs>
+                    </div>
+                    <div className="flex gap-2">
+                      <Button className="flex-1" onClick={() => setAsking({ kid: student?.nickname || student?.name || '', subject: m.subject, leaveDate: ymd(m.originalSessionDate) })}>ขอนัดวันชดเชย</Button>
+                      {canCancel(m) && <Button variant="secondary" disabled={cancellingId === m.id} onClick={() => cancelLeave(m)}>{cancellingId === m.id ? 'กำลังยกเลิก…' : 'ยกเลิกการลา'}</Button>}
+                    </div>
+                  </div>
+                ))}
+              </LiffSection>
+            )}
+            {scheduled.length > 0 && <LiffSection title="นัดแล้ว"><div className="soft-card">{scheduled.map(bookedRow)}</div></LiffSection>}
+            {completed.length > 0 && <LiffSection title="เรียนชดเชยแล้ว"><div className="soft-card">{completed.map(bookedRow)}</div></LiffSection>}
+
+            {classes.length > 0 && (
+              <LiffSection title="สิทธิ์ลาแล้วเรียนชดเชย">
+                <div className="soft-card">
+                  {classes.map((c) => (
+                    <div key={c.classId} className="soft-row">
+                      <span className="min-w-0 flex-1">{c.subjectName}</span>
+                      <span className="shrink-0 font-semibold">{c.stats.quotaLimit == null ? `ใช้ไป ${c.stats.totalUsed} ครั้ง` : `ใช้ไป ${c.stats.totalUsed} จาก ${c.stats.quotaLimit} ครั้ง`}</span>
+                    </div>
+                  ))}
+                </div>
+              </LiffSection>
+            )}
           </>
         )}
       </div>
-      
-      <AlertDialog open={confirmCancelOpen} onOpenChange={setConfirmCancelOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle className="flex items-center gap-2">
-              <AlertCircle className="h-5 w-5 text-destructive" />
-              ยืนยันการยกเลิกการลา
-            </AlertDialogTitle>
-          </AlertDialogHeader>
-          <div className="space-y-2 text-sm text-muted-foreground">
-            {selectedMakeup && (
-              <>
-                <div>คุณต้องการยกเลิกการลาเรียนสำหรับ:</div>
-                <div className="bg-gray-50 p-3 rounded-md space-y-1 text-foreground">
-                  <p className="font-medium">{selectedClassData?.className}</p>
-                  <p className="text-sm">
-                    ครั้งที่ {selectedMakeup.originalSessionNumber}
-                  </p>
-                  <p className="text-sm">
-                    วันที่: {formatDate(selectedMakeup.originalSessionDate, 'long')}
-                  </p>
-                </div>
-                <div className="text-sm text-muted-foreground mt-3">
-                  หากยกเลิกการลา นักเรียนจะต้องมาเรียนตามปกติในวันดังกล่าว
-                </div>
-              </>
-            )}
-          </div>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={!!cancellingId}>ยกเลิก</AlertDialogCancel>
-            <AlertDialogAction 
-              onClick={submitCancelLeave}
-              disabled={!!cancellingId}
-              className="bg-destructive hover:bg-destructive/90"
-            >
-              {cancellingId ? (
-                <>
-                  <Loader2 className="h-4 w-4 animate-spin mr-2" />
-                  กำลังยกเลิก...
-                </>
-              ) : (
-                'ยืนยันการยกเลิก'
-              )}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-    </div>
+      <RequestDaySheet item={asking} onClose={() => setAsking(null)} />
+    </>
   )
 }

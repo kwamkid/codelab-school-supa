@@ -9,12 +9,13 @@
 // liff.login({ redirectUri: current URL }), which comes back to the same page.
 
 import { LiffProvider } from '@/components/liff/liff-provider'
+import { LiffLook } from '@/components/liff/liff-look'
 import { BottomNav } from '@/components/liff/bottom-nav'
 
 export default function PortalLayout({ children }: { children: React.ReactNode }) {
   return (
     <LiffProvider requireLogin={true} externalBrowserLogin={false}>
-      <div className="liff-nav-space min-h-screen bg-gray-50 pb-[72px]"><div className="liff-frame">{children}</div></div>
+      <div className="liff-ground liff-nav-space"><LiffLook>{children}</LiffLook></div>
       <BottomNav />
     </LiffProvider>
   )

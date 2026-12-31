@@ -5,5 +5,5 @@ import { ScheduleView } from '@/components/liff/schedule/schedule-view'
 import { LEAVE_TEST_KEY, leaveTestCall } from './call'
 
 export default function Page() {
-  return <ScheduleView call={leaveTestCall} userKey={LEAVE_TEST_KEY} onProfile={() => {}} />
+  return <ScheduleView call={leaveTestCall} userKey={LEAVE_TEST_KEY} onProfile={() => {}} makeupHref="/form-test/leave/makeup" />
 }
