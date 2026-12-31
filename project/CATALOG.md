@@ -2,6 +2,15 @@
 
 > Generated with INDEX.md. Every note file and every rule file, for lookup only.
 
+## Rules and shared code (`.claude/rules/`, auto-loaded by `paths:`)
+| Rule file | About |
+|---|---|
+| `design-system.md` | Design system — ของกลางที่ต้องใช้ (เจ้าของสั่ง 9 ต.ค. 69) |
+| `meta-ads-attribution.md` | Meta ads attribution (added 20 Nov 2026) |
+| `server-supabase-client.md` | Server-side Supabase clients |
+| `supabase-security.md` | Supabase security |
+| `vex-parts.md` | VEX parts library + 3D builder (31 Dec 2026) |
+
 ## Files
 
 ### bugs/
@@ -28,14 +37,13 @@
 |---|---|---|---|
 | [childrens-day-2570.md](jobs/doing/childrens-day-2570.md) | 3 | 2 | Page https://app.codelabthailand.com/marketing/plans/childrens-day-2570 (data `lib/marketing/plans.ts`). Decis |
 | [loopbook.md](jobs/doing/loopbook.md) | 8 | 3 | Repo `~/Projects/codelab/loopbook` → github codelabthailand/loopbook-codelab → loopbook.codelabthailand.com. D |
-| [phone-app-redesign.md](jobs/doing/phone-app-redesign.md) | 3 | 3 | Design approved by the owner 30 Dec 2026: https://claude.ai/artifact/ArKPjWLScUxtoP7uAsDYCZ (11 screens, click |
 | [vex-iq-national-pages.md](jobs/doing/vex-iq-national-pages.md) | 2 | 2 | Static pages in `public/` (no login needed) for the 2999Z / VEX IQ class before Thailand VEX IQ National (23–2 |
 
 ### jobs/done/
 | File | KB | Sections | About |
 |---|---|---|---|
 | [2026-11.md](jobs/done/2026-11.md) | 1 | 1 | Finished topics, newest first. |
-| [2026-12.md](jobs/done/2026-12.md) | 25 | 13 | Finished topics, newest first. |
+| [2026-12.md](jobs/done/2026-12.md) | 27 | 14 | Finished topics, newest first. |
 
 ### jobs/plans/
 | File | KB | Sections | About |
