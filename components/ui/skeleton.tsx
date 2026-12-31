@@ -3,13 +3,15 @@ import { cn } from '@/lib/utils'
 // โครงหน้าจอระหว่างรอข้อมูล (skeleton) — ใช้แทนสปินเนอร์เต็มจอเวลาสลับแท็บ
 // ผู้ใช้จะเห็น "หน้าตาแบบเดิม" ทันทีแล้วค่อยมีข้อมูลมาแทน ไม่กระโดดไปจอโหลด
 //
+// Still grey boxes, never blinking (owner 1 Jan 2027)
+//
 // วิธีใช้: ประกอบให้ใกล้เคียงหน้าจริง (จำนวนแถว/ความสูงพอ ๆ กัน)
 //   <Skeleton className="h-5 w-32" />
 //   <SkeletonText lines={2} />
 //   <SkeletonRows count={4} />
 
 export function Skeleton({ className }: { className?: string }) {
-  return <div className={cn('animate-pulse rounded-md bg-gray-200/80 dark:bg-gray-700/50', className)} />
+  return <div className={cn('rounded-md bg-gray-200/80 dark:bg-gray-700/50', className)} />
 }
 
 /** ย่อหน้าหลอก ๆ — บรรทัดสุดท้ายสั้นกว่าเพื่อนให้ดูเป็นข้อความจริง */
