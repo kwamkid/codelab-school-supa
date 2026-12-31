@@ -20,14 +20,15 @@ Rules of what is built: `.claude/rules/design-system.md` → "Phone app shell".
 
 ## Left
 - [x] Pushed f1a1ea5 + abee4c3 to main (97558f1..9331db7, 2026-12-31).
-- [ ] รอคุณแอม: try branch `upgrade-next-16` (Next 16.5, React 19.3, page slides; `components/layout/page-slide.tsx`), then merge to main. tsc + build pass; never opened in a browser: Claude may not start a server. Needs a Vercel preview (push of the branch) or the owner running it.
+- [x] Next 16.5 / React 19.3 + page slides merged into main 2026-12-31 (4166b8d) after the owner tried the Vercel preview and approved it. tsc + build pass.
+- [ ] รอคุณแอม: push main (Next 16 goes live), then the checks in `jobs/owner-checks.md` "Next 16".
 
 ## Resume note
-Resume at: get the upgrade branch opened in a browser, then merge.
+Resume at: after the push, check the production build, then close this topic.
 ### State
-Branch `upgrade-next-16` (local only, never pushed) has main merged in on 2026-12-31: `app/globals.css` conflict solved, `/api/admin/vex/builds/[id]` changed to await `params`; tsc + production build pass. Still never opened in a browser. After merging, `npm install` and restart the dev server.
+Merged into main, not pushed. `npm install` was run in the main folder; the owner starts the dev server again.
 ### Gotchas
-Main keeps moving: after each merge from main grep new routes/pages for sync `params`/`searchParams`/`cookies()`. The build hides it (`ignoreBuildErrors`), only tsc after a build (fresh `.next/types`) shows it.
-Do not merge untested. Check login (middleware is now `proxy.ts`), LINE callback, `/trial/[id]`, print/export image, charts, and the slide on a phone (top bar and tab bar must stay still). LIFF pages too.
+Vercel can roll back to the last Next 14 deploy (f2074fd) if production breaks. LIFF and the LINE callback could not be tried on the preview (tied to the real domain).
+New routes must `await params`; the build hides this (`ignoreBuildErrors`), tsc after a build shows it.
 ### Read first
 `.claude/rules/design-system.md` "Phone app shell".
