@@ -8,7 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Section } from '@/components/ui/section';
 import { Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/ui/page-header';
-import { Plus, Calendar, Trash2, AlertTriangle, RefreshCw, Loader2, ChevronDown, ChevronUp, Check } from 'lucide-react';
+import { Plus, Calendar, Trash2, AlertTriangle } from 'lucide-react';
 import { SectionLoading } from '@/components/ui/loading';
 import { EmptyState } from '@/components/ui/empty-state';
 import { toast } from 'sonner';
@@ -37,7 +37,6 @@ import {
 import { useBranch } from '@/contexts/BranchContext';
 import { PermissionGuard } from '@/components/auth/permission-guard';
 import { ActionButton } from '@/components/ui/action-button';
-import type { ReschedulePreview } from '@/lib/services/reschedule';
 import { BranchBadge } from '@/components/ui/branch-badge';
 import { HolidaySessionMoves } from '@/components/holidays/holiday-session-moves';
 
@@ -53,12 +52,6 @@ export default function HolidaysPage() {
   const [savedCount, setSavedCount] = useState(0);
   const [selectedHoliday, setSelectedHoliday] = useState<Holiday | null>(null);
   const [deleteAllDialogOpen, setDeleteAllDialogOpen] = useState(false);
-  const [rescheduleAllDialogOpen, setRescheduleAllDialogOpen] = useState(false);
-  const [rescheduleAllLoading, setRescheduleAllLoading] = useState(false);
-  const [reschedulePreview, setReschedulePreview] = useState<ReschedulePreview | null>(null);
-  const [reschedulePreviewLoading, setReschedulePreviewLoading] = useState(false);
-  const [rescheduleStep, setRescheduleStep] = useState<'preview' | 'confirm'>('preview');
-  const [expandedClasses, setExpandedClasses] = useState<Set<string>>(new Set());
 
   useEffect(() => {
     loadData();
@@ -117,58 +110,6 @@ export default function HolidaysPage() {
       console.error('Error deleting all holidays:', error);
       toast.error('ไม่สามารถลบวันหยุดทั้งหมดได้');
     }
-  };
-
-  const handleOpenRescheduleDialog = async () => {
-    setRescheduleAllDialogOpen(true);
-    setRescheduleStep('preview');
-    setReschedulePreview(null);
-    setExpandedClasses(new Set());
-    setReschedulePreviewLoading(true);
-    try {
-      const { previewRescheduleAllClasses } = await import('@/lib/services/reschedule');
-      const preview = await previewRescheduleAllClasses();
-      setReschedulePreview(preview);
-    } catch (error) {
-      console.error('Error loading preview:', error);
-      toast.error('ไม่สามารถโหลดข้อมูล preview ได้');
-      setRescheduleAllDialogOpen(false);
-    } finally {
-      setReschedulePreviewLoading(false);
-    }
-  };
-
-  const confirmRescheduleAllClasses = async () => {
-    setRescheduleAllLoading(true);
-    try {
-      const { rescheduleAllClasses } = await import('@/lib/services/reschedule');
-      const result = await rescheduleAllClasses();
-
-      if (result.processedCount > 0) {
-        toast.success(
-          `จัดตารางเรียนใหม่เรียบร้อยแล้ว ประมวลผล ${result.processedCount} คลาส`,
-          { duration: 5000 }
-        );
-      } else {
-        toast.info('ไม่พบคลาสที่ต้องจัดตารางใหม่');
-      }
-
-      setRescheduleAllDialogOpen(false);
-    } catch (error) {
-      console.error('Error rescheduling all classes:', error);
-      toast.error('ไม่สามารถจัดตารางเรียนใหม่ได้');
-    } finally {
-      setRescheduleAllLoading(false);
-    }
-  };
-
-  const toggleExpandClass = (classId: string) => {
-    setExpandedClasses(prev => {
-      const next = new Set(prev);
-      if (next.has(classId)) next.delete(classId);
-      else next.add(classId);
-      return next;
-    });
   };
 
   const handleHolidaySaved = () => {
@@ -277,7 +218,7 @@ export default function HolidaysPage() {
                     วันที่ {formatDate(holiday.date, 'long')}
                     <br /><br />
                     <span className="text-amber-800">
-                      <strong>หมายเหตุ:</strong> หลังจากลบวันหยุดแล้ว คุณสามารถใช้ปุ่ม &quot;จัดตารางใหม่ทั้งหมด&quot; เพื่อปรับตารางเรียนให้ถูกต้อง
+                      <strong>หมายเหตุ:</strong> คาบเรียนที่เลื่อนหนีวันหยุดนี้ไปแล้วจะไม่ย้ายกลับมาเอง
                     </span>
                   </>
                 ),
@@ -304,16 +245,6 @@ export default function HolidaysPage() {
         description="กำหนดวันหยุดประจำปีและวันหยุดพิเศษของแต่ละสาขา"
         action={
           <>
-            <PermissionGuard requiredRole={['super_admin', 'branch_admin']}>
-              <Button 
-                variant="outline"
-                onClick={handleOpenRescheduleDialog}
-                className="border-blue-300 text-blue-600 hover:bg-blue-50 hover:text-blue-700 hover:border-blue-400"
-              >
-                <RefreshCw className="h-4 w-4 mr-2" />
-                จัดตารางใหม่ทั้งหมด
-              </Button>
-            </PermissionGuard>
             <PermissionGuard action="create">
               <ActionButton 
                 action="create"
@@ -495,7 +426,7 @@ export default function HolidaysPage() {
                 </p>
                 <div className="bg-amber-50 border border-amber-200 rounded-lg p-3 mt-4">
                   <p className="text-sm text-amber-800">
-                    <strong>คำเตือน:</strong> หลังจากลบแล้ว ให้ใช้ปุ่ม &quot;จัดตารางใหม่ทั้งหมด&quot; เพื่อปรับตารางเรียน
+                    <strong>คำเตือน:</strong> คาบเรียนที่เลื่อนหนีวันหยุดไปแล้วจะไม่ย้ายกลับมาเอง
                   </p>
                 </div>
               </div>
@@ -509,137 +440,6 @@ export default function HolidaysPage() {
             >
               ยืนยันลบทั้งหมด
             </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-
-      {/* Reschedule All Classes Dialog */}
-      <AlertDialog open={rescheduleAllDialogOpen} onOpenChange={(open) => {
-        if (!rescheduleAllLoading) {
-          setRescheduleAllDialogOpen(open);
-        }
-      }}>
-        <AlertDialogContent className="max-w-2xl max-h-[80vh] overflow-hidden flex flex-col">
-          <AlertDialogHeader>
-            <div className="flex items-center gap-3">
-              <div className="p-3 bg-blue-100 rounded-full">
-                <RefreshCw className="h-6 w-6 text-blue-600" />
-              </div>
-              <AlertDialogTitle className="text-xl">
-                จัดตารางเรียนใหม่ทั้งหมด
-              </AlertDialogTitle>
-            </div>
-          </AlertDialogHeader>
-
-          <div className="flex-1 overflow-y-auto">
-            {reschedulePreviewLoading ? (
-              <AlertDialogDescription asChild>
-                <div className="flex items-center justify-center py-12">
-                  <Loader2 className="h-8 w-8 animate-spin text-blue-500" />
-                  <span className="ml-3 text-gray-600">กำลังตรวจสอบคลาสทั้งหมด...</span>
-                </div>
-              </AlertDialogDescription>
-            ) : reschedulePreview && rescheduleStep === 'preview' ? (
-              <AlertDialogDescription asChild>
-                <div className="space-y-4">
-                  {reschedulePreview.affectedClasses > 0 ? (
-                    <>
-                      <div className="bg-amber-50 border border-amber-200 rounded-lg p-4 text-center">
-                        <p className="text-amber-800">
-                          พบ <strong className="text-xl">{reschedulePreview.affectedClasses}</strong> คลาส
-                          ที่ต้องจัดตารางใหม่
-                          (จากทั้งหมด {reschedulePreview.totalClasses} คลาส)
-                        </p>
-                      </div>
-
-                      <div className="border rounded-lg divide-y max-h-[40vh] overflow-y-auto">
-                        {reschedulePreview.classDetails
-                          .filter(c => !c.noChange)
-                          .map((cls) => {
-                            const isExpanded = expandedClasses.has(cls.classId);
-                            const changeCount = cls.datesToRemove.length + cls.datesToAdd.length;
-                            return (
-                              <div key={cls.classId} className="px-4 py-3">
-                                <div
-                                  className="flex items-center justify-between cursor-pointer"
-                                  onClick={() => toggleExpandClass(cls.classId)}
-                                >
-                                  <div className="flex items-center gap-2 min-w-0">
-                                    <AlertTriangle className="h-4 w-4 text-amber-500 flex-shrink-0" />
-                                    <span className="font-medium text-gray-900 truncate">{cls.className}</span>
-                                  </div>
-                                  <div className="flex items-center gap-2 flex-shrink-0">
-                                    <span className="text-sm text-gray-500">เปลี่ยน {changeCount} วัน</span>
-                                    {isExpanded ? (
-                                      <ChevronUp className="h-4 w-4 text-gray-400" />
-                                    ) : (
-                                      <ChevronDown className="h-4 w-4 text-gray-400" />
-                                    )}
-                                  </div>
-                                </div>
-                                {isExpanded && (
-                                  <div className="mt-2 pl-6 space-y-2 text-sm">
-                                    {cls.datesToRemove.length > 0 && (
-                                      <div className="bg-red-50 rounded p-2">
-                                        <p className="text-red-700 font-medium text-xs mb-1">เอาออก:</p>
-                                        <p className="text-red-600 text-xs">{cls.datesToRemove.join(', ')}</p>
-                                      </div>
-                                    )}
-                                    {cls.datesToAdd.length > 0 && (
-                                      <div className="bg-green-50 rounded p-2">
-                                        <p className="text-green-700 font-medium text-xs mb-1">เพิ่มเข้ามา:</p>
-                                        <p className="text-green-600 text-xs">{cls.datesToAdd.join(', ')}</p>
-                                      </div>
-                                    )}
-                                    <p className="text-gray-500 text-xs">วันสิ้นสุดใหม่: {cls.newEndDate}</p>
-                                  </div>
-                                )}
-                              </div>
-                            );
-                          })}
-                      </div>
-
-                      <div className="bg-blue-50 border border-blue-200 rounded-lg p-3">
-                        <p className="text-sm text-blue-800">
-                          ระบบจะจัดตารางใหม่ให้ตรงกับวันหยุดปัจจุบัน พร้อมเรียงลำดับครั้งเรียนใหม่
-                        </p>
-                      </div>
-                    </>
-                  ) : (
-                    <div className="bg-green-50 border border-green-200 rounded-lg p-4 text-center">
-                      <Check className="h-8 w-8 text-green-500 mx-auto mb-2" />
-                      <p className="text-green-800 font-medium">ตารางเรียนตรงกับวันหยุดแล้ว</p>
-                      <p className="text-sm text-green-600 mt-1">ทั้ง {reschedulePreview.totalClasses} คลาสไม่ต้องเปลี่ยนแปลง</p>
-                    </div>
-                  )}
-                </div>
-              </AlertDialogDescription>
-            ) : rescheduleStep === 'confirm' ? (
-              <AlertDialogDescription asChild>
-                <div className="flex items-center justify-center py-12">
-                  <Loader2 className="h-8 w-8 animate-spin text-blue-500" />
-                  <span className="ml-3 text-gray-600">กำลังจัดตารางใหม่... กรุณาอย่าปิดหน้าจอ</span>
-                </div>
-              </AlertDialogDescription>
-            ) : null}
-          </div>
-
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={rescheduleAllLoading || reschedulePreviewLoading}>
-              ยกเลิก
-            </AlertDialogCancel>
-            {reschedulePreview && rescheduleStep === 'preview' && reschedulePreview.affectedClasses > 0 && (
-              <Button
-                onClick={() => {
-                  setRescheduleStep('confirm');
-                  confirmRescheduleAllClasses();
-                }}
-                className="bg-blue-500 hover:bg-blue-600"
-              >
-                <RefreshCw className="mr-2 h-4 w-4" />
-                ยืนยันจัดตารางใหม่ ({reschedulePreview.affectedClasses} คลาส)
-              </Button>
-            )}
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
