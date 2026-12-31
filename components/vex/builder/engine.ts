@@ -13,6 +13,7 @@ import { fitLoop, LOOPS, wheelAxis, type LoopFit, type LoopWheel } from '@/lib/v
 import { MotionSim, type Control, type DriveInfo, type MotionPart, type MotionPiston } from '@/lib/vex/motion'
 import { Field } from './field'
 import { LineShape } from './line-shape'
+import { FloorGrid } from './floor-grid'
 import { cloudOf, hugCorners, Space } from '@/lib/vex/route'
 import { LoopShape } from './loop-shape'
 import { baseOf } from '@/lib/vex/shape-mods'
@@ -199,8 +200,11 @@ function roundDot() {
 }
 
 interface Route {
-  space: Space
+  /** the solid parts when it was found: only a change close to the line makes it look for a new way */
+  among: Placed[]
   key: string
+  /** the line as drawn then */
+  path: T.Vector3[]
   points: { uid: number; p: T.Vector3 }[]
 }
 
@@ -227,7 +231,7 @@ export class BuilderEngine {
   private drag: { from: T.Vector3; low: number; by: T.Vector3 } | null = null
   private ray = new T.Raycaster()
   private floorPlane = new T.Plane(new T.Vector3(0, 1, 0), 0)
-  private grid: T.GridHelper
+  private grid: FloorGrid
   private dots: T.Points
   private marker: T.Mesh
   private shown = new Map<number, Shown>()
@@ -290,7 +294,7 @@ export class BuilderEngine {
     this.scene.add(this.camera)
 
     const line = cssColor('--border')
-    this.grid = new T.GridHelper(CELL * 60, 60, line, line)
+    this.grid = new FloorGrid(CELL, line)
     this.grid.position.y = -0.2
     this.scene.add(this.grid)
 
@@ -1413,9 +1417,13 @@ export class BuilderEngine {
     // motion and guide: the way found at rest, its points go along with the parts they lie at
     const old = this.shown.get(item.uid)
     if (this.busy) return { a, b, via: (old?.route?.points ?? []).map((v) => this.fromPart(v)) }
-    const space = this.spaceNow()
     const key = JSON.stringify([a, b, via])
-    if (old?.route && old.route.space === space && old.route.key === key) return { a, b, via: old.route.points.map((v) => this.fromPart(v)), route: old.route }
+    const among = this.solids()
+    if (old?.route && old.route.key === key && !this.nearRoute(old.route, among)) {
+      const route = { ...old.route, among }
+      return { a, b, via: route.points.map((v) => this.fromPart(v)), route }
+    }
+    const space = this.spaceNow()
     const spec = LINES[item.id]
     const r = spec.thick / 2
     const stub = stubOf(spec)
@@ -1436,7 +1444,8 @@ export class BuilderEngine {
       }
     }
     const nearer = (p: T.Vector3) => item.on![p.distanceTo(a.p) <= p.distanceTo(b.p) ? 0 : 1]
-    const route: Route = { space, key, points: best.map((p) => this.toPart(space.near(p) ?? nearer(p), p)) }
+    const path = linePath(a, b, best, spec.head[2] * 0.6).curve.getSpacedPoints(60)
+    const route: Route = { among, key, path, points: best.map((p) => this.toPart(space.near(p) ?? nearer(p), p)) }
     return { a, b, via: best, route }
   }
 
@@ -1450,9 +1459,50 @@ export class BuilderEngine {
     return p.clone().applyQuaternion(obj.quaternion).add(obj.position)
   }
 
+  private solidList: { items: Placed[]; known: number; solid: Placed[] } | null = null
+  /** Everything that is not a line or chain; the same array as long as the model is the same. */
+  private solids(): Placed[] {
+    const { items, shown } = this
+    if (this.solidList?.items !== items || this.solidList.known !== shown.size) this.solidList = { items, known: shown.size, solid: this.items.filter((i) => !i.on && this.shown.has(i.uid)) }
+    return this.solidList.solid
+  }
+
+  private changes: { from: Placed[]; to: Placed[]; list: Placed[] } | null = null
+  /** Has a part come, gone or moved close to this line? (a part far off must not cost a new search of every cable) */
+  private nearRoute(route: Route, now: Placed[]): boolean {
+    if (route.among === now) return false
+    if (this.changes?.from !== route.among || this.changes.to !== now) {
+      const [before, after] = [new Set(route.among), new Set(now)]
+      this.changes = { from: route.among, to: now, list: [...route.among.filter((i) => !after.has(i)), ...now.filter((i) => !before.has(i))] }
+    }
+    return this.changes.list.some((i) => {
+      const size = this.models.get(i.id)?.size
+      const reach = (size ? Math.hypot(...size) / 2 : 0) + 25
+      return route.path.some((v) => v.distanceTo(i.p) < reach)
+    })
+  }
+
+  /** The parts around the lines: those with a plug in use and all that stand close to them. A part lying far off would only stretch the search grid. */
+  private aroundLines(): Placed[] {
+    const plugged = new Set(this.items.flatMap((i) => (LINES[i.id] ? [...i.on!, ...(i.via ?? []).map((v) => v.uid)] : [])))
+    const box = new T.Box3()
+    const grow = (i: Placed) => {
+      const r = this.shown.get(i.uid)!.radius
+      box.expandByPoint(i.p.clone().addScalar(r)).expandByPoint(i.p.clone().addScalar(-r))
+    }
+    let rest = this.solids().filter((i) => !plugged.has(i.uid) || void grow(i))
+    for (let before = -1; before !== rest.length; ) {
+      before = rest.length
+      const room = box.clone().expandByScalar(60)
+      rest = rest.filter((i) => room.distanceToPoint(i.p) > this.shown.get(i.uid)!.radius || void grow(i))
+    }
+    const out = new Set(rest)
+    return this.solids().filter((i) => !out.has(i))
+  }
+
   /** The parts as obstacles for lines, made again only when one has changed. */
   private spaceNow(): Space {
-    const solid = this.items.filter((i) => !i.on && this.shown.has(i.uid))
+    const solid = this.aroundLines()
     if (this.space && this.space.items.length === solid.length && solid.every((i, k) => i === this.space!.items[k])) return this.space.space
     const space = new Space(solid.map((i) => {
       const tris = this.meshOf(i.id)
@@ -2178,13 +2228,23 @@ export class BuilderEngine {
     } else {
       g.target = null
       this.floorPlane.constant = -g.lift
-      const floor = ray.intersectPlane(this.floorPlane, new T.Vector3())
-      if (floor && floor.length() < 5000) g.floor = floor
+      g.floor = this.floorUnder(ray)
     }
     this.dots.geometry.dispose()
     this.dots.geometry = new T.BufferGeometry().setAttribute('position', new T.Float32BufferAttribute(dots, 3))
     this.dots.visible = dots.length > 0
     this.place()
+  }
+
+  /** The floor under the pointer. Near and above the horizon that is endlessly far (or nowhere): then as far as the part can still be seen. */
+  private floorUnder(ray: T.Ray): T.Vector3 {
+    const eye = this.camera.position
+    const most = Math.max(600, eye.distanceTo(this.orbit.target) * 2.5)
+    const flat = new T.Vector3(ray.direction.x, 0, ray.direction.z)
+    const spot = ray.intersectPlane(this.floorPlane, new T.Vector3())
+    const away = spot && Math.hypot(spot.x - eye.x, spot.z - eye.z)
+    if (spot && away! <= most) return spot
+    return flat.normalize().multiplyScalar(most).add(eye).setY(-this.floorPlane.constant)
   }
 
   private queued = 0
