@@ -1,13 +1,16 @@
 // lib/vex/import-file.ts — the steps of "import a 3D file" for the builder: read → recognise our parts → save what is new → placed parts.
 // Browser only, import it lazily.
 
-import { Mesh, Vector3 } from 'three'
-import { countSolids, matchTree, upright, type MatchResult } from './import-match'
+import { Mesh, Quaternion, Vector3 } from 'three'
+import { addAxles, placed, type AxleItem } from './add-axles'
+import { countSolids, matchTree, upright, type CadNode, type MatchResult } from './import-match'
 import { readCad, scaleTree, type CadFile } from './import-read'
 import { MAX_OWN_SHAPES, saveOwnShapes } from './own-parts'
+import { loadCatalog } from './part-files'
 import { loadPartModel, meshTris } from './part-model'
 import { USABLE_IN, type PartSystem, type PlacedPart, type VexPart } from './parts'
 import type { Tris } from './shape'
+import { PartMap } from './shape-mods'
 
 export interface Recognised extends MatchResult {
   file: CadFile
@@ -76,6 +79,10 @@ export async function recognise(file: CadFile, parts: VexPart[], { prefer, unit 
       }
     } else if (prefer) system = prefer
   }
+  // the three V5 motors look alike: without a word in the file it is the one that comes with the motor
+  const usual = parts.find((p) => p.id === 'v5_276-4840')
+  const says = (n: CadNode): boolean => /(^|\D)(6:1|36:1)|\b(100|600)\s?rpm/i.test(n.name) || n.children.some(says)
+  if (usual && !says(root)) result.found.forEach((f) => { if (/^v5_276-4840-v[23]$/.test(f.part.id)) f.part = usual })
   // the biggest first: when there are too many shapes the small ones are left out
   const volume = (s: number[]) => s[0] * s[1] * s[2]
   const own = result.own.sort((a, b) => volume(b.size) - volume(a.size))
@@ -115,10 +122,29 @@ export async function toParts(r: Recognised, { system, withOwn, tell }: { system
   const up = new Vector3(0, 1, 0).applyQuaternion(turn.clone().invert())
   const floor = Math.min(...all.map((_, i) => low(up, i)))
   const shift = new Vector3(-(min.x + max.x) / 2, -floor, -(min.z + max.z) / 2)
-  return all.map(({ part, pose }) => {
-    const p = pose.p.clone().applyQuaternion(turn).add(shift)
-    const q = turn.clone().multiply(pose.q).normalize()
-    return { id: part.id, p: p.toArray() as [number, number, number], q: q.toArray() as [number, number, number, number] }
-  })
+  const items: AxleItem[] = await Promise.all(all.map(async ({ part, pose }) => ({
+    id: part.id, name: part.name, c: part.c,
+    p: pose.p.clone().applyQuaternion(turn).add(shift),
+    q: new Quaternion().copy(turn).multiply(pose.q).normalize(),
+    model: await modelOf(part),
+  })))
+  // CAD files mostly leave the axles out; without them no wheel turns
+  try {
+    tell?.('เติมเพลาที่ไฟล์ไม่ได้ใส่มา')
+    const known = new PartMap((await loadCatalog()).parts.map((p) => [p.id, p] as const))
+    const done = await addAxles(items, system, async (id) => {
+      const part = known.get(id)
+      if (!part) throw new Error(`no part ${id}`)
+      return modelOf(part)
+    })
+    return done.items.map(placed)
+  } catch (e) {
+    console.warn('axles not added', e)
+    return items.map(placed)
+  }
+}
+async function modelOf(part: VexPart) {
+  const [{ joints, size }, tris] = await Promise.all([loadPartModel(part), trisOfPart(part)])
+  return { joints, size, tris }
 }
 export { readCad }

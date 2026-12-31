@@ -8,6 +8,7 @@
 import { Quaternion, Vector3 } from 'three'
 import { overlaps, type Solid } from './collide'
 import { loopRadius, LOOPS, teethOf, wheelAxis } from './loops'
+import { samples, Surface } from './shape'
 import { isJoined, joinMode, type Joint } from './snap'
 
 export interface MotionPart {
@@ -142,9 +143,11 @@ interface Row {
 }
 
 const SAME = 0.6 // mm: two axes this close are one
-const MODULE = 1.0583 // VEX gears: pitch diameter = teeth × this (IQ and V5 alike)
+export const MODULE = 1.0583 // VEX gears: pitch diameter = teeth × this (IQ and V5 alike)
 const ARM = 50 // mm: how much a radian counts next to a mm
 const SPAN = 25 // mm: hinges are held at two points this far from their middle
+const NEXT_TO = 6 // mm: skins this close count as lying on each other
+const LONG = 150 // mm: a rail of a chassis
 const SLACK = 0.8 // mm a hinge may open before the move counts as impossible
 const LIFT_MM_S = 260
 const CLAW_MM_S = 90
@@ -153,6 +156,9 @@ const PISTON_MM_S = 160
 const FLOOR = -0.6
 /** Parts are checked again once they moved this far against each other, mm */
 const STEP_MM = 1.6
+/** … and two finely drawn ones, which take long to check */
+const STEP_FINE_MM = 4
+const FINE = 3000 * 9
 
 const lineKey = (a: Line, b: Line) => {
   if (Math.abs(a.n.dot(b.n)) < 0.999) return false
@@ -163,8 +169,21 @@ const lineKey = (a: Line, b: Line) => {
 const rpmOf = (p: MotionPart) => (/6:1/.test(p.name) ? 600 : /36:1/.test(p.name) ? 100 : /18:1|5\.5W/.test(p.name) ? 200 : p.joints[0]?.f === 'iq' ? 120 : 0)
 /** Turning on the spot changes nothing for these */
 const ROUND = /Wheel|Tire|Hub|Gear|Sprocket|Pulley|Shaft|Spacer|Collar|Insert|Washer|Nut|Screw|Standoff|Pin\b/
+/** An imported shape that is a wheel or a gear by its name works like one. */
+export const kindOf = (name: string, c: string) => (c !== 'own' ? c : /Wheel(?! Hub)|ล้อ/.test(name) ? 'wheel' : /\d+T\b.*Gear/.test(name) ? 'gear' : c)
+/** Carries others. An own shape only when it is large: a small one may well be a washer. */
+const isFrame = (p: MotionPart) => /^(structure|gusset|beam|plate)$/.test(p.c) || (p.c === 'own' && Math.max(...p.size) > 60)
+/** Threaded: nuts and standoffs, not the retainer a nut sits in (that one is also a bearing). */
+const isNut = (p: MotionPart) => /\bNut\b|#8-32 Standoff/.test(p.name) && !/Retainer/.test(p.name)
 const isMotor = (p: MotionPart) => p.c === 'electronics' && /Motor/.test(p.name)
 const teeth = (p: MotionPart) => (p.c === 'gear' && /Gear/.test(p.name) && !/Rack|Worm|Bevel|Crown|Differential/.test(p.name) ? teethOf(p.name) : 0)
+
+/** About how far the middle of `a` is from the box of `b`, less the half thickness of `a` (mm). */
+const gapTo = (a: MotionPart, b: MotionPart) => {
+  const d = a.p.clone().sub(b.p).applyQuaternion(b.q.clone().invert())
+  const out = new Vector3(Math.max(0, Math.abs(d.x) - b.size[0] / 2), Math.max(0, Math.abs(d.y) - b.size[1] / 2), Math.max(0, Math.abs(d.z) - b.size[2] / 2))
+  return out.length() - Math.min(...a.size) / 2
+}
 
 class Groups {
   private up: number[]
@@ -208,13 +227,55 @@ export class MotionSim {
   private heading = 0
   private pivot = new Vector3()
 
-  constructor(private parts: MotionPart[], private loops: MotionLoop[] = [], private pistons: MotionPiston[] = []) {
+  private parts: MotionPart[]
+  /** imported gears: maybe only a piece of one, on an arm */
+  private sectors = new Set<MotionPart>()
+
+  constructor(parts: MotionPart[], private loops: MotionLoop[] = [], private pistons: MotionPiston[] = []) {
+    this.parts = parts.map((p) => {
+      const c = kindOf(p.name, p.c)
+      if (c === p.c) return p
+      const own = { ...p, c }
+      if (c === 'gear') this.sectors.add(own)
+      return own
+    })
     this.travel = loops.map(() => 0)
     this.group()
     this.findControls()
   }
 
   // ── 1. bodies ──
+  /** CAD models often leave out the screws. A bearing that lies on the frame still belongs to it, and a motor held by nothing but
+   *  its own shaft to the frame next to it: neither ever turns with the shaft. */
+  private settle(g: Groups, links: Link[], flat: [number, number][]) {
+    const { parts } = this
+    for (const [a, b] of flat) for (const [x, y] of [[a, b], [b, a]]) if (/Bearing/.test(parts[x].name) && isFrame(parts[y])) g.join(y, x)
+    // a bearing nobody screwed on: belongs to the frame whose hole on the same shaft is closest, never to the shaft
+    parts.forEach((m, i) => {
+      if (!/Bearing/.test(m.name) || parts.some((p, k) => isFrame(p) && g.of(k) === g.of(i))) return
+      const lines = links.filter((l) => l.kind === 'hinge' && (l.a === i || l.b === i))
+      let best = { k: -1, d: 25 }
+      parts.forEach((p, k) => {
+        if (!isFrame(p) || p.p.distanceTo(m.p) > Math.max(...p.size)) return
+        for (const j of p.joints) for (const l of lines) {
+          const d = j.p.distanceTo(m.p)
+          if (d < best.d && Math.abs(j.n.dot(l.n)) > 0.999 && j.p.clone().sub(l.p).addScaledVector(l.n, -j.p.clone().sub(l.p).dot(l.n)).length() < SAME) best = { k, d }
+        }
+      })
+      if (best.k >= 0) g.join(best.k, i)
+    })
+    parts.forEach((m, i) => {
+      if (!isMotor(m)) return
+      const mine = links.filter((l) => l.a === i || l.b === i)
+      const shaft = mine.find((l) => l.kind === 'drive')
+      if (!shaft || mine.some((l) => l.kind !== 'drive' && !lineKey(l, shaft))) return
+      const beside = flat.flatMap(([a, b]) => (a === i ? [b] : b === i ? [a] : [])).filter((k) => isFrame(parts[k]))
+      const at = beside.length ? beside : parts.map((_, k) => k).filter((k) => isFrame(parts[k]))
+      const near = at.map((k) => ({ k, d: beside.length ? 0 : gapTo(m, parts[k]) })).sort((x, y) => x.d - y.d)[0]
+      if (near && near.d < 30) g.join(near.k, i)
+    })
+  }
+
   private group() {
     const { parts } = this
     const n = parts.length
@@ -241,7 +302,7 @@ export class MotionSim {
             if (mode === 'ring' || mode === 'dock') kind = 'lock'
             else if (mode === 'axle' && isMotor(holePart)) kind = 'drive'
             else if (mode === 'axle' && ((hole.k === 1 && hole.r <= rod.r * 1.15) || /Collar/.test(holePart.name))) kind = 'lock'
-            else if (/\bNut\b/.test(holePart.name) || /\bNut\b/.test(rodPart.name)) kind = 'lock'
+            else if (isNut(holePart) || isNut(rodPart)) kind = 'lock'
             const link: Link = { a, b, kind, p: rod.p, n: rod.n }
             if (!found.some((f) => f.kind === kind && lineKey(f, link))) found.push(link)
           }
@@ -253,6 +314,7 @@ export class MotionSim {
 
     const g = new Groups(n)
     links.forEach((l) => l.kind === 'lock' && g.join(l.a, l.b))
+    this.settle(g, links, flat)
     const loose = links.filter((l) => l.kind !== 'lock')
     /** lines each body hangs on, and who is at the other end */
     const around = () => {
@@ -272,8 +334,8 @@ export class MotionSim {
     /** everything it hangs on is one line: pins, shafts, spacers, wheels */
     const single = (list: { line: Line }[]) => list.every((x) => lineKey(x.line, list[0].line))
 
-    for (let again = true; again; ) {
-      again = false
+    /** bodies that hang together, straight or through one pin, and the lines they do it on */
+    const pairsNow = () => {
       const near = around()
       const pairs = new Map<string, { a: number; b: number; lines: Line[] }>()
       const add = (a: number, b: number, line: Line) => {
@@ -287,20 +349,64 @@ export class MotionSim {
         list.forEach((x) => add(body, x.to, x.line))
         if (single(list)) list.forEach((x, i) => list.slice(i + 1).forEach((y) => add(x.to, y.to, x.line)))
       })
-      pairs.forEach(({ a, b, lines }) => {
-        if (lines.length < 2 || g.of(a) === g.of(b)) return
-        g.join(a, b)
+      return pairs
+    }
+    const twoLines = () => {
+      for (let again = true; again; ) {
+        again = false
+        pairsNow().forEach(({ a, b, lines }) => {
+          if (lines.length < 2 || g.of(a) === g.of(b)) return
+          g.join(a, b)
+          again = true
+        })
+      }
+    }
+    twoLines()
+
+    // Long rails lying flat in a ring with one upright screw in each corner: a chassis, not a linkage
+    for (let again = true; again; ) {
+      again = false
+      const long = new Set<number>()
+      parts.forEach((p, i) => isFrame(p) && Math.max(...p.size) > LONG && long.add(g.of(i)))
+      const edges = Array.from(pairsNow().values()).filter((e) => long.has(e.a) && long.has(e.b) && e.lines.every((l) => Math.abs(l.n.y) > 0.99))
+      for (const e of edges) {
+        const seen = new Set([e.a])
+        const todo = [e.a]
+        while (todo.length) {
+          const at = todo.pop()!
+          for (const o of edges) {
+            const to = o === e ? -1 : o.a === at ? o.b : o.b === at ? o.a : -1
+            if (to < 0 || seen.has(to)) continue
+            seen.add(to)
+            todo.push(to)
+          }
+        }
+        if (!seen.has(e.b)) continue
+        g.join(e.a, e.b)
+        twoLines()
         again = true
-      })
+        break
+      }
+    }
+
+    // Frame without a single screw or pin: the CAD left them out
+    const screwed = new Set<number>()
+    links.forEach((l) => (l.kind === 'lock' || [l.a, l.b].some((i) => parts[i].joints.some((j) => j.k === 2))) && [l.a, l.b].forEach((i) => screwed.add(i)))
+    const bareNow = () => {
+      const list = new Set<number>()
+      parts.forEach((p, i) => (isMotor(p) || (isFrame(p) && !screwed.has(i))) && list.add(g.of(i)))
+      parts.forEach((p, i) => isFrame(p) && screwed.has(i) && list.delete(g.of(i)))
+      return list
     }
 
     // Spacers and wheels turn with the pin or shaft they sit on …
     for (let again = true; again; ) {
       again = false
       const near = around()
+      const bare = bareNow()
       near.forEach((list, body) => {
-        if (again || !single(list)) return
-        const mate = list.find((x) => !x.drive && !x.slide && x.to !== body && single(near.get(x.to)!))
+        if (again || !single(list) || bare.has(body)) return
+        const mate = list.find((x) => !x.drive && !bare.has(x.to) && !x.slide && x.to !== body && single(near.get(x.to)!))
         if (!mate) return
         g.join(body, mate.to)
         again = true
@@ -309,6 +415,7 @@ export class MotionSim {
     // … and a plain pin or screw belongs to the biggest part on it
     const rolling = new Set<number>()
     parts.forEach((p, i) => { if (p.joints.some((j) => j.k === 3) || p.c === 'wheel' || p.c === 'gear') rolling.add(g.of(i)) })
+    bareNow().forEach((body) => rolling.add(body)) // never the other way round: a motor or a frame that belongs to its shaft
     const weight = new Map<number, number>()
     parts.forEach((p, i) => weight.set(g.of(i), (weight.get(g.of(i)) ?? 0) + p.size[0] * p.size[1] * p.size[2]))
     around().forEach((list, body) => {
@@ -317,17 +424,30 @@ export class MotionSim {
       if (host) g.join(host.to, body)
     })
 
-    // Chassis: where the brain is, else the body with most motors, else the biggest
+    // Chassis: where the brain is (one that only lies there says nothing), else the body with most motors, else the biggest
     const count = new Map<number, number>()
-    parts.forEach((p, i) => count.set(g.of(i), (count.get(g.of(i)) ?? 0) + 1 + (isMotor(p) ? 1000 : 0) + (/Brain$|Brain \(/.test(p.name) ? 1e6 : 0)))
+    const hung = around()
+    const alone = (i: number) => !hung.has(g.of(i)) && !parts.some((_, k) => k !== i && g.of(k) === g.of(i))
+    parts.forEach((p, i) => count.set(g.of(i), (count.get(g.of(i)) ?? 0) + 1 + (isMotor(p) && !alone(i) ? 1000 : 0) + (/Brain$|Brain \(/.test(p.name) && !alone(i) ? 1e6 : 0)))
     const chassis = Array.from(count).sort((x, y) => y[1] - x[1])[0]?.[0] ?? 0
+    // An unscrewed frame that axles run through stays where it is; over exactly two axles it may be the bar of a linkage
+    const motors = new Set(parts.map((_, i) => g.of(i)).filter((_, i) => isMotor(parts[i])))
+    const bare = bareNow()
+    around().forEach((list, body) => {
+      const lines = list.filter((x, i) => !list.slice(0, i).some((y) => lineKey(x.line, y.line))).length
+      if (bare.has(body) && (motors.has(body) || lines !== 2)) g.join(chassis, body)
+    })
     // Laid on without a pin → goes with what it lies on; not connected at all → goes with the chassis
     for (let again = true; again; ) {
       again = false
       const near = around()
+      const turning = new Set(parts.map((_, i) => g.of(i)).filter((b, i) => parts[i].joints.some((j) => j.k === 3) || parts[i].c === 'wheel' || parts[i].c === 'gear'))
+      parts.forEach((p, i) => (isFrame(p) || isMotor(p)) && turning.delete(g.of(i)))
       for (const [a, b] of flat) {
         const [x, y] = [g.of(a), g.of(b)]
         if (x === y || (near.has(x) && near.has(y))) continue
+        // a wheel or gear that rubs along the frame does not carry it
+        if ((turning.has(x) && parts[b].c !== 'shaft') || (turning.has(y) && parts[a].c !== 'shaft')) continue
         g.join(near.has(x) || x === g.of(chassis) ? x : y, near.has(x) || x === g.of(chassis) ? y : x)
         again = true
         break
@@ -348,7 +468,29 @@ export class MotionSim {
     }
     flood(g.of(chassis))
     const held: number[] = []
+    /** a piece that hangs on nothing goes with the part it touches: a pad on a finger moves with the finger */
+    const touching = (i: number) => {
+      if (parts[i].c === 'electronics' || near.has(g.of(i))) return -1
+      const at = parts.map((p, k) => ({ k, d: k === i ? Infinity : Math.max(0, gapTo(parts[i], p)), m: p.p.distanceTo(parts[i].p) })).filter((x) => x.d < 2 && reached.has(g.of(x.k)) && !parts[x.k].joints.some((j) => j.k === 2))
+      at.sort((x, y) => x.d - y.d || x.m - y.m)
+      if (at.length < 2) return at[0]?.k ?? -1
+      // boxes say too little: whose skin does it lie on
+      const { p: from, q } = parts[i]
+      const points = samples(parts[i].tris, 80).map((v) => v.applyQuaternion(q).add(from))
+      const on = at.slice(0, 8).map(({ k }) => {
+        const back = parts[k].q.clone().invert()
+        const skin = new Surface(parts[k].tris, NEXT_TO)
+        return { k, n: points.reduce((sum, v) => sum + Math.max(0, NEXT_TO - skin.near(v.clone().sub(parts[k].p).applyQuaternion(back))), 0) }
+      })
+      return on.sort((x, y) => y.n - x.n)[0].k
+    }
     for (const i of heavy) if (!reached.has(g.of(i))) {
+      const host = touching(i)
+      if (host >= 0) {
+        g.join(host, i)
+        reached.add(g.of(i))
+        continue
+      }
       held.push(i)
       flood(g.of(i))
     }
@@ -393,9 +535,11 @@ export class MotionSim {
       const t = teeth(p)
       const axis = p.joints.filter((j) => j.k === 1 || j.k === 4).sort((x, y) => x.p.distanceTo(p.p) - y.p.distanceTo(p.p))[0]
       if (!t || !axis) return []
-      const middle = axis.p.clone().addScaledVector(axis.n, p.p.clone().sub(axis.p).dot(axis.n))
+      const onto = (at: Vector3) => at.clone().addScaledVector(axis.n, p.p.clone().sub(at).dot(axis.n))
       const thick = Math.abs(axis.n.clone().applyQuaternion(p.q.clone().invert()).dot(new Vector3(p.size[0], p.size[1], p.size[2])))
-      return [{ i, r: (t * MODULE) / 2, p: middle, n: axis.n, thick }]
+      // an arm with teeth at one end turns about a hinge, not about its middle
+      const turns = !this.sectors.has(p) ? [] : this.hinges.filter((h) => (h.a === this.bodyOf[i] || h.b === this.bodyOf[i]) && Math.abs(h.n.dot(axis.n)) > 0.999)
+      return (turns.length ? turns.map((h) => h.p) : [axis.p]).map((at) => ({ i, r: (t * MODULE) / 2, p: onto(at), n: axis.n, thick }))
     })
     gears.forEach((x, k) => {
       for (const y of gears.slice(k + 1)) {
@@ -629,6 +773,9 @@ export class MotionSim {
     return out
   }
 
+  /** Ratio of a train by its teeth: exact, the solver is a hair off. */
+  private byTeeth = (train: Stage[]) => train.reduce((r, s) => (r * s.to) / s.from, 1)
+
   // ── 3. controls ──
   private findControls() {
     const rest = this.save()
@@ -659,10 +806,11 @@ export class MotionSim {
         this.canDrive = true
         group.forEach((k) => this.wheelDrives.add(k))
         const w = this.wheels.filter((x) => spin[x.body] > small * 0.02).sort((x, y) => spin[y.body] - spin[x.body])[0]
-        const ratio = small / spin[w.body]
+        const train = this.trainTo(i, w.body)
+        const ratio = train.length || w.body === this.drives[i].b ? this.byTeeth(train) : small / spin[w.body]
         const rpm = rpmOf(this.parts[this.drives[i].motor]) / ratio
         const motors = (this.driveInfo?.motors ?? 0) + group.length
-        this.driveInfo = { motors, ratio, rpm, train: this.trainTo(i, w.body), speed: (rpm / 60) * 2 * Math.PI * w.r / 1000 }
+        this.driveInfo = { motors, ratio, rpm, train, speed: (rpm / 60) * 2 * Math.PI * w.r / 1000 }
         this.restore(rest)
         return
       }
@@ -693,9 +841,15 @@ export class MotionSim {
       // what it moves in the end: the turning body that reaches furthest, for a lone motor the last wheel of its train
       const reach = (k: number) => Math.max(...this.bodies[k].parts.map((x) => this.parts[x].p.distanceTo(this.bodies[k].c) + Math.max(...this.parts[x].size) / 2)) * (this.hinges.some((h) => (h.a === k && h.b === this.base) || (h.b === k && h.a === this.base)) ? 1 : 0.5)
       const end = this.bodies.map((_, k) => k).filter((k) => k !== this.base && spin[k] > small * 0.002).sort((x, y) => reach(y) - reach(x))[0] ?? this.drives[i].b
-      const ratio = small / Math.max(spin[end], 1e-6)
+      let train = this.trainTo(i, end)
+      // jaws on links slide along rather than turn: then the gears of the links say more
+      if (!train.length && end !== this.drives[i].b) {
+        const trains = this.bodies.map((_, k) => (k === this.base ? [] : this.trainTo(i, k))).filter((t) => t.length)
+        train = trains.sort((x, y) => this.byTeeth(y) - this.byTeeth(x) || x.length - y.length)[0] ?? train
+      }
+      const ratio = train.length || end === this.drives[i].b ? this.byTeeth(train) : small / Math.max(spin[end], 1e-6)
       const speed = kind === 'spin' ? SPIN_RAD_S : ((kind === 'lift' ? LIFT_MM_S : CLAW_MM_S) * small) / Math.max(fast, 1e-3)
-      this.controls.push({ kind, drive: i, sign, speed: Math.min(speed, 40), motors: group.length, group, train: this.trainTo(i, end), ratio, rpm: rpmOf(this.parts[this.drives[i].motor]) / ratio })
+      this.controls.push({ kind, drive: i, sign, speed: Math.min(speed, 40), motors: group.length, group, train, ratio, rpm: rpmOf(this.parts[this.drives[i].motor]) / ratio })
       this.restore(rest)
     })
     this.restore(rest)
@@ -858,7 +1012,7 @@ export class MotionSim {
         const now: Pose = { p: poses[j].p.clone().sub(poses[i].p).applyQuaternion(back), q: back.multiply(poses[j].q) }
         const last = this.checked.get(key)
         const reach = (Math.max(...parts[i].size) + Math.max(...parts[j].size)) / 2
-        if (last && last.p.distanceTo(now.p) + 2 * Math.acos(Math.min(1, Math.abs(last.q.dot(now.q)))) * reach < STEP_MM) continue
+        if (last && last.p.distanceTo(now.p) + 2 * Math.acos(Math.min(1, Math.abs(last.q.dot(now.q)))) * reach < (parts[i].tris.length > FINE && parts[j].tris.length > FINE ? STEP_FINE_MM : STEP_MM)) continue
         if (overlaps(solid(i), solid(j))) {
           this.bump = [i, j]
           return true

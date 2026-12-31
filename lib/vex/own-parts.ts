@@ -9,33 +9,12 @@ import { findJoints } from './find-joints'
 import { joinTris, type OwnShape } from './import-match'
 import { addToCatalog, rememberPicture } from './part-files'
 import { PART_TINT, type PartSystem, type VexPart } from './parts'
-import type { Tris } from './shape'
+import { thin, type Tris } from './shape'
 import { familyOf } from './snap'
 
-const MAX_TRIS = 60_000
+/** more made moving parts slow in Preview */
+const MAX_TRIS = 8_000
 export const MAX_OWN_SHAPES = 60
-
-/** Fewer triangles: points that share a small cell become one. Good enough to look at; joints are found on the full mesh. */
-function thin(t: Tris, size: number[], share: number): Tris {
-  for (let cells = 420; ; cells *= 0.75) {
-    const cell = Math.max(...size) / cells
-    const at = new Map<string, number>()
-    const key = (i: number) => `${Math.round(t[i] / cell)},${Math.round(t[i + 1] / cell)},${Math.round(t[i + 2] / cell)}`
-    const spot = (i: number) => {
-      const k = key(i)
-      const hit = at.get(k)
-      if (hit !== undefined) return hit
-      at.set(k, i)
-      return i
-    }
-    const out: number[] = []
-    for (let i = 0; i < t.length; i += 9) {
-      const [a, b, c] = [spot(i), spot(i + 3), spot(i + 6)]
-      if (a !== b && b !== c && a !== c) for (const j of [a, b, c]) out.push(t[j], t[j + 1], t[j + 2])
-    }
-    if (out.length / 9 <= share || cells < 40) return new Float32Array(out)
-  }
-}
 
 function sceneOf(shape: OwnShape, system: PartSystem) {
   const total = shape.solids.reduce((s, x) => s + x.tris.length / 9, 0)

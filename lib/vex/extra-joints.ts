@@ -35,6 +35,7 @@ const posts = [-6.35, 6.35].flatMap((x) => [-6.35, 6.35].map((y) => face(x, y, 1
 /** Square bore of the high strength wheels, gears and sprockets: a shaft insert goes in from either side (middle hole at x = z = 0, axis y). */
 const bore = (half: number): Row[] => [1, -1].map((s) => dock(-3, [0, s * half, 0], [0, s, 0], [1, 0, 0], 90))
 const insert: Row[] = [dock(3, [0, 0, -1], UP, [1, 0, 0], 90)]
+const filler: Row[] = [dock(3, [0, 0, -6.35], UP, [1, 0, 0], 90), dock(3, [0, 0, 6.35], DOWN, [1, 0, 0], 90)]
 const HS_BORES: Record<number, string[]> = {
   6.35: [
     '276-8106', '276-8098', '276-8026', '276-7771', '276-3526', '276-3525', '276-8107', '276-8103', '276-8030', '276-2251', '276-8328', '276-7572', '276-8329',
@@ -45,6 +46,22 @@ const HS_BORES: Record<number, string[]> = {
   8.25: ['276-1489', '276-1496', '276-1497'],
   9.96: ['276-1902'],
   4.94: ['276-5034', '276-5035', '276-3438'],
+}
+
+/** Screw holes around the bore of a gear (axis y), both faces. The scan found only some of each ring. */
+const rings = (half: number, list: [number, number[]][]): Row[] =>
+  [1, -1].flatMap((s) => list.flatMap(([r, at]) => at.map((deg) => {
+    const a = (deg * Math.PI) / 180
+    return face(r * Math.cos(a), s * half, r * Math.sin(a), [0, s, 0], 2.09)
+  })))
+const around = (n: number, from = 0) => Array.from({ length: n }, (_, i) => from + (i * 360) / n)
+/** 1/2" grid of the V2 gears */
+const V2_RINGS: [number, number[]][] = [[12.7, around(4)], [17.96, around(4, 45)], [25.4, around(4)], [28.4, [...around(4, 26.565), ...around(4, 63.435)]]]
+const GEAR_HOLES: Record<string, Row[]> = {
+  'v5_276-3438': [...rings(6.35, [[38.1, around(12)]]), ...rings(2.29, [[25.4, around(8)], [12.7, around(2)]])],
+  'v5_276-7573-v2': rings(6.35, V2_RINGS),
+  'v5_276-7749': rings(6.35, [...V2_RINGS, [35.92, around(4, 45)]]),
+  'v5_276-3878': rings(2.29, [[12.7, around(4)]]),
 }
 
 /** Air: M5 thread of a fitting (4) in the threaded hole of a cylinder, valve, tank or regulator (-4); plug (5) in a push-in opening (-5). */
@@ -66,9 +83,12 @@ export const EXTRA_JOINTS: Record<string, Row[]> = {
   'v5_276-8750-v4': [pushIn([0, 12.1, 0], [0, 1, 0]), pushIn([18.7, -6.54, 0], [1, 0, 0]), pushIn([-18.7, -6.54, 0], [-1, 0, 0])],
   'v5_276-8750-v7': [pushIn([-23.2, 0, -9.1], [-1, 0, 0]), pushIn([23.2, 0, -9.1], [1, 0, 0])],
   'v5_276-8750-v9': [dock(5, [0, 1.2, 0], [0, -1, 0], [1, 0, 0], 45)],
-  ...Object.fromEntries(Object.entries(HS_BORES).flatMap(([half, ids]) => ids.map((id) => [`v5_${id}`, bore(Number(half))]))),
+  ...Object.fromEntries(Object.entries(HS_BORES).flatMap(([half, ids]) => ids.map((id) => [`v5_${id}`, [...bore(Number(half)), ...(GEAR_HOLES[`v5_${id}`] ?? [])]]))),
   'v5_276-3881': insert,
   'v5_276-3881-v2': insert,
+  // High strength shaft adapters are as long as the bore they fill
+  'v5_276-8034': filler,
+  'v5_276-8235': filler,
 
   // IQ 2nd gen: the battery slides into the brain from below, its button end sticks out
   'iq_g2-228-6480': [dock(1, [49.45, 0, -5.71], DOWN, [1, 0, 0])],

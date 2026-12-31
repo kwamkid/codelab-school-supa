@@ -27,7 +27,7 @@ const stageText = (s: Stage) => `${STAGE[s.kind]} ${s.from}${s.kind === 'belt' ?
 /** "โซ่ 6T→24T · โซ่ 6T→24T = ทด 16:1" */
 function trainText(train: Stage[], ratio: number) {
   if (!train.length) return 'ต่อตรงกับมอเตอร์'
-  return `${train.map(stageText).join(' · ')} = ${ratio >= 1 ? `ทด ${round(ratio)}:1` : `เร่ง 1:${round(1 / ratio)}`}`
+  return `${train.map(stageText).join(' · ')} = ${Math.abs(ratio - 1) < 0.005 ? '1:1' : ratio > 1 ? `ทด ${round(ratio)}:1` : `เร่ง 1:${round(1 / ratio)}`}`
 }
 
 /** Runs while it is held down: finger, mouse or Space / Enter. */

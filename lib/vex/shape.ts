@@ -305,13 +305,13 @@ export function fitBox(part: Target, body: Target, turn: Quaternion, mid: Vector
   best.score = share(best, part.points)
   return best
 }
-const QUARTERS: Quaternion[] = []
+export const QUARTERS: Quaternion[] = []
 for (let i = 0; i < 6; i++) for (let k = 0; k < 4; k++) {
   const up = new Vector3().setComponent(i % 3, i < 3 ? 1 : -1)
   const face = i === 4 ? new Quaternion(1, 0, 0, 0) : new Quaternion().setFromUnitVectors(new Vector3(0, 1, 0), up)
   QUARTERS.push(face.multiply(new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), (k * Math.PI) / 2)))
 }
-function boxSize(t: Tris) {
+export function boxSize(t: Tris) {
   const low = new Vector3(Infinity, Infinity, Infinity), high = new Vector3(-Infinity, -Infinity, -Infinity)
   const v = new Vector3()
   for (let i = 0; i < t.length; i += 3) { v.fromArray(t, i); low.min(v); high.max(v) }
@@ -378,4 +378,26 @@ export function straighten(t: Tris): Quaternion {
   // already straight: keep it as drawn
   const straight = [up, side].every((v) => Math.max(Math.abs(v.x), Math.abs(v.y), Math.abs(v.z)) > 0.99999)
   return straight ? new Quaternion() : turn
+}
+
+/** Fewer triangles: points that share a small cell become one. Good enough to look at; joints are found on the full mesh. */
+export function thin(t: Tris, size: number[], share: number): Tris {
+  for (let cells = 420; ; cells *= 0.75) {
+    const cell = Math.max(...size) / cells
+    const at = new Map<string, number>()
+    const key = (i: number) => `${Math.round(t[i] / cell)},${Math.round(t[i + 1] / cell)},${Math.round(t[i + 2] / cell)}`
+    const spot = (i: number) => {
+      const k = key(i)
+      const hit = at.get(k)
+      if (hit !== undefined) return hit
+      at.set(k, i)
+      return i
+    }
+    const out: number[] = []
+    for (let i = 0; i < t.length; i += 9) {
+      const [a, b, c] = [spot(i), spot(i + 3), spot(i + 6)]
+      if (a !== b && b !== c && a !== c) for (const j of [a, b, c]) out.push(t[j], t[j + 1], t[j + 2])
+    }
+    if (out.length / 9 <= share || cells < 40) return new Float32Array(out)
+  }
 }

@@ -5,6 +5,7 @@
 // which nothing is known stays one piece. The first of several equal solids is searched for, the others follow from sameMesh().
 
 import { Quaternion, Vector3 } from 'three'
+import { mend } from './import-mend'
 import type { VexPart } from './parts'
 import { applyMods, LONGEST, modsId, modsText, noMods, type Mods } from './shape-mods'
 import { FIT_TOL, fitBox, fitPart, sameMesh, shapeOf, sigGap, straighten, targetOf, type Pose, type ShapeSig, type Target, type Tris } from './shape'
@@ -205,7 +206,7 @@ export async function matchTree(root: CadNode, { parts, load, onProgress, rest }
   const keep = (name: string, solids: Solid[]) => {
     const tris = joinTris(solids)
     const shape = shapeOf(tris)
-    if (!shape) return
+    if (!shape || shape.sig[1] < 0.2) return // a speck the file has no real shape for
     for (const o of own) {
       const move = sigGap(o.sig, shape.sig) < 0.2 && sameMesh(o.first, tris)
       if (!move) continue
@@ -268,7 +269,9 @@ export async function matchTree(root: CadNode, { parts, load, onProgress, rest }
     if (cut) copies.forEach((c) => found.push({ part: cut.part, pose: { q: c.q.clone().multiply(cut.pose.q), p: cut.pose.p.clone().applyQuaternion(c.q).add(c.p) } }))
     else whole.push({ name, solids, size, sig, copies })
   }
-  return { found, own: whole }
+  // … or belong together: the shells of a motor, the rollers of a wheel
+  const more = await mend(whole, parts, load, rest)
+  return { found: [...found, ...more.found], own: more.own }
 }
 
 /** Which way up. A robot stands on its wheels: their axles and centres lie in one flat layer, whatever way the file was drawn.
