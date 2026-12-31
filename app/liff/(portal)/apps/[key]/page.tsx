@@ -46,7 +46,7 @@ export default function LiffAppPage() {
           </div>
         )}
         {app?.key === VEX_3D && <BuilderAccess />}
-        {app && <AppTour name={app.name} shots={app.shots} />}
+        {app && <AppTour name={app.name} shots={app.shots} device={app.device} />}
       </div>
     </>
   )

@@ -2,7 +2,7 @@
 
 // Admin "ทดลองกรอกฟอร์ม" frame — the ONE way to try a parent form from the admin app (owner 2026-12-10).
 // Loads the form's test page (app/form-test/<form>/…, the SAME form component as the LIFF page) in an
-// iframe inside a phone bezel (real 390×844 viewport → phone date-picker sheet, phone breakpoints) or a
+// iframe inside a phone bezel (real 390×798 viewport → phone date-picker sheet, phone breakpoints) or a
 // full-width "computer" screen, with a test banner and "ล้างข้อมูลทดสอบ". Server side + checklist:
 // lib/server/form-test.ts · browser calls: lib/form-test-client.ts.
 
@@ -11,6 +11,7 @@ import { FlaskConical, Monitor, Smartphone, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { useConfirm } from '@/components/ui/confirm-dialog'
+import { DeviceFrame } from '@/components/ui/device-frame'
 
 export function FormTestFrame({
   src,
@@ -29,7 +30,7 @@ export function FormTestFrame({
   const [busy, setBusy] = useState(false)
   /** bumped after a clear → the iframe reloads the empty form */
   const [round, setRound] = useState(0)
-  // the phone is always a real 390×844 screen; on a short window the whole device is scaled down
+  // the phone is always a real 390×798 screen; on a short window the whole device is scaled down
   // (owner 2026-12-10: shrinking only the height made a squat phone)
   const slot = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -85,12 +86,10 @@ export function FormTestFrame({
       {device === 'desktop' && panel}
       <div className="form-test-stage">
         {device === 'mobile' ? (
-          <div ref={slot} className="device-phone-slot">
-            <div className="device-phone">
-              <span className="device-phone-island" aria-hidden />
-              <iframe key={round} src={src} title="ฟอร์มทดลอง (มือถือ)" className="device-phone-screen" />
-            </div>
-          </div>
+          <DeviceFrame ref={slot} kind="phone">
+            <div className="device-phone-top" />
+            <iframe key={round} src={src} title="ฟอร์มทดลอง (มือถือ)" className="device-phone-page" />
+          </DeviceFrame>
         ) : (
           <iframe key={round} src={src} title="ฟอร์มทดลอง (คอมพิวเตอร์)" className="device-desktop-screen" />
         )}

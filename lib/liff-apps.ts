@@ -2,6 +2,8 @@
 // /liff/apps/<key> (what it is, real screenshots, how to get in). New app = one entry + icon in public/apps +
 // screenshots in public/apps/shots (demo or public data only, never a real child's name).
 
+import type { DeviceKind } from '@/components/ui/device-frame'
+
 export interface AppShot {
   title: string
   text: string
@@ -20,6 +22,8 @@ export interface CodeLabApp {
   url?: string
   /** what is needed to get in, also in the message to the child */
   access?: string
+  /** what it is shown on; default phone (shots 780x1696, top 100px = status bar), computer = 1536x960 */
+  device?: DeviceKind
   shots: AppShot[]
 }
 
@@ -29,9 +33,11 @@ export const VEX_3D = 'vex-3d'
 export const CODELAB_APPS: CodeLabApp[] = [
   {
     key: VEX_3D, name: 'VEX 3D', text: 'ต่อหุ่นยนต์ 3 มิติบนหน้าจอ',
-    intro: 'ลูกลองต่อหุ่นยนต์ VEX บนหน้าจอได้ที่บ้าน ไม่ต้องมีชุดหุ่นยนต์',
+    intro: 'ลูกลองต่อหุ่นยนต์ VEX บนหน้าจอได้ที่บ้าน ไม่ต้องมีชุดหุ่นยนต์ แนะนำให้เปิดบนคอมพิวเตอร์',
+    device: 'computer',
     shots: [
       { title: 'ต่อทีละชิ้น หมุนดูได้รอบตัว', text: 'หยิบชิ้นส่วนมาประกอบเหมือนของจริง', image: shot('vex-3d-build') },
+      { title: 'หุ่นแข่ง V5 ก็ต่อได้', text: 'มีโครงโลหะ มอเตอร์ เฟือง และสกรูครบ', image: shot('vex-3d-v5') },
       { title: 'เลือกชุดที่เรียนอยู่', text: 'มี VEX GO, IQ และ V5 บันทึกไว้แล้วกลับมาต่อได้', image: shot('vex-3d-home') },
     ],
   },

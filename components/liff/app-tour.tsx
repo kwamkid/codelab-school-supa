@@ -1,21 +1,25 @@
 'use client'
 
-// An app shown on ONE phone: the phone stays on screen while the parent scrolls down, and each step slides the
+// An app shown on ONE phone (or computer): the frame stays on screen while the parent scrolls down, and each step slides the
 // next screen + its caption in (owner 1 Jan 2027). Arrows and a sideways swipe do the same. A slide always runs
 // to the end by itself: the scroll only picks WHICH screen, so it never rests half-way between two.
-// Only numbers are written here (--tour-x, --device-scale); the look is `.app-tour*` + `.device-phone` in globals.css.
+// Only numbers are written here (--tour-x, --device-scale); the look is `.app-tour*` in globals.css + DeviceFrame.
 
 import { useEffect, useRef, useState } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { DEVICE_SIZE, DeviceFrame, type DeviceKind } from '@/components/ui/device-frame'
 import type { AppShot } from '@/lib/liff-apps'
 
-const PHONE_H = 844 + 52 // .device-phone: screen + bezel
 const MAX_SCALE = 0.72
+const SHOT_SIZE: Record<DeviceKind, { width: number; height: number }> = {
+  phone: { width: 780, height: 1696 },
+  computer: { width: 1536, height: 960 },
+}
 
-export function AppTour({ name, shots }: { name: string; shots: AppShot[] }) {
+export function AppTour({ name, shots, device = 'phone' }: { name: string; shots: AppShot[]; device?: DeviceKind }) {
   const root = useRef<HTMLDivElement>(null)
   const stage = useRef<HTMLDivElement>(null)
-  const phoneRoom = useRef<HTMLDivElement>(null)
+  const room = useRef<HTMLDivElement>(null)
   const swipe = useRef<{ x: number; y: number } | null>(null)
   const [at, setAt] = useState(0)
   const last = shots.length - 1
@@ -52,13 +56,14 @@ export function AppTour({ name, shots }: { name: string; shots: AppShot[] }) {
   useEffect(() => {
     let frame = 0
     const fit = () => {
-      const room = phoneRoom.current?.clientHeight ?? 0
-      stage.current?.style.setProperty('--device-scale', String(Math.min(MAX_SCALE, Math.max(0.3, room / PHONE_H))))
+      const { w, h } = DEVICE_SIZE[device]
+      const fits = Math.min((room.current?.clientHeight ?? 0) / h, (room.current?.clientWidth ?? 0) / w)
+      stage.current?.style.setProperty('--device-scale', String(Math.min(MAX_SCALE, Math.max(0.2, fits))))
     }
     const onScroll = () => { frame ||= requestAnimationFrame(() => { frame = 0; followRef.current() }) }
     const onHand = () => { asked.current = null } // the parent scrolls again: follow them
     const size = new ResizeObserver(fit)
-    if (phoneRoom.current) size.observe(phoneRoom.current)
+    if (room.current) size.observe(room.current)
     fit()
     document.addEventListener('scroll', onScroll, { capture: true, passive: true }) // capture: <body> is the scroller
     document.addEventListener('wheel', onHand, { passive: true })
@@ -70,7 +75,7 @@ export function AppTour({ name, shots }: { name: string; shots: AppShot[] }) {
       document.removeEventListener('wheel', onHand)
       document.removeEventListener('touchmove', onHand)
     }
-  }, [])
+  }, [device])
 
   const endSwipe = (e: React.TouchEvent) => {
     const from = swipe.current
@@ -102,19 +107,17 @@ export function AppTour({ name, shots }: { name: string; shots: AppShot[] }) {
         <div className="app-tour-dots" aria-hidden>
           {shots.map((s, i) => <span key={s.image} data-on={i === at} />)}
         </div>
-        <div ref={phoneRoom} className="relative flex min-h-0 w-full flex-1 justify-center">
-          <div className="device-phone-slot">
-            <div className="device-phone">
-              <div className="device-phone-screen overflow-hidden">
-                <div className="app-tour-track h-full">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  {shots.map((s) => <img key={s.image} src={s.image} alt={`หน้าจอ ${name}: ${s.title}`} width={780} height={1688} />)}
-                </div>
+        <div ref={room} className="mx-3 flex min-h-0 flex-1 self-stretch">
+          <div className="app-tour-device" data-device={device}>
+            <DeviceFrame kind={device}>
+              <div className="app-tour-track h-full">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                {shots.map((s) => <img key={s.image} src={s.image} alt={`หน้าจอ ${name}: ${s.title}`} {...SHOT_SIZE[device]} />)}
               </div>
-            </div>
+            </DeviceFrame>
+            {at > 0 && <button type="button" className="app-tour-arrow left-1" onClick={() => go(at - 1)} aria-label="ภาพก่อนหน้า"><ChevronLeft /></button>}
+            {at < last && <button type="button" className="app-tour-arrow right-1" onClick={() => go(at + 1)} aria-label="ภาพถัดไป"><ChevronRight /></button>}
           </div>
-          {at > 0 && <button type="button" className="app-tour-arrow left-1" onClick={() => go(at - 1)} aria-label="ภาพก่อนหน้า"><ChevronLeft /></button>}
-          {at < last && <button type="button" className="app-tour-arrow right-1" onClick={() => go(at + 1)} aria-label="ภาพถัดไป"><ChevronRight /></button>}
         </div>
       </div>
       {shots.slice(1).map((s) => <div key={s.image} className="app-tour-step" aria-hidden />)}

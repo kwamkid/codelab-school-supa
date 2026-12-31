@@ -1082,7 +1082,7 @@ button.branch-compact[role='combobox'] { position: relative; width: auto; min-wi
   /* icon of another CodeLab app in a row, same size as .tone-icon */
   .app-icon { @apply size-11 shrink-0 rounded-xl object-cover; }
   /* tour of an app (components/liff/app-tour.tsx): one phone stays put while the page scrolls, its screens and
-     captions slide sideways. --tour-x = screen number; phone = .device-phone at --device-scale */
+     captions slide sideways. --tour-x = screen number; frame = <DeviceFrame> at --device-scale */
   .app-tour { @apply -mx-4; }
   .app-tour-stage { @apply sticky top-0 flex flex-col items-center gap-4 overflow-hidden py-4; height: calc(var(--app-shell-h, 100dvh) - var(--liff-nav-h, 0px)); touch-action: pan-y; }
   .app-tour-step { height: 50vh; }
@@ -1090,6 +1090,10 @@ button.branch-compact[role='combobox'] { position: relative; width: auto; min-wi
   @media (prefers-reduced-motion: reduce) { .app-tour-track { transition: none; } }
   .app-tour-arrow { @apply absolute top-1/2 z-10 -mt-6 inline-flex size-12 items-center justify-center rounded-full bg-card text-primary shadow-lg; }
   .app-tour-arrow svg { @apply size-7; }
+  /* a computer fills the width: arrows go beside its stand, not over the picture */
+  .app-tour-device { @apply relative flex w-full justify-center; }
+  .app-tour-device[data-device='computer'] { @apply self-center pb-6; }
+  .app-tour-device[data-device='computer'] .app-tour-arrow { @apply bottom-0 top-auto mt-0; }
   .app-tour-text { @apply w-full shrink-0 px-6 text-center; }
   .app-tour-track img { @apply h-full w-full shrink-0 object-cover object-top; }
   .app-tour-dots { @apply flex shrink-0 gap-1.5; }
@@ -1182,13 +1186,30 @@ button.branch-compact[role='combobox'] { position: relative; width: auto; min-wi
   .form-test-devices { @apply flex items-center gap-0.5 self-start rounded-md bg-white p-0.5 dark:bg-background; }
   .form-test-stage { @apply flex justify-center rounded-lg bg-gray-100 p-4 dark:bg-muted; }
   .form-test-layout .form-test-stage { @apply lg:flex-1; }
-  /* phone mockup (bezel + island, after aoosocial PreviewFrame): the screen is always a real 390×844 viewport;
-     FormTestFrame sets --device-scale so the whole device fits a short window (slot keeps the scaled size) */
-  .device-phone-slot { --device-w: calc(390px + 1.5rem); --device-h: calc(844px + 3.25rem); width: calc(var(--device-w) * var(--device-scale, 1)); height: calc(var(--device-h) * var(--device-scale, 1)); }
-  .device-phone { @apply relative bg-neutral-900 shadow-xl; width: var(--device-w); height: var(--device-h); padding: 2.5rem 0.75rem 0.75rem; border-radius: 3.25rem; transform: scale(var(--device-scale, 1)); transform-origin: top left; }
-  .device-phone-island { @apply absolute left-1/2 top-3 z-10 h-6 w-28 -translate-x-1/2 rounded-full bg-neutral-900; }
-  /* screen backdrop = bezel colour and clip-path, not border-radius on a white iframe: that left a white hairline round the curve */
-  .device-phone-screen { @apply block h-full w-full border-0 bg-neutral-900; clip-path: inset(0 round 2.5rem); }
+  /* device mockups at real size, shrunk by --device-scale (set by FormTestFrame / AppTour); the slot keeps the scaled
+     size so the page flows round it. Screen backdrop = bezel colour + clip-path, not border-radius on a white iframe:
+     that left a white hairline round the curve */
+  .device-slot { width: calc(var(--device-w) * var(--device-scale, 1)); height: calc(var(--device-h) * var(--device-scale, 1)); }
+  .device { @apply relative; width: var(--device-w); height: var(--device-h); transform: scale(var(--device-scale, 1)); transform-origin: top left; }
+  .device-screen { @apply relative block h-full w-full overflow-hidden bg-neutral-950; clip-path: inset(0 round var(--device-screen-r)); }
+  /* iPhone: metal edge, even black bezel, small island, 50px status bar + a 390x798 page */
+  .device-slot[data-device='phone'] { --device-w: 418px; --device-h: 876px; --device-screen-r: 3.375rem; }
+  .device-phone { @apply bg-neutral-950 p-3.5 shadow-xl; border-radius: 4.25rem; box-shadow: inset 0 0 0 1.5px #55565b, inset 0 0 0 4px #b9bbc1, inset 0 0 0 5px #4a4b50, 0 24px 48px -16px rgb(0 0 0 / 0.35); }
+  .device-phone::before, .device-phone::after { content: ''; @apply absolute w-1; }
+  .device-phone::before { left: -3px; top: 150px; height: 214px; border-radius: 3px 0 0 3px; background: linear-gradient(#8d8f95 0 34px, transparent 34px 60px, #8d8f95 60px 124px, transparent 124px 150px, #8d8f95 150px); }
+  .device-phone::after { right: -3px; top: 232px; height: 104px; border-radius: 0 3px 3px 0; background: #8d8f95; }
+  .device-phone-island { @apply absolute left-1/2 z-20 -translate-x-1/2 rounded-full bg-black; top: 13px; width: 92px; height: 27px; }
+  /* clock and battery turn dark on a light page and light on a dark one by themselves */
+  .device-phone-status { @apply pointer-events-none absolute inset-x-0 top-0 z-10 flex items-center justify-between pl-11 pr-9 font-semibold text-white; height: 50px; font-size: 17px; mix-blend-mode: difference; }
+  .device-phone-status span { @apply flex items-center gap-1.5; }
+  .device-phone-status svg { @apply size-5; }
+  .device-phone-page { @apply absolute inset-x-0 bottom-0 block w-full border-0 bg-white; top: 50px; height: 798px; }
+  .device-phone-top { @apply absolute inset-x-0 top-0 bg-white; height: 50px; }
+  /* computer: 1024x640 screen on a stand */
+  .device-slot[data-device='computer'] { --device-w: 1052px; --device-h: 796px; --device-screen-r: 0.5rem; }
+  .device-computer-panel { @apply rounded-3xl bg-neutral-950 p-3.5; height: 668px; box-shadow: inset 0 0 0 2px #6d6f75, 0 24px 48px -16px rgb(0 0 0 / 0.35); }
+  .device-computer-neck { @apply mx-auto; width: 190px; height: 104px; background: linear-gradient(#85878d, #c9cbd0 45%); clip-path: polygon(8% 0, 92% 0, 100% 100%, 0 100%); }
+  .device-computer-foot { @apply mx-auto rounded-t-xl; width: 330px; height: 24px; background: linear-gradient(#dcdde1, #a4a6ac); }
   .device-desktop-screen { @apply block w-full border-0 bg-white shadow-md rounded-lg; height: 80vh; }
 }
 
