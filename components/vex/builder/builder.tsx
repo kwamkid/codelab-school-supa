@@ -426,6 +426,13 @@ export default function Builder() {
             </Button>
           </Tooltip>
         </div>
+        {motion && (
+          <>
+            <span className="preview-badge"><Play /> Preview Mode</span>
+            <Tooltip label="กลับท่าเริ่มต้น" box="inline-flex"><Button variant="ghost" className="px-3" aria-label="กลับท่าเริ่มต้น" onClick={() => eng().resetMotion()}><RotateCcw /><span className="hidden md:inline">เริ่มใหม่ <span className="font-normal">Reset</span></span></Button></Tooltip>
+            <Tooltip label="กลับไปต่อโมเดล (Esc)" box="inline-flex"><Button className="px-3 sm:px-5" aria-label="ปิด Preview Mode" onClick={() => eng().stopMotion()}><X /><span>ปิด <span className="hidden sm:inline">Preview Mode</span></span></Button></Tooltip>
+          </>
+        )}
         {!showing && (
           <>
             <Tooltip label="เริ่มโมเดลเปล่า ไม่บันทึกอันเดิม" box="inline-flex"><Button variant="ghost" className="px-3" aria-label="ใหม่" onClick={() => startNew(doc.system)}><FilePlus2 /><span className="hidden sm:inline">ใหม่</span></Button></Tooltip>

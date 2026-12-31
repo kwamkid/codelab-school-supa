@@ -2,11 +2,12 @@
 
 // Motion mode controls: hold a button and the motors move the model. Shows the gears and chains the power goes through.
 
-import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
-import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, RotateCcw, X } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
+import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Keyboard } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Tooltip } from '@/components/ui/tooltip'
 import type { Stage } from '@/lib/vex/motion'
+import { assignKey, canUseKey, controlSlots, keyName, loadKeys, resolveKeys, saveKeys } from '@/lib/vex/motion-keys'
 import type { BuilderEngine, BuilderState } from './engine'
 
 type Motion = NonNullable<BuilderState['motion']>
@@ -19,8 +20,6 @@ const KIND = {
   spin: { label: 'มอเตอร์', en: 'Motor', on: ['หมุนไป', 'Forward'], off: ['หมุนกลับ', 'Reverse'] },
 } as const
 const STAGE = { gear: 'เฟือง', chain: 'โซ่', belt: 'สายพาน' } as const
-/** Keys of the first four controls: on, off */
-const KEYS = [['KeyQ', 'KeyA'], ['KeyW', 'KeyS'], ['KeyE', 'KeyD'], ['KeyR', 'KeyF']]
 const ARROWS: Record<string, [number, number]> = { ArrowUp: [1, 0], ArrowDown: [-1, 0], ArrowLeft: [0, 1], ArrowRight: [0, -1] }
 
 const round = (n: number, digits = 1) => Number(n.toFixed(n >= 20 ? 0 : digits)).toLocaleString('th-TH')
@@ -32,7 +31,7 @@ function trainText(train: Stage[], ratio: number) {
 }
 
 /** Runs while it is held down: finger, mouse or Space / Enter. */
-function HoldButton({ label, hint, disabled, onHold, children }: { label: string; hint?: string; disabled?: boolean; onHold: (down: boolean) => void; children: ReactNode }) {
+function HoldButton({ label, hint, disabled, lit, onHold, children }: { label: string; hint?: string; disabled?: boolean; lit?: boolean; onHold: (down: boolean) => void; children: ReactNode }) {
   const down = useRef(false)
   const set = (now: boolean) => {
     if (down.current === now) return
@@ -45,7 +44,7 @@ function HoldButton({ label, hint, disabled, onHold, children }: { label: string
   return (
     <Tooltip label={hint ?? ''} box="inline-flex">
       <Button
-        variant="outline" className="motion-key" aria-label={label} data-end={disabled}
+        variant="outline" className="motion-key" aria-label={label} data-end={disabled} data-lit={lit}
         onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); set(true) }}
         onPointerUp={() => set(false)} onPointerCancel={() => set(false)} onLostPointerCapture={() => set(false)}
         onKeyDown={(e) => { if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); set(true) } }}
@@ -109,8 +108,37 @@ export function MotionBar({ motion, engine }: { motion: Motion; engine: () => Bu
   })
   const count = controls.length
   const [keys, setKeys] = useState({ ahead: 0, left: 0 })
+  const [lit, setLit] = useState<string[]>([])
 
-  // Keyboard: arrows drive, Q/A W/S E/D R/F run the controls
+  // Own keys: which control answers to which key
+  const kinds = controls.map((c) => c.kind).join()
+  const slots = useMemo(() => controlSlots(kinds ? kinds.split(',') : []), [kinds])
+  const [chosen, setChosen] = useState(loadKeys)
+  const map = useMemo(() => resolveKeys(slots, chosen), [slots, chosen])
+  const [editing, setEditing] = useState(false)
+  const [asking, setAsking] = useState<{ at: number; side: 0 | 1; bad?: boolean } | null>(null)
+  const choose = (next: typeof chosen | null) => {
+    saveKeys(next)
+    setChosen(next ?? {})
+    setAsking(null)
+  }
+  const answer = useRef<(e: KeyboardEvent) => void>(() => {})
+  answer.current = (e) => {
+    if (!asking || ['Shift', 'Control', 'Alt', 'Meta'].includes(e.key)) return
+    e.preventDefault()
+    e.stopImmediatePropagation()
+    if (e.code === 'Escape') return setAsking(null)
+    if (!canUseKey(e.code)) return setAsking({ ...asking, bad: true })
+    choose({ ...chosen, ...assignKey(slots, map, asking.at, asking.side, e.code) })
+  }
+  // Before every other key listener of the page, so the new key does not also do something
+  useEffect(() => {
+    const on = (e: KeyboardEvent) => answer.current(e)
+    window.addEventListener('keydown', on, true)
+    return () => window.removeEventListener('keydown', on, true)
+  }, [])
+
+  // Keyboard: arrows drive, the chosen keys run the controls
   useEffect(() => {
     const steer = () => {
       let ahead = 0
@@ -120,13 +148,14 @@ export function MotionBar({ motion, engine }: { motion: Motion; engine: () => Bu
       setKeys({ ahead, left })
     }
     const press = (code: string, down: boolean) => {
-      const at = KEYS.findIndex((pair) => pair.includes(code))
-      if (!ARROWS[code] && (at < 0 || at >= count)) return false
+      const at = map.findIndex((pair) => pair?.includes(code))
+      if (!ARROWS[code] && at < 0) return false
       if (down === pressed.current.has(code)) return true
       if (down) pressed.current.add(code)
       else pressed.current.delete(code)
       if (ARROWS[code]) steer()
-      else engine().holdControl(at, down ? (KEYS[at][0] === code ? 1 : -1) : 0)
+      else engine().holdControl(at, down ? (map[at]![0] === code ? 1 : -1) : 0)
+      setLit(Array.from(pressed.current))
       return true
     }
     const onDown = (e: KeyboardEvent) => {
@@ -139,11 +168,12 @@ export function MotionBar({ motion, engine }: { motion: Motion; engine: () => Bu
     window.addEventListener('keyup', onUp)
     window.addEventListener('blur', drop)
     return () => {
+      drop()
       window.removeEventListener('keydown', onDown)
       window.removeEventListener('keyup', onUp)
       window.removeEventListener('blur', drop)
     }
-  }, [engine, count])
+  }, [engine, map])
 
   return (
     <div className="motion-stage">
@@ -154,14 +184,19 @@ export function MotionBar({ motion, engine }: { motion: Motion; engine: () => Bu
         </div>
       )}
       <div className="guide-card motion-card">
-        <p className="motion-title">{count ? 'กดค้าง Hold' : 'ลองขยับ Preview'}</p>
+        {count > 0 && (
+          <div className="motion-title">
+            <p>{asking ? (asking.bad ? 'ใช้ได้เฉพาะตัวอักษรกับตัวเลข (ยกเว้น H)' : 'กดคีย์ที่ต้องการบนคีย์บอร์ด') : editing ? 'เลือกปุ่มที่จะเปลี่ยนคีย์' : 'กดค้าง Hold'}</p>
+            {editing && Object.keys(chosen).length > 0 && <Button variant="ghost" size="sm" className="motion-keyset" onClick={() => choose(null)}>ค่าเดิม</Button>}
+            <Button variant={editing ? 'default' : 'ghost'} size="sm" className="motion-keyset" onClick={() => { setEditing(!editing); setAsking(null) }}><Keyboard /> {editing ? 'เสร็จ' : 'ตั้งคีย์ Keys'}</Button>
+          </div>
+        )}
         {!count && !drive && !air.length && <p className="guide-note">ยังไม่มีอะไรให้ขยับ ต่อเพลาเข้ากับมอเตอร์ก่อน แล้วใส่ล้อ เฟือง หรือแขนบนเพลานั้น</p>}
         <div className="motion-rows">
           {airless.map((a, i) => <p key={i} className="guide-note"><span className="font-semibold">{a.name} ยังไม่ขยับ</span>: {a.missing.join(' · ')}</p>)}
           {leaks.map((text) => <p key={text} className="guide-note">{text}</p>)}
           {controls.map((c, i) => {
             const run = (way: Way) => (down: boolean) => engine().holdControl(i, down ? way : 0)
-            const key = (n: 0 | 1) => (KEYS[i] ? `คีย์ ${KEYS[i][n].slice(3)}` : undefined)
             const { on, off, en } = KIND[c.kind]
             return (
               <div key={i} className="motion-row">
@@ -170,18 +205,24 @@ export function MotionBar({ motion, engine }: { motion: Motion; engine: () => Bu
                   <p className="motion-train">{c.kind === 'piston' ? `ก้านสูบออก ${c.stroke} มม.${c.group > 1 ? ` · ${c.group} กระบอก` : ''} · หยุดกลางทางไม่ได้` : trainText(c.train, c.ratio)}{c.rpm > 0 && ` · ${round(c.rpm)} รอบ/นาที`}{c.motors > 1 && ` · มอเตอร์ ${c.motors} ตัว`}</p>
                 </div>
                 <div className="motion-keys">
-                  {([[1, on], [-1, off]] as const).map(([way, [th, english]], n) => (
-                    <HoldButton key={way} label={`${names[i]} ${th}`} hint={key(n as 0 | 1)} disabled={c.stuck === way} onHold={run(way)}><span>{th}</span><span className="motion-en">{english}</span></HoldButton>
-                  ))}
+                  {([[1, on, 0], [-1, off, 1]] as const).map(([way, [th, english], side]) => {
+                    const code = map[i]?.[side]
+                    const cap = code ? <kbd className="motion-cap">{keyName(code)}</kbd> : null
+                    if (editing) {
+                      const mine = asking?.at === i && asking.side === side
+                      return (
+                        <Button key={`${way}-key`} variant="outline" className="motion-key" data-lit={mine} aria-label={`เปลี่ยนคีย์ ${names[i]} ${th}`} onClick={() => setAsking(mine ? null : { at: i, side })}>
+                          <span>{th}</span>{mine ? <span className="motion-en">กดคีย์...</span> : cap ?? <span className="motion-en">ยังไม่มีคีย์</span>}
+                        </Button>
+                      )
+                    }
+                    return <HoldButton key={way} label={`${names[i]} ${th}`} hint={code && `คีย์ ${keyName(code)}`} lit={!!code && lit.includes(code)} disabled={c.stuck === way} onHold={run(way)}><span>{th}{cap}</span><span className="motion-en">{english}</span></HoldButton>
+                  })}
                 </div>
               </div>
             )
           })}
           {drive && <p className="motion-train px-1">ล้อ Wheels · {trainText(drive.train, drive.ratio)}{drive.speed > 0 && ` · เร็วสุด ${round(drive.speed, 2)} ม./วินาที`}{drive.motors > 1 && ` · มอเตอร์ ${drive.motors} ตัว`}</p>}
-        </div>
-        <div className="guide-close">
-          <Tooltip label="กลับท่าเริ่มต้น"><Button variant="ghost" size="icon" aria-label="กลับท่าเริ่มต้น" onClick={() => engine().resetMotion()}><RotateCcw /></Button></Tooltip>
-          <Tooltip label="ปิด (Esc)"><Button variant="ghost" size="icon" aria-label="ปิดโหมดขยับ" onClick={() => engine().stopMotion()}><X /></Button></Tooltip>
         </div>
       </div>
     </div>
