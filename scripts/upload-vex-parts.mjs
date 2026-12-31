@@ -1,5 +1,5 @@
 // Uploads the VEX parts library to the private bucket `vex-parts` (see migration 20261231_vex_parts_builder).
-//   node --env-file=.env.local scripts/upload-vex-parts.mjs ~/Projects/codelab/vex-parts [--force | --force-thumbs]
+//   node --env-file=.env.local scripts/upload-vex-parts.mjs ~/Projects/codelab/vex-parts [--force | --force-thumbs | --only=<id>,<id>]
 // Also packs the pictures of each set into one file (packs/<set>-<hash>.bin), so the app gets them all in one request:
 //   uint32 LE = length of the JSON that follows · JSON [[id, bytes], …] · the webp files one after the other. parts.json names the packs.
 // Folder = parts.json + glb/ (snap points baked in scene.extras.snap) + thumbs/. Files already in the bucket are skipped.
@@ -10,6 +10,7 @@ import { createClient } from '@supabase/supabase-js'
 
 const dir = process.argv[2]
 const force = process.argv.includes('--force')
+const only = process.argv.find((a) => a.startsWith('--only='))?.slice(7).split(',')
 const forceThumbs = process.argv.includes('--force-thumbs')
 const bucket = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.SUPABASE_SECRET_KEY, { auth: { persistSession: false } }).storage.from('vex-parts')
 const TYPES = { '.glb': 'model/gltf-binary', '.webp': 'image/webp', '.json': 'application/json', '.bin': 'model/gltf-binary' } // the bucket takes no other binary type
@@ -38,7 +39,7 @@ for (const set of ['iq', 'go', 'v5']) {
   catalog.packs[set] = name
 }
 made['parts.json'] = Buffer.from(JSON.stringify(catalog))
-const todo = parts.flatMap((p) => [`glb/${p.id}.glb`, `thumbs/${p.id}.webp`]).filter((f) => force || (forceThumbs && f.startsWith('thumbs/')) || !have.has(f))
+const todo = parts.flatMap((p) => [`glb/${p.id}.glb`, `thumbs/${p.id}.webp`]).filter((f) => force || only?.includes(f.replace(/^\w+\/|\.\w+$/g, '')) || (forceThumbs && f.startsWith('thumbs/')) || !have.has(f))
 const last = Object.keys(made) // parts.json comes after the packs it names
 let next = 0
 const failed = []

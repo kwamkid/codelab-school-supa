@@ -18,7 +18,7 @@ import { LoopShape } from './loop-shape'
 import { LINES, MAX_VIA, aroundOwn, cannotJoin, noPlug, plugAt, plugsFor, plugsOf, stockLength, linePath, stubOf, type LineEnd } from '@/lib/vex/lines'
 import { CYLINDERS, checkAir } from '@/lib/vex/pneumatics'
 import { loadPartModel, ROD, type PartModel } from '@/lib/vex/part-model'
-import type { BuildData, VexPart } from '@/lib/vex/parts'
+import type { BuildData, PlacedPart, VexPart } from '@/lib/vex/parts'
 import { familyOf, isJoined, joinMode, jointSegment, moveJoint, pullIn, rankJoints, restingQuat, SLIDE_STEP, solveJoin, type Joint, type JoinMode } from '@/lib/vex/snap'
 
 interface Placed {
@@ -690,6 +690,32 @@ export class BuilderEngine {
     this.fit()
     this.emit()
     return true
+  }
+
+  /** Add ready-placed parts beside the model (they stand on the floor around the middle). One part alone goes in the hand. */
+  async insert(parts: PlacedPart[]) {
+    if (this.busy || !parts.length) return
+    if (parts.length === 1) return this.take(parts[0].id)
+    this.cancel()
+    const mine = this.ticket
+    try {
+      await this.need(parts.map((p) => p.id))
+    } catch (e) {
+      this.onError(e instanceof Error ? e.message : 'โหลดชิ้นส่วนไม่สำเร็จ')
+      return
+    }
+    if (this.dead || mine !== this.ticket) return
+    const there = new T.Box3()
+    this.shown.forEach((s) => there.expandByObject(s.obj))
+    const fresh = parts.map((p) => ({ uid: this.nextUid++, id: p.id, p: new T.Vector3(...p.p), q: new T.Quaternion(...p.q).normalize() }))
+    if (!there.isEmpty()) {
+      const low = Math.min(...fresh.map((i) => i.p.x - Math.hypot(...this.models.get(i.id)!.size) / 2))
+      const by = Math.ceil((there.max.x + CELL * 2 - low) / FLOOR_STEP) * FLOOR_STEP
+      fresh.forEach((i) => { i.p.x += by })
+    }
+    this.commit([...this.items, ...fresh])
+    this.select(fresh.map((i) => i.uid))
+    this.fit()
   }
 
   undo() {

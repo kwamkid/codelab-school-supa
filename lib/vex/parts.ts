@@ -30,6 +30,12 @@ export interface VexPart {
   mat?: string[]
   /** lengths it can be cut to / ordered in */
   range?: string[]
+  /** what its skin looks like however it lies (lib/vex/shape.ts): finds the part in a CAD file */
+  sig?: [number, number, number, number]
+  /** made by us, not by VEX: imported from a CAD file (vex.own_parts) */
+  own?: boolean
+  /** taken off the shelf: still there for models that use it */
+  hidden?: boolean
 }
 
 export interface PartsCatalog {
@@ -56,6 +62,10 @@ export interface BuildData {
   s?: PartSystem
   parts: PlacedPart[]
 }
+
+/** Our own parts: category + id (<set>_own-<10 hex>) */
+export const OWN = 'own'
+export const OWN_ID_RE = /^(iq|go|v5)_own-[0-9a-f]{10}$/
 
 /** Sets whose parts go into a model of this set: IQ and GO share pins and pitch, V5 stands alone. */
 export const USABLE_IN: Record<PartSystem, PartSystem[]> = { iq: ['iq', 'go'], go: ['go', 'iq'], v5: ['v5'] }
@@ -97,6 +107,7 @@ export function filterParts(catalog: PartsCatalog, f: PartFilter): VexPart[] {
   const words = f.query.toLowerCase().split(/\s+/).filter(Boolean)
   const systems = Object.keys(PART_SYSTEMS)
   const found = catalog.parts.filter((p) => {
+    if (p.hidden) return false
     if (f.system !== ALL && p.s !== f.system) return false
     if (f.category !== ALL && p.c !== f.category) return false
     if (!words.length) return true

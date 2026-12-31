@@ -22,6 +22,7 @@ const ICONS: Record<string, React.ReactNode> = {
   turntable: <><ellipse {...soft} cx="12" cy="15" rx="9.5" ry="4.5" /><ellipse {...soft} cx="12" cy="11" rx="6.5" ry="3" /><path d="M8 4.5a7 7 0 0 1 8 0M16.2 2v2.7h-2.7" /></>,
   panel: <><path {...soft} d="M3 18.5V9q0-3.5 3.5-3.5H21v13z" /><path d="M7 14.5h10" /></>,
   pneumatic: <><rect {...soft} x="2" y="8" width="13" height="8" rx="1.5" /><path d="M9 8v8M9 12h12M21 9.5v5M4.5 8V5M12.5 8V5" /></>,
+  own: <><path {...soft} d="m12 2.5 8.5 4.8v9.4L12 21.5l-8.5-4.8V7.3z" /><path d="M3.5 7.3 12 12l8.5-4.7M12 12v9.5" /></>,
   other: <><rect {...soft} x="3.5" y="3.5" width="7" height="7" rx="1.5" /><circle {...soft} cx="17" cy="7" r="3.5" /><path {...soft} d="m7 13.5 4 7H3z" /><rect {...soft} x="13.5" y="13.5" width="7" height="7" rx="3.5" /></>,
 }
 

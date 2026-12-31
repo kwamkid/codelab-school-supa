@@ -38,6 +38,24 @@ export function NameDialog({ open, rename, initial, saving, onClose, onSave }: {
   )
 }
 
+/** Picture, name and how many, one part per row */
+export function PartRows({ rows }: { rows: { part: VexPart; count: number }[] }) {
+  return (
+    <ul className="space-y-2">
+      {rows.map(({ part, count }) => (
+        <li key={part.id} className="flex items-center gap-3">
+          <PartPicture part={part} small />
+          <span className="min-w-0 flex-1">
+            <span className="block text-base">{part.name}</span>
+            <span className="block text-sm text-muted-foreground">{part.pn}</span>
+          </span>
+          <span className="num text-lg font-semibold">×{count}</span>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
 export interface LineRow {
   id: string
   from: string
@@ -71,18 +89,7 @@ export function PartsListDialog({ open, parts, lines, catalog, onClose }: { open
           <DialogTitle>ชิ้นส่วนที่ใช้</DialogTitle>
           <DialogDescription className="text-base">{formatNumber(parts.length)} ชิ้น จาก {formatNumber(rows.length)} แบบ</DialogDescription>
         </DialogHeader>
-        <ul className="space-y-2">
-          {rows.map(({ part, count }) => (
-            <li key={part.id} className="flex items-center gap-3">
-              <PartPicture part={part} small />
-              <span className="min-w-0 flex-1">
-                <span className="block text-base">{part.name}</span>
-                <span className="block text-sm text-muted-foreground">{part.pn}</span>
-              </span>
-              <span className="num text-lg font-semibold">×{count}</span>
-            </li>
-          ))}
-        </ul>
+        <PartRows rows={rows} />
         {lines.length > 0 && (
           <div className="space-y-2">
             <h3 className="text-base font-semibold">ความยาวสาย</h3>

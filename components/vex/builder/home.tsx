@@ -3,8 +3,9 @@
 // Start page of the builder: pick a set (GO · IQ · V5), go on with unsaved work, or open a saved model.
 
 import { useState } from 'react'
-import { Blocks, FolderOpen, Undo2 } from 'lucide-react'
+import { Blocks, FileInput, FolderOpen, Undo2 } from 'lucide-react'
 import { toast } from 'sonner'
+import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
 import { SectionLoading } from '@/components/ui/loading'
 import { Pill } from '@/components/ui/pill'
@@ -71,6 +72,7 @@ function ModelCard({ name, system, thumb, onOpen, children, time, actions }: Mod
 interface BuilderHomeProps {
   unfinished: Unfinished[]
   onStart: (s: PartSystem) => void
+  onImport: () => void
   onOpen: (id: string) => void
   onRenamed: (id: string, name: string) => void
   onDiscard: (key: Unfinished['key']) => void
@@ -79,7 +81,7 @@ interface BuilderHomeProps {
 
 const editedLabel = (at: number | null) => (at ? `แก้ล่าสุด ${thaiDateTimeLabel(new Date(at).toISOString())}` : 'เก็บไว้ในเครื่องนี้')
 
-export function BuilderHome({ unfinished, onStart, onOpen, onRenamed, onDiscard, onDeleted }: BuilderHomeProps) {
+export function BuilderHome({ unfinished, onStart, onImport, onOpen, onRenamed, onDiscard, onDeleted }: BuilderHomeProps) {
   const { data, loading, reload } = useAdminJson<{ builds: BuildRow[] }>('/api/admin/vex/builds')
   const [naming, setNaming] = useState<BuildRow | null>(null)
   const [saving, setSaving] = useState(false)
@@ -109,7 +111,7 @@ export function BuilderHome({ unfinished, onStart, onOpen, onRenamed, onDiscard,
   return (
     <div className="builder-home">
       <div className="builder-home-in">
-        <Section title="ต่อโมเดลใหม่ เลือกชุด VEX">
+        <Section title="ต่อโมเดลใหม่ เลือกชุด VEX" action={<Button variant="outline" onClick={onImport}><FileInput /> นำเข้าไฟล์ 3D</Button>}>
           <div className="set-grid">
             {SETS.map(([s, note]) => (
               <button key={s} type="button" className="press-flat set-card" aria-label={`ต่อโมเดลใหม่ด้วย ${PART_SYSTEMS[s]}`} onClick={() => onStart(s)}>

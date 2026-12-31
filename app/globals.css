@@ -1472,6 +1472,9 @@ button.branch-compact[role='combobox'] { position: relative; width: auto; min-wi
   .stick > svg:nth-of-type(4) { @apply left-1 top-1/2 -translate-y-1/2; }
   .stick-knob { @apply pointer-events-none absolute left-1/2 top-1/2 size-16 rounded-full bg-primary shadow-lg sm:size-24; transform: translate(calc(-50% + var(--stick-x, 0) * 65%), calc(-50% + var(--stick-y, 0) * 65%)); transition: transform 80ms ease-out; }
   /* start page */
+  /* Big "choose or drop a file" button */
+  .file-drop { @apply flex w-full flex-col items-center gap-1.5 rounded-2xl border-2 border-dashed border-border px-4 py-8 text-center text-base text-muted-foreground transition-colors hover:bg-muted; }
+  .file-drop[data-over='true'] { @apply border-primary bg-primary/10; }
   .builder-home { @apply absolute inset-0 z-30 overflow-y-auto bg-background; }
   .builder-home-in { @apply mx-auto max-w-6xl space-y-8 p-4 pb-12 md:p-8; }
   .set-grid { @apply grid grid-cols-3 gap-3 md:gap-5; }
