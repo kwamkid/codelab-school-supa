@@ -21,8 +21,8 @@
 - [x] Owner 1 Jan 2027: talked it over, students may use it because nothing is charged (no written copy filed here)
 - [x] Student login `/3d`: real student code + 6-digit PIN, built 2027-01-01 (see CLAUDE.md "Students' 3D builder")
 - [x] Builder row + PIN sheet in the parent app (home + family page)
-- [ ] Apply `supabase/migrations/20270101_vex_student_login.sql` to production BEFORE the code goes live: the staff model list filters on the new `builds.student_id` column and fails without it. Tested in a rolled-back transaction only
-- [ ] After that: merge branch `parent-portal` into main, then try once for real (set a PIN in the parent app, sign in at /3d, save a model)
+- [x] Migration `20270101_vex_student_login` applied to production 2027-01-01
+- [ ] Try once for real: set a PIN in the parent app, sign in at /3d, save a model
 
 ## 📊 Teacher attendance data — 2026-11-20
 - [x] Teachers "เช็ค" and "แพรวรุ่ง": sessions checked (Sep–Nov) but 0 students marked present/late — check whether these classes have no enrolled students or were all marked absent (`get_teacher_monthly_report`, attendance rows)
