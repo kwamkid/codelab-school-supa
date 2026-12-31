@@ -5,7 +5,8 @@
 
 import { useEffect, useState } from 'react'
 import { authFetch } from '@/lib/auth-fetch'
-import { systemOfPart, type PartSystem, type PartsCatalog } from './parts'
+import { OWN, systemOfPart, type PartSystem, type PartsCatalog, type VexPart } from './parts'
+import { baseOf } from './shape-mods'
 
 let catalog: Promise<PartsCatalog> | null = null
 
@@ -21,6 +22,27 @@ export function loadCatalog(): Promise<PartsCatalog> {
       throw e
     })
   return catalog
+}
+
+// Parts of our own come and go while the page is open: everyone who shows the catalogue listens.
+const listeners = new Set<(c: PartsCatalog) => void>()
+export function onCatalogChange(fn: (c: PartsCatalog) => void) {
+  listeners.add(fn)
+  return () => void listeners.delete(fn)
+}
+async function change(edit: (parts: VexPart[]) => VexPart[]) {
+  const now = await loadCatalog()
+  const next: PartsCatalog = { ...now, cats: now.cats.some(([k]) => k === OWN) ? now.cats : [...now.cats, [OWN, 'ชิ้นของเรา']], parts: edit(now.parts) }
+  catalog = Promise.resolve(next)
+  listeners.forEach((fn) => fn(next))
+}
+export const addToCatalog = (made: VexPart[]) => change((parts) => [...parts, ...made])
+export const updateInCatalog = (id: string, patch: Partial<VexPart>) => change((parts) => parts.map((p) => (p.id === id ? { ...p, ...patch } : p)))
+/** Read it again: a model may use a part somebody added after this page was opened. */
+export async function reloadCatalog() {
+  catalog = null
+  const next = await loadCatalog()
+  listeners.forEach((fn) => fn(next))
 }
 
 const MARGIN_MS = 10 * 60_000
@@ -100,7 +122,11 @@ export function loadPictures(system: PartSystem): Promise<void> {
   return job
 }
 
-export function usePartThumb(id: string): string | null {
+export const rememberPicture = (id: string, url: string) => void pictures.set(id, url)
+
+/** A cut or bent part shows the picture of the whole one. */
+export function usePartThumb(partId: string): string | null {
+  const id = baseOf(partId)
   const [url, setUrl] = useState<string | null>(() => pictures.get(id) ?? null)
   useEffect(() => {
     let alive = true

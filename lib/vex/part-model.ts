@@ -1,12 +1,14 @@
 // lib/vex/part-model.ts — GLB of one part → scene + joints, cached per id. Pulls in three.js: import it lazily.
 
-import { BufferGeometry, Color, CylinderGeometry, Float32BufferAttribute, Mesh, Vector3, type Group, type MeshStandardMaterial } from 'three'
+import { BufferGeometry, Color, DoubleSide, CylinderGeometry, Float32BufferAttribute, Mesh, Vector3, Group, type MeshStandardMaterial } from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
+import { toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
 import { EXTRA_JOINTS, OWN_JOINTS } from './extra-joints'
 import { partFileUrl } from './part-files'
 import { partTint, type VexPart } from './parts'
 import { CYLINDERS, type CylinderSpec } from './pneumatics'
+import { applyMods, baseOf, isChanged, parseMods, type Changed } from './shape-mods'
 import { familyOf, parseJoints, type Joint } from './snap'
 
 export interface PartModel {
@@ -15,6 +17,8 @@ export interface PartModel {
   scene: Group
   joints: Joint[]
   size: [number, number, number]
+  /** cut, bent or stretched part: where its material went */
+  frameAt?: Changed['frameAt']
 }
 
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
@@ -58,10 +62,37 @@ function splitRod(scene: Group, { shoulder, stroke, r }: CylinderSpec) {
 
 const models = new Map<string, Promise<PartModel>>()
 
+/** Triangles of a mesh in the part's own space. */
+export function meshTris(mesh: Mesh): Float32Array {
+  const { position } = mesh.geometry.attributes
+  const ix = mesh.geometry.index
+  const out = new Float32Array((ix ?? position).count * 3)
+  const v = new Vector3()
+  for (let i = 0; i * 3 < out.length; i++) v.fromBufferAttribute(position, ix ? ix.getX(i) : i).applyMatrix4(mesh.matrixWorld).toArray(out, i * 3)
+  return out
+}
+
+/** A part cut, bent or stretched: made from the model of the whole part. */
+export function changeModel(base: PartModel, part: VexPart): PartModel {
+  const meshes: Mesh[] = []
+  base.scene.updateMatrixWorld(true)
+  base.scene.traverse((o) => (o as Mesh).isMesh && meshes.push(o as Mesh))
+  const made = applyMods(meshes.map(meshTris), base.joints, base.size, parseMods(part.id))
+  const scene = new Group()
+  made.meshes.forEach((tris, i) => {
+    if (!tris.length) return
+    const g = toCreasedNormals(new BufferGeometry().setAttribute('position', new Float32BufferAttribute(tris, 3)), 0.5)
+    const m = (meshes[i].material as MeshStandardMaterial).clone()
+    m.side = DoubleSide
+    scene.add(new Mesh(g, m))
+  })
+  return { part, scene, joints: made.joints, size: made.size, frameAt: made.frameAt }
+}
+
 export function loadPartModel(part: VexPart): Promise<PartModel> {
   const hit = models.get(part.id)
   if (hit) return hit
-  const job = (async () => {
+  const job = isChanged(part.id) ? loadPartModel({ ...part, id: baseOf(part.id) }).then((base) => changeModel(base, part)) : (async () => {
     const url = await partFileUrl(`glb/${part.id}.glb`)
     if (!url) throw new Error(`โหลดโมเดล ${part.name} ไม่สำเร็จ`)
     const { scene } = await loader.loadAsync(url)

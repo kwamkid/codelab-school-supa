@@ -4,11 +4,11 @@
 // The model being built is kept in localStorage as a draft; unsaved work that is left for another model moves to
 // KEPT_KEY and stays on the start page, so nothing asks before starting or opening.
 
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { toast } from 'sonner'
 import {
-  Cable, Camera, Check, ChevronsDown, ChevronsUp, Copy, FilePlus2, FlipHorizontal2, FlipVertical2, Hand, Rotate3d, House, Layers, Link2, ListChecks,
+  Cable, Camera, Check, ChevronsDown, ChevronsUp, Copy, FileInput, FilePlus2, FlipHorizontal2, FlipVertical2, Hand, Rotate3d, House, Layers, Link2, ListChecks,
   Maximize, Move, Pencil, Play, Redo2, RotateCcw, RotateCw, Save, SaveAll, SkipForward, Spline, Trash2, Undo2, X, type LucideIcon,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -17,12 +17,14 @@ import { PageLoading } from '@/components/ui/loading'
 import { Tooltip } from '@/components/ui/tooltip'
 import { authFetch } from '@/lib/auth-fetch'
 import { LINES } from '@/lib/vex/lines'
+import { PartMap } from '@/lib/vex/shape-mods'
 import { LOOPS } from '@/lib/vex/loops'
-import { loadCatalog, loadPictures } from '@/lib/vex/part-files'
+import { loadCatalog, loadPictures, onCatalogChange, reloadCatalog } from '@/lib/vex/part-files'
 import { partCategories } from '@/lib/vex/part-groups'
 import { MIXED_BUILD, PART_SYSTEMS, PART_SYSTEM_LOGO, USABLE_IN, systemOfBuild, systemOfPart, type BuildData, type PartSystem, type PartsCatalog, type PlacedPart } from '@/lib/vex/parts'
 import { lineText, NameDialog, PartsListDialog, type LineRow } from './dialogs'
 import { BuilderEngine, type BuilderState } from './engine'
+import { ImportDialog } from './import-dialog'
 import { GuideBar } from './guide-bar'
 import { BuilderHome, renameBuild, type Unfinished } from './home'
 import { MotionBar } from './motion-bar'
@@ -91,7 +93,9 @@ const JOIN_TEXT = { peg: 'ต่อด้วยหมุด', axle: 'เสี�
 export default function Builder() {
   const params = useSearchParams()
   const [catalog, setCatalog] = useState<PartsCatalog | null>(null)
-  const byId = useMemo(() => new Map((catalog?.parts ?? []).map((p) => [p.id, p])), [catalog])
+  /** filled in place and never replaced: the engine holds on to it while parts of our own are added */
+  const [byId] = useState(() => new PartMap())
+  const loaded = !!catalog
   const box = useRef<HTMLDivElement>(null)
   const engine = useRef<BuilderEngine | null>(null)
   const eng = useCallback(() => engine.current!, [])
@@ -104,7 +108,8 @@ export default function Builder() {
   const [thumb, setThumb] = useState<string | null>(null)
   /** changes with every model started or opened: the parts bar starts over */
   const [round, setRound] = useState(0)
-  const [dialog, setDialog] = useState<'name' | 'rename' | 'list' | null>(null)
+  const [dialog, setDialog] = useState<'name' | 'rename' | 'list' | 'import' | null>(null)
+  const [dropped, setDropped] = useState<File | null>(null)
   /** when the model on the table was last changed */
   const [editedAt, setEditedAt] = useState<number | null>(null)
   const [lines, setLines] = useState<LineRow[]>([])
@@ -116,8 +121,13 @@ export default function Builder() {
   live.current = { doc, dirty, kept, editedAt }
 
   useEffect(() => {
-    loadCatalog().then(setCatalog).catch((e) => toast.error(e.message))
-  }, [])
+    const accept = (c: PartsCatalog) => {
+      c.parts.forEach((p) => byId.set(p.id, p))
+      setCatalog(c)
+    }
+    loadCatalog().then(accept).catch((e) => toast.error(e.message))
+    return onCatalogChange(accept)
+  }, [byId])
 
   // Part pictures of the set in use first, the others while nothing else is going on
   useEffect(() => {
@@ -141,6 +151,8 @@ export default function Builder() {
 
   /** Put a model on the table. False = could not be loaded, nothing changed. */
   const show = useCallback(async (d: Draft) => {
+    // somebody else's new part: this page does not know it yet
+    if (d.data.parts.some((p) => !p.on && !byId.get(p.id))) await reloadCatalog().catch(() => {})
     if (!(await engine.current?.open(d.data))) return false
     const { system, mixed } = systemOfBuild(d.data)
     if (mixed) toast.warning(MIXED_BUILD, { duration: 10_000 })
@@ -150,7 +162,7 @@ export default function Builder() {
     setRound((n) => n + 1)
     if (!d.data.parts.length) writeDraft(DRAFT_KEY, null)
     return true
-  }, [])
+  }, [byId])
 
   /** Leave the current model for another one; unsaved work is kept and one press brings it back. */
   const swap = useCallback(async (next: Draft) => {
@@ -186,7 +198,7 @@ export default function Builder() {
   // Engine + what to start with: ?id= → that model · ?part= → that part in hand · otherwise the start page
   const start = useRef({ id: params.get('id'), part: params.get('part') })
   useEffect(() => {
-    if (!catalog || !box.current) return
+    if (!loaded || !box.current) return
     const e = new BuilderEngine(box.current, byId, setState, (m) => toast.error(m))
     engine.current = e
     ;(async () => {
@@ -214,7 +226,7 @@ export default function Builder() {
       e.dispose()
       if (engine.current === e) engine.current = null
     }
-  }, [catalog, byId, fetchBuild, show, swap])
+  }, [loaded, byId, fetchBuild, show, swap])
 
   // Every change → unsaved
   useEffect(() => {
@@ -285,6 +297,14 @@ export default function Builder() {
   }
 
   const startNew = (system: PartSystem) => swap({ ...newDoc(system), dirty: false, data: { v: 1, s: system, parts: [] } })
+  const startImport = (file: File | null) => {
+    setDropped(file)
+    setDialog('import')
+  }
+  const openImported = async (system: PartSystem, name: string, parts: PlacedPart[]) => {
+    if (!(await swap({ ...newDoc(system), name, dirty: true, data: { v: 1, s: system, parts } }))) return
+    setEditedAt(Date.now())
+  }
   const openSaved = async (id: string) => {
     if (id === doc.id && state?.count) return setView('work') // already on the table, maybe with newer changes
     if (id === kept?.id) return resume.current()
@@ -414,7 +434,16 @@ export default function Builder() {
   if (kept) unfinished.push({ key: 'kept', id: kept.id, name: kept.name, system: systemOfBuild(kept.data).system, count: kept.data.parts.length, thumb: kept.thumb ?? null, at: kept.at ?? null, open: () => resume.current() })
 
   return (
-    <div className="builder">
+    <div
+      className="builder"
+      onDragOver={(e) => { if (e.dataTransfer.types.includes('Files')) e.preventDefault() }}
+      onDrop={(e) => {
+        const file = e.dataTransfer.files[0]
+        if (!file) return
+        e.preventDefault()
+        if (!dialog && !showing) startImport(file)
+      }}
+    >
       <header className="builder-head">
         <Tooltip label="หน้าแรก: เลือกชุด เปิดโมเดล" box="inline-flex">
           <Button variant="ghost" className="px-3" aria-label="หน้าแรก" onClick={goHome}><House /><img className="builder-logo" src={PART_SYSTEM_LOGO[doc.system]} alt={PART_SYSTEMS[doc.system]} /></Button>
@@ -436,6 +465,7 @@ export default function Builder() {
         {!showing && (
           <>
             <Tooltip label="เริ่มโมเดลเปล่า ไม่บันทึกอันเดิม" box="inline-flex"><Button variant="ghost" className="px-3" aria-label="ใหม่" onClick={() => startNew(doc.system)}><FilePlus2 /><span className="hidden sm:inline">ใหม่</span></Button></Tooltip>
+            <Tool icon={FileInput} label="นำเข้าไฟล์ 3D (STEP, STL, OBJ, 3MF, GLB)" onClick={() => startImport(null)} />
             {doc.id && <span className="hidden sm:inline-flex"><Tool icon={SaveAll} label="บันทึกเป็นโมเดลใหม่" onClick={() => setDialog('name')} disabled={!count || saving} /></span>}
             <Tooltip label="บันทึก (Ctrl+S)" box="inline-flex"><Button variant="ghost" className="px-3" aria-label="บันทึก" onClick={quickSave} disabled={!count || saving}><Save /><span className="hidden sm:inline">บันทึก</span></Button></Tooltip>
             <Tooltip label="ให้มอเตอร์ขยับแขน กริปเปอร์ และล้อ" box="inline-flex"><Button variant="outline" className="px-3 sm:px-5" aria-label="ลองขยับ" onClick={() => eng().startMotion()} disabled={count < 2 || state?.loading}><Play /><span className="hidden sm:inline">ลองขยับ <span className="font-normal">Preview</span></span></Button></Tooltip>
@@ -534,7 +564,7 @@ export default function Builder() {
       </div>
 
       {view === 'home' && (ready ? (
-        <BuilderHome unfinished={unfinished} onStart={startNew} onOpen={openSaved} onRenamed={renamed} onDiscard={discard} onDeleted={(id) => {
+        <BuilderHome unfinished={unfinished} onStart={startNew} onImport={() => startImport(null)} onOpen={openSaved} onRenamed={renamed} onDiscard={discard} onDeleted={(id) => {
           if (id === doc.id) { setDoc({ ...doc, id: null, canEdit: true }); setDirty(true) }
           if (kept?.id === id) keep({ ...kept, id: null, canEdit: true })
         }} />
@@ -542,6 +572,7 @@ export default function Builder() {
 
       <NameDialog open={dialog === 'name'} initial={doc.id ? `${doc.name} (สำเนา)` : doc.name} saving={saving} onClose={() => setDialog(null)} onSave={(name) => save(name, true)} />
       <NameDialog open={dialog === 'rename'} rename initial={doc.name} saving={saving} onClose={() => setDialog(null)} onSave={rename} />
+      <ImportDialog open={dialog === 'import'} file={dropped} parts={catalog.parts} model={view === 'work' ? { system: doc.system, count } : null} onClose={() => setDialog(null)} onInsert={(parts) => eng().insert(parts)} onNew={openImported} />
       <PartsListDialog open={dialog === 'list'} parts={list} lines={lines} catalog={byId} onClose={() => setDialog(null)} />
     </div>
   )
