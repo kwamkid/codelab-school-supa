@@ -83,6 +83,11 @@ const cached = (file: string) => {
   return hit && hit.exp - MARGIN_MS > Date.now() ? hit.url : null
 }
 
+/** Addresses that came another way (parent app: only the demo robot's files). */
+export function rememberFileUrls(urls: Record<string, string>, ttl: number) {
+  for (const [file, url] of Object.entries(urls)) cache.set(file, { url, exp: Date.now() + ttl * 1000 })
+}
+
 export function partFileUrl(file: string): Promise<string | null> {
   const hit = cached(file)
   if (hit) return Promise.resolve(hit)

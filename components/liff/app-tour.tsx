@@ -16,13 +16,23 @@ const SHOT_SIZE: Record<DeviceKind, { width: number; height: number }> = {
   computer: { width: 1536, height: 960 },
 }
 
-export function AppTour({ name, shots, device = 'phone' }: { name: string; shots: AppShot[]; device?: DeviceKind }) {
+/** Free height under the frame that `below` needs; less than that = it follows after the pictures */
+const BELOW_MIN = 250
+
+export function AppTour({ name, shots, device = 'phone', below }: {
+  name: string
+  shots: AppShot[]
+  device?: DeviceKind
+  /** something to try, in the empty space under a computer */
+  below?: React.ReactNode
+}) {
   const root = useRef<HTMLDivElement>(null)
   const stage = useRef<HTMLDivElement>(null)
   const room = useRef<HTMLDivElement>(null)
   const swipe = useRef<{ x: number; y: number } | null>(null)
   const [at, setAt] = useState(0)
   const last = shots.length - 1
+  const [belowAt, setBelowAt] = useState<'stage' | 'after' | null>(null)
 
   // screen asked for by arrow / swipe: the scroll position catches up without choosing another one on the way
   const asked = useRef<number | null>(null)
@@ -55,10 +65,16 @@ export function AppTour({ name, shots, device = 'phone' }: { name: string; shots
 
   useEffect(() => {
     let frame = 0
+    let width = 0
     const fit = () => {
       const { w, h } = DEVICE_SIZE[device]
       const fits = Math.min((room.current?.clientHeight ?? 0) / h, (room.current?.clientWidth ?? 0) / w)
-      stage.current?.style.setProperty('--device-scale', String(Math.min(MAX_SCALE, Math.max(0.2, fits))))
+      const scale = Math.min(MAX_SCALE, Math.max(0.2, fits))
+      stage.current?.style.setProperty('--device-scale', String(scale))
+      // decided once per width: the height changes while scrolling (browser bar)
+      if (width === window.innerWidth) return
+      width = window.innerWidth
+      setBelowAt((room.current?.clientHeight ?? 0) - h * scale >= BELOW_MIN ? 'stage' : 'after')
     }
     const onScroll = () => { frame ||= requestAnimationFrame(() => { frame = 0; followRef.current() }) }
     const onHand = () => { asked.current = null } // the parent scrolls again: follow them
@@ -107,7 +123,7 @@ export function AppTour({ name, shots, device = 'phone' }: { name: string; shots
         <div className="app-tour-dots" aria-hidden>
           {shots.map((s, i) => <span key={s.image} data-on={i === at} />)}
         </div>
-        <div ref={room} className="mx-3 flex min-h-0 flex-1 self-stretch">
+        <div ref={room} className="mx-3 flex min-h-0 flex-1 flex-col gap-4 self-stretch">
           <div className="app-tour-device" data-device={device}>
             <DeviceFrame kind={device}>
               <div className="app-tour-track h-full">
@@ -118,9 +134,11 @@ export function AppTour({ name, shots, device = 'phone' }: { name: string; shots
             {at > 0 && <button type="button" className="app-tour-arrow left-1" onClick={() => go(at - 1)} aria-label="ภาพก่อนหน้า"><ChevronLeft /></button>}
             {at < last && <button type="button" className="app-tour-arrow right-1" onClick={() => go(at + 1)} aria-label="ภาพถัดไป"><ChevronRight /></button>}
           </div>
+          {belowAt === 'stage' && below}
         </div>
       </div>
       {shots.slice(1).map((s) => <div key={s.image} className="app-tour-step" aria-hidden />)}
+      {belowAt === 'after' && below && <div className="app-tour-after">{below}</div>}
     </div>
   )
 }

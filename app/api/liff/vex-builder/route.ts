@@ -1,9 +1,9 @@
 // app/api/liff/vex-builder/route.ts — parent app: { action: 'data' } → kids who may use the 3D builder, with PIN ·
-// { action: 'renew', studentId } → a new PIN
+// { action: 'renew', studentId } → a new PIN · { action: 'demo' } → signed files of the demo robot
 
 import { NextRequest, NextResponse } from 'next/server'
 import { resolveLiffUser } from '@/lib/line/verify-liff-token'
-import { getBuilderKids, renewBuilderPin } from '@/lib/supabase/services/liff-vex-builder'
+import { getBuilderKids, getDemoFiles, renewBuilderPin } from '@/lib/supabase/services/liff-vex-builder'
 
 export const dynamic = 'force-dynamic'
 
@@ -12,6 +12,10 @@ export async function POST(request: NextRequest) {
     const body = await request.json()
     const user = await resolveLiffUser(request, body)
     if (!user) return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 })
+    if (body.action === 'demo') {
+      const demo = await getDemoFiles(user.lineUserId)
+      return demo ? NextResponse.json({ success: true, ...demo }) : NextResponse.json({ success: false, error: 'ไม่พบผู้ปกครอง' }, { status: 403 })
+    }
     if (body.action === 'renew' && !(await renewBuilderPin(user.lineUserId, String(body.studentId ?? '')))) {
       return NextResponse.json({ success: false, error: 'ไม่พบนักเรียนที่ลงคอร์ส VEX' }, { status: 400 })
     }

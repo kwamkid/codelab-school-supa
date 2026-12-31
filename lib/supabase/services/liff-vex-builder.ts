@@ -2,6 +2,8 @@
 // The PIN is made by us the first time the family looks (lib/vex/pin.ts).
 
 import { studentPins, studentsWithBuilder } from '@/lib/server/student-session'
+import { PART_URL_TTL_S, signPartFiles } from '@/lib/server/vex-parts'
+import { DEMO_FILES } from '@/lib/vex/demo-robot'
 import { createServiceClient } from '../server'
 import { getViewerContext, logLiffActivity } from './liff-data'
 
@@ -36,4 +38,10 @@ export async function renewBuilderPin(lineUserId: string, studentId: string): Pr
   await studentPins([studentId], viewer.actorName, true)
   await logLiffActivity(supabase, viewer, 'vex_builder.pin', { studentId })
   return true
+}
+
+/** Files of the demo robot (nothing else of the library) for a registered parent; null = not one. */
+export async function getDemoFiles(lineUserId: string) {
+  if (!(await getViewerContext(createServiceClient() as any, lineUserId))) return null
+  return { urls: await signPartFiles(DEMO_FILES), ttl: PART_URL_TTL_S }
 }

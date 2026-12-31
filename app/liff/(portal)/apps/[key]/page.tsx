@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button'
 import { CopyButton } from '@/components/ui/copy-button'
 import { AppTour } from '@/components/liff/app-tour'
 import { BuilderCode } from '@/components/liff/builder-code'
+import { RobotDemo } from '@/components/liff/robot-demo'
 import { useLiff } from '@/components/liff/liff-provider'
 import { LiffPageHeader } from '@/components/liff/page-header'
 import { useBuilderKids } from '@/hooks/useBuilderKids'
@@ -46,7 +47,7 @@ export default function LiffAppPage() {
           </div>
         )}
         {app?.key === VEX_3D && <BuilderAccess />}
-        {app && <AppTour name={app.name} shots={app.shots} device={app.device} />}
+        {app && <AppTour name={app.name} shots={app.shots} device={app.device} below={app.key === VEX_3D && <RobotDemo />} />}
       </div>
     </>
   )
