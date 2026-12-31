@@ -69,6 +69,7 @@ One table `ground x wheel kind -> {mu, mu_side, roll}`; grounds: foam tile, wood
 - Real controller: VEX's Virtual Driving Skills page takes an IQ gen 2 controller over USB-C through the browser's own connect window (VEX KB 32136521364244; on Windows it shows as "Communications Port", which points to Web Serial), so it can be done. The data format is not published: open question, needs one real controller on this Mac. V5 controller: nothing found yet. Web Serial = Chrome/Edge on a computer only, no iPad / iPhone.
 
 ## 7. Order
+Step 1 done 1 Jan 2027 (also rub / one-sided / loose axles from step 2; button "ค่าสแตทหุ่น", kept in `vex.builds.stats` on save). Lift, claw, toughness and V5 are not in it. All guesses sit at the top of `stats.ts` (`IQ_FIELD`, `WATTS`, `WEIGHT` with `est`, `SCALE`).
 1. `lib/vex/stats.ts` (pure) for IQ: mass, motors, ratio, speed, push, side hold, balance, warnings + stats card in the builder.
 2. Lift / claw / build-quality checks. 3. V5 motors. 4. First stage: race on foam tile, then grounds. 5. Lifting missions. 6. Weapons + HP. 7. Real controller.
 

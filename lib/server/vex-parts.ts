@@ -5,6 +5,7 @@ import { createServiceClient } from '@/lib/supabase/server'
 import { vexDb } from '@/lib/vex/supabase'
 import { MAX_VIA } from '@/lib/vex/lines'
 import { MAX_BUILD_PARTS, MIXED_BUILD, OWN, OWN_ID_RE, PART_SYSTEMS, systemOfBuild, systemOfPart, type BuildData, type PartSystem, type PartsCatalog, type VexPart } from '@/lib/vex/parts'
+import { cleanStats } from '@/lib/vex/stats'
 
 const BUCKET = 'vex-parts'
 export const PART_URL_TTL_S = 6 * 3600
@@ -150,10 +151,10 @@ export function newBuild(body: any) {
   const name = cleanBuildName(body?.name)
   if (!name) throw new Error('กรุณาตั้งชื่อโมเดล')
   const data = parseBuildData(body?.data)
-  return { name, data, thumb: cleanThumb(body?.thumb), part_count: data.parts.length }
+  return { name, data, thumb: cleanThumb(body?.thumb), stats: cleanStats(body?.stats), part_count: data.parts.length }
 }
 
-/** Client JSON { name?, data?, thumb? } → columns to change. */
+/** Client JSON { name?, data?, thumb?, stats? } → columns to change. */
 export function buildPatch(body: any) {
   const patch: Record<string, unknown> = {}
   if (body?.name !== undefined) {
@@ -166,6 +167,7 @@ export function buildPatch(body: any) {
     patch.updated_at = new Date().toISOString() // "last saved" on the card: a new name alone does not count
     patch.part_count = data.parts.length
     patch.thumb = cleanThumb(body.thumb)
+    patch.stats = cleanStats(body.stats)
   }
   if (!Object.keys(patch).length) throw new Error('ไม่มีข้อมูลให้แก้')
   return patch

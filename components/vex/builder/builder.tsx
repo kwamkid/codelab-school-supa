@@ -8,7 +8,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { useSearchParams } from 'next/navigation'
 import { toast } from 'sonner'
 import {
-  Cable, Camera, Check, ChevronsDown, ChevronsUp, Copy, FileInput, FilePlus2, FlipHorizontal2, FlipVertical2, Hand, Rotate3d, House, Layers, Link2, ListChecks,
+  Cable, Camera, Check, ChevronsDown, ChevronsUp, Copy, FileInput, FilePlus2, FlipHorizontal2, FlipVertical2, Gauge, Hand, Rotate3d, House, Layers, Link2, ListChecks,
   Maximize, Move, Pencil, Play, Redo2, RotateCcw, RotateCw, Save, SaveAll, Scissors, SkipForward, Spline, Trash2, Undo2, X, type LucideIcon,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -19,6 +19,7 @@ import { authFetch } from '@/lib/auth-fetch'
 import { vexApi } from '@/lib/vex/builder-api'
 import { LINES } from '@/lib/vex/lines'
 import { PartMap } from '@/lib/vex/shape-mods'
+import type { RobotStats } from '@/lib/vex/stats'
 import { LOOPS } from '@/lib/vex/loops'
 import { loadCatalog, loadPictures, onCatalogChange, reloadCatalog } from '@/lib/vex/part-files'
 import { partCategories } from '@/lib/vex/part-groups'
@@ -31,6 +32,7 @@ import { BuilderHome, renameBuild, type Unfinished } from './home'
 import { MotionBar } from './motion-bar'
 import { PartsBar } from './parts-bar'
 import { ShopBar } from './shop-bar'
+import { StatsDialog } from './stats-dialog'
 
 const STAFF_DRAFT_KEY = 'vex-builder-draft'
 const STAFF_KEPT_KEY = 'vex-builder-kept'
@@ -119,12 +121,13 @@ export default function Builder({ student, top }: BuilderProps) {
   const [thumb, setThumb] = useState<string | null>(null)
   /** changes with every model started or opened: the parts bar starts over */
   const [round, setRound] = useState(0)
-  const [dialog, setDialog] = useState<'name' | 'rename' | 'list' | 'import' | null>(null)
+  const [dialog, setDialog] = useState<'name' | 'rename' | 'list' | 'import' | 'stats' | null>(null)
   const [dropped, setDropped] = useState<File | null>(null)
   /** when the model on the table was last changed */
   const [editedAt, setEditedAt] = useState<number | null>(null)
   const [lines, setLines] = useState<LineRow[]>([])
   const [list, setList] = useState<PlacedPart[]>([])
+  const [stats, setStats] = useState<RobotStats | null>(null)
   const [saving, setSaving] = useState(false)
   const savingRef = useRef(false)
   const revision = state?.revision ?? 0
@@ -267,7 +270,7 @@ export default function Builder({ student, top }: BuilderProps) {
       const res = await authFetch(vexApi(target ? `/builds/${target}` : '/builds'), {
         method: target ? 'PATCH' : 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, data: { ...eng().data(), s: doc.system }, thumb: eng().snapshot() }),
+        body: JSON.stringify({ name, data: { ...eng().data(), s: doc.system }, thumb: eng().snapshot(), stats: eng().statsToSave() }),
       })
       const json = await res.json().catch(() => ({}))
       if (!res.ok) throw new Error(json.error || 'บันทึกไม่สำเร็จ')
@@ -508,6 +511,7 @@ export default function Builder({ student, top }: BuilderProps) {
             <Tool side="left" icon={Maximize} label="ดูทั้งโมเดล" onClick={() => eng().fit()} />
             {!showing && !student && <Tool side="left" icon={FileInput} label="นำเข้าไฟล์ 3D (STEP, STL, OBJ, 3MF, GLB)" onClick={() => startImport(null)} />}
             <Tool side="left" icon={ListChecks} label="ชิ้นส่วนที่ใช้" onClick={() => { setList(eng().data().parts); setLines(eng().lineLengths()); setDialog('list') }} disabled={!count} />
+            {!showing && doc.system !== 'v5' && <Tool side="left" icon={Gauge} label="ค่าสแตทหุ่น" onClick={() => { setStats(eng().stats()); setDialog('stats') }} disabled={count < 2 || state?.loading} />}
             <Tool side="left" icon={Camera} label="บันทึกเป็นรูป" onClick={picture} disabled={!count} />
           </div>
 
@@ -595,6 +599,7 @@ export default function Builder({ student, top }: BuilderProps) {
       <NameDialog open={dialog === 'rename'} rename initial={doc.name} saving={saving} onClose={() => setDialog(null)} onSave={rename} />
       <ImportDialog open={dialog === 'import'} file={dropped} parts={catalog.parts} model={view === 'work' ? { system: doc.system, count } : null} onClose={() => setDialog(null)} onInsert={(parts) => eng().insert(parts)} onNew={openImported} />
       <PartsListDialog open={dialog === 'list'} parts={list} lines={lines} catalog={byId} onClose={() => setDialog(null)} />
+      <StatsDialog open={dialog === 'stats'} stats={stats} onClose={() => setDialog(null)} onShow={(uids) => { setDialog(null); eng().point(uids) }} />
     </div>
   )
 }

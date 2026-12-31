@@ -10,7 +10,8 @@ import { TransformControls } from 'three/examples/jsm/controls/TransformControls
 import { overlaps, type Solid } from '@/lib/vex/collide'
 import { planGuide, type GuideStep } from '@/lib/vex/guide'
 import { fitLoop, LOOPS, wheelAxis, type LoopFit, type LoopWheel } from '@/lib/vex/loops'
-import { MotionSim, type Control, type DriveInfo, type MotionPart, type MotionPiston } from '@/lib/vex/motion'
+import { MotionSim, type Control, type DriveInfo, type MotionPiston } from '@/lib/vex/motion'
+import { robotStats, type RobotStats, type StatsPart } from '@/lib/vex/stats'
 import { Field } from './field'
 import { LineShape } from './line-shape'
 import { FloorGrid } from './floor-grid'
@@ -245,6 +246,8 @@ export class BuilderEngine {
   private frame = 0
   private loading = 0
   private revision = 0
+  /** stats of the model as it is */
+  private known: { at: number; stats: RobotStats | null } | null = null
   private ticket = 0
   private down: { x: number; y: number; id: number } | null = null
   private touches = 0
@@ -777,6 +780,7 @@ export class BuilderEngine {
     this.stopGuide()
     this.stopMotion()
     this.looping = null
+    this.known = null
     this.stopWiring()
     this.dropGhost()
     this.selected.clear()
@@ -1816,16 +1820,14 @@ export class BuilderEngine {
   }
 
   // ── motion: motors move the drawn model ──
-  startMotion() {
-    if (this.busy || this.items.length < 2) return
-    this.cancel()
-    this.select([])
+  /** The model as the motion solver wants it. */
+  private motionSim() {
     const solid = this.items.filter((i) => !i.on)
     const loops = this.items.filter((i) => i.on && LOOPS[i.id]) // an imported chain comes as loose links
     const place = new Map(solid.map((i, k) => [i.uid, k]))
-    const parts: MotionPart[] = solid.map((i) => {
+    const parts: StatsPart[] = solid.map((i) => {
       const part = this.catalog.get(i.id)!
-      return { name: part.name, c: part.c, p: i.p, q: i.q, joints: this.shown.get(i.uid)!.joints, size: this.models.get(i.id)!.size, tris: this.meshOf(i.id), soft: SOFT.test(part.name) }
+      return { id: i.id, name: part.name, c: part.c, p: i.p, q: i.q, joints: this.shown.get(i.uid)!.joints, size: this.models.get(i.id)!.size, tris: this.meshOf(i.id), soft: SOFT.test(part.name) }
     })
     // a cylinder is two parts here: what it is fixed by, and its rod
     const air = this.airNow()
@@ -1838,6 +1840,44 @@ export class BuilderEngine {
       return { body, rod: parts.push(rod) - 1, stroke, valve: a.valve, p: new T.Vector3(shoulder, 0, 0).applyQuaternion(q).add(p), n: new T.Vector3(-1, 0, 0).applyQuaternion(q) }
     })
     const sim = new MotionSim(parts, loops.map((i) => ({ id: i.id, a: place.get(i.on![0])!, b: place.get(i.on![1])! })), pistons)
+    return { sim, parts, solid, loops, air, pistons }
+  }
+
+  /** What the robot can do (IQ and GO parts); `warnings[].parts` are uids here. Worked out once per change. */
+  stats(): RobotStats | null {
+    if (this.known?.at === this.revision) return this.known.stats
+    let stats: RobotStats | null = null
+    if (this.items.length > 1 && !this.busy && !this.items.some((i) => i.id.startsWith('v5_'))) {
+      const { sim, parts, solid } = this.motionSim()
+      stats = robotStats(parts, sim)
+      stats.warnings.forEach((w) => { w.parts = w.parts.map((i) => solid[i].uid) })
+    }
+    this.known = { at: this.revision, stats }
+    return stats
+  }
+
+  /** The stats to keep with a saved model: parts by their place in data(). */
+  statsToSave(): RobotStats | null {
+    try {
+      const stats = this.stats()
+      const place = new Map(this.items.map((i, k) => [i.uid, k]))
+      return stats && { ...stats, warnings: stats.warnings.map((w) => ({ ...w, parts: w.parts.map((uid) => place.get(uid)!) })) }
+    } catch {
+      return null // a model must never fail to save because of its stats
+    }
+  }
+
+  /** Select these parts, for a warning of the stats. */
+  point(uids: number[]) {
+    this.cancel()
+    this.select(uids.filter((uid) => this.shown.has(uid)))
+  }
+
+  startMotion() {
+    if (this.busy || this.items.length < 2) return
+    this.cancel()
+    this.select([])
+    const { sim, solid, loops, air, pistons } = this.motionSim()
     this.motion = { sim, pistons, air: air.map((a) => ({ name: this.catalog.get(this.shown.get(a.uid)!.item.id)!.name, missing: a.missing, leaks: a.leaks })), uids: solid.map((i) => i.uid), loops: loops.map((i) => i.uid), held: new Map(), steer: { ahead: 0, left: 0 }, stuck: new Map(), frame: 0, last: 0, eye: new T.Vector3(), heading: 0, going: { ahead: 0, left: 0 }, top: { ahead: DRIVE_MM_S, left: TURN_RAD_S }, field: null, reach: 0 }
     if (sim.canDrive) {
       const { pivot } = sim.chassis

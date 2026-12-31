@@ -1616,6 +1616,15 @@ button.branch-compact[role='combobox'] { position: relative; width: auto; min-wi
   .stick-knob { @apply pointer-events-none absolute left-1/2 top-1/2 size-16 rounded-full bg-primary shadow-lg sm:size-24; transform: translate(calc(-50% + var(--stick-x, 0) * 65%), calc(-50% + var(--stick-y, 0) * 65%)); transition: transform 80ms ease-out; }
   /* start page */
   /* Bench: cut, bend or resize one part */
+  /* Robot stats: name + points, bar, the real figures under it */
+  .robot-stats { @apply grid gap-x-8 gap-y-4 sm:grid-cols-2; }
+  .robot-stat { @apply space-y-1; }
+  .robot-stat-head { @apply flex items-baseline justify-between gap-2 text-base font-semibold; }
+  .robot-stat-fact { @apply text-base leading-snug text-muted-foreground; }
+  .robot-tip { @apply flex w-full items-start gap-3 rounded-xl bg-muted p-3 text-left text-base leading-snug; }
+  .robot-tip[data-bad='true'] { @apply bg-amber-50 dark:bg-amber-950/40; }
+  .robot-tip > svg { @apply mt-0.5 size-5 shrink-0 text-muted-foreground; }
+  .robot-tip[data-bad='true'] > svg { @apply text-amber-600; }
   .shop-card { @apply pointer-events-auto flex w-full max-w-xl flex-col gap-2 rounded-2xl bg-card p-3 shadow-xl; }
   .shop-head { @apply flex items-center justify-between gap-2; }
   .shop-tools { @apply flex rounded-xl bg-muted p-1; }

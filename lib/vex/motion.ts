@@ -81,6 +81,19 @@ export interface DriveInfo {
   speed: number
 }
 
+/** A wheel on the floor and what turns it (stats.ts). */
+export interface WheelFact {
+  part: number
+  p: Vector3
+  /** its axle */
+  n: Vector3
+  r: number
+  /** place in driveGroups, -1 = rolls along */
+  group: number
+  train: Stage[]
+  ratio: number
+}
+
 interface Slide extends MotionPiston {
   a: number
   b: number
@@ -118,6 +131,7 @@ interface Mesh {
   rb: number
 }
 interface Wheel {
+  part: number
   body: number
   p: Vector3
   n: Vector3
@@ -205,6 +219,8 @@ export class MotionSim {
   canDrive = false
   /** what turns the wheels */
   driveInfo: DriveInfo | null = null
+  /** motors that turn wheels together: their part numbers, and the wheels (numbers in `wheels`) with their gears */
+  driveGroups: { motors: number[]; wheels: { wheel: number; train: Stage[]; ratio: number }[] }[] = []
   /** how far each chain or belt has run, mm (same order as the loops given) */
   travel: number[] = []
   private bodies: Body[] = []
@@ -575,7 +591,7 @@ export class MotionSim {
       if (!h || Math.abs(h.n.y) > 0.1) continue
       const r = Math.max(...p.size) / 2
       if (this.wheels.some((w) => w.body === body && w.p.distanceTo(p.p) < r / 2)) continue
-      this.wheels.push({ body, p: p.p.clone(), n: h.n.clone(), r })
+      this.wheels.push({ part: parts.indexOf(p), body, p: p.p.clone(), n: h.n.clone(), r })
     }
   }
 
@@ -805,9 +821,14 @@ export class MotionSim {
       if (this.wheels.some((w) => spin[w.body] > small * 0.02)) {
         this.canDrive = true
         group.forEach((k) => this.wheelDrives.add(k))
-        const w = this.wheels.filter((x) => spin[x.body] > small * 0.02).sort((x, y) => spin[y.body] - spin[x.body])[0]
-        const train = this.trainTo(i, w.body)
-        const ratio = train.length || w.body === this.drives[i].b ? this.byTeeth(train) : small / spin[w.body]
+        const wheels = this.wheels.flatMap((w, wheel) => {
+          if (spin[w.body] <= small * 0.02) return []
+          const train = this.trainTo(i, w.body)
+          return [{ wheel, train, ratio: train.length || w.body === this.drives[i].b ? this.byTeeth(train) : small / spin[w.body] }]
+        })
+        this.driveGroups.push({ motors: group.map((k) => this.drives[k].motor), wheels })
+        const { wheel, train, ratio } = [...wheels].sort((x, y) => spin[this.wheels[y.wheel].body] - spin[this.wheels[x.wheel].body])[0]
+        const w = this.wheels[wheel]
         const rpm = rpmOf(this.parts[this.drives[i].motor]) / ratio
         const motors = (this.driveInfo?.motors ?? 0) + group.length
         this.driveInfo = { motors, ratio, rpm, train, speed: (rpm / 60) * 2 * Math.PI * w.r / 1000 }
@@ -931,6 +952,20 @@ export class MotionSim {
   /** Against a wall: the wheels turned, the robot did not get further. */
   slip(to: Vector3) {
     this.at.copy(to)
+  }
+
+  /** Every wheel on the floor, for the stats. */
+  wheelFacts(): WheelFact[] {
+    return this.wheels.map((w, k) => {
+      const group = this.driveGroups.findIndex((g) => g.wheels.some((x) => x.wheel === k))
+      const by = this.driveGroups[group]?.wheels.find((x) => x.wheel === k)
+      return { part: w.part, p: w.p.clone(), n: w.n.clone(), r: w.r, group, train: by?.train ?? [], ratio: by?.ratio ?? 1 }
+    })
+  }
+
+  /** Do two parts always move as one? */
+  together(a: number, b: number) {
+    return this.bodyOf[a] === this.bodyOf[b]
   }
 
   /** What the camera follows: the middle of the wheels at the start, the way ahead there, and how far it has turned. */
