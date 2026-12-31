@@ -1079,10 +1079,19 @@ button.branch-compact[role='combobox'] { position: relative; width: auto; min-wi
   .liff-header-intro { @apply space-y-2 px-4 pb-5; }
   .liff-header-btn { @apply inline-flex size-11 shrink-0 items-center justify-center rounded-full text-white active:bg-white/20 disabled:opacity-60; }
   .liff-header-btn svg { @apply size-6; }
+  .liff-avatar { @apply grid size-9 place-items-center rounded-full bg-white/20 object-cover ring-2 ring-white; }
+  .liff-avatar svg { @apply size-5; }
+  /* icon of another CodeLab app in a row, same size as .tone-icon */
+  .app-icon { @apply size-11 shrink-0 rounded-xl object-cover; }
+  /* student code + PIN side by side, big enough to read out */
+  .login-code { @apply grid grid-cols-2 gap-3; }
+  .login-code dt { @apply text-muted-foreground; }
+  .login-code dd { @apply text-2xl font-bold tracking-wider; }
 
   /* home hero: greeting + CodeLab Man; the first card overlaps its lower edge */
   .liff-hero { @apply relative overflow-hidden bg-primary px-4 pb-16 text-white; padding-top: calc(env(safe-area-inset-top, 0px) + 1.125rem); }
-  .liff-hero-logo { @apply relative h-6 w-auto; }
+  .liff-hero-logo { @apply h-6 w-auto; }
+  .liff-hero-top { @apply relative z-10 -my-2 flex items-center justify-between; }
   .liff-hero-title { @apply relative mt-4 w-56 text-2xl font-bold leading-snug; overflow-wrap: anywhere; }
   .liff-hero-text { @apply relative mt-0.5 w-52 text-base; }
   .liff-hero-man { @apply pointer-events-none absolute -right-4 bottom-0 size-48 object-contain; }
@@ -1095,7 +1104,7 @@ button.branch-compact[role='combobox'] { position: relative; width: auto; min-wi
   .student-door { @apply min-h-full overflow-y-auto; background: hsl(var(--app-ground)); }
   .student-door-in { @apply mx-auto flex min-h-full w-full max-w-md flex-col justify-center gap-4 px-4 py-8; }
   .student-bar { @apply sticky top-0 z-10; }
-  /* 6-digit PIN: wide spaced digits, hidden while typing on a shared screen */
+  /* PIN: wide spaced characters, hidden while typing on a shared screen */
   .pin-input { @apply text-center text-xl font-semibold tracking-[0.5em]; }
   .pin-input[data-hidden='true'] { -webkit-text-security: disc; }
 

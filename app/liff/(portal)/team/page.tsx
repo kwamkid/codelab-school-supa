@@ -11,6 +11,7 @@
 // เลยเหลือที่ให้เนื้อหาน้อย. ใช้แถวเต็มความกว้างพื้นขาว คั่นด้วยเส้นบาง ๆ แทน
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useRouter } from 'next/navigation'
 import { useLiff } from '@/components/liff/liff-provider'
 import { liffFetch } from '@/lib/line/liff-fetch'
 import { Button } from '@/components/ui/button'
@@ -94,6 +95,7 @@ function CopyRow({ label, value }: { label: string; value: string }) {
 }
 
 export default function TeamPage() {
+  const router = useRouter()
   const { liff, profile } = useLiff()
   const { data, setData, loading, reload } = useTeamData()
   const members = useMemo(() => data?.members ?? [], [data])
@@ -246,7 +248,7 @@ export default function TeamPage() {
   if (loading && members.length === 0) {
     return (
       <>
-        <LiffPageHeader title="VEX" />
+        <LiffPageHeader title="ทีมแข่ง VEX" onBack={() => router.push('/liff/more')} />
         <div className="liff-body">
           <Skeleton className="h-8 w-40" />
           <div className="soft-card space-y-3 py-4"><Skeleton className="h-12 w-full" /><Skeleton className="h-12 w-full" /></div>
@@ -260,7 +262,7 @@ export default function TeamPage() {
   if (!member) {
     return (
       <>
-        <LiffPageHeader title="VEX" />
+        <LiffPageHeader title="ทีมแข่ง VEX" onBack={() => router.push('/liff/more')} />
         <div className="liff-body"><p className="soft-card soft-card-note">ยังไม่มีข้อมูลทีม</p></div>
       </>
     )
@@ -283,7 +285,7 @@ export default function TeamPage() {
 
   return (
     <>
-      <LiffPageHeader title="VEX" />
+      <LiffPageHeader title="ทีมแข่ง VEX" onBack={() => router.push('/liff/more')} />
       <div className="liff-body">
         {/* เลือกลูก — ชิปสีประจำตัวเด็ก (ตัวเดียวกับหน้าตารางเรียน) */}
         {members.length > 1 && (

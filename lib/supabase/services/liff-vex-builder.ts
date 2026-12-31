@@ -1,9 +1,7 @@
 // lib/supabase/services/liff-vex-builder.ts — parent app: which kids may use the 3D builder, and their PIN.
-// The PIN is stored hashed and can never be shown again, only replaced.
+// The PIN is made by us the first time the family looks (lib/vex/pin.ts).
 
-import { setStudentPin, studentsWithBuilder } from '@/lib/server/student-session'
-import { pinProblem } from '@/lib/vex/pin'
-import { vexDb } from '@/lib/vex/supabase'
+import { studentPins, studentsWithBuilder } from '@/lib/server/student-session'
 import { createServiceClient } from '../server'
 import { getViewerContext, logLiffActivity } from './liff-data'
 
@@ -11,14 +9,14 @@ export interface BuilderKid {
   id: string
   name: string
   code: string
-  hasPin: boolean
+  pin: string
 }
 
 async function family(lineUserId: string) {
   const supabase = createServiceClient() as any
   const viewer = await getViewerContext(supabase, lineUserId)
   if (!viewer) return { supabase, viewer, students: [] as any[] }
-  const { data, error } = await supabase.from('students').select('id, name, nickname, student_code, birthdate')
+  const { data, error } = await supabase.from('students').select('id, name, nickname, student_code')
     .eq('parent_id', viewer.parent.id).eq('is_active', true).order('birthdate')
   if (error) throw error
   const allowed = await studentsWithBuilder(data.map((s: any) => s.id))
@@ -27,21 +25,15 @@ async function family(lineUserId: string) {
 
 export async function getBuilderKids(lineUserId: string): Promise<BuilderKid[]> {
   const { students } = await family(lineUserId)
-  if (!students.length) return []
-  const { data, error } = await vexDb().from('student_logins').select('student_id').in('student_id', students.map((s) => s.id))
-  if (error) throw error
-  const set = new Set(data.map((r: any) => r.student_id))
-  return students.map((s) => ({ id: s.id, name: s.nickname || s.name, code: s.student_code, hasPin: set.has(s.id) }))
+  const pins = await studentPins(students.map((s) => s.id), 'system')
+  return students.map((s) => ({ id: s.id, name: s.nickname || s.name, code: s.student_code, pin: pins.get(s.id) ?? '' }))
 }
 
-/** Returns a Thai message when refused, else null. */
-export async function setBuilderPin(lineUserId: string, studentId: string, pin: string): Promise<string | null> {
+/** New PIN for one of the family's children; false = not theirs, or no VEX course. */
+export async function renewBuilderPin(lineUserId: string, studentId: string): Promise<boolean> {
   const { supabase, viewer, students } = await family(lineUserId)
-  const student = students.find((s) => s.id === studentId)
-  if (!viewer || !student) return 'ไม่พบนักเรียนที่ลงคอร์ส VEX'
-  const problem = pinProblem(pin, student.birthdate)
-  if (problem) return problem
-  await setStudentPin(studentId, pin, viewer.actorName)
+  if (!viewer || !students.some((s) => s.id === studentId)) return false
+  await studentPins([studentId], viewer.actorName, true)
   await logLiffActivity(supabase, viewer, 'vex_builder.pin', { studentId })
-  return null
+  return true
 }

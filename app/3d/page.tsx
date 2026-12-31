@@ -64,7 +64,7 @@ function SignIn({ onDone }: { onDone: (s: Student) => void }) {
             <Input id="code" value={code} onChange={(e) => setCode(e.target.value)} placeholder="เช่น CL0123" autoComplete="username" autoCapitalize="characters" spellCheck={false} maxLength={12} className="text-lg uppercase placeholder:normal-case" />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="pin" className="text-base">PIN 6 ตัว</Label>
+            <Label htmlFor="pin" className="text-base">PIN</Label>
             <div className="flex gap-1">
               <PinInput id="pin" value={pin} onChange={setPin} hidden={!shown} className="min-w-0 flex-1" />
               <Button type="button" variant="ghost" size="icon" aria-label={shown ? 'ซ่อน PIN' : 'ดู PIN'} onClick={() => setShown(!shown)}>{shown ? <EyeOff className="size-5" /> : <Eye className="size-5" />}</Button>
@@ -73,7 +73,7 @@ function SignIn({ onDone }: { onDone: (s: Student) => void }) {
           {error && <p role="alert" className="text-red-700">{error}</p>}
           <Button type="submit" size="lg" className="w-full" disabled={sending || !code.trim() || pin.length < 6}>{sending ? 'กำลังเข้า…' : 'เข้าเล่น'}</Button>
         </form>
-        <p className="text-center text-muted-foreground">ยังไม่มี PIN หรือลืม? ให้ผู้ปกครองตั้งใหม่ในแอป CodeLab ทาง LINE</p>
+        <p className="text-center text-muted-foreground">PIN อยู่ในแอป CodeLab ของผู้ปกครอง เมนู "เพิ่มเติม"</p>
       </div>
     </main>
   )

@@ -1,18 +1,18 @@
-// lib/vex/pin.ts — what a student's 6-digit PIN may be (used by the parent sheet and the server).
+// lib/vex/pin.ts — a student's PIN for the 3D builder: 6 letters + digits made by us, never chosen by anyone.
+// No 0 O 1 I L: they look alike when a child copies them.
 
 export const PIN_LENGTH = 6
-export const cleanPin = (v: unknown) => String(v ?? '').replace(/\D/g, '').slice(0, PIN_LENGTH)
+const LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ'
+const DIGITS = '23456789'
 
-/** Why this PIN is refused (Thai), or null. `birthdate` = YYYY-MM-DD. */
-export function pinProblem(pin: string, birthdate?: string | null): string | null {
-  if (!/^\d{6}$/.test(pin)) return `PIN ต้องเป็นตัวเลข ${PIN_LENGTH} ตัว`
-  const steps = new Set([...pin].slice(1).map((d, i) => Number(d) - Number(pin[i])))
-  const easy = (steps.size === 1 && [0, 1, -1].includes([...steps][0])) || /^(\d\d)\1\1$/.test(pin) || /^(\d{3})\1$/.test(pin)
-  if (easy) return 'PIN นี้เดาง่ายเกินไป ลองเลขอื่น'
-  if (birthdate) {
-    const [y, m, d] = birthdate.slice(0, 10).split('-')
-    const years = [y.slice(2), String(Number(y) + 543).slice(2)]
-    if (years.some((yy) => [d + m + yy, yy + m + d, m + d + yy].includes(pin))) return 'อย่าใช้วันเกิดเป็น PIN'
-  }
-  return null
+/** What was typed → capital letters and digits only */
+export const cleanPin = (v: unknown) => String(v ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, PIN_LENGTH)
+
+/** `pick(n)` = random whole number below n (the server passes crypto.randomInt). Letter-digit in turn: mixes both, spells no word. */
+export const makePin = (pick: (below: number) => number) => {
+  const first = pick(2)
+  return Array.from({ length: PIN_LENGTH }, (_, i) => {
+    const from = (i + first) % 2 ? DIGITS : LETTERS
+    return from[pick(from.length)]
+  }).join('')
 }

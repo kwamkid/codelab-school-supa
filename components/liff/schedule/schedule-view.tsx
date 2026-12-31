@@ -44,8 +44,8 @@ interface ScheduleData { events: any[]; students: any[] }
  * admin test page (app/form-test/leave, pattern lib/server/form-test.ts). `userKey` = who is viewing
  * (null = not ready yet); `call` decides where requests go.
  */
-export function ScheduleView({ call, userKey, onProfile, makeupHref = '/liff/makeup' }: {
-  call: LiffCall; userKey: string | null; onProfile?: () => void; makeupHref?: string
+export function ScheduleView({ call, userKey, onProfile, headerAction, makeupHref = '/liff/makeup' }: {
+  call: LiffCall; userKey: string | null; onProfile?: () => void; /** top right, e.g. the profile button */ headerAction?: React.ReactNode; makeupHref?: string
 }) {
   const router = useRouter()
   const confirm = useConfirm()
@@ -118,7 +118,7 @@ export function ScheduleView({ call, userKey, onProfile, makeupHref = '/liff/mak
 
   return (
     <>
-      <LiffPageHeader title="ตารางเรียน" />
+      <LiffPageHeader title="ตารางเรียน" action={headerAction} />
       <div className="liff-body">
         {!raw ? (
           failed

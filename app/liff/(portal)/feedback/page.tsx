@@ -11,6 +11,7 @@ import { StudentBadge, StudentChips } from '@/components/ui/student-badge'
 import { TeacherBadge } from '@/components/ui/teacher-badge'
 import { useLiff } from '@/components/liff/liff-provider'
 import { LiffPageHeader } from '@/components/liff/page-header'
+import { ProfileButton } from '@/components/liff/profile-button'
 import { LiffMore } from '@/components/liff/parts'
 import { usePageRefresh } from '@/hooks/usePageRefresh'
 import { liffFetch } from '@/lib/line/liff-fetch'
@@ -84,7 +85,7 @@ export default function WorkPage() {
 
   return (
     <>
-      <LiffPageHeader title="ผลงาน" />
+      <LiffPageHeader title="ผลงาน" action={<ProfileButton />} />
       <div className="liff-body">
         {!data ? (
           failed

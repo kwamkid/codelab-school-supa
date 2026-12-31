@@ -6,6 +6,7 @@
 import { useCallback, useEffect } from 'react'
 import { useLiff } from '@/components/liff/liff-provider'
 import { liffFetch } from '@/lib/line/liff-fetch'
+import { ProfileButton } from '@/components/liff/profile-button'
 import { ScheduleView } from '@/components/liff/schedule/schedule-view'
 
 export default function SchedulePage() {
@@ -25,5 +26,5 @@ export default function SchedulePage() {
     [profile?.userId]
   )
 
-  return <ScheduleView call={call} userKey={!liffLoading && isLoggedIn ? profile?.userId ?? null : null} />
+  return <ScheduleView headerAction={<ProfileButton />} call={call} userKey={!liffLoading && isLoggedIn ? profile?.userId ?? null : null} />
 }

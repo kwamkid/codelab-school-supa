@@ -9,11 +9,11 @@ import { CalendarSync, GraduationCap, MessageCircle, Trophy, UserPlus, WalletMin
 import { Button } from '@/components/ui/button'
 import { StudentBadge, StudentChips } from '@/components/ui/student-badge'
 import { useLiff } from '@/components/liff/liff-provider'
-import { BuilderRow } from '@/components/liff/builder-sheet'
 import { CourseCard } from '@/components/liff/course-card'
 import { DateBlock, LiffMore, LiffRow, LiffSection, ManBand, manSrc, type ManPose } from '@/components/liff/parts'
 import { PaySheet } from '@/components/liff/pay-sheet'
 import { RenewSheet } from '@/components/liff/renew-sheet'
+import { ProfileButton } from '@/components/liff/profile-button'
 import { TeamNext } from '@/components/liff/team-next'
 import { useFamilyCourses } from '@/hooks/useFamilyCourses'
 import { useHasTeam } from '@/hooks/useHasTeam'
@@ -51,8 +51,11 @@ function Hero({ title, text, pose = 'hello', children }: { title: React.ReactNod
     <header className="liff-hero">
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={manSrc(pose)} alt="" className="liff-hero-man" />
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/logo-white.svg" alt="CodeLab" className="liff-hero-logo brand-white" />
+      <div className="liff-hero-top">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/logo-white.svg" alt="CodeLab" className="liff-hero-logo brand-white" />
+        <ProfileButton />
+      </div>
       <h1 className="liff-hero-title">{title}</h1>
       <div className="liff-hero-text">{text}</div>
       {children && <div className="liff-hero-extra">{children}</div>}
@@ -315,8 +318,6 @@ function Dashboard() {
             </div>
           </div>
         ))}
-
-        <BuilderRow enabled={ready} />
 
         {works.length > 0 && (
           <LiffSection title="ผลงานล่าสุด" action={<LiffMore onClick={() => router.push('/liff/feedback')}>ดูทั้งหมด</LiffMore>}>

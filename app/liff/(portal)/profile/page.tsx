@@ -19,7 +19,6 @@ import { Pill } from '@/components/ui/pill'
 import { Skeleton } from '@/components/ui/skeleton'
 import { StudentBadge } from '@/components/ui/student-badge'
 import { useLiff } from '@/components/liff/liff-provider'
-import { BuilderRow } from '@/components/liff/builder-sheet'
 import { LiffPageHeader } from '@/components/liff/page-header'
 import { LiffMore, LiffRow, LiffSection, LineButton, ManBand } from '@/components/liff/parts'
 import { useFamilyCourses } from '@/hooks/useFamilyCourses'
@@ -27,6 +26,7 @@ import { usePageRefresh } from '@/hooks/usePageRefresh'
 import { allergyText } from '@/lib/allergy'
 import { liffFetch } from '@/lib/line/liff-fetch'
 import { openOaChat } from '@/lib/line/oa-chat'
+import { openOutside } from '@/lib/line/open-outside'
 import { shareToLine } from '@/lib/line/share'
 import type { Parent, Student } from '@/types/models'
 import { toast } from 'sonner'
@@ -244,11 +244,6 @@ function ProfileContent() {
   }
 
   // phone / map apps cannot open inside LINE's own page
-  const openOutside = (url: string) => {
-    if (url.startsWith('tel:')) window.location.href = url
-    else if (liff?.isInClient?.()) liff.openWindow({ url, external: true })
-    else window.open(url, '_blank', 'noopener')
-  }
 
   const selfField = (key: keyof typeof selfForm, label: string, placeholder: string, inputMode?: 'tel' | 'email') => (
     <div className="space-y-1">
@@ -330,7 +325,7 @@ function ProfileContent() {
   if (liffLoading || !authChecked || isLoadingData) {
     return (
       <>
-        <LiffPageHeader title="ครอบครัว" />
+        <LiffPageHeader title="ครอบครัว" onBack={() => navigateTo('/liff')} />
         <div className="liff-body">
           <div className="soft-card space-y-3 py-4"><Skeleton className="h-14 w-full" /><Skeleton className="h-14 w-full" /></div>
           <Skeleton className="h-7 w-40" />
@@ -345,7 +340,7 @@ function ProfileContent() {
   if (hasParent === null && loadFailed) {
     return (
       <>
-        <LiffPageHeader title="ครอบครัว" />
+        <LiffPageHeader title="ครอบครัว" onBack={() => navigateTo('/liff')} />
         <div className="liff-body">
           <div className="soft-card space-y-3 py-6 text-center">
             <p>โหลดข้อมูลไม่สำเร็จ</p>
@@ -381,6 +376,7 @@ function ProfileContent() {
     <>
       <LiffPageHeader
         title="ครอบครัว"
+        onBack={() => navigateTo('/liff')}
         action={<button type="button" className="liff-header-btn -mr-2.5" onClick={handleLogout} aria-label="ออกจากระบบ"><LogOut /></button>}
       />
 
@@ -493,15 +489,13 @@ function ProfileContent() {
           </LiffSection>
         )}
 
-        <BuilderRow enabled={hasParent === true} />
-
         <LiffSection title="ติดต่อโรงเรียน">
           <div className="soft-card">
             <LiffRow icon={MessageCircle} tone="green" title="แชทกับแอดมิน" onClick={() => openOaChat(liff, 'สอบถามค่ะ ')} />
             {branches.map((b) => (
               <Fragment key={b.id}>
-                {b.phone && <LiffRow icon={Phone} tone="blue" title={`โทรสาขา${b.name}`} text={b.phone} onClick={() => openOutside(`tel:${b.phone!.replace(/[^\d+]/g, '')}`)} />}
-                {b.lat != null && b.lng != null && <LiffRow icon={MapPin} tone="orange" title={`แผนที่สาขา${b.name}`} onClick={() => openOutside(`https://www.google.com/maps/search/?api=1&query=${b.lat},${b.lng}`)} />}
+                {b.phone && <LiffRow icon={Phone} tone="blue" title={`โทรสาขา${b.name}`} text={b.phone} onClick={() => openOutside(liff, `tel:${b.phone!.replace(/[^\d+]/g, '')}`)} />}
+                {b.lat != null && b.lng != null && <LiffRow icon={MapPin} tone="orange" title={`แผนที่สาขา${b.name}`} onClick={() => openOutside(liff, `https://www.google.com/maps/search/?api=1&query=${b.lat},${b.lng}`)} />}
               </Fragment>
             ))}
           </div>

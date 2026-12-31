@@ -16,7 +16,7 @@ export function LiffPageHeader({
   title: React.ReactNode
   /** ใส่เมื่อหน้านั้นเป็นหน้าย่อย (แท็บหลักไม่ต้องมีปุ่มกลับ) */
   onBack?: () => void
-  /** ปุ่มมุมขวา เช่น ออกจากระบบ — use class `liff-header-btn` */
+  /** ปุ่มมุมขวา: แท็บหลัก = <ProfileButton />, หน้าอื่นเช่น ออกจากระบบ — use class `liff-header-btn` */
   action?: React.ReactNode
   className?: string
   /** page intro in the red, under the bar (trip name, place, dates …) */

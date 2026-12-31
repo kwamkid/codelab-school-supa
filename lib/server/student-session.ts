@@ -4,6 +4,7 @@
 
 import crypto from 'crypto'
 import { NextResponse } from 'next/server'
+import { PIN_LENGTH, cleanPin, makePin } from '@/lib/vex/pin'
 import { vexDb } from '@/lib/vex/supabase'
 
 const COOKIE = 'student_session'
@@ -25,14 +26,6 @@ const same = (a: string, b: string) => {
   return x.length === y.length && crypto.timingSafeEqual(x, y)
 }
 
-const scrypt = (pin: string, salt: string) =>
-  new Promise<string>((done, fail) => crypto.scrypt(pin, salt, 32, (e, k) => (e ? fail(e) : done(k.toString('base64url')))))
-
-export async function hashPin(pin: string): Promise<string> {
-  const salt = crypto.randomBytes(16).toString('base64url')
-  return `${salt}.${await scrypt(pin, salt)}`
-}
-
 async function rpc<T>(name: string, args: Record<string, unknown>): Promise<T> {
   const { data, error } = await vexDb().rpc(name, args)
   if (error) throw new Error(error.message)
@@ -42,8 +35,12 @@ async function rpc<T>(name: string, args: Record<string, unknown>): Promise<T> {
 /** Which of these children may use the builder. */
 export const studentsWithBuilder = async (ids: string[]) => new Set(ids.length ? await rpc<string[]>('students_with_builder', { p_ids: ids }) : [])
 
-export const setStudentPin = async (studentId: string, pin: string, by: string) =>
-  rpc<null>('student_pin_set', { p_student: studentId, p_hash: await hashPin(pin), p_by: by })
+/** The PIN of each of these children; whoever has none gets one now. `renew` = new ones for all of them. */
+export async function studentPins(ids: string[], by: string, renew = false): Promise<Map<string, string>> {
+  if (!ids.length) return new Map()
+  const rows = await rpc<{ student_id: string; pin: string }[]>('student_pins', { p_ids: ids, p_pins: ids.map(() => makePin(crypto.randomInt)), p_by: by, p_renew: renew })
+  return new Map(rows.map((r) => [r.student_id, r.pin]))
+}
 
 const setCookie = (res: NextResponse, value: string, maxAge: number) =>
   res.cookies.set(COOKIE, value, { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', path: '/', maxAge })
@@ -53,16 +50,16 @@ export const clearStudentCookie = (res: NextResponse) => setCookie(res, '', 0)
 const WRONG = 'รหัสนักเรียนหรือ PIN ไม่ถูกต้อง'
 
 /** Code + PIN → the student and a cookie to set, or a Thai message. */
-export async function signInStudent(request: Request, code: string, pin: string): Promise<{ user: StudentUser; keep: (res: NextResponse) => void } | { error: string; status: number }> {
+export async function signInStudent(request: Request, code: string, typed: string): Promise<{ user: StudentUser; keep: (res: NextResponse) => void } | { error: string; status: number }> {
+  const pin = cleanPin(typed)
   // "442" and "cl 0442" are the same code as "CL0442"
   const digits = code.toUpperCase().replace(/[\s-]/g, '').replace(/^CL/, '')
-  if (!/^\d{1,6}$/.test(digits) || !/^\d{6}$/.test(pin)) return { error: WRONG, status: 401 }
+  if (!/^\d{1,6}$/.test(digits) || pin.length !== PIN_LENGTH) return { error: WRONG, status: 401 }
   const ip = hmac(`ip:${request.headers.get('x-forwarded-for')?.split(',')[0].trim() || 'unknown'}`)
-  const r = await rpc<{ state: 'ip' | 'locked' | 'unknown' | 'check'; id?: string; hash?: string }>('student_login_try', { p_code: `CL${digits.padStart(4, '0')}`, p_ip: ip })
+  const r = await rpc<{ state: 'ip' | 'locked' | 'unknown' | 'check'; id?: string; pin?: string | null }>('student_login_try', { p_code: `CL${digits.padStart(4, '0')}`, p_ip: ip })
   if (r.state === 'ip' || r.state === 'locked') return { error: 'ใส่ผิดหลายครั้ง รอ 15 นาทีแล้วลองใหม่', status: 429 }
-  if (r.state !== 'check') return { error: `${WRONG} ถ้ายังไม่มี PIN ให้ผู้ปกครองตั้งในแอป CodeLab`, status: 401 }
-  const [salt, hash] = r.hash!.split('.')
-  if (!same(await scrypt(pin, salt), hash)) return { error: WRONG, status: 401 }
+  if (r.state !== 'check') return { error: `${WRONG} ดู PIN ได้ในแอป CodeLab ของผู้ปกครอง เมนูเพิ่มเติม`, status: 401 }
+  if (!r.pin || !same(pin, r.pin)) return { error: WRONG, status: 401 }
   await rpc('student_login_ok', { p_student: r.id, p_ip: ip })
   const now = await rpc<(StudentUser & { version: number }) | null>('student_session', { p_student: r.id })
   if (!now) return { error: 'ใช้ได้เฉพาะนักเรียนที่ลงคอร์ส VEX อยู่', status: 403 }
