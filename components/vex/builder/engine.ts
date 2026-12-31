@@ -1821,7 +1821,7 @@ export class BuilderEngine {
     this.cancel()
     this.select([])
     const solid = this.items.filter((i) => !i.on)
-    const loops = this.items.filter((i) => LOOPS[i.id])
+    const loops = this.items.filter((i) => i.on && LOOPS[i.id]) // an imported chain comes as loose links
     const place = new Map(solid.map((i, k) => [i.uid, k]))
     const parts: MotionPart[] = solid.map((i) => {
       const part = this.catalog.get(i.id)!
