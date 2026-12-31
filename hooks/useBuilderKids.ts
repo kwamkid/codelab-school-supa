@@ -5,18 +5,21 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { useLiff } from '@/components/liff/liff-provider'
+import { getLiffCache, setLiffCache } from '@/lib/line/liff-cache'
 import { liffFetch } from '@/lib/line/liff-fetch'
 import type { BuilderKid } from '@/lib/supabase/services/liff-vex-builder'
 
 const API = '/api/liff/vex-builder'
+const cacheKey = (userId: string) => `vex-builder-pin:${userId}`
 
 export function useBuilderKids() {
   const { profile, isLoading } = useLiff()
   const userId = profile?.userId
-  const [kids, setKids] = useState<BuilderKid[]>([])
+  const [kids, setKids] = useState<BuilderKid[]>(() => (userId && getLiffCache<BuilderKid[]>(cacheKey(userId))) || [])
 
   const ask = useCallback(async (body: object) => {
     const res = await liffFetch<{ kids: BuilderKid[] }>(API, { lineUserId: userId, ...body })
+    if (userId) setLiffCache(cacheKey(userId), res.kids)
     setKids(res.kids)
   }, [userId])
   const load = useCallback(async () => {

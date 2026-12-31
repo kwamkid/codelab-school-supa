@@ -38,12 +38,13 @@ export function DateBlock({ date, top = 'weekday', tone = 'blue' }: { date: stri
 }
 
 /** One thing to do / one link: icon tile, title, small text, chevron. Put rows inside `.soft-card`. */
-export function LiffRow({ icon: Icon, tone = 'slate', title, text, end, onClick }: {
-  icon?: LucideIcon; tone?: LiffTone; title: ReactNode; text?: ReactNode; end?: ReactNode; onClick?: () => void
+export function LiffRow({ icon: Icon, image, tone = 'slate', title, text, end, onClick }: {
+  icon?: LucideIcon; /** app icon instead of a drawn one */ image?: string; tone?: LiffTone; title: ReactNode; text?: ReactNode; end?: ReactNode; onClick?: () => void
 }) {
   const body = (
     <>
-      {Icon && <span className="tone-icon" data-tone={tone}><Icon /></span>}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      {image ? <img src={image} alt="" className="app-icon" /> : Icon && <span className="tone-icon" data-tone={tone}><Icon /></span>}
       <span className="ml-1 min-w-0 flex-1">
         <span className="block font-semibold">{title}</span>
         {text && <span className="block text-muted-foreground">{text}</span>}

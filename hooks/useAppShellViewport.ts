@@ -8,12 +8,19 @@
 import { useEffect } from 'react'
 
 // `pinned: false` (parent app): the document itself scrolls there, so only the size + classes are kept in step.
-export function useAppShellViewport({ pinned = true }: { pinned?: boolean } = {}) {
+// Dialogs = bottom sheets while <html> has `app-sheets`: phones only, or `sheets: 'always'` (parent app: phone frame on every screen).
+export function useAppShellViewport({ pinned = true, sheets = 'phone' }: { pinned?: boolean; sheets?: 'phone' | 'always' } = {}) {
+  useEffect(() => {
+    const phone = window.matchMedia('(max-width: 767px)')
+    const set = () => document.documentElement.classList.toggle('app-sheets', sheets === 'always' || phone.matches)
+    set()
+    phone.addEventListener('change', set)
+    return () => { phone.removeEventListener('change', set); document.documentElement.classList.remove('app-sheets') }
+  }, [sheets])
   useEffect(() => {
     const vv = window.visualViewport
     if (!vv) return
     const root = document.documentElement
-    root.classList.add('app-sheets') // phone dialogs of the admin app = bottom sheets (globals.css)
     // tallest height seen = screen without keyboard (iOS standalone shrinks innerHeight with the keyboard too)
     let maxH = 0
     let lastW = window.innerWidth
@@ -43,7 +50,7 @@ export function useAppShellViewport({ pinned = true }: { pinned?: boolean } = {}
       document.removeEventListener('focusout', later)
       document.removeEventListener('visibilitychange', apply)
       root.style.removeProperty('--app-shell-h')
-      root.classList.remove('keyboard-open', 'app-sheets')
+      root.classList.remove('keyboard-open')
     }
   }, [pinned])
 }

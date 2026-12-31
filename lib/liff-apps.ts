@@ -1,15 +1,58 @@
-// lib/liff-apps.ts — CodeLab's other apps, listed under "เพิ่มเติม" in the parent app. New app = one row + icon in public/apps.
+// lib/liff-apps.ts — what "เพิ่มเติม" of the parent app offers besides the VEX team, each with its own page
+// /liff/apps/<key> (what it is, real screenshots, how to get in). New app = one entry + icon in public/apps +
+// screenshots in public/apps/shots (demo or public data only, never a real child's name).
 
-export interface CodeLabApp {
-  name: string
+export interface AppShot {
+  title: string
   text: string
-  url: string
-  icon: string
-  /** extra line in the message the parent sends to the child */
-  note?: string
+  image: string
+}
+export interface CodeLabApp {
+  key: string
+  name: string
+  /** one line in the menu */
+  text: string
+  /** first words on its page: what it is and who uses it */
+  intro: string
+  /** picture icon; none = drawn by the menu */
+  icon?: string
+  /** none = has its own way in (VEX 3D: code + PIN) */
+  url?: string
+  /** what is needed to get in, also in the message to the child */
+  access?: string
+  shots: AppShot[]
 }
 
+const shot = (name: string) => `/apps/shots/${name}.webp`
+export const VEX_3D = 'vex-3d'
+
 export const CODELAB_APPS: CodeLabApp[] = [
-  { name: 'VEX Hub', text: 'คิวแข่งและคะแนนสดของทีม', url: 'https://vex.codelabthailand.com', icon: '/apps/vex-hub.png' },
-  { name: 'LoopBook', text: 'บันทึกการสร้างหุ่นยนต์', url: 'https://loopbook.codelabthailand.com', icon: '/apps/loopbook.png', note: 'เข้าด้วยบัญชี Google' },
+  {
+    key: VEX_3D, name: 'VEX 3D', text: 'ต่อหุ่นยนต์ 3 มิติบนหน้าจอ',
+    intro: 'ลูกลองต่อหุ่นยนต์ VEX บนหน้าจอได้ที่บ้าน ไม่ต้องมีชุดหุ่นยนต์',
+    shots: [
+      { title: 'ต่อทีละชิ้น หมุนดูได้รอบตัว', text: 'หยิบชิ้นส่วนมาประกอบเหมือนของจริง', image: shot('vex-3d-build') },
+      { title: 'เลือกชุดที่เรียนอยู่', text: 'มี VEX GO, IQ และ V5 บันทึกไว้แล้วกลับมาต่อได้', image: shot('vex-3d-home') },
+    ],
+  },
+  {
+    key: 'vex-hub', name: 'VEX Hub', text: 'คิวแข่งและคะแนนสดของทีม', icon: '/apps/vex-hub.png', url: 'https://vex.codelabthailand.com',
+    intro: 'ตามผลแข่ง VEX ของทีมลูกแบบสด ดูจากที่ไหนก็ได้',
+    access: 'ใช้ได้เลย ไม่ต้องสมัคร',
+    shots: [
+      { title: 'เห็นทุกทีมในงานเดียว', text: 'อันดับ แพ้ชนะ และแมตช์ล่าสุดของทีมที่ติดตาม', image: shot('vex-hub-event') },
+      { title: 'ดูทุกแมตช์ของทีมลูก', text: 'เจอทีมไหน กี่โมง ได้กี่คะแนน', image: shot('vex-hub-team') },
+      { title: 'รู้ล่วงหน้าว่าแข่งงานไหน', text: 'เปิดแจ้งเตือนได้ ทั้งก่อนแข่งและตอนผลออก', image: shot('vex-hub-monitor') },
+    ],
+  },
+  {
+    key: 'loopbook', name: 'LoopBook', text: 'สมุดบันทึกการสร้างหุ่นของทีม', icon: '/apps/loopbook.png', url: 'https://loopbook.codelabthailand.com',
+    intro: 'ลูกกับเพื่อนในทีมจดทุกขั้นที่สร้างหุ่น เก็บไว้ใช้เขียน Engineering Notebook',
+    access: 'เข้าด้วยบัญชี Google',
+    shots: [
+      { title: 'ถ่ายรูป อัดเสียงเล่า', text: 'ไม่ต้องพิมพ์ยาว เล่าว่าทำอะไรแล้วกดบันทึก', image: shot('loopbook-new') },
+      { title: 'เรียงตามวันให้เอง', text: 'ย้อนดูได้ว่าใครทำอะไร วันไหน', image: shot('loopbook-timeline') },
+      { title: 'ตามแก้ปัญหาจนหาย', text: 'เห็นตั้งแต่เจอปัญหา ลองแก้ จนแก้ได้', image: shot('loopbook-bug') },
+    ],
+  },
 ]

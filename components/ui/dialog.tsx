@@ -89,7 +89,7 @@ function useSheetDrag(el: HTMLElement | null, close: () => void) {
   const closeRef = React.useRef(close)
   closeRef.current = close
   React.useEffect(() => {
-    if (!el || !document.documentElement.classList.contains('app-sheets') || !window.matchMedia('(max-width: 767px)').matches) return
+    if (!el || !document.documentElement.classList.contains('app-sheets')) return
     let startY = 0, startAt = 0, dy = 0, on = false
     const set = (px: number) => el.style.setProperty('--sheet-drag', `${px}px`)
     const start = (e: TouchEvent) => {

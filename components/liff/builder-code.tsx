@@ -1,6 +1,6 @@
 'use client'
 
-// "VEX 3D" in the เพิ่มเติม sheet: each child's code + PIN (made by us), one copy button for the whole
+// "VEX 3D" page (/liff/apps/vex-3d): each child's code + PIN (made by us), one copy button for the whole
 // message to the child, and the way into the builder (/3d).
 
 import { useRef, useState } from 'react'

@@ -48,6 +48,7 @@
      (owner approved 31 Dec 2026). Also set on <html> by components/liff/liff-look.tsx, so sheets
      (portaled to <body>) get the same colours. #ef443a with white text is under 4.5:1 → #d63328. */
   .liff-theme {
+    --sheet-max: 28rem; /* = .liff-frame */
     --primary: 4 69% 50%;
     --ring: 4 69% 50%;
     --border: 20 22% 93%;
@@ -513,12 +514,11 @@ html.builder-open .builder-head { padding-top: env(safe-area-inset-top, 0px); bo
 .pb-safe { padding-bottom: max(0.5rem, env(safe-area-inset-bottom)); }
 html.keyboard-open .pb-safe { padding-bottom: 0.5rem; }
 /* Phone: every dialog / confirm of the admin app is a sheet from the bottom (html.app-sheets, set by
-   useAppShellViewport). !important = beats the desktop size classes each dialog passes in.
+   useAppShellViewport: phones only for staff, every screen in the parent app). !important = beats the desktop size classes each dialog passes in.
    --sheet-drag = finger offset (useSheetDrag, components/ui/dialog.tsx). */
 .sheet-handle { display: none; }
-@media (max-width: 767px) {
   html.app-sheets :is([data-slot='dialog-content'], [data-slot='alert-dialog-content']) {
-    inset: auto 0 0 0 !important; width: 100% !important; max-width: none !important;
+    inset: auto 0 0 0 !important; width: 100% !important; max-width: var(--sheet-max, none) !important; margin-inline: auto !important;
     max-height: calc(var(--app-shell-h, 100dvh) - env(safe-area-inset-top, 0px) - 1.5rem) !important;
     transform: translateY(var(--sheet-drag, 0px)) !important;
     /* see-through bottom border = room for the iPhone home bar, whatever padding the dialog uses */
@@ -542,15 +542,12 @@ html.keyboard-open .pb-safe { padding-bottom: 0.5rem; }
   html.app-sheets [data-slot='dialog-header'] { touch-action: pan-x; }
   /* a sticky save bar would stop above the dialog's own bottom padding (p-6) and show rows under it */
   html.app-sheets [data-slot='dialog-content'] :is(.form-save-bar, .form-actions) { bottom: -1.5rem; margin-bottom: -1.5rem; padding-bottom: 1.25rem; background: hsl(var(--background)); backdrop-filter: none; }
-}
-@media (max-width: 767px) and (prefers-reduced-motion: reduce) {
+@media (prefers-reduced-motion: reduce) {
   html.app-sheets :is([data-slot='dialog-content'], [data-slot='alert-dialog-content']) { animation-duration: 1ms !important; }
 }
 @layer components {
-  @media (max-width: 767px) {
     /* :where = a dialog may still choose its own overflow (utilities win) */
     :where(html.app-sheets) :is([data-slot='dialog-content'], [data-slot='alert-dialog-content']) { overflow-y: auto; }
-  }
 }
 
 
@@ -693,9 +690,6 @@ html.keyboard-open .pb-safe { padding-bottom: 0.5rem; }
   /* tint = the menu item's own icon colour */
   .menu-tile-icon { @apply relative inline-flex size-[3.25rem] items-center justify-center rounded-2xl; background: color-mix(in srgb, currentColor 12%, transparent); }
   .menu-tile-icon svg { @apply size-6; }
-  .menu-tile-icon img { @apply size-full rounded-2xl object-cover; }
-  /* a tile whose details are open below the row */
-  .menu-tile[aria-expanded='true'] .menu-tile-icon { box-shadow: 0 0 0 2px hsl(var(--background)), 0 0 0 4px hsl(var(--primary)); }
   .menu-tile-count { position: absolute; top: -0.375rem; right: -0.375rem; }
   .menu-tile-label { @apply w-full break-words text-sm font-medium leading-snug text-foreground; }
 }
@@ -1084,6 +1078,11 @@ button.branch-compact[role='combobox'] { position: relative; width: auto; min-wi
   .liff-header-btn svg { @apply size-6; }
   .liff-avatar { @apply grid size-9 place-items-center rounded-full bg-white/20 object-cover ring-2 ring-white; }
   .liff-avatar svg { @apply size-5; }
+  /* icon of another CodeLab app in a row, same size as .tone-icon */
+  .app-icon { @apply size-11 shrink-0 rounded-xl object-cover; }
+  /* what an app does: sentence, then its real screen rising from the card's lower edge */
+  .app-shot { @apply space-y-1 overflow-hidden pt-4 text-center; }
+  .app-shot img { @apply mx-auto mt-3 block w-64 rounded-t-2xl border border-b-0 border-border; }
   /* student code + PIN side by side, big enough to read out */
   .login-code { @apply grid grid-cols-2 gap-3; }
   .login-code dt { @apply text-muted-foreground; }
