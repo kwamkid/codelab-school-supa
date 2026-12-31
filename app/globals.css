@@ -400,13 +400,13 @@ button[aria-busy="true"]::after,
 /* App frame (admin layout) — height = what the user really sees, set by hooks/useAppShellViewport.ts
    (iOS keyboard). Phone + open chat room: the room header is the top bar, the app top bar hides
    (class chat-room-open on <html>, toggled by the chat page) — like aoocommerce. */
-:root { --topbar-h: calc(3.5rem + 1px + env(safe-area-inset-top, 0px)); } /* 1px = its bottom border */
+:root { --topbar-row: 3.5rem; --topbar-h: calc(var(--topbar-row) + 1px + env(safe-area-inset-top, 0px)); } /* 1px = its bottom border */
 /* viewportFit:'cover' (root layout) → anything touching the top edge clears the notch/status bar itself */
 .pt-safe { padding-top: env(safe-area-inset-top, 0px); }
 /* iOS 26 home-screen app frosts the top ~105pt unless top-centre hits a FULL-WIDTH, OPAQUE,
    fixed/sticky box without backdrop-filter (WebKit top-edge rule; aoocommerce c8db74f5d) →
    every top header is sticky + opaque. Keep statusBarStyle 'default' (black-translucent keeps the blur). */
-.admin-topbar { box-sizing: content-box; padding-top: env(safe-area-inset-top, 0px); position: sticky; top: 0; z-index: 20; }
+.admin-topbar { box-sizing: content-box; height: var(--topbar-row); padding-top: env(safe-area-inset-top, 0px); position: sticky; top: 0; z-index: 20; }
 .app-shell { height: var(--app-shell-h, 100dvh); }
 .admin-main { height: calc(100% - var(--topbar-h) - var(--tabbar-h, 0px)); }
 .chat-shell { height: calc(var(--app-shell-h, 100dvh) - var(--topbar-h) - var(--tabbar-h, 0px)); }
@@ -688,6 +688,7 @@ html.keyboard-open .pb-safe { padding-bottom: 0.5rem; }
 :root { --app-ground: 24 23% 95%; --app-radius: 1.125rem; --app-shadow: 0 1px 2px rgb(28 25 23 / 0.04), 0 4px 14px rgb(28 25 23 / 0.05); }
 .dark { --app-ground: var(--background); --app-shadow: none; }
 @media (max-width: 1023px) {
+  html:has(.app-shell[data-look='app']) { --topbar-row: 4rem; } /* title + branch line: 8px of air above Thai vowel and tone marks */
   .app-shell[data-look='app'] .admin-topbar { background: hsl(var(--app-ground)); border-color: transparent; }
   .app-shell[data-look='app'] .admin-main { background: hsl(var(--app-ground)); }
   .app-shell[data-look='app'] .day-stepper { background: hsl(var(--card)); border-radius: var(--app-radius); height: 3rem; padding: 0.375rem; box-shadow: var(--app-shadow); }
@@ -696,7 +697,7 @@ html.keyboard-open .pb-safe { padding-bottom: 0.5rem; }
 @layer components {
   .app-head { @apply flex min-w-0 items-center gap-2.5; }
   .app-head-logo { @apply size-8 shrink-0; }
-  .app-head-title { @apply truncate text-2xl font-bold leading-8 text-foreground; }
+  .app-head-title { @apply -mt-1.5 truncate pt-1.5 text-xl font-bold leading-7 text-foreground; } /* padding: truncate clips Thai tone marks otherwise */
   .app-head-sub { @apply flex min-w-0 items-center gap-1.5 text-sm leading-5 text-muted-foreground; }
 
   .soft-card { @apply bg-card px-3.5 text-base text-foreground; border-radius: var(--app-radius); box-shadow: var(--app-shadow); }
