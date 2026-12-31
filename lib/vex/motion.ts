@@ -34,7 +34,17 @@ export interface MotionLoop {
   a: number
   b: number
 }
-export type ControlKind = 'lift' | 'claw' | 'spin'
+/** Air cylinder: its rod is a part of its own that slides along `n` (world, the way it comes out). */
+export interface MotionPiston {
+  body: number
+  rod: number
+  p: Vector3
+  n: Vector3
+  stroke: number
+  /** valve that works it; null = no air, it holds still */
+  valve: number | null
+}
+export type ControlKind = 'lift' | 'claw' | 'spin' | 'piston'
 /** One pair of the way the power goes: driver → driven, teeth (belt: pulley mm). */
 export interface Stage {
   kind: 'gear' | 'chain' | 'belt'
@@ -58,6 +68,8 @@ export interface Control {
   ratio: number
   /** full speed of what it moves, turns per minute (0 = motor not known) */
   rpm: number
+  /** cylinder: how far the rod comes out, mm */
+  stroke?: number
 }
 export interface DriveInfo {
   motors: number
@@ -68,6 +80,12 @@ export interface DriveInfo {
   speed: number
 }
 
+interface Slide extends MotionPiston {
+  a: number
+  b: number
+  /** how far the rod should be out now */
+  want: number
+}
 interface Line {
   p: Vector3
   n: Vector3
@@ -131,6 +149,7 @@ const SLACK = 0.8 // mm a hinge may open before the move counts as impossible
 const LIFT_MM_S = 260
 const CLAW_MM_S = 90
 const SPIN_RAD_S = 4
+const PISTON_MM_S = 160
 const FLOOR = -0.6
 /** Parts are checked again once they moved this far against each other, mm */
 const STEP_MM = 1.6
@@ -173,6 +192,7 @@ export class MotionSim {
   private bodyOf: number[] = []
   private hinges: Hinge[] = []
   private drives: Drive[] = []
+  private slides: Slide[] = []
   private meshes: Mesh[] = []
   private belts: (Mesh | null)[] = []
   private wheels: Wheel[] = []
@@ -188,7 +208,7 @@ export class MotionSim {
   private heading = 0
   private pivot = new Vector3()
 
-  constructor(private parts: MotionPart[], private loops: MotionLoop[] = []) {
+  constructor(private parts: MotionPart[], private loops: MotionLoop[] = [], private pistons: MotionPiston[] = []) {
     this.travel = loops.map(() => 0)
     this.group()
     this.findControls()
@@ -236,12 +256,16 @@ export class MotionSim {
     const loose = links.filter((l) => l.kind !== 'lock')
     /** lines each body hangs on, and who is at the other end */
     const around = () => {
-      const m = new Map<number, { line: Line; to: number; drive: boolean }[]>()
+      const m = new Map<number, { line: Line; to: number; drive: boolean; slide?: boolean }[]>()
       for (const l of loose) {
         const a = g.of(l.a)
         const b = g.of(l.b)
         if (a === b) continue
         for (const [x, y] of [[a, b], [b, a]]) m.set(x, [...(m.get(x) ?? []), { line: l, to: y, drive: l.kind === 'drive' }])
+      }
+      for (const s of this.pistons) {
+        const [a, b] = [g.of(s.body), g.of(s.rod)]
+        if (a !== b) for (const [x, y] of [[a, b], [b, a]]) m.set(x, [...(m.get(x) ?? []), { line: s, to: y, drive: false, slide: true }])
       }
       return m
     }
@@ -276,7 +300,7 @@ export class MotionSim {
       const near = around()
       near.forEach((list, body) => {
         if (again || !single(list)) return
-        const mate = list.find((x) => !x.drive && x.to !== body && single(near.get(x.to)!))
+        const mate = list.find((x) => !x.drive && !x.slide && x.to !== body && single(near.get(x.to)!))
         if (!mate) return
         g.join(body, mate.to)
         again = true
@@ -289,8 +313,8 @@ export class MotionSim {
     parts.forEach((p, i) => weight.set(g.of(i), (weight.get(g.of(i)) ?? 0) + p.size[0] * p.size[1] * p.size[2]))
     around().forEach((list, body) => {
       if (!single(list) || rolling.has(body)) return
-      const host = [...list].sort((x, y) => (weight.get(y.to) ?? 0) - (weight.get(x.to) ?? 0))[0]
-      g.join(host.to, body)
+      const host = list.filter((x) => !x.slide).sort((x, y) => (weight.get(y.to) ?? 0) - (weight.get(x.to) ?? 0))[0]
+      if (host) g.join(host.to, body)
     })
 
     // Chassis: where the brain is, else the body with most motors, else the biggest
@@ -309,14 +333,26 @@ export class MotionSim {
         break
       }
     }
-    const reached = new Set([g.of(chassis)])
-    const todo = [g.of(chassis)]
+    // Of each loose heap only the biggest part is held, so what it carries (an arm, the rod of a cylinder) still moves.
+    const rods = new Set(this.pistons.map((s) => s.rod))
+    const heavy = parts.map((_, i) => i).sort((x, y) => Number(rods.has(x)) - Number(rods.has(y)) || parts[y].size[0] * parts[y].size[1] * parts[y].size[2] - parts[x].size[0] * parts[x].size[1] * parts[x].size[2])
     const near = around()
-    while (todo.length) for (const x of near.get(todo.pop()!) ?? []) if (!reached.has(x.to)) {
-      reached.add(x.to)
-      todo.push(x.to)
+    const reached = new Set<number>()
+    const flood = (from: number) => {
+      const todo = [from]
+      reached.add(from)
+      while (todo.length) for (const x of near.get(todo.pop()!) ?? []) if (!reached.has(x.to)) {
+        reached.add(x.to)
+        todo.push(x.to)
+      }
     }
-    parts.forEach((_, i) => reached.has(g.of(i)) || g.join(chassis, i))
+    flood(g.of(chassis))
+    const held: number[] = []
+    for (const i of heavy) if (!reached.has(g.of(i))) {
+      held.push(i)
+      flood(g.of(i))
+    }
+    held.forEach((i) => g.join(chassis, i))
 
     const index = new Map<number, number>()
     parts.forEach((_, i) => {
@@ -344,6 +380,12 @@ export class MotionSim {
         if (!this.drives.some((d) => d.motor === motor)) this.drives.push({ motor, a: this.bodyOf[motor], b: shaft, p: l.p, n: l.n })
       }
       if (!this.hinges.some((h) => ((h.a === a && h.b === b) || (h.a === b && h.b === a)) && lineKey(h, l))) this.hinges.push({ a, b, p: l.p, n: l.n })
+    }
+
+    for (const s of this.pistons) {
+      const [a, b] = [this.bodyOf[s.body], this.bodyOf[s.rod]]
+      this.ignore.add(Math.min(s.body, s.rod) * n + Math.max(s.body, s.rod))
+      if (a !== b) this.slides.push({ ...s, a, b, want: 0 })
     }
 
     // Gears in mesh
@@ -433,6 +475,21 @@ export class MotionSim {
         for (const d of [new Vector3(1, 0, 0), new Vector3(0, 1, 0), new Vector3(0, 0, 1)]) rows.push(this.pointRow(h.a, h.b, pa.clone().lerp(pb, 0.5), d, gap.dot(d)))
       }
       if (friction) rows.push(this.turnRow(h.a, h.b, this.dir(h.a, h.n), 0, 0.02))
+    }
+    for (const s of this.slides) {
+      const out = this.dir(s.a, s.n)
+      const side = new Vector3(out.y, out.z, out.x).cross(out).normalize()
+      const up = out.clone().cross(side)
+      for (const at of [-SPAN, SPAN]) {
+        const rest = s.p.clone().addScaledVector(s.n, at)
+        const pa = this.now(s.a, rest)
+        const gap = this.now(s.b, rest).sub(pa)
+        const off = gap.dot(out) - s.want
+        worst = Math.max(worst, Math.abs(gap.dot(side)), Math.abs(gap.dot(up)), Math.abs(off))
+        const middle = pa.clone().addScaledVector(gap, 0.5)
+        for (const [d, miss] of [[side, gap.dot(side)], [up, gap.dot(up)], [out, off]] as const) rows.push(this.pointRow(s.a, s.b, middle, d, miss))
+      }
+      if (friction) rows.push(this.turnRow(s.a, s.b, out, 0, 0.02))
     }
     return worst
   }
@@ -642,7 +699,12 @@ export class MotionSim {
       this.restore(rest)
     })
     this.restore(rest)
-    const order: ControlKind[] = ['lift', 'claw', 'spin']
+    const order: ControlKind[] = ['lift', 'claw', 'piston', 'spin']
+    // one control per valve
+    for (const valve of Array.from(new Set(this.slides.flatMap((s) => (s.valve === null ? [] : [s.valve]))))) {
+      const group = this.slides.flatMap((s, i) => (s.valve === valve ? [i] : []))
+      this.controls.push({ kind: 'piston', drive: -1, sign: 1, speed: PISTON_MM_S, motors: 0, group, train: [], ratio: 1, rpm: 0, stroke: Math.max(...group.map((i) => this.slides[i].stroke)) })
+    }
     this.controls.sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind))
 
     if (!this.wheels.length) return
@@ -657,6 +719,7 @@ export class MotionSim {
 
   /** Run a control for `dt` seconds, way = 1 (up, open) or -1. False = it cannot go further. */
   run(control: Control, way: number, dt: number): boolean {
+    if (control.kind === 'piston') return this.push(control, way, dt)
     const before = this.save()
     const angles = new Map(this.drives.map((_, k) => [k, 0]))
     control.group.forEach((k) => angles.delete(k)) // motors of the same mechanism follow, all others hold
@@ -666,6 +729,23 @@ export class MotionSim {
     if (!this.bumps(before)) return true
     this.restore(before)
     this.travel = ran
+    return false
+  }
+
+  /** Air into one side of the cylinders of a valve; the motors hold. */
+  private push({ group, speed }: Control, way: number, dt: number): boolean {
+    const before = this.save()
+    const was = this.slides.map((s) => s.want)
+    group.forEach((i) => {
+      const s = this.slides[i]
+      s.want = Math.min(s.stroke, Math.max(0, s.want + way * speed * dt))
+    })
+    if (group.every((i) => Math.abs(this.slides[i].want - was[i]) < 1e-6)) return false
+    const ran = [...this.travel]
+    if (this.turn(new Map(this.drives.map((_, k) => [k, 0]))) && !this.bumps(before)) return true
+    this.restore(before)
+    this.travel = ran
+    this.slides.forEach((s, i) => { s.want = was[i] })
     return false
   }
 
@@ -688,6 +768,7 @@ export class MotionSim {
       b.q.identity()
     })
     this.travel = this.loops.map(() => 0)
+    this.slides.forEach((s) => { s.want = 0 })
     this.checked.clear()
     this.at.set(0, 0, 0)
     this.heading = 0

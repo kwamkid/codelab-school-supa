@@ -101,8 +101,17 @@ export const EXTRA_JOINTS: Record<string, Row[]> = {
 
 const steps = (n: number) => Array.from({ length: n }, (_, i) => (i - (n - 1) / 2) * 12.7)
 
+const cylinder = (fork: number, shoulder: number): Row[] => [
+  ...[[6, 1], [-2, 1], [2, -1], [-6, -1]].map(([z, n]) => [0, fork, 0, z, 0, 0, n, 2.04, 0, 4]),
+  [2, shoulder, 0, 0, -1, 0, 0, 2.04, 0, 20],
+]
+
 /** Used instead of what the scan found: for parts where it took inner walls for holes. */
 export const OWN_JOINTS: Record<string, Row[]> = {
+  // Air cylinders: the fork at the far end, and the threaded rod (the scan took it for a hole)
+  'v5_276-8642': cylinder(51.38, -36.13),
+  'v5_276-8644': cylinder(63.87, -48.63),
+  'v5_276-8750-v8': cylinder(76.37, -61.13),
   // Lock nuts: their CAD hole is narrower than the thread of the screw, so the scan's joints refused every screw.
   // One joint only, on the flat side: the nylon ring or the washer always ends up where it belongs (the low profile nut is the same both ways).
   'v5_275-1027': [[0, 0, 0, -2.45, 0, 0, -1, 2.28, 0, 0]],

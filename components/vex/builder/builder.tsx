@@ -9,7 +9,7 @@ import { useSearchParams } from 'next/navigation'
 import { toast } from 'sonner'
 import {
   Cable, Camera, Check, ChevronsDown, ChevronsUp, Copy, FilePlus2, FlipHorizontal2, FlipVertical2, House, Layers, Link2, ListChecks,
-  Maximize, Move, Pencil, Play, Redo2, RotateCw, Save, SaveAll, SkipForward, Trash2, Undo2, X, type LucideIcon,
+  Maximize, Move, Pencil, Play, Redo2, RotateCw, Save, SaveAll, SkipForward, Spline, Trash2, Undo2, X, type LucideIcon,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { FormSelect } from '@/components/ui/form-select'
@@ -434,9 +434,10 @@ export default function Builder() {
             )}
             {line && (
               <>
-                <p className="builder-hint"><span className="font-semibold">{LINES[line.id].label}</span> · {line.from} → {line.to} · {lineText(line)}</p>
+                <p className="builder-hint"><span className="font-semibold">{LINES[line.id].label}</span> · {line.from} → {line.to} · {lineText(line)}<br />ลากสายเพื่ออ้อมไปทางอื่น{line.bends > 0 && ' · แตะจุดเพื่อเอาจุดนั้นออก'}</p>
                 <div className="builder-bar">
                   {line.ports.length > 0 && <FormSelect className="w-44" value={String(line.port)} onValueChange={(v) => eng().setPort(Number(v))} options={line.ports.map((p) => ({ value: String(p.index), label: p.label }))} />}
+                  {line.bends > 0 && <Tool icon={Spline} label="ดึงสายกลับให้ตรง" onClick={() => eng().straighten()} />}
                   <Tool icon={Trash2} label="ถอดสาย (Delete)" danger onClick={() => eng().remove()} />
                   <Tool icon={X} label="เลิกเลือก (Esc)" onClick={() => eng().clearSelection()} />
                 </div>

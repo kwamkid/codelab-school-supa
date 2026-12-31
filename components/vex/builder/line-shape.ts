@@ -10,6 +10,8 @@ export class LineShape {
   obj = new T.Group()
   radius = 0
   length = 0
+  /** its way, seen from `obj` */
+  private way: T.Vector3[] = []
   private tube: T.Mesh
   private heads: T.Mesh[] = []
 
@@ -32,6 +34,7 @@ export class LineShape {
     const near = (e: LineEnd): LineEnd => ({ p: e.p.clone().sub(middle), n: e.n })
     const { curve, length } = linePath(near(a), near(b), via.map((v) => v.clone().sub(middle)), spec.head[2] * 0.6)
     this.length = length
+    this.way = curve.getSpacedPoints(Math.min(400, Math.max(12, Math.round(length / STEP))))
     this.tube.geometry.dispose()
     this.tube.geometry = new T.TubeGeometry(curve, Math.min(400, Math.max(12, Math.round(length / STEP))), spec.thick / 2, 8)
     this.tube.geometry.computeBoundingSphere()
@@ -43,6 +46,11 @@ export class LineShape {
       head.quaternion.setFromUnitVectors(new T.Vector3(0, 0, 1), ends[i].n)
     })
     return middle
+  }
+
+  /** Points along it, world */
+  points(): T.Vector3[] {
+    return this.way.map((p) => p.clone().add(this.obj.position))
   }
 
   dispose() {

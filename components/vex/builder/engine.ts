@@ -10,11 +10,12 @@ import { TransformControls } from 'three/examples/jsm/controls/TransformControls
 import { overlaps, type Solid } from '@/lib/vex/collide'
 import { planGuide, type GuideStep } from '@/lib/vex/guide'
 import { fitLoop, LOOPS, wheelAxis, type LoopFit, type LoopWheel } from '@/lib/vex/loops'
-import { MotionSim, type Control, type DriveInfo } from '@/lib/vex/motion'
+import { MotionSim, type Control, type DriveInfo, type MotionPart, type MotionPiston } from '@/lib/vex/motion'
 import { LineShape } from './line-shape'
 import { LoopShape } from './loop-shape'
 import { LINES, MAX_VIA, aroundOwn, cannotJoin, noPlug, plugAt, plugsFor, plugsOf, stockLength, type LineEnd } from '@/lib/vex/lines'
-import { loadPartModel, type PartModel } from '@/lib/vex/part-model'
+import { CYLINDERS, checkAir } from '@/lib/vex/pneumatics'
+import { loadPartModel, ROD, type PartModel } from '@/lib/vex/part-model'
 import type { BuildData, VexPart } from '@/lib/vex/parts'
 import { familyOf, isJoined, joinMode, jointSegment, moveJoint, pullIn, rankJoints, restingQuat, SLIDE_STEP, solveJoin, type Joint, type JoinMode } from '@/lib/vex/snap'
 
@@ -82,6 +83,8 @@ interface Guide {
 
 interface Motion {
   sim: MotionSim
+  pistons: MotionPiston[]
+  air: { name: string; missing: string[]; leaks: string[] }[]
   /** uid per part of the solver */
   uids: number[]
   /** chains and belts, in the solver's order */
@@ -109,7 +112,7 @@ export interface BuilderState {
   /** take-apart guide: `at` of `total` steps are in place, `parts` = the ones floating */
   guide: { at: number; total: number; parts: string[] } | null
   /** motion mode: what the motors move */
-  motion: { controls: (Pick<Control, 'kind' | 'motors' | 'train' | 'ratio' | 'rpm'> & { stuck: 1 | -1 | 0 })[]; drive: DriveInfo | null } | null
+  motion: { controls: (Pick<Control, 'kind' | 'motors' | 'train' | 'ratio' | 'rpm' | 'stroke'> & { group: number; stuck: 1 | -1 | 0 })[]; drive: DriveInfo | null; air: Motion['air'] } | null
   /** putting a chain or belt on: its part and how many wheels are picked */
   looping: { id: string; picked: number } | null
   /** laying a cable or tube: where it starts, how many points it is led over */
@@ -129,6 +132,8 @@ export interface LineInfo {
   stock: number | null
   /** free ports the hub end can move to, and the one it is in */
   ports: { index: number; label: string }[]
+  /** places it was pulled to */
+  bends: number
   port: number
 }
 
@@ -170,6 +175,18 @@ function roundDot() {
   return new T.CanvasTexture(c)
 }
 
+/** A bend under the pointer: `was` = the line before, `item` = as it is drawn now */
+interface Bend {
+  item: Placed
+  was: Placed
+  index: number
+  /** not a bend yet: the line was taken between two */
+  fresh: boolean
+  at: T.Vector3
+  from: { x: number; y: number }
+  moved: boolean
+}
+
 export class BuilderEngine {
   private renderer: T.WebGLRenderer
   private scene = new T.Scene()
@@ -208,7 +225,9 @@ export class BuilderEngine {
   private looping: { id: string; first: number | null } | null = null
   /** cable or tube being laid */
   private wiring: { id: string; from: { uid: number; plug: number } | null; via: { uid: number; p: T.Vector3 }[] } | null = null
-  /** free plugs, shown while one is laid */
+  /** a laid line being pulled to another place by the pointer */
+  private bend: Bend | null = null
+  /** free plugs while a line is laid; the bends of the selected line otherwise */
   private plugs: T.Points
   private told = ''
   private triangles = new Map<string, Float32Array>()
@@ -276,6 +295,7 @@ export class BuilderEngine {
     this.orbit.minDistance = 25
     this.orbit.zoomToCursor = true
 
+    el.addEventListener('pointerdown', this.onGrab, { capture: true }) // before the orbit, like the arrows
     el.addEventListener('pointerdown', this.onDown)
     el.addEventListener('pointermove', this.onMove)
     el.addEventListener('pointerup', this.onUp)
@@ -566,6 +586,7 @@ export class BuilderEngine {
 
   /** Tell the page, but only when something it shows has changed (the pointer moves far more often than that). */
   private emit() {
+    if (!this.wiring) this.showBends()
     const g = this.ghost
     const now: BuilderState = {
       count: this.items.length,
@@ -578,8 +599,9 @@ export class BuilderEngine {
       revision: this.revision,
       guide: this.guide && { at: this.guide.at, total: this.guide.steps.length, parts: this.floating().map((m) => this.shown.get(this.guide!.uids[m.part])!.item.id) },
       motion: this.motion && {
-        controls: this.motion.sim.controls.map(({ kind, motors, train, ratio, rpm }, i) => ({ kind, motors, train, ratio, rpm, stuck: this.motion!.stuck.get(i) ?? 0 })),
+        controls: this.motion.sim.controls.map(({ kind, motors, train, ratio, rpm, stroke, group }, i) => ({ kind, motors, train, ratio, rpm, stroke, group: group.length, stuck: this.motion!.stuck.get(i) ?? 0 })),
         drive: this.motion.sim.driveInfo,
+        air: this.motion.air,
       },
       looping: this.looping && { id: this.looping.id, picked: this.looping.first === null ? 0 : 1 },
       wiring: this.wiring && { id: this.wiring.id, from: this.wiring.from && this.plugName(this.wiring.from), via: this.wiring.via.length },
@@ -1330,7 +1352,7 @@ export class BuilderEngine {
     const hub = plugsOf(this.shown.get(item.on![0])!.item.id)
     const now = { index: item.at[0], label: hub[item.at[0]]?.label ?? '' }
     const ports = hub[item.at[0]]?.hub ? [now, ...this.freePlugs(item.id).filter((x) => x.uid === item.on![0]).map((x) => ({ index: x.plug, label: x.spec.label }))].sort((a, b) => a.index - b.index) : []
-    return { id: item.id, from: this.plugName({ uid: item.on![0], plug: item.at[0] }), to: this.plugName({ uid: item.on![1], plug: item.at[1] }), ...stockLength(item.id, shape.length), ports: ports.length > 1 ? ports : [], port: now.index }
+    return { id: item.id, from: this.plugName({ uid: item.on![0], plug: item.at[0] }), to: this.plugName({ uid: item.on![1], plug: item.at[1] }), ...stockLength(item.id, shape.length), ports: ports.length > 1 ? ports : [], port: now.index, bends: item.via?.length ?? 0 }
   }
 
   /** Move the brain end of the selected cable to another port. */
@@ -1341,12 +1363,166 @@ export class BuilderEngine {
     this.emit()
   }
 
+  // ── bends of a laid line: drag it anywhere, tap a bend to take it out ──
+  private bendsOf(item: Placed) {
+    return (item.via ?? []).map((v) => {
+      const s = this.shown.get(v.uid)!
+      return v.p.clone().applyQuaternion(s.obj.quaternion).add(s.obj.position)
+    })
+  }
+
+  private selectedLine(): Placed | null {
+    if (this.selected.size !== 1 || this.busy || this.ghost || this.looping) return null
+    const item = this.items.find((i) => this.selected.has(i.uid))
+    return item?.at && LINES[item.id] ? item : null
+  }
+
+  private showBends() {
+    const item = this.bend?.item ?? this.selectedLine()
+    const spots = item ? this.bendsOf(item) : []
+    if (!spots.length && !this.plugs.visible) return
+    this.setPoints(this.plugs, spots)
+    this.draw()
+  }
+
+  private toScreen(p: T.Vector3) {
+    const r = this.renderer.domElement.getBoundingClientRect()
+    const at = p.clone().project(this.camera)
+    return { x: ((at.x + 1) / 2) * r.width + r.left, y: ((1 - at.y) / 2) * r.height + r.top }
+  }
+
+  /** The bend or the piece of line under the pointer. */
+  private bendAt(x: number, y: number, finger: boolean): Bend | null {
+    const px = (p: T.Vector3) => { const s = this.toScreen(p); return Math.hypot(s.x - x, s.y - y) }
+    let item = this.selectedLine()
+    const reach = finger ? 24 : 12
+    if (item) {
+      const near = this.bendsOf(item).map((p, index) => ({ p, index, px: px(p) })).sort((a, b) => a.px - b.px)[0]
+      if (near && near.px < reach) return { item, was: item, index: near.index, fresh: false, at: near.p, from: { x, y }, moved: false }
+    }
+    // a mouse may take any line at once; a finger turns the view unless the line is selected
+    let way = item ? (this.shown.get(item.uid)!.loop as LineShape).points() : []
+    let k = way.reduce((best, p, i) => (px(p) < px(way[best]) ? i : best), 0)
+    if (!item || px(way[k]) > reach) {
+      if (finger) return null
+      this.cast(x, y)
+      const hit = this.hit()
+      item = (hit && this.items.find((i) => i.uid === hit.uid && i.at && LINES[i.id])) || null
+      if (!item) return null
+      way = (this.shown.get(item.uid)!.loop as LineShape).points()
+      k = way.reduce((best, p, i) => (p.distanceToSquared(hit!.point) < way[best].distanceToSquared(hit!.point) ? i : best), 0)
+    }
+    // the bends before this spot keep their place in the row
+    const index = this.bendsOf(item).filter((b) => way.reduce((best, p, i) => (p.distanceToSquared(b) < way[best].distanceToSquared(b) ? i : best), 0) < k).length
+    return { item, was: item, index, fresh: true, at: way[k], from: { x, y }, moved: false }
+  }
+
+  /** A cable is thinner than a finger: the one next to the tap, unless something is in front of it. */
+  private lineNear(x: number, y: number, hit: { distance: number } | null): number | null {
+    let best: { uid: number; px: number } | null = null
+    this.shown.forEach((s, uid) => {
+      if (!(s.loop instanceof LineShape)) return
+      for (const p of s.loop.points()) {
+        const at = this.toScreen(p)
+        const px = Math.hypot(at.x - x, at.y - y)
+        if (px < (best?.px ?? 14) && (!hit || p.distanceTo(this.camera.position) < hit.distance + 5)) best = { uid, px }
+      }
+    })
+    return (best as { uid: number } | null)?.uid ?? null
+  }
+
+  private onGrab = (e: PointerEvent) => {
+    if (this.touches || e.button !== 0 || e.shiftKey || e.metaKey || e.ctrlKey || this.busy || this.ghost || this.looping || this.wiring) return
+    this.bend = this.bendAt(e.clientX, e.clientY, e.pointerType !== 'mouse')
+    if (!this.bend) return
+    this.orbit.enabled = false
+    this.renderer.domElement.setPointerCapture(e.pointerId)
+  }
+
+  /** Lead the line to the pointer: level with where it was, or over the part that is in front of that. */
+  private bendTo(x: number, y: number) {
+    const b = this.bend
+    if (!b) return
+    if (!b.moved) {
+      if (Math.hypot(x - b.from.x, y - b.from.y) <= 6) return
+      if (b.fresh && (b.was.via?.length ?? 0) >= MAX_VIA) {
+        this.dropBend(false)
+        return this.onError(`สายงอได้ไม่เกิน ${MAX_VIA} จุด ลากจุดที่มีอยู่แทน`)
+      }
+      b.moved = true
+      this.select([b.item.uid], true)
+    }
+    this.cast(x, y)
+    const { ray } = this.ray
+    const thick = LINES[b.item.id].thick / 2 + 0.4
+    const flat = new T.Plane().setFromNormalAndCoplanarPoint(this.camera.getWorldDirection(new T.Vector3()), b.at)
+    const spot = ray.intersectPlane(flat, new T.Vector3())
+    if (!spot) return
+    const hit = this.hit(true)
+    let uid = b.fresh ? null : b.was.via![b.index].uid
+    if (hit && hit.distance < spot.distanceTo(ray.origin) + thick) {
+      spot.copy(hit.point).addScaledVector(hit.normal, thick)
+      uid = hit.uid
+    }
+    spot.y = Math.max(thick, spot.y)
+    // in the air: it goes along with the nearer of the two parts the line is plugged into
+    uid ??= b.item.on!.map((on, i) => ({ on, d: this.plugEnd(on, b.item.at![i])!.p.distanceTo(spot) })).sort((p, q) => p.d - q.d)[0].on
+    const host = this.shown.get(uid)!.item
+    const bend = { uid, p: spot.sub(host.p).applyQuaternion(host.q.clone().invert()) }
+    const via = [...(b.was.via ?? [])]
+    via.splice(b.index, b.fresh ? 0 : 1, bend)
+    b.item = { ...b.was, via }
+    this.syncLoop(b.item)
+    this.emit()
+    this.draw()
+  }
+
+  /** The pointer let go. Returns true when that was a drag or took a bend out. */
+  private dropBend(keep: boolean): boolean {
+    const b = this.bend
+    if (!b) return false
+    this.bend = null
+    this.orbit.enabled = true
+    if (b.moved && keep) {
+      this.commit(this.items.map((i) => (i.uid === b.item.uid ? b.item : i)))
+      return true
+    }
+    if (b.moved) {
+      this.syncLoop(b.was)
+      this.emit()
+      this.draw()
+      return true
+    }
+    if (!keep || b.fresh) return false // a plain tap: select it as usual
+    this.setBends(b.was, b.was.via!.filter((_, i) => i !== b.index))
+    return true
+  }
+
+  private setBends(item: Placed, via: NonNullable<Placed['via']>) {
+    this.commit(this.items.map((i) => (i.uid === item.uid ? { ...item, via: via.length ? via : undefined } : i)))
+  }
+
+  /** Take every bend out of the selected line. */
+  straighten() {
+    const item = this.selectedLine()
+    if (item?.via) this.setBends(item, [])
+  }
+
   /** Every cable and tube with the length it needs, for the parts list. */
   lineLengths() {
     return this.items.flatMap((i) => {
       const shape = this.shown.get(i.uid)?.loop
       return i.at && shape instanceof LineShape ? [{ id: i.id, from: this.plugName({ uid: i.on![0], plug: i.at[0] }), to: this.plugName({ uid: i.on![1], plug: i.at[1] }), ...stockLength(i.id, shape.length) }] : []
     })
+  }
+
+  /** Air of every cylinder in the model. */
+  private airNow() {
+    const end = (i: Placed, k: 0 | 1) => ({ uid: i.on![k], id: this.shown.get(i.on![k])!.item.id, p: this.plugEnd(i.on![k], i.at![k])!.p })
+    return checkAir(
+      this.items.filter((i) => !i.on).map((i) => ({ uid: i.uid, id: i.id, joints: this.shown.get(i.uid)!.joints })),
+      this.items.filter((i) => LINES[i.id] && i.at).map((i) => ({ kind: LINES[i.id].kind, a: end(i, 0), b: end(i, 1) })),
+    )
   }
 
   // ── motion: motors move the drawn model ──
@@ -1357,14 +1533,22 @@ export class BuilderEngine {
     const solid = this.items.filter((i) => !i.on)
     const loops = this.items.filter((i) => LOOPS[i.id])
     const place = new Map(solid.map((i, k) => [i.uid, k]))
-    const sim = new MotionSim(
-      solid.map((i) => {
-        const part = this.catalog.get(i.id)!
-        return { name: part.name, c: part.c, p: i.p, q: i.q, joints: this.shown.get(i.uid)!.joints, size: this.models.get(i.id)!.size, tris: this.meshOf(i.id), soft: SOFT.test(part.name) }
-      }),
-      loops.map((i) => ({ id: i.id, a: place.get(i.on![0])!, b: place.get(i.on![1])! })),
-    )
-    this.motion = { sim, uids: solid.map((i) => i.uid), loops: loops.map((i) => i.uid), held: new Map(), steer: { ahead: 0, left: 0 }, stuck: new Map(), frame: 0, last: 0, eye: new T.Vector3() }
+    const parts: MotionPart[] = solid.map((i) => {
+      const part = this.catalog.get(i.id)!
+      return { name: part.name, c: part.c, p: i.p, q: i.q, joints: this.shown.get(i.uid)!.joints, size: this.models.get(i.id)!.size, tris: this.meshOf(i.id), soft: SOFT.test(part.name) }
+    })
+    // a cylinder is two parts here: what it is fixed by, and its rod
+    const air = this.airNow()
+    const pistons = air.map((a): MotionPiston => {
+      const body = place.get(a.uid)!
+      const { id, p, q } = solid[body]
+      const { stroke, shoulder } = CYLINDERS[id]
+      const rod = { ...parts[body], name: 'Cylinder Rod', joints: parts[body].joints.filter((j) => j.k === 2), tris: this.meshOf(id, true) }
+      parts[body] = { ...parts[body], joints: parts[body].joints.filter((j) => j.k !== 2), tris: this.meshOf(id, false) }
+      return { body, rod: parts.push(rod) - 1, stroke, valve: a.valve, p: new T.Vector3(shoulder, 0, 0).applyQuaternion(q).add(p), n: new T.Vector3(-1, 0, 0).applyQuaternion(q) }
+    })
+    const sim = new MotionSim(parts, loops.map((i) => ({ id: i.id, a: place.get(i.on![0])!, b: place.get(i.on![1])! })), pistons)
+    this.motion = { sim, pistons, air: air.map((a) => ({ name: this.catalog.get(this.shown.get(a.uid)!.item.id)!.name, missing: a.missing, leaks: a.leaks })), uids: solid.map((i) => i.uid), loops: loops.map((i) => i.uid), held: new Map(), steer: { ahead: 0, left: 0 }, stuck: new Map(), frame: 0, last: 0, eye: new T.Vector3() }
     this.fit()
     this.emit()
   }
@@ -1402,7 +1586,7 @@ export class BuilderEngine {
     const m = this.motion
     if (!m) return
     if (way) m.held.set(control, way)
-    else m.held.delete(control)
+    else if (m.sim.controls[control].kind !== 'piston') m.held.delete(control) // a valve has two ends only: the rod goes all the way
     this.runMotion()
   }
 
@@ -1425,10 +1609,13 @@ export class BuilderEngine {
       const dt = Math.min(0.04, (now - m.last) / 1000)
       m.last = now
       m.held.forEach((way, i) => {
-        if (m.stuck.get(i) === way) return
+        if (m.stuck.get(i) === way) return m.sim.controls[i].kind === 'piston' ? void m.held.delete(i) : undefined
         // a big step that hits something may still go part of the way
         if (m.sim.run(m.sim.controls[i], way, dt) || m.sim.run(m.sim.controls[i], way, dt / 4)) m.stuck.delete(i)
-        else m.stuck.set(i, way)
+        else {
+          m.stuck.set(i, way)
+          if (m.sim.controls[i].kind === 'piston') m.held.delete(i)
+        }
       })
       if (m.steer.ahead || m.steer.left) m.sim.drive(m.steer.ahead * DRIVE_MM_S * dt, m.steer.left * TURN_RAD_S * dt)
       this.pose()
@@ -1441,10 +1628,17 @@ export class BuilderEngine {
   /** Draw the model as the solver has it now; the camera and the floor grid go along. */
   private pose() {
     const m = this.motion!
-    m.sim.world().forEach(({ p, q }, i) => {
-      const { obj } = this.shown.get(m.uids[i])!
-      obj.position.copy(p)
-      obj.quaternion.copy(q)
+    const world = m.sim.world()
+    m.uids.forEach((uid, i) => {
+      const { obj } = this.shown.get(uid)!
+      obj.position.copy(world[i].p)
+      obj.quaternion.copy(world[i].q)
+    })
+    m.pistons.forEach(({ body, rod }) => {
+      const mesh = this.shown.get(m.uids[body])!.obj.getObjectByName(ROD)
+      const { p, q } = world[body]
+      mesh?.position.copy(world[rod].p).sub(p).applyQuaternion(q.clone().invert())
+      mesh?.quaternion.copy(q).invert().multiply(world[rod].q)
     })
     m.loops.forEach((uid, i) => {
       const { loop, item } = this.shown.get(uid)! as Shown & { loop: LoopShape }
@@ -1469,8 +1663,9 @@ export class BuilderEngine {
 
   // ── take-apart guide ──
   /** Triangles of a part, part space (guide and overlap check). */
-  private meshOf(id: string): Float32Array {
-    const known = this.triangles.get(id)
+  private meshOf(id: string, rod?: boolean): Float32Array {
+    const key = rod === undefined ? id : `${id} ${rod}`
+    const known = this.triangles.get(key)
     if (known) return known
     const { scene } = this.models.get(id)!
     scene.updateMatrixWorld(true)
@@ -1478,7 +1673,7 @@ export class BuilderEngine {
     const v = new T.Vector3()
     scene.traverse((o) => {
       const mesh = o as T.Mesh
-      if (!mesh.isMesh) return
+      if (!mesh.isMesh || (rod !== undefined && rod !== (mesh.name === ROD))) return
       const pos = mesh.geometry.getAttribute('position')
       const index = mesh.geometry.index
       const count = index ? index.count : pos.count
@@ -1488,7 +1683,7 @@ export class BuilderEngine {
       }
     })
     const tris = new Float32Array(out)
-    this.triangles.set(id, tris)
+    this.triangles.set(key, tris)
     return tris
   }
 
@@ -1613,12 +1808,12 @@ export class BuilderEngine {
     this.ray.setFromCamera(new T.Vector2(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1), this.camera)
   }
 
-  private hit(): { uid: number; distance: number; point: T.Vector3; normal: T.Vector3 } | null {
+  private hit(solid = false): { uid: number; distance: number; point: T.Vector3; normal: T.Vector3 } | null {
     const objs: T.Object3D[] = []
     const ball = new T.Sphere()
     this.shown.forEach((s) => {
       ball.set(s.item.p, s.radius)
-      if (s.obj.visible && this.ray.ray.intersectsSphere(ball)) objs.push(s.obj)
+      if (s.obj.visible && !(solid && s.loop) && this.ray.ray.intersectsSphere(ball)) objs.push(s.obj)
     })
     const first = this.ray.intersectObjects(objs, true)[0]
     if (!first) return null
@@ -1705,6 +1900,15 @@ export class BuilderEngine {
 
   private queued = 0
   private onMove = (e: PointerEvent) => {
+    if (this.bend) {
+      this.pointer = { x: e.clientX, y: e.clientY }
+      if (this.queued) return
+      this.queued = requestAnimationFrame(() => {
+        this.queued = 0
+        if (this.pointer && !this.dead) this.bendTo(this.pointer.x, this.pointer.y)
+      })
+      return
+    }
     if (e.pointerType !== 'mouse') return
     this.pointer = { x: e.clientX, y: e.clientY }
     if (e.buttons || this.queued || !this.ghost) return
@@ -1721,12 +1925,16 @@ export class BuilderEngine {
 
   private onCancel = () => {
     this.touches = Math.max(0, this.touches - 1)
+    this.dropBend(false)
     this.down = null
   }
 
   private onUp = (e: PointerEvent) => {
     const d = this.down
+    if (this.bend) this.bendTo(e.clientX, e.clientY) // the last move may not be drawn yet
+    const bent = this.dropBend(true)
     this.onCancel()
+    if (bent) return
     if (!d || d.id !== e.pointerId || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 6) return
     if (this.ghost) {
       // Mouse: the part is already under the pointer → drop it. Finger: show it there first, the button drops it.
@@ -1751,6 +1959,8 @@ export class BuilderEngine {
     if (this.motion) return
     if (this.looping) return hit ? this.pickWheel(hit.uid) : undefined
     if (this.wiring) return this.pickPlug(e.clientX, e.clientY, hit)
+    const thin = e.pointerType === 'mouse' ? null : this.lineNear(e.clientX, e.clientY, hit)
+    if (thin !== null) return this.select([thin])
     if (!hit) return this.select([])
     const many = e.shiftKey || e.metaKey || e.ctrlKey
     if (!many) return this.select([hit.uid])

@@ -15,6 +15,7 @@ type Way = 1 | -1
 const KIND = {
   lift: { label: 'แขนยก', on: 'ขึ้น', off: 'ลง' },
   claw: { label: 'กริปเปอร์', on: 'อ้า', off: 'หนีบ' },
+  piston: { label: 'กระบอกลม', on: 'ยืด', off: 'หด' },
   spin: { label: 'มอเตอร์', on: 'หมุนไป', off: 'หมุนกลับ' },
 } as const
 const STAGE = { gear: 'เฟือง', chain: 'โซ่', belt: 'สายพาน' } as const
@@ -57,7 +58,9 @@ function HoldButton({ label, hint, disabled, onHold, children }: { label: string
 }
 
 export function MotionBar({ motion, engine }: { motion: Motion; engine: () => BuilderEngine }) {
-  const { controls, drive } = motion
+  const { controls, drive, air } = motion
+  const airless = air.filter((a) => a.missing.length)
+  const leaks = Array.from(new Set(air.flatMap((a) => a.leaks)))
   const pressed = useRef(new Set<string>())
   const names = controls.map((c, i) => {
     const same = controls.filter((x) => x.kind === c.kind)
@@ -106,7 +109,9 @@ export function MotionBar({ motion, engine }: { motion: Motion; engine: () => Bu
   return (
     <div className="guide-card motion-card">
       <p className="motion-title">กดค้างเพื่อขยับ</p>
-      {!count && !drive && <p className="guide-note">ยังไม่มีอะไรให้ขยับ ต่อเพลาเข้ากับมอเตอร์ก่อน แล้วใส่ล้อ เฟือง หรือแขนบนเพลานั้น</p>}
+      {!count && !drive && !air.length && <p className="guide-note">ยังไม่มีอะไรให้ขยับ ต่อเพลาเข้ากับมอเตอร์ก่อน แล้วใส่ล้อ เฟือง หรือแขนบนเพลานั้น</p>}
+      {airless.map((a, i) => <p key={i} className="guide-note"><span className="font-semibold">{a.name} ยังไม่ขยับ</span>: {a.missing.join(' · ')}</p>)}
+      {leaks.map((text) => <p key={text} className="guide-note">{text}</p>)}
       <div className="motion-rows">
         {controls.map((c, i) => {
           const run = (way: Way) => (down: boolean) => engine().holdControl(i, down ? way : 0)
@@ -115,7 +120,7 @@ export function MotionBar({ motion, engine }: { motion: Motion; engine: () => Bu
             <div key={i} className="motion-row">
               <div className="min-w-0 flex-1">
                 <p className="motion-name">{names[i]}{c.stuck !== 0 && <span className="motion-end">สุดระยะ</span>}</p>
-                <p className="motion-train">{trainText(c.train, c.ratio)}{c.rpm > 0 && ` · ${round(c.rpm)} รอบ/นาที`}{c.motors > 1 && ` · มอเตอร์ ${c.motors} ตัว`}</p>
+                <p className="motion-train">{c.kind === 'piston' ? `ก้านสูบออก ${c.stroke} มม.${c.group > 1 ? ` · ${c.group} กระบอก` : ''} · วาล์วมีแค่ยืดสุดหรือหดสุด หยุดกลางทางไม่ได้` : trainText(c.train, c.ratio)}{c.rpm > 0 && ` · ${round(c.rpm)} รอบ/นาที`}{c.motors > 1 && ` · มอเตอร์ ${c.motors} ตัว`}</p>
               </div>
               <HoldButton label={`${names[i]} ${KIND[c.kind].on}`} hint={key(0)} disabled={c.stuck === 1} onHold={run(1)}>{KIND[c.kind].on}</HoldButton>
               <HoldButton label={`${names[i]} ${KIND[c.kind].off}`} hint={key(1)} disabled={c.stuck === -1} onHold={run(-1)}>{KIND[c.kind].off}</HoldButton>
