@@ -19,6 +19,10 @@ export interface BottomTab {
   icon: LucideIcon
   /** แท็บนี้ถือว่า active เมื่อ pathname ปัจจุบันเข้าเงื่อนไขนี้ */
   match: (pathname: string) => boolean
+  /** opens a sheet over the current page instead of going to `path` */
+  onPress?: () => void
+  /** that sheet is open: this tab alone is lit */
+  open?: boolean
 }
 
 export function BottomTabBar({ tabs }: { tabs: BottomTab[] }) {
@@ -32,7 +36,9 @@ export function BottomTabBar({ tabs }: { tabs: BottomTab[] }) {
     setPendingPath(null)
   }, [pathname])
 
-  const go = (path: string) => {
+  const anyOpen = tabs.some((t) => t.open)
+  const go = ({ path, onPress }: BottomTab) => {
+    if (onPress) return onPress()
     if (path === pathname) return
     setPendingPath(path)
     startTransition(() => router.push(path))
@@ -43,13 +49,14 @@ export function BottomTabBar({ tabs }: { tabs: BottomTab[] }) {
       <div className="liff-nav-tabs">
         {tabs.map((tab) => {
           const isPending = pendingPath === tab.path
-          const active = isPending || (!pendingPath && tab.match(pathname))
+          const active = isPending || (anyOpen ? !!tab.open : !pendingPath && tab.match(pathname))
           const Icon = tab.icon
           return (
             <button
               key={tab.path}
               type="button"
-              onClick={() => go(tab.path)}
+              onClick={() => go(tab)}
+              aria-haspopup={tab.onPress ? 'dialog' : undefined}
               aria-current={active ? 'page' : undefined}
               className="app-tab"
             >

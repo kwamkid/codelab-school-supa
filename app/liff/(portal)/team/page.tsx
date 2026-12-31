@@ -248,7 +248,7 @@ export default function TeamPage() {
   if (loading && members.length === 0) {
     return (
       <>
-        <LiffPageHeader title="ทีมแข่ง VEX" onBack={() => router.push('/liff/more')} />
+        <LiffPageHeader title="ทีมแข่ง VEX" onBack={() => router.push('/liff')} />
         <div className="liff-body">
           <Skeleton className="h-8 w-40" />
           <div className="soft-card space-y-3 py-4"><Skeleton className="h-12 w-full" /><Skeleton className="h-12 w-full" /></div>
@@ -262,7 +262,7 @@ export default function TeamPage() {
   if (!member) {
     return (
       <>
-        <LiffPageHeader title="ทีมแข่ง VEX" onBack={() => router.push('/liff/more')} />
+        <LiffPageHeader title="ทีมแข่ง VEX" onBack={() => router.push('/liff')} />
         <div className="liff-body"><p className="soft-card soft-card-note">ยังไม่มีข้อมูลทีม</p></div>
       </>
     )
@@ -285,7 +285,7 @@ export default function TeamPage() {
 
   return (
     <>
-      <LiffPageHeader title="ทีมแข่ง VEX" onBack={() => router.push('/liff/more')} />
+      <LiffPageHeader title="ทีมแข่ง VEX" onBack={() => router.push('/liff')} />
       <div className="liff-body">
         {/* เลือกลูก — ชิปสีประจำตัวเด็ก (ตัวเดียวกับหน้าตารางเรียน) */}
         {members.length > 1 && (
