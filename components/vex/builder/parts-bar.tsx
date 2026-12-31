@@ -4,14 +4,17 @@
 // (phone: over its top half) and drills down category → group → parts. Knows nothing about the 3D side: it only says which part was picked.
 
 import { memo, useEffect, useMemo, useState } from 'react'
+import { toast } from 'sonner'
 import { ArrowLeft, ChevronRight, Search, SearchX, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
+import { RowAction } from '@/components/ui/row-actions'
 import { SearchInput } from '@/components/ui/search-input'
 import { Tooltip } from '@/components/ui/tooltip'
+import { authFetch } from '@/lib/auth-fetch'
 import { useIsAppShell } from '@/hooks/useMediaQuery'
 import { formatNumber } from '@/lib/format'
-import { partFileUrl } from '@/lib/vex/part-files'
+import { partFileUrl, updateInCatalog } from '@/lib/vex/part-files'
 import { FREQUENT, partCategories, type PartGroup } from '@/lib/vex/part-groups'
 import { ALL, PART_SYSTEMS, PART_SYSTEM_LOGO, USABLE_IN, filterParts, type PartSystem, type PartsCatalog, type VexPart } from '@/lib/vex/parts'
 import { PartPicture, PartTile } from '../parts/part-tile'
@@ -21,6 +24,14 @@ const SEARCH = 'search'
 const MAX_FOUND = 80
 /** Four parts from across a group: its folder shows a mix, never one part that looks ready to pick. */
 const spread = (parts: VexPart[]) => (parts.length <= 4 ? parts : [0, 1, 2, 3].map((i) => parts[Math.floor((i * (parts.length - 1)) / 3)]))
+
+/** Off the shelf only: models that use the part keep it. */
+async function hidePart(p: VexPart) {
+  const res = await authFetch(`/api/admin/vex/own-parts/${p.id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ hidden: true }) })
+  if (!res.ok) return void toast.error((await res.json().catch(() => ({}))).error || 'เอาออกไม่สำเร็จ')
+  updateInCatalog(p.id, { hidden: true })
+  toast.success('เอาออกจากคลังแล้ว')
+}
 
 interface PartsBarProps {
   catalog: PartsCatalog
@@ -124,7 +135,12 @@ export const PartsBar = memo(function PartsBar({ catalog, system, activeId, star
               <div key={g.key}>
                 {open === FREQUENT && <h3 className="px-2 pb-1 text-base font-semibold text-muted-foreground">{g.label}</h3>}
                 <div className="part-grid part-grid-compact">
-                  {g.parts.map((p) => <PartTile key={p.id} part={p} compact active={p.id === activeId} onPick={pick} onHint={hint} />)}
+                  {g.parts.map((p) => p.own ? (
+                    <div key={p.id} className="own-part">
+                      <PartTile part={p} compact active={p.id === activeId} onPick={pick} onHint={hint} />
+                      <span className="own-part-action"><RowAction kind="delete" label="เอาออกจากคลัง" onClick={() => hidePart(p)} confirm={{ title: `เอา “${p.name}” ออกจากคลัง?`, description: 'โมเดลที่ใช้ชิ้นนี้อยู่ยังใช้ได้เหมือนเดิม', destructive: true, confirmText: 'เอาออก' }} /></span>
+                    </div>
+                  ) : <PartTile key={p.id} part={p} compact active={p.id === activeId} onPick={pick} onHint={hint} />)}
                 </div>
               </div>
             ))}

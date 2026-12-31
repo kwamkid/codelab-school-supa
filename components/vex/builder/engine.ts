@@ -15,6 +15,8 @@ import { Field } from './field'
 import { LineShape } from './line-shape'
 import { cloudOf, hugCorners, Space } from '@/lib/vex/route'
 import { LoopShape } from './loop-shape'
+import { baseOf } from '@/lib/vex/shape-mods'
+import { canShop, Workshop, type Piece, type ShopState } from './workshop'
 import { LINES, MAX_VIA, aroundOwn, cannotJoin, noPlug, plugAt, plugsFor, plugsOf, stockLength, linePath, stubOf, type LineEnd } from '@/lib/vex/lines'
 import { CYLINDERS, checkAir } from '@/lib/vex/pneumatics'
 import { loadPartModel, ROD, type PartModel } from '@/lib/vex/part-model'
@@ -134,6 +136,10 @@ export interface BuilderState {
   line: LineInfo | null
   /** the two selected parts are wheels a chain or belt fits */
   canLoop: string | null
+  /** the one selected part can be cut, bent or resized */
+  canShop: boolean
+  /** the bench: that part is being cut, bent or resized */
+  shop: ShopState | null
 }
 
 export interface LineInfo {
@@ -245,6 +251,10 @@ export class BuilderEngine {
   private dead = false
   private guide: Guide | null = null
   private motion: Motion | null = null
+  /** cutting, bending or resizing one part */
+  bench: Workshop | null = null
+  /** the pointer drags the cut line */
+  private lining = false
   private looping: { id: string; first: number | null } | null = null
   /** cable or tube being laid */
   private wiring: { id: string; from: { uid: number; plug: number } | null; via: { uid: number; p: T.Vector3 }[] } | null = null
@@ -335,6 +345,7 @@ export class BuilderEngine {
 
   dispose() {
     this.dead = true
+    this.bench?.close()
     cancelAnimationFrame(this.frame)
     if (this.guide) cancelAnimationFrame(this.guide.frame)
     this.guide?.lines.geometry.dispose()
@@ -368,6 +379,7 @@ export class BuilderEngine {
 
   /** see setFoot */
   private foot = 0
+  private near = false
 
   private resize = () => {
     const w = this.box.clientWidth
@@ -396,8 +408,11 @@ export class BuilderEngine {
     const first = !this.foot || !foot
     this.foot = foot
     this.setLens()
-    if (first) this.fit()
+    // at the bench the camera is on one part, and stays there when the panel goes
+    if (this.bench) this.near = true
+    if (first && !this.near) this.fit()
     else this.draw()
+    if (!foot) this.near = false
   }
 
   /** Camera back to a view of the whole model. `room` = distance factor. */
@@ -616,6 +631,88 @@ export class BuilderEngine {
     this.emit()
   }
 
+  // ── the bench: one part cut, bent or resized (workshop.ts) ──
+  private canShopNow() {
+    if (this.selected.size !== 1 || this.busy || this.ghost) return false
+    const id = this.shown.get(Array.from(this.selected)[0])?.item.id
+    const part = id && this.catalog.get(baseOf(id))
+    return !!part && canShop(part, this.models.get(id)?.size)
+  }
+
+  async startShop() {
+    if (!this.canShopNow()) return
+    const uid = Array.from(this.selected)[0]
+    const mine = ++this.ticket
+    const whole = baseOf(this.shown.get(uid)!.item.id)
+    try {
+      await this.need([whole])
+    } catch (e) {
+      this.onError(e instanceof Error ? e.message : 'โหลดชิ้นส่วนไม่สำเร็จ')
+      return
+    }
+    const s = this.shown.get(uid)
+    if (this.dead || mine !== this.ticket || !s || this.busy) return
+    this.bench = new Workshop({
+      scene: this.scene, camera: this.camera, box: this.box, draw: this.draw, changed: () => this.bench && this.emit(), tell: this.onError,
+      base: this.models.get(whole)!, now: this.models.get(s.item.id)!, item: s.item, obj: s.obj, tint: (o, look) => this.tint(o, look),
+      look: (o) => this.lookAt(o),
+      finish: (pieces) => this.finishShop(uid, pieces),
+    }, this.alarm)
+    this.lookAt(s.obj, true)
+    this.placeArrows()
+    this.emit()
+    this.draw()
+  }
+
+  /** One part fills the view, from where the user was looking. Without `always` only when it is far too big or small on the screen. */
+  private lookAt(obj: T.Object3D, always = false) {
+    const ball = new T.Box3().setFromObject(obj).getBoundingSphere(new T.Sphere())
+    const half = Math.atan(Math.tan((this.camera.fov / 2) * (Math.PI / 180)) * Math.min(0.6, this.camera.aspect))
+    const far = Math.max(90, (ball.radius / Math.sin(half)) * 0.95)
+    const now = this.camera.position.distanceTo(this.orbit.target)
+    if (!always && now > far * 0.8 && now < far * 4) return
+    const from = this.camera.position.clone().sub(this.orbit.target).normalize()
+    this.orbit.target.copy(ball.center)
+    this.camera.position.copy(ball.center).addScaledVector(from, far)
+    this.orbit.update()
+  }
+
+  /** The part is replaced by what came off the bench. */
+  private async finishShop(uid: number, pieces: Piece[]): Promise<T.Object3D[] | null> {
+    this.bench = null
+    try {
+      await this.need(pieces.map((p) => p.id))
+    } catch (e) {
+      this.onError(e instanceof Error ? e.message : 'ทำชิ้นนี้ไม่สำเร็จ')
+      this.emit()
+      return null
+    }
+    if (this.dead) return null
+    const fresh: Placed[] = pieces.map((p, i) => ({ uid: i ? this.nextUid++ : uid, ...p }))
+    // the drawn copy of the old part goes, also when a piece keeps its number
+    const old = this.shown.get(uid)
+    if (old) {
+      this.tint(old.obj, null)
+      this.scene.remove(old.obj)
+      this.shown.delete(uid)
+    }
+    this.selected.clear()
+    this.commit(this.items.flatMap((i) => (i.uid === uid ? fresh : [i])))
+    // the smaller piece is the one to throw away or put somewhere else
+    const small = fresh.reduce((a, b) => (this.shown.get(b.uid)!.radius < this.shown.get(a.uid)!.radius ? b : a))
+    this.select([small.uid])
+    return fresh.map((f) => this.shown.get(f.uid)!.obj)
+  }
+
+  stopShop() {
+    if (!this.bench || this.bench.state().busy) return
+    this.bench.close()
+    this.bench = null
+    this.placeArrows()
+    this.emit()
+    this.draw()
+  }
+
   /** Tell the page, but only when something it shows has changed (the pointer moves far more often than that). */
   private emit() {
     if (!this.wiring) this.showBends()
@@ -639,6 +736,8 @@ export class BuilderEngine {
       wiring: this.wiring && { id: this.wiring.id, from: this.wiring.from && this.plugName(this.wiring.from), via: this.wiring.via.length },
       line: this.lineOfSelected(),
       canLoop: this.loopOfSelected(),
+      canShop: this.canShopNow(),
+      shop: this.bench?.state() ?? null,
     }
     const text = JSON.stringify(now)
     if (text === this.told) return
@@ -670,6 +769,7 @@ export class BuilderEngine {
       return false
     }
     if (this.dead || mine !== this.ticket) return false
+    this.stopShop()
     this.stopGuide()
     this.stopMotion()
     this.looping = null
@@ -746,7 +846,7 @@ export class BuilderEngine {
 
   /** A mode that only shows the model: nothing can be changed. */
   private get busy() {
-    return !!this.guide || !!this.motion
+    return !!this.guide || !!this.motion || !!this.bench
   }
 
   // ── selection ──
@@ -1564,6 +1664,14 @@ export class BuilderEngine {
   }
 
   private onGrab = (e: PointerEvent) => {
+    if (this.bench && !this.hand && !this.touches && e.button === 0) {
+      this.cast(e.clientX, e.clientY)
+      if (!this.bench.point(this.ray, true)) return
+      this.lining = true
+      this.orbit.enabled = false
+      this.renderer.domElement.setPointerCapture(e.pointerId)
+      return
+    }
     if (this.hand || this.touches || e.button !== 0 || e.shiftKey || e.metaKey || e.ctrlKey || this.busy || this.ghost || this.looping || this.wiring) return
     this.bend = this.bendAt(e.clientX, e.clientY, e.pointerType !== 'mouse')
     if (!this.bend) return
@@ -2081,12 +2189,15 @@ export class BuilderEngine {
 
   private queued = 0
   private onMove = (e: PointerEvent) => {
-    if (this.bend) {
+    if (this.bend || this.lining) {
       this.pointer = { x: e.clientX, y: e.clientY }
       if (this.queued) return
       this.queued = requestAnimationFrame(() => {
         this.queued = 0
-        if (this.pointer && !this.dead) this.bendTo(this.pointer.x, this.pointer.y)
+        if (!this.pointer || this.dead) return
+        if (!this.lining) return this.bendTo(this.pointer.x, this.pointer.y)
+        this.cast(this.pointer.x, this.pointer.y)
+        this.bench?.point(this.ray, false)
       })
       return
     }
@@ -2107,6 +2218,8 @@ export class BuilderEngine {
   private onCancel = () => {
     this.touches = Math.max(0, this.touches - 1)
     this.dropBend(false)
+    if (this.lining) this.orbit.enabled = true
+    this.lining = false
     this.down = null
   }
 
@@ -2115,7 +2228,7 @@ export class BuilderEngine {
     if (this.bend) this.bendTo(e.clientX, e.clientY) // the last move may not be drawn yet
     const bent = this.dropBend(true)
     this.onCancel()
-    if (bent) return
+    if (bent || this.bench) return
     if (!d || d.id !== e.pointerId || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 6) return
     if (this.ghost) {
       // Mouse: the part is already under the pointer → drop it. Finger: show it there first, the button drops it.
