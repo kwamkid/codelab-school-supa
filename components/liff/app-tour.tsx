@@ -1,15 +1,16 @@
 'use client'
 
 // An app shown on ONE phone: the phone stays on screen while the parent scrolls down, and each step slides the
-// next screen + its caption in from the right (owner 1 Jan 2027). A sideways swipe goes to the next one too.
+// next screen + its caption in (owner 1 Jan 2027). Arrows and a sideways swipe do the same. A slide always runs
+// to the end by itself: the scroll only picks WHICH screen, so it never rests half-way between two.
 // Only numbers are written here (--tour-x, --device-scale); the look is `.app-tour*` + `.device-phone` in globals.css.
 
 import { useEffect, useRef, useState } from 'react'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
 import type { AppShot } from '@/lib/liff-apps'
 
 const PHONE_H = 844 + 52 // .device-phone: screen + bezel
 const MAX_SCALE = 0.72
-const HOLD = 0.2 // part of a step, at each end, where the screen rests
 
 export function AppTour({ name, shots }: { name: string; shots: AppShot[] }) {
   const root = useRef<HTMLDivElement>(null)
@@ -19,39 +20,55 @@ export function AppTour({ name, shots }: { name: string; shots: AppShot[] }) {
   const [at, setAt] = useState(0)
   const last = shots.length - 1
 
+  // screen asked for by arrow / swipe: the scroll position catches up without choosing another one on the way
+  const asked = useRef<number | null>(null)
+
   const position = () => {
     const step = root.current?.querySelector<HTMLElement>('.app-tour-step')?.offsetHeight || 1
     const scrolled = -(root.current?.getBoundingClientRect().top ?? 0)
-    return { step, scrolled, x: Math.min(last, Math.max(0, scrolled / step)) }
+    return { step, scrolled, index: Math.min(last, Math.max(0, Math.round(scrolled / step))) }
   }
-  const positionRef = useRef(position)
-  positionRef.current = position
+  const show = (i: number) => {
+    stage.current?.style.setProperty('--tour-x', String(i))
+    setAt(i)
+  }
+  const follow = () => {
+    const { index } = position()
+    if (asked.current !== null && asked.current !== index) return
+    asked.current = null
+    show(index)
+  }
+  const go = (i: number) => {
+    if (i < 0 || i > last) return
+    const { step, scrolled } = position()
+    asked.current = i
+    show(i)
+    // phone already pinned → the jump is invisible; else bring it into place
+    document.body.scrollBy({ top: i * step - scrolled, behavior: scrolled >= 0 ? 'instant' : 'smooth' })
+  }
+  const followRef = useRef(follow)
+  followRef.current = follow
 
   useEffect(() => {
-    const calm = window.matchMedia('(prefers-reduced-motion: reduce)')
     let frame = 0
-    const draw = () => {
-      frame = 0
-      const { x } = positionRef.current()
-      const whole = Math.floor(x)
-      const t = Math.min(1, Math.max(0, (x - whole - HOLD) / (1 - 2 * HOLD)))
-      stage.current?.style.setProperty('--tour-x', String(calm.matches ? Math.round(x) : whole + t * t * (3 - 2 * t)))
-      setAt(Math.round(x))
-    }
     const fit = () => {
       const room = phoneRoom.current?.clientHeight ?? 0
       stage.current?.style.setProperty('--device-scale', String(Math.min(MAX_SCALE, Math.max(0.3, room / PHONE_H))))
-      draw()
     }
-    const onScroll = () => { frame ||= requestAnimationFrame(draw) }
+    const onScroll = () => { frame ||= requestAnimationFrame(() => { frame = 0; followRef.current() }) }
+    const onHand = () => { asked.current = null } // the parent scrolls again: follow them
     const size = new ResizeObserver(fit)
     if (phoneRoom.current) size.observe(phoneRoom.current)
     fit()
     document.addEventListener('scroll', onScroll, { capture: true, passive: true }) // capture: <body> is the scroller
+    document.addEventListener('wheel', onHand, { passive: true })
+    document.addEventListener('touchmove', onHand, { passive: true })
     return () => {
       size.disconnect()
       cancelAnimationFrame(frame)
       document.removeEventListener('scroll', onScroll, { capture: true })
+      document.removeEventListener('wheel', onHand)
+      document.removeEventListener('touchmove', onHand)
     }
   }, [])
 
@@ -61,9 +78,7 @@ export function AppTour({ name, shots }: { name: string; shots: AppShot[] }) {
     if (!from) return
     const dx = e.changedTouches[0].clientX - from.x
     if (Math.abs(dx) < 40 || Math.abs(dx) < Math.abs(e.changedTouches[0].clientY - from.y)) return
-    const { step, scrolled, x } = position()
-    const next = Math.min(last, Math.max(0, Math.round(x) + (dx < 0 ? 1 : -1)))
-    document.body.scrollBy({ top: next * step - scrolled, behavior: 'smooth' })
+    go(at + (dx < 0 ? 1 : -1))
   }
 
   return (
@@ -87,7 +102,7 @@ export function AppTour({ name, shots }: { name: string; shots: AppShot[] }) {
         <div className="app-tour-dots" aria-hidden>
           {shots.map((s, i) => <span key={s.image} data-on={i === at} />)}
         </div>
-        <div ref={phoneRoom} className="flex min-h-0 w-full flex-1 justify-center">
+        <div ref={phoneRoom} className="relative flex min-h-0 w-full flex-1 justify-center">
           <div className="device-phone-slot">
             <div className="device-phone">
               <div className="device-phone-screen overflow-hidden">
@@ -98,6 +113,8 @@ export function AppTour({ name, shots }: { name: string; shots: AppShot[] }) {
               </div>
             </div>
           </div>
+          {at > 0 && <button type="button" className="app-tour-arrow left-1" onClick={() => go(at - 1)} aria-label="ภาพก่อนหน้า"><ChevronLeft /></button>}
+          {at < last && <button type="button" className="app-tour-arrow right-1" onClick={() => go(at + 1)} aria-label="ภาพถัดไป"><ChevronRight /></button>}
         </div>
       </div>
       {shots.slice(1).map((s) => <div key={s.image} className="app-tour-step" aria-hidden />)}

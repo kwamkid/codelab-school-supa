@@ -1082,11 +1082,14 @@ button.branch-compact[role='combobox'] { position: relative; width: auto; min-wi
   /* icon of another CodeLab app in a row, same size as .tone-icon */
   .app-icon { @apply size-11 shrink-0 rounded-xl object-cover; }
   /* tour of an app (components/liff/app-tour.tsx): one phone stays put while the page scrolls, its screens and
-     captions slide sideways. --tour-x = screen number with fraction; phone = .device-phone at --device-scale */
+     captions slide sideways. --tour-x = screen number; phone = .device-phone at --device-scale */
   .app-tour { @apply -mx-4; }
   .app-tour-stage { @apply sticky top-0 flex flex-col items-center gap-4 overflow-hidden py-4; height: calc(var(--app-shell-h, 100dvh) - var(--liff-nav-h, 0px)); touch-action: pan-y; }
-  .app-tour-step { height: 70vh; }
-  .app-tour-track { @apply flex; transform: translateX(calc(var(--tour-x, 0) * -100%)); will-change: transform; }
+  .app-tour-step { height: 50vh; }
+  .app-tour-track { @apply flex; transform: translateX(calc(var(--tour-x, 0) * -100%)); transition: transform var(--m-pop) var(--m-ease-sheet); }
+  @media (prefers-reduced-motion: reduce) { .app-tour-track { transition: none; } }
+  .app-tour-arrow { @apply absolute top-1/2 z-10 -mt-6 inline-flex size-12 items-center justify-center rounded-full bg-card text-primary shadow-lg; }
+  .app-tour-arrow svg { @apply size-7; }
   .app-tour-text { @apply w-full shrink-0 px-6 text-center; }
   .app-tour-track img { @apply h-full w-full shrink-0 object-cover object-top; }
   .app-tour-dots { @apply flex shrink-0 gap-1.5; }
