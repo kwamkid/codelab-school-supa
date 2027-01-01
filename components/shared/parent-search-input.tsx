@@ -8,6 +8,7 @@ import { cn } from '@/lib/utils';
 import { Search, User, Loader2, Phone, GraduationCap, School } from 'lucide-react';
 import { Student } from '@/types/models';
 import { searchParentsUnified, ParentSearchResult } from '@/lib/services/parents';
+import { tr } from '@/lib/i18n/parent'
 
 export interface ParentSearchSelection {
   parentId: string;
@@ -38,7 +39,7 @@ export interface ParentSearchInputRef {
 
 export const ParentSearchInput = forwardRef<ParentSearchInputRef, ParentSearchInputProps>(function ParentSearchInput({
   onSelect,
-  placeholder = 'ค้นหาด้วยชื่อหรือเบอร์โทร...',
+  placeholder = tr('ค้นหาด้วยชื่อหรือเบอร์โทร...'),
   className,
   debounceMs = 600,
   autoFocus = false,
@@ -108,7 +109,7 @@ export const ParentSearchInput = forwardRef<ParentSearchInputRef, ParentSearchIn
       {searching && (
         <div className="text-sm text-gray-500 text-center py-2">
           <Loader2 className="h-4 w-4 animate-spin inline mr-1" />
-          กำลังค้นหา...
+          {tr('กำลังค้นหา...')}
         </div>
       )}
 
@@ -126,14 +127,14 @@ export const ParentSearchInput = forwardRef<ParentSearchInputRef, ParentSearchIn
               <div className="flex items-center gap-2 max-lg:flex-wrap max-lg:gap-y-0.5">
                 <User className="h-4 w-4 text-gray-400 shrink-0" />
                 <span className="text-sm font-medium dark:text-white">
-                  {r.parent.displayName || 'ไม่ระบุชื่อ'}
+                  {r.parent.displayName || tr('ไม่ระบุชื่อ')}
                 </span>
                 <span className="flex items-center gap-1 text-xs text-gray-500 max-lg:text-sm">
                   <Phone className="h-3 w-3" />
                   {r.parent.phone}
                 </span>
                 {r.matchedVia === 'student_name' && (
-                  <Badge variant="outline" className="text-xs ml-auto">ค้นจากชื่อนักเรียน</Badge>
+                  <Badge variant="outline" className="text-xs ml-auto">{tr('ค้นจากชื่อนักเรียน')}</Badge>
                 )}
               </div>
 

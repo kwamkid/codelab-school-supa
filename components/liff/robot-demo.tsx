@@ -10,6 +10,7 @@ import { liffFetch } from '@/lib/line/liff-fetch'
 import { useLiff } from '@/components/liff/liff-provider'
 import { DEMO_STEPS } from '@/lib/vex/demo-robot'
 import type { DemoStage } from '@/lib/vex/demo-stage'
+import { tr } from '@/lib/i18n/parent'
 
 const LAST = DEMO_STEPS.length
 
@@ -65,14 +66,14 @@ export function RobotDemo() {
   return (
     <section className="robot-demo" onTouchStart={own} onTouchEnd={own}>
       <p className="robot-demo-text" aria-live="polite">
-        {building ? `ขั้นที่ ${at + 1} จาก ${LAST}: ${DEMO_STEPS[at]}` : at === LAST ? 'เสร็จแล้ว ล้อหมุนได้ด้วย' : 'ลากซ้ายขวา หมุนดูได้เลย'}
+        {building ? tr('ขั้นที่ {0} จาก {1}: {2}', at + 1, LAST, DEMO_STEPS[at]) : at === LAST ? tr('เสร็จแล้ว ล้อหมุนได้ด้วย') : tr('ลากซ้ายขวา หมุนดูได้เลย')}
       </p>
       <div className="robot-demo-stage">
-        <div ref={box} className="robot-demo-canvas" role="img" aria-label="หุ่นยนต์ VEX IQ แบบ 3 มิติ" />
+        <div ref={box} className="robot-demo-canvas" role="img" aria-label={tr('หุ่นยนต์ VEX IQ แบบ 3 มิติ')} />
         {state === 'loading' && <Skeleton className="absolute inset-0 rounded-2xl" />}
       </div>
       <Button onClick={next} disabled={state !== 'ready'} variant={building || at === null ? 'default' : 'secondary'}>
-        {building ? DEMO_STEPS[at] : at === LAST ? 'เล่นอีกครั้ง' : 'ลองประกอบ'}
+        {building ? DEMO_STEPS[at] : at === LAST ? tr('เล่นอีกครั้ง') : tr('ลองประกอบ')}
       </Button>
     </section>
   )

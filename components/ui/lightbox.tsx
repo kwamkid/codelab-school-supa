@@ -5,6 +5,7 @@ import { createPortal } from "react-dom"
 import { X, ChevronLeft, ChevronRight } from "lucide-react"
 
 import { cn } from "@/lib/utils"
+import { tr } from '@/lib/i18n/core'
 
 interface LightboxProps {
   /** Image(s) to show. A single string is treated as a one-image gallery. */
@@ -83,7 +84,7 @@ export function Lightbox({
       )}
       onClick={onClose}
     >
-      <button onClick={onClose} className={cn(btn, "top-4 right-4")} aria-label="ปิด">
+      <button onClick={onClose} className={cn(btn, "top-4 right-4")} aria-label={tr('ปิด')}>
         <X className="w-5 h-5" />
       </button>
 
@@ -100,7 +101,7 @@ export function Lightbox({
             goTo(safeIndex - 1)
           }}
           className={cn(btn, "left-3")}
-          aria-label="รูปก่อนหน้า"
+          aria-label={tr('รูปก่อนหน้า')}
         >
           <ChevronLeft className="w-6 h-6" />
         </button>
@@ -131,7 +132,7 @@ export function Lightbox({
             goTo(safeIndex + 1)
           }}
           className={cn(btn, "right-3")}
-          aria-label="รูปถัดไป"
+          aria-label={tr('รูปถัดไป')}
         >
           <ChevronRight className="w-6 h-6" />
         </button>

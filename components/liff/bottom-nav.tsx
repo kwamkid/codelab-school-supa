@@ -8,11 +8,12 @@ import { usePathname } from 'next/navigation'
 import { Calendar, Ellipsis, Home, Images } from 'lucide-react'
 import { BottomTabBar, type BottomTab } from '@/components/liff/bottom-tab-bar'
 import { MoreSheet } from '@/components/liff/more-sheet'
+import { tr } from '@/lib/i18n/parent'
 
-const HOME: BottomTab = { label: 'หน้าหลัก', icon: Home, path: '/liff', match: (p) => p === '/liff' || p.startsWith('/liff/course') }
-const SCHEDULE: BottomTab = { label: 'ตารางเรียน', icon: Calendar, path: '/liff/schedule', match: (p) => p.startsWith('/liff/schedule') || p.startsWith('/liff/makeup') }
-const WORK: BottomTab = { label: 'ผลงาน', icon: Images, path: '/liff/feedback', match: (p) => p.startsWith('/liff/feedback') }
-const MORE: BottomTab = { label: 'เพิ่มเติม', icon: Ellipsis, path: 'more', match: (p) => ['/liff/team', '/liff/trip', '/liff/apps'].some((x) => p.startsWith(x)) }
+const HOME: BottomTab = { label: tr('หน้าหลัก'), icon: Home, path: '/liff', match: (p) => p === '/liff' || p.startsWith('/liff/course') }
+const SCHEDULE: BottomTab = { label: tr('ตารางเรียน'), icon: Calendar, path: '/liff/schedule', match: (p) => p.startsWith('/liff/schedule') || p.startsWith('/liff/makeup') }
+const WORK: BottomTab = { label: tr('ผลงาน'), icon: Images, path: '/liff/feedback', match: (p) => p.startsWith('/liff/feedback') }
+const MORE: BottomTab = { label: tr('เพิ่มเติม'), icon: Ellipsis, path: 'more', match: (p) => ['/liff/team', '/liff/trip', '/liff/apps'].some((x) => p.startsWith(x)) }
 
 export function BottomNav() {
   const [more, setMore] = useState(false)

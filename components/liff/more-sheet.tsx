@@ -12,6 +12,7 @@ import { LiffRow } from '@/components/liff/parts'
 import { useBuilderKids } from '@/hooks/useBuilderKids'
 import { useHasTeam } from '@/hooks/useHasTeam'
 import { CODELAB_APPS, VEX_3D } from '@/lib/liff-apps'
+import { tr } from '@/lib/i18n/parent'
 
 const appPath = (key: string) => `/liff/apps/${key}`
 
@@ -41,11 +42,11 @@ export function MoreSheet({ open, onClose }: { open: boolean; onClose: () => voi
     <Dialog open={open} onOpenChange={(o) => { if (!o) onClose() }}>
       <DialogContent className="gap-2">
         <DialogHeader>
-          <DialogTitle>เพิ่มเติม</DialogTitle>
-          <DialogDescription className="sr-only">ทีมแข่ง VEX และแอปของ CodeLab</DialogDescription>
+          <DialogTitle>{tr('เพิ่มเติม')}</DialogTitle>
+          <DialogDescription className="sr-only">{tr('ทีมแข่ง VEX และแอปของ CodeLab')}</DialogDescription>
         </DialogHeader>
         <div className="text-base">
-          {hasTeam && <LiffRow icon={Trophy} tone="yellow" title="ทีมแข่ง VEX" text="การแข่ง ตารางซ้อม จองซ้อม" {...row('/liff/team')} />}
+          {hasTeam && <LiffRow icon={Trophy} tone="yellow" title={tr('ทีมแข่ง VEX')} text={tr('การแข่ง ตารางซ้อม จองซ้อม')} {...row('/liff/team')} />}
           {CODELAB_APPS.filter((a) => a.key !== VEX_3D || kids.length > 0).map((a) => (
             <LiffRow key={a.key} image={a.icon} icon={Blocks} tone="blue" title={a.name} text={a.text} {...row(appPath(a.key))} />
           ))}

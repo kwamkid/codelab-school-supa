@@ -1543,6 +1543,8 @@ button.branch-compact[role='combobox'] { position: relative; width: auto; min-wi
   .builder-mode-name { @apply max-md:sr-only; }
   /* language button: round flag + its menu */
   .lang-flag { @apply size-5 shrink-0 rounded-full object-cover; box-shadow: 0 0 0 1px hsl(var(--border)); }
+  /* the same button on pages without the coloured header (register, trial, events): top right corner */
+  .lang-corner { @apply absolute right-2 top-2 z-20 rounded-full bg-card shadow-sm; }
   .lang-menu { @apply min-w-40; }
   .lang-item { @apply gap-2.5 px-3 py-2.5 text-base; }
   .lang-item[data-on] { @apply bg-primary/10; }

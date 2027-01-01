@@ -16,16 +16,17 @@ import { usePageRefresh } from '@/hooks/usePageRefresh'
 import { kidName } from '@/lib/line/kid-name'
 import { formatNumber, thaiDateLabel, thaiFullWeekdayDateLabel, thaiWeekdayDateLabel } from '@/lib/format'
 import type { CourseSession } from '@/lib/supabase/services/liff-courses'
+import { tr } from '@/lib/i18n/parent'
 
 function stateText(s: CourseSession, isLast: boolean): string {
   switch (s.state) {
-    case 'attended': return 'มาเรียน'
-    case 'done': return 'เรียนแล้ว'
-    case 'madeup': return 'เรียนชดเชยแล้ว'
-    case 'missed': return 'ไม่ได้มา'
-    case 'leave': return s.makeupDate ? `ลา · ชดเชย ${thaiDateLabel(s.makeupDate, { year: false })}` : 'ลา · รอนัดชดเชย'
-    case 'next': return isLast ? 'คาบถัดไป · คาบสุดท้าย' : 'คาบถัดไป'
-    default: return isLast ? 'คาบสุดท้าย' : ''
+    case 'attended': return tr('มาเรียน')
+    case 'done': return tr('เรียนแล้ว')
+    case 'madeup': return tr('เรียนชดเชยแล้ว')
+    case 'missed': return tr('ไม่ได้มา')
+    case 'leave': return s.makeupDate ? tr('ลา · ชดเชย {0}', thaiDateLabel(s.makeupDate, { year: false })) : tr('ลา · รอนัดชดเชย')
+    case 'next': return isLast ? tr('คาบถัดไป · คาบสุดท้าย') : tr('คาบถัดไป')
+    default: return isLast ? tr('คาบสุดท้าย') : ''
   }
 }
 
@@ -43,10 +44,10 @@ export default function CoursePage() {
   if (!course) {
     return (
       <>
-        <LiffPageHeader title="คอร์สเรียน" onBack={back} />
+        <LiffPageHeader title={tr('คอร์สเรียน')} onBack={back} />
         <div className="liff-body">
           {data || failed
-            ? <p className="soft-card soft-card-note">{data ? 'ไม่พบคอร์สนี้' : 'โหลดข้อมูลไม่สำเร็จ ลองดึงหน้าลงเพื่อโหลดใหม่'}</p>
+            ? <p className="soft-card soft-card-note">{data ? tr('ไม่พบคอร์สนี้') : tr('โหลดข้อมูลไม่สำเร็จ ลองดึงหน้าลงเพื่อโหลดใหม่')}</p>
             : <div className="soft-card space-y-3 py-4"><Skeleton className="h-8 w-40" /><Skeleton className="h-5 w-full" /><Skeleton className="h-64 w-full" /></div>}
         </div>
       </>
@@ -60,30 +61,30 @@ export default function CoursePage() {
 
   return (
     <>
-      <LiffPageHeader title={`คอร์สของ${kid}`} onBack={back} />
+      <LiffPageHeader title={tr('คอร์สของ{0}', kid)} onBack={back} />
       <div className={canRenew ? 'liff-body pb-20' : 'liff-body'}>
         <div className="soft-card space-y-3 py-4">
           <div>
-            <h2 className="text-xl font-bold leading-snug">{course.finished ? 'เรียนจบแล้ว' : `เหลืออีก ${course.remaining} ครั้ง`}</h2>
+            <h2 className="text-xl font-bold leading-snug">{course.finished ? tr('เรียนจบแล้ว') : tr('เหลืออีก {0} ครั้ง', course.remaining)}</h2>
             <p className="font-semibold">{course.subjectName}</p>
-            <p className="text-muted-foreground">จบ{thaiFullWeekdayDateLabel(course.endDate)} · {course.startTime}-{course.endTime} น.</p>
-            {(branch?.name || course.branchName) && <p className="text-muted-foreground">สาขา{branch?.name || course.branchName}</p>}
+            <p className="text-muted-foreground">{tr('จบ{0} · {1}-{2} น.', thaiFullWeekdayDateLabel(course.endDate), course.startTime, course.endTime)}</p>
+            {(branch?.name || course.branchName) && <p className="text-muted-foreground">{tr('สาขา{0}', branch?.name || course.branchName)}</p>}
           </div>
           <CourseBricks course={course} large />
-          {course.renewedTo && <p className="text-muted-foreground">ลงเรียนต่อแล้ว · {course.renewedTo.subjectName} เริ่ม {thaiWeekdayDateLabel(course.renewedTo.startDate)}</p>}
+          {course.renewedTo && <p className="text-muted-foreground">{tr('ลงเรียนต่อแล้ว · {0} เริ่ม {1}', course.renewedTo.subjectName, thaiWeekdayDateLabel(course.renewedTo.startDate))}</p>}
         </div>
 
         {course.unpaid > 0 && (
           <div className="soft-card flex items-center gap-3 py-3">
             <div className="min-w-0 flex-1">
-              <p className="text-muted-foreground">ค่าเรียนค้างชำระ</p>
-              <p className="liff-amount">{formatNumber(course.unpaid)} บาท</p>
+              <p className="text-muted-foreground">{tr('ค่าเรียนค้างชำระ')}</p>
+              <p className="liff-amount">{tr('{0} บาท', formatNumber(course.unpaid))}</p>
             </div>
-            <Button variant="secondary" onClick={() => setPayOpen(true)}>แจ้งโอน</Button>
+            <Button variant="secondary" onClick={() => setPayOpen(true)}>{tr('แจ้งโอน')}</Button>
           </div>
         )}
 
-        <LiffSection title="ทุกครั้งในคอร์ส">
+        <LiffSection title={tr('ทุกครั้งในคอร์ส')}>
           <div className="soft-card" style={brickVars(course)}>
             {[...course.sessions].reverse().map((s) => (
               <div key={s.scheduleId} className="soft-row">
@@ -98,7 +99,7 @@ export default function CoursePage() {
 
       {canRenew && (
         <div className="liff-bottom-bar">
-          <Button size="lg" className="w-full" onClick={() => setRenewOpen(true)}>ต่อคอร์สให้{kid}</Button>
+          <Button size="lg" className="w-full" onClick={() => setRenewOpen(true)}>{tr('ต่อคอร์สให้{0}', kid)}</Button>
         </div>
       )}
       <RenewSheet course={renewOpen ? course : null} onClose={() => setRenewOpen(false)} />

@@ -27,6 +27,8 @@ import { format, isValid, isSameDay, isLastDayOfMonth, addMonths, subMonths, par
 import { Calendar, ChevronLeft, ChevronRight, X } from 'lucide-react';
 import FloatingPanel from '@/components/ui/floating-panel';
 import { PICKER_PRESETS, type DateRangePreset, type DateRangePresetDef } from '@/lib/date-range-presets';
+import { LOCALE_TAG } from '@/lib/i18n/config';
+import { shownIn, tr } from '@/lib/i18n/core';
 
 export type DateValueType = {
   startDate: Date | string | null;
@@ -52,6 +54,10 @@ export const DEFAULT_DATE_RANGE_LABELS: DateRangePickerLabels = {
   prevMonth: 'เดือนก่อนหน้า',
   nextMonth: 'เดือนถัดไป',
 };
+/** In the language of the page (lib/i18n), read when the picker is drawn */
+const defaultLabels = (): DateRangePickerLabels =>
+  Object.fromEntries(Object.entries(DEFAULT_DATE_RANGE_LABELS).map(([k, v]) => [k, typeof v === 'string' ? tr(v) : v])) as unknown as DateRangePickerLabels;
+const pickerLocale = () => (shownIn() === 'th' ? 'th-TH' : LOCALE_TAG[shownIn()]);
 
 export interface DateRangePickerProps {
   value: DateValueType;
@@ -189,7 +195,7 @@ export default function DatePickerCore({
   weekStartsOn = 0,
   accentColor,
   inheritVars,
-  locale = 'th-TH',
+  locale = pickerLocale(),
   buddhistYear,
   labels: labelsProp,
   size = 'md',
@@ -200,7 +206,7 @@ export default function DatePickerCore({
   bare = false,
   className = '',
 }: DateRangePickerProps) {
-  const L = { ...DEFAULT_DATE_RANGE_LABELS, ...labelsProp };
+  const L = { ...defaultLabels(), ...labelsProp };
   const buddhist = buddhistYear ?? locale.toLowerCase().startsWith('th');
   const yearOffset = buddhist ? 543 : 0;
 
@@ -492,7 +498,7 @@ export default function DatePickerCore({
                   onClick={() => handleShortcut(s)}
                   className="shrink-0 whitespace-nowrap rounded-full border border-gray-200 px-3 py-1.5 text-left text-sm text-gray-600 transition-colors hover:bg-[var(--dp-accent-soft)] hover:text-[var(--dp-accent-strong)] dark:border-slate-600 dark:text-slate-300 md:rounded-none md:border-0"
                 >
-                  {L.presets?.[s.key] ?? s.label}
+                  {L.presets?.[s.key] ?? tr(s.label)}
                 </button>
               ))}
             </div>
@@ -590,7 +596,7 @@ export interface DatePickerMultiProps {
 
 export function DatePickerMulti({
   values, onChange, placeholder, disabled = false, minDate, maxDate, popupDirection,
-  accentColor, locale = 'th-TH', className = '',
+  accentColor, locale = pickerLocale(), className = '',
 }: DatePickerMultiProps) {
   const buddhist = locale.toLowerCase().startsWith('th');
   const accentVars = {
@@ -623,8 +629,8 @@ export function DatePickerMulti({
       >
         <Calendar className="h-4 w-4 flex-shrink-0 text-[var(--dp-accent)]" />
         {selected.length
-          ? <span className="flex-1 truncate text-gray-900 dark:text-white">เลือกแล้ว {selected.length} วัน</span>
-          : <span className="flex-1 truncate text-gray-400 dark:text-slate-400">{placeholder || 'เลือกวันที่'}</span>}
+          ? <span className="flex-1 truncate text-gray-900 dark:text-white">{tr('เลือกแล้ว {0} วัน', selected.length)}</span>
+          : <span className="flex-1 truncate text-gray-400 dark:text-slate-400">{placeholder || tr('เลือกวันที่')}</span>}
       </button>
       <FloatingPanel
         open={open}
@@ -638,13 +644,13 @@ export function DatePickerMulti({
       >
         <div className="p-3">
           <div className="mb-2 flex items-center justify-between">
-            <button type="button" onClick={() => setMonth(subMonths(month, 1))} aria-label={DEFAULT_DATE_RANGE_LABELS.prevMonth} className={NAV_BTN}>
+            <button type="button" onClick={() => setMonth(subMonths(month, 1))} aria-label={tr(DEFAULT_DATE_RANGE_LABELS.prevMonth)} className={NAV_BTN}>
               <ChevronLeft className="h-5 w-5 text-gray-500" />
             </button>
             <span className="px-2 py-1 text-base font-bold text-gray-800 dark:text-white">
               {monthLabel} {month.getFullYear() + (buddhist ? 543 : 0)}
             </span>
-            <button type="button" onClick={() => setMonth(addMonths(month, 1))} aria-label={DEFAULT_DATE_RANGE_LABELS.nextMonth} className={NAV_BTN}>
+            <button type="button" onClick={() => setMonth(addMonths(month, 1))} aria-label={tr(DEFAULT_DATE_RANGE_LABELS.nextMonth)} className={NAV_BTN}>
               <ChevronRight className="h-5 w-5 text-gray-500" />
             </button>
           </div>
@@ -662,11 +668,11 @@ export function DatePickerMulti({
           <div className="mt-2 flex items-center justify-end gap-2 border-t border-gray-100 pt-2 dark:border-slate-700">
             <button type="button" onClick={() => onChange([])} disabled={!selected.length}
               className="rounded-lg px-4 py-2 text-base text-gray-600 transition-colors hover:bg-gray-100 disabled:opacity-50 dark:text-slate-400 dark:hover:bg-slate-700">
-              ล้างทั้งหมด
+              {tr('ล้างทั้งหมด')}
             </button>
             <button type="button" onClick={() => setOpen(false)}
               className="rounded-lg bg-[var(--dp-accent)] px-5 py-2 text-base font-medium text-white transition-colors hover:bg-[var(--dp-accent-strong)]">
-              ตกลง
+              {tr('ตกลง')}
             </button>
           </div>
         </div>

@@ -3,14 +3,15 @@
 
 import type { ScheduleEvent } from '@/components/liff/schedule-calendar'
 import type { PillTone } from '@/components/ui/pill'
+import { tr } from '@/lib/i18n/parent'
 
 const p2 = (n: number) => String(n).padStart(2, '0')
 /** events are revived in the phone's own time (= the naive Thai string), so read local parts */
 export const eventYmd = (e: ScheduleEvent) => `${e.start.getFullYear()}-${p2(e.start.getMonth() + 1)}-${p2(e.start.getDate())}`
 const hm = (d: Date) => `${p2(d.getHours())}:${p2(d.getMinutes())}`
-export const timeRange = (e: ScheduleEvent) => `${hm(e.start)}-${hm(e.end)} น.`
+export const timeRange = (e: ScheduleEvent) => tr('{0}-{1} น.', hm(e.start), hm(e.end))
 /** '10:00:00 - 12:00:00' → '10:00-12:00 น.' */
-export const shortTimes = (v?: string) => (v ? `${v.replace(/(\d\d:\d\d):\d\d/g, '$1').replace(/\s*-\s*/, '-')} น.` : '')
+export const shortTimes = (v?: string) => (v ? tr('{0} น.', v.replace(/(\d\d:\d\d):\d\d/g, '$1').replace(/\s*-\s*/, '-')) : '')
 export const kidOf = (e: ScheduleEvent) => e.extendedProps.studentNickname || e.extendedProps.studentName
 
 const isAway = (e: ScheduleEvent) => ['absent', 'leave-requested'].includes(e.extendedProps.status || '') || !!e.extendedProps.hasMakeupRequest
@@ -19,10 +20,10 @@ const isAway = (e: ScheduleEvent) => ['absent', 'leave-requested'].includes(e.ex
 export function sessionStatus(e: ScheduleEvent): { label: string; tone: PillTone } | null {
   const past = e.end < new Date()
   if (e.extendedProps.type === 'class' && isAway(e)) {
-    if (e.extendedProps.makeupScheduled) return { label: 'นัดชดเชยแล้ว', tone: 'violet' }
-    return past ? { label: 'ไม่ได้มา', tone: 'amber' } : { label: 'ลาแล้ว', tone: 'amber' }
+    if (e.extendedProps.makeupScheduled) return { label: tr('นัดชดเชยแล้ว'), tone: 'violet' }
+    return past ? { label: tr('ไม่ได้มา'), tone: 'amber' } : { label: tr('ลาแล้ว'), tone: 'amber' }
   }
-  return past || e.extendedProps.status === 'completed' ? { label: 'เรียนแล้ว', tone: 'green' } : null
+  return past || e.extendedProps.status === 'completed' ? { label: tr('เรียนแล้ว'), tone: 'green' } : null
 }
 
 /**

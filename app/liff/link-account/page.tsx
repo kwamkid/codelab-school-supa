@@ -20,6 +20,7 @@ import {
 import { SectionLoading } from '@/components/ui/loading';
 import { LiffProvider, useLiff } from '@/components/liff/liff-provider';
 import { liffFetch } from '@/lib/line/liff-fetch';
+import { said, tr } from '@/lib/i18n/parent'
 import { toast } from 'sonner';
 
 function LinkAccountContent() {
@@ -42,7 +43,7 @@ function LinkAccountContent() {
   // Check if no token provided
   useEffect(() => {
     if (!token) {
-      setError('ไม่พบลิงก์สำหรับเชื่อมต่อ');
+      setError(tr('ไม่พบลิงก์สำหรับเชื่อมต่อ'));
     }
   }, [token]);
 
@@ -84,7 +85,7 @@ function LinkAccountContent() {
       }
     } catch (error) {
       console.error('Error verifying phone:', error);
-      setError(error instanceof Error ? error.message : 'ไม่สามารถตรวจสอบข้อมูลได้');
+      setError(error instanceof Error ? said(error.message) : tr('ไม่สามารถตรวจสอบข้อมูลได้'));
     } finally {
       setVerifying(false);
     }
@@ -106,7 +107,7 @@ function LinkAccountContent() {
       // instead of surfacing a bare 401.
       if (!idToken) {
         setError(
-          'ไม่สามารถอ่านข้อมูลยืนยันตัวตนจาก LINE ได้ (openid scope) — กรุณาแจ้งผู้ดูแลระบบ'
+          tr('ไม่สามารถอ่านข้อมูลยืนยันตัวตนจาก LINE ได้ (openid scope) — กรุณาแจ้งผู้ดูแลระบบ')
         );
         return;
       }
@@ -131,12 +132,12 @@ function LinkAccountContent() {
       if (!response.ok) {
         // The server's message already names the conflicting account, so show it
         // rather than a generic string.
-        setError(data.error || 'เกิดข้อผิดพลาดในการเชื่อมต่อ');
+        setError(said(data.error) || tr('เกิดข้อผิดพลาดในการเชื่อมต่อ'));
         return;
       }
 
       // Success
-      toast.success('เชื่อมต่อ LINE สำเร็จ!');
+      toast.success(tr('เชื่อมต่อ LINE สำเร็จ!'));
       
       // Close LIFF window or redirect
       if (liff?.isInClient()) {
@@ -151,7 +152,7 @@ function LinkAccountContent() {
       }
     } catch (error) {
       console.error('Error linking account:', error);
-      setError('ไม่สามารถเชื่อมต่อได้');
+      setError(tr('ไม่สามารถเชื่อมต่อได้'));
     } finally {
       setLinking(false);
     }
@@ -165,9 +166,9 @@ function LinkAccountContent() {
           <CardContent className="pt-6">
             <div className="text-center space-y-4">
               <AlertCircle className="h-12 w-12 text-destructive mx-auto" />
-              <h2 className="text-lg font-semibold">ลิงก์ไม่ถูกต้อง</h2>
+              <h2 className="text-lg font-semibold">{tr('ลิงก์ไม่ถูกต้อง')}</h2>
               <p className="text-sm text-muted-foreground">
-                กรุณาใช้ลิงก์ที่ได้รับจากเจ้าหน้าที่
+                {tr('กรุณาใช้ลิงก์ที่ได้รับจากเจ้าหน้าที่')}
               </p>
             </div>
           </CardContent>
@@ -180,7 +181,7 @@ function LinkAccountContent() {
   if (!isLoggedIn || !profile) {
     return (
       <div className="min-h-screen bg-gray-50 p-4 flex items-center justify-center">
-        <SectionLoading text="กำลังตรวจสอบการเข้าสู่ระบบ..." />
+        <SectionLoading text={tr('กำลังตรวจสอบการเข้าสู่ระบบ...')} />
       </div>
     );
   }
@@ -191,9 +192,9 @@ function LinkAccountContent() {
         {/* Header */}
         <div className="text-center py-4">
           <LinkIcon className="h-12 w-12 text-primary mx-auto mb-4" />
-          <h1 className="text-2xl font-bold">เชื่อมต่อบัญชี LINE</h1>
+          <h1 className="text-2xl font-bold">{tr('เชื่อมต่อบัญชี LINE')}</h1>
           <p className="text-sm text-muted-foreground mt-2">
-            เชื่อมต่อ LINE เพื่อรับการแจ้งเตือนและใช้งานระบบ
+            {tr('เชื่อมต่อ LINE เพื่อรับการแจ้งเตือนและใช้งานระบบ')}
           </p>
         </div>
 
@@ -201,9 +202,9 @@ function LinkAccountContent() {
           // Step 1: Verify phone
           <Card>
             <CardHeader>
-              <CardTitle>ยืนยันตัวตน</CardTitle>
+              <CardTitle>{tr('ยืนยันตัวตน')}</CardTitle>
               <CardDescription>
-                กรุณากรอกเบอร์โทรที่ลงทะเบียนไว้กับโรงเรียน
+                {tr('กรุณากรอกเบอร์โทรที่ลงทะเบียนไว้กับโรงเรียน')}
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -211,7 +212,7 @@ function LinkAccountContent() {
                 <div className="space-y-2">
                   <Label htmlFor="phone">
                     <Phone className="h-4 w-4 inline mr-2" />
-                    เบอร์โทรศัพท์
+                    {tr('เบอร์โทรศัพท์')}
                   </Label>
                   <Input
                     id="phone"
@@ -223,7 +224,7 @@ function LinkAccountContent() {
                     className="text-lg"
                   />
                   <p className="text-xs text-muted-foreground">
-                    กรอกเบอร์โทรที่แจ้งไว้กับทางโรงเรียน
+                    {tr('กรอกเบอร์โทรที่แจ้งไว้กับทางโรงเรียน')}
                   </p>
                 </div>
 
@@ -243,10 +244,10 @@ function LinkAccountContent() {
                   {verifying ? (
                     <>
                       <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                      กำลังตรวจสอบ...
+                      {tr('กำลังตรวจสอบ...')}
                     </>
                   ) : (
-                    'ตรวจสอบ'
+                    tr('ตรวจสอบ')
                   )}
                 </Button>
               </div>
@@ -256,9 +257,9 @@ function LinkAccountContent() {
           // Step 2: Confirm link
           <Card>
             <CardHeader>
-              <CardTitle>ยืนยันการเชื่อมต่อ</CardTitle>
+              <CardTitle>{tr('ยืนยันการเชื่อมต่อ')}</CardTitle>
               <CardDescription>
-                ตรวจสอบข้อมูลและยืนยันการเชื่อมต่อกับ LINE
+                {tr('ตรวจสอบข้อมูลและยืนยันการเชื่อมต่อกับ LINE')}
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
@@ -276,7 +277,7 @@ function LinkAccountContent() {
                   <div className="border-t pt-3">
                     <div className="flex items-center gap-2 mb-2">
                       <Users className="h-4 w-4 text-muted-foreground" />
-                      <p className="text-sm font-medium">นักเรียน:</p>
+                      <p className="text-sm font-medium">{tr('นักเรียน:')}</p>
                     </div>
                     <div className="space-y-1">
                       {parentData.students.map((student: any) => (
@@ -298,7 +299,7 @@ function LinkAccountContent() {
 
               {/* LINE Info */}
               <div className="bg-blue-50 p-4 rounded-lg">
-                <p className="text-sm font-medium mb-2">LINE Account ที่จะเชื่อมต่อ:</p>
+                <p className="text-sm font-medium mb-2">{tr('LINE Account ที่จะเชื่อมต่อ:')}</p>
                 <div className="flex items-center gap-3">
                   {profile.pictureUrl && (
                     <img
@@ -317,11 +318,11 @@ function LinkAccountContent() {
               <Alert>
                 <AlertCircle className="h-4 w-4" />
                 <AlertDescription>
-                  หลังจากเชื่อมต่อแล้ว คุณจะสามารถ:
+                  {tr('หลังจากเชื่อมต่อแล้ว คุณจะสามารถ:')}
                   <ul className="list-disc list-inside mt-2 space-y-1 text-sm">
-                    <li>ดูตารางเรียนของบุตรหลาน</li>
-                    <li>รับการแจ้งเตือนผ่าน LINE</li>
-                    <li>ติดต่อสื่อสารกับโรงเรียน</li>
+                    <li>{tr('ดูตารางเรียนของบุตรหลาน')}</li>
+                    <li>{tr('รับการแจ้งเตือนผ่าน LINE')}</li>
+                    <li>{tr('ติดต่อสื่อสารกับโรงเรียน')}</li>
                   </ul>
                 </AlertDescription>
               </Alert>
@@ -343,7 +344,7 @@ function LinkAccountContent() {
                   disabled={linking}
                   className="flex-1"
                 >
-                  ย้อนกลับ
+                  {tr('ย้อนกลับ')}
                 </Button>
                 <Button
                   onClick={handleConfirmLink}
@@ -353,12 +354,12 @@ function LinkAccountContent() {
                   {linking ? (
                     <>
                       <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                      กำลังเชื่อมต่อ...
+                      {tr('กำลังเชื่อมต่อ...')}
                     </>
                   ) : (
                     <>
                       <CheckCircle className="h-4 w-4 mr-2" />
-                      ยืนยันเชื่อมต่อ
+                      {tr('ยืนยันเชื่อมต่อ')}
                     </>
                   )}
                 </Button>
@@ -374,9 +375,9 @@ function LinkAccountContent() {
               <CardContent className="pt-6">
                 <div className="text-center space-y-4">
                   <CheckCircle className="h-12 w-12 text-green-600 mx-auto" />
-                  <h3 className="text-lg font-semibold">เชื่อมต่อสำเร็จ!</h3>
+                  <h3 className="text-lg font-semibold">{tr('เชื่อมต่อสำเร็จ!')}</h3>
                   <p className="text-sm text-muted-foreground">
-                    กำลังนำคุณไปยังหน้าหลัก...
+                    {tr('กำลังนำคุณไปยังหน้าหลัก...')}
                   </p>
                 </div>
               </CardContent>
@@ -390,7 +391,7 @@ function LinkAccountContent() {
 
 export default function LinkAccountPage() {
   return (
-    <Suspense fallback={<SectionLoading text="กำลังโหลด..." />}>
+    <Suspense fallback={<SectionLoading text={tr('กำลังโหลด...')} />}>
       <LiffProvider requireLogin={true}>
         <LinkAccountContent />
       </LiffProvider>

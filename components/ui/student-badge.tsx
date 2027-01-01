@@ -1,6 +1,7 @@
 'use client'
 
 import { cn } from '@/lib/utils'
+import { tr } from '@/lib/i18n/core'
 
 // Shared badge for a student's name/nickname so it looks identical everywhere
 // (LIFF + admin). Change the style here to restyle it system-wide.
@@ -176,7 +177,7 @@ export function StudentMultiChips({
   values,
   onChange,
   size = 'sm',
-  allLabel = 'ทั้งทีม',
+  allLabel = tr('ทั้งทีม'),
   className,
 }: {
   options: StudentChipOption[]
@@ -199,7 +200,7 @@ export function StudentMultiChips({
             allSelected ? 'bg-gray-800 text-white' : 'bg-gray-100 text-gray-600'
           )}
         >
-          {allSelected ? 'ล้างทั้งหมด' : allLabel}
+          {allSelected ? tr('ล้างทั้งหมด') : allLabel}
         </button>
       )}
       {options.map((o) => {

@@ -7,6 +7,7 @@ import { StudentBadge } from '@/components/ui/student-badge'
 import { CourseBricks } from '@/components/liff/course-bricks'
 import { thaiWeekdayDateLabel } from '@/lib/format'
 import type { FamilyCourse } from '@/lib/supabase/services/liff-courses'
+import { tr } from '@/lib/i18n/parent'
 
 export function CourseCard({ course, onOpen, onRenew }: { course: FamilyCourse; onOpen: () => void; onRenew: () => void }) {
   return (
@@ -20,11 +21,11 @@ export function CourseCard({ course, onOpen, onRenew }: { course: FamilyCourse; 
       </button>
       <div className="flex items-center gap-2">
         <p className="min-w-0 flex-1 text-muted-foreground">
-          <b className="font-semibold text-foreground">เหลือ {course.remaining} ครั้ง</b> · จบ {thaiWeekdayDateLabel(course.endDate)}
+          <b className="font-semibold text-foreground">{tr('เหลือ {0} ครั้ง', course.remaining)}</b>{' '}{tr('· จบ {0}', thaiWeekdayDateLabel(course.endDate))}
         </p>
-        {course.ending && !course.renewedTo && <Button onClick={onRenew}>ต่อคอร์ส</Button>}
+        {course.ending && !course.renewedTo && <Button onClick={onRenew}>{tr('ต่อคอร์ส')}</Button>}
       </div>
-      {course.renewedTo && <p className="text-muted-foreground">ลงเรียนต่อแล้ว · {course.renewedTo.subjectName} เริ่ม {thaiWeekdayDateLabel(course.renewedTo.startDate)}</p>}
+      {course.renewedTo && <p className="text-muted-foreground">{tr('ลงเรียนต่อแล้ว · {0} เริ่ม {1}', course.renewedTo.subjectName, thaiWeekdayDateLabel(course.renewedTo.startDate))}</p>}
     </article>
   )
 }

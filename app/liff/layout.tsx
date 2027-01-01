@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next'
 import { Toaster } from '@/components/ui/sonner'
 import { LiffErrorBoundary } from '@/components/liff/error-boundary'
+import { LiffLanguage } from '@/components/liff/language'
 
 export const metadata: Metadata = {
   title: 'CodeLab School',
@@ -22,7 +23,7 @@ export default function LiffLayout({
 }) {
   return (
     <LiffErrorBoundary>
-      <div className="liff-theme">{children}</div>
+      <div className="liff-theme relative"><LiffLanguage>{children}</LiffLanguage></div>
       <Toaster position="top-center" />
     </LiffErrorBoundary>
   );

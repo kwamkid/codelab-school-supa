@@ -6,6 +6,7 @@
 import { AU, CA, CN, DE, GB, HK, ID, IN, JP, KH, KR, MO, MX, MY, NZ, PH, SA, SG, TH, TW, US, VN, AE } from 'country-flag-icons/react/3x2'
 import type { FormSelectOption } from '@/components/ui/form-select'
 import { cn } from '@/lib/utils'
+import { tr } from '@/lib/i18n/core'
 
 type FlagComponent = typeof CN
 
@@ -37,7 +38,7 @@ export const COUNTRIES: { code: string; name: string; Flag: FlagComponent }[] = 
 
 const BY_CODE = new Map(COUNTRIES.map((c) => [c.code, c]))
 
-export const countryName = (code: string | null | undefined) => (code ? BY_CODE.get(code)?.name || code : '')
+export const countryName = (code: string | null | undefined) => (code ? tr(BY_CODE.get(code)?.name || code) : '')
 
 /** Options for FormSelect (searchable — the list is longer than 7) — flag shows in the list AND in the closed box. */
 export const COUNTRY_OPTIONS: FormSelectOption[] = COUNTRIES.map((c) => ({
@@ -51,7 +52,7 @@ export const COUNTRY_OPTIONS: FormSelectOption[] = COUNTRIES.map((c) => ({
 export function CountryFlag({ code, className }: { code: string | null | undefined; className?: string }) {
   const c = code ? BY_CODE.get(code) : null
   if (!c) return null
-  return <c.Flag aria-label={c.name} role="img" className={cn('h-4 w-auto shrink-0 rounded-sm shadow-sm', className)} />
+  return <c.Flag aria-label={tr(c.name)} role="img" className={cn('h-4 w-auto shrink-0 rounded-sm shadow-sm', className)} />
 }
 
 /** Flag + country name (+ optional city) on one line. */

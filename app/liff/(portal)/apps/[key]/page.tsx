@@ -18,6 +18,7 @@ import { usePageRefresh } from '@/hooks/usePageRefresh'
 import { CODELAB_APPS, VEX_3D, VEX_HUB } from '@/lib/liff-apps'
 import { openOutside, outsideLink } from '@/lib/line/open-outside'
 import { vexHubLink } from '@/lib/vex/hub-link'
+import { tr } from '@/lib/i18n/parent'
 
 function BuilderAccess() {
   const { kids, load, renew } = useBuilderKids()
@@ -35,16 +36,16 @@ export default function LiffAppPage() {
   const url = app?.key === VEX_HUB ? vexHubLink(teams) : app?.url
   return (
     <>
-      <LiffPageHeader title={app?.name ?? 'แอปของ CodeLab'} onBack={() => router.back()}>
+      <LiffPageHeader title={app?.name ?? tr('แอปของ CodeLab')} onBack={() => router.back()}>
         {app && <p>{app.intro}</p>}
       </LiffPageHeader>
       <div className="liff-body">
-        {!app && <div className="soft-card py-6 text-center text-muted-foreground">ไม่พบแอปนี้</div>}
+        {!app && <div className="soft-card py-6 text-center text-muted-foreground">{tr('ไม่พบแอปนี้')}</div>}
         {app && url && (
           <div className="soft-card space-y-3 py-4">
             <div className="flex gap-2">
-              <Button className="flex-1" onClick={() => openOutside(liff, url)}><ExternalLink />เปิดแอป</Button>
-              <CopyButton label="คัดลอกส่งให้ลูก" text={[app.name, outsideLink(url), app.access].filter(Boolean).join('\n')} size="default" variant="secondary" className="flex-1" />
+              <Button className="flex-1" onClick={() => openOutside(liff, url)}><ExternalLink />{tr('เปิดแอป')}</Button>
+              <CopyButton label={tr('คัดลอกส่งให้ลูก')} text={[app.name, outsideLink(url), app.access].filter(Boolean).join('\n')} size="default" variant="secondary" className="flex-1" />
             </div>
             {app.access && <p className="text-center text-muted-foreground">{app.access}</p>}
           </div>

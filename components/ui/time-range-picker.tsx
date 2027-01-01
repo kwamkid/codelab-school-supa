@@ -2,6 +2,7 @@
 
 import * as React from 'react'
 import { cn } from '@/lib/utils'
+import { tr } from '@/lib/i18n/core'
 
 // --- Generate time slots ---
 function generateTimeSlots(step: number, min?: string, max?: string): string[] {
@@ -61,7 +62,7 @@ function normalizeTimeInput(raw: string): string {
 function TimePickerDropdown({
   value,
   onChange,
-  placeholder = 'เวลา',
+  placeholder = tr('เวลา'),
   disabled = false,
   step = 30,
   min,
@@ -251,7 +252,7 @@ function TimePickerDropdown({
           onTouchMove={(e) => e.stopPropagation()}
         >
           {filtered.length === 0 ? (
-            <div className="py-3 text-center text-sm text-muted-foreground">ไม่พบเวลา</div>
+            <div className="py-3 text-center text-sm text-muted-foreground">{tr('ไม่พบเวลา')}</div>
           ) : (
             filtered.map((slot, i) => (
               <button
@@ -304,8 +305,8 @@ export function TimeRangePicker({
   endTime,
   onStartTimeChange,
   onEndTimeChange,
-  startPlaceholder = 'เริ่ม',
-  endPlaceholder = 'สิ้นสุด',
+  startPlaceholder = tr('เริ่ม'),
+  endPlaceholder = tr('สิ้นสุด'),
   disabled = false,
   step = 30,
   min,

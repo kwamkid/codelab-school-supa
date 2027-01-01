@@ -29,6 +29,8 @@ import { openOaChat } from '@/lib/line/oa-chat'
 import { openOutside } from '@/lib/line/open-outside'
 import { shareToLine } from '@/lib/line/share'
 import type { Parent, Student } from '@/types/models'
+import { gradeShown } from '@/lib/constants/grade-levels'
+import { forStaff, said, tr } from '@/lib/i18n/parent'
 import { toast } from 'sonner'
 
 function ProfileContent() {
@@ -78,7 +80,7 @@ function ProfileContent() {
   const saveSelfInfo = async () => {
     if (!profile?.userId) return
     if (!selfForm.phone.trim()) {
-      toast.error('กรุณากรอกเบอร์โทรศัพท์')
+      toast.error(tr('กรุณากรอกเบอร์โทรศัพท์'))
       return
     }
     setSavingSelf(true)
@@ -88,8 +90,8 @@ function ProfileContent() {
         scope: 'recipient',
         data: selfForm,
       })
-      if (!res?.success) throw new Error(res?.error || 'บันทึกไม่สำเร็จ')
-      toast.success('บันทึกข้อมูลของคุณแล้ว')
+      if (!res?.success) throw new Error(said(res?.error) || tr('บันทึกไม่สำเร็จ'))
+      toast.success(tr('บันทึกข้อมูลของคุณแล้ว'))
       setEditingSelf(false)
       setViewerRecipient((prev) =>
         prev
@@ -104,7 +106,7 @@ function ProfileContent() {
           : prev
       )
     } catch (e: any) {
-      toast.error(e?.message || 'เกิดข้อผิดพลาด')
+      toast.error(said(e?.message) || tr('เกิดข้อผิดพลาด'))
     } finally {
       setSavingSelf(false)
     }
@@ -121,12 +123,13 @@ function ProfileContent() {
 
   // แชร์ลิงก์เชิญ: ใช้ทั้งตอนสร้างใหม่ และกดแชร์ซ้ำจากแถวที่รอตอบรับ
   const shareInviteUrl = async (inviteUrl: string) => {
-    const inviteText =
-      `👨‍👩‍👧 คำเชิญรับการแจ้งเตือนจาก CodeLab School\n` +
-      `${parentData?.displayName || 'ผู้ปกครอง'} เชิญคุณรับแจ้งเตือนตารางเรียน/ข่าวสารของบุตรหลานทาง LINE\n\n` +
-      `กดลิงก์นี้เพื่อตอบรับ (ภายใน 3 วัน):\n${inviteUrl}`
+    const inviteText = [
+      `👨‍👩‍👧 ${tr('คำเชิญรับการแจ้งเตือนจาก CodeLab School')}`,
+      tr('{0} เชิญคุณรับแจ้งเตือนตารางเรียน/ข่าวสารของบุตรหลานทาง LINE', parentData?.displayName || tr('ผู้ปกครอง')),
+      `\n${tr('กดลิงก์นี้เพื่อตอบรับ (ภายใน 3 วัน):')}\n${inviteUrl}`,
+    ].join('\n')
 
-    await shareToLine(liff, { text: inviteText, sent: 'ส่งคำเชิญแล้ว รอผู้รับกดตอบรับ' })
+    await shareToLine(liff, { text: inviteText, sent: tr('ส่งคำเชิญแล้ว รอผู้รับกดตอบรับ') })
   }
 
   const createInvite = async () => {
@@ -138,14 +141,14 @@ function ProfileContent() {
         action: 'invite',
         label: inviteLabel.trim(),
       })
-      if (!data?.success || !data.inviteUrl) throw new Error(data?.error || 'สร้างลิงก์ไม่สำเร็จ')
+      if (!data?.success || !data.inviteUrl) throw new Error(said(data?.error) || tr('สร้างลิงก์ไม่สำเร็จ'))
 
       await shareInviteUrl(data.inviteUrl)
       setShowInviteForm(false)
       setInviteLabel('')
       loadRecipients(profile.userId)
     } catch (error: any) {
-      toast.error(error?.message || 'สร้างคำเชิญไม่สำเร็จ')
+      toast.error(said(error?.message) || tr('สร้างคำเชิญไม่สำเร็จ'))
     } finally {
       setCreatingInvite(false)
     }
@@ -156,11 +159,11 @@ function ProfileContent() {
     setRemovingRecipientId(id)
     try {
       const data = await liffFetch('/api/liff/recipients', { lineUserId: profile.userId, action: 'remove', id })
-      if (!data?.success) throw new Error(data?.error || 'ลบไม่สำเร็จ')
+      if (!data?.success) throw new Error(said(data?.error) || tr('ลบไม่สำเร็จ'))
       setRecipients((prev) => prev.filter((r) => r.id !== id))
-      toast.success('ลบผู้รับการแจ้งเตือนแล้ว')
+      toast.success(tr('ลบผู้รับการแจ้งเตือนแล้ว'))
     } catch (error: any) {
-      toast.error(error?.message || 'ลบไม่สำเร็จ')
+      toast.error(said(error?.message) || tr('ลบไม่สำเร็จ'))
     } finally {
       setRemovingRecipientId(null)
     }
@@ -236,9 +239,9 @@ function ProfileContent() {
 
   const askRemoveRecipient = async (rec: LineRecipient) => {
     const ok = await confirm({
-      title: `เอา ${rec.displayName || rec.label || 'คำเชิญนี้'} ออก`,
-      description: 'จะไม่ได้รับแจ้งเตือนและเปิดข้อมูลของบ้านนี้ไม่ได้อีก',
-      confirmText: 'เอาออก', destructive: true,
+      title: tr('เอา {0} ออก', rec.displayName || said(rec.label) || tr('คำเชิญนี้')),
+      description: tr('จะไม่ได้รับแจ้งเตือนและเปิดข้อมูลของบ้านนี้ไม่ได้อีก'),
+      confirmText: tr('เอาออก'), destructive: true,
     })
     if (ok) removeRecipient(rec.id)
   }
@@ -281,18 +284,18 @@ function ProfileContent() {
   }
 
   const formatAddress = (address?: Parent['address']) => {
-    if (!address) return 'ไม่ได้ระบุ'
+    if (!address) return tr('ไม่ได้ระบุ')
     
     const parts = [
       address.houseNumber,
-      address.street && `ถ.${address.street}`,
-      address.subDistrict && `แขวง${address.subDistrict}`,
-      address.district && `เขต${address.district}`,
+      address.street && tr('ถ.{0}', address.street),
+      address.subDistrict && tr('แขวง{0}', address.subDistrict),
+      address.district && tr('เขต{0}', address.district),
       address.province,
       address.postalCode
     ].filter(Boolean)
     
-    return parts.join(' ') || 'ไม่ได้ระบุ'
+    return parts.join(' ') || tr('ไม่ได้ระบุ')
   }
 
   const handleDeleteStudent = async () => {
@@ -311,11 +314,11 @@ function ProfileContent() {
       // Update local state
       setStudents(prev => prev.filter(s => s.id !== deleteStudentData.id))
       
-      toast.success('ลบข้อมูลนักเรียนเรียบร้อยแล้ว')
+      toast.success(tr('ลบข้อมูลนักเรียนเรียบร้อยแล้ว'))
       setDeleteStudentData(null)
     } catch (error: any) {
       console.error('Error deleting student:', error)
-      toast.error(error.message || 'ไม่สามารถลบข้อมูลได้')
+      toast.error(said(error.message) || tr('ไม่สามารถลบข้อมูลได้'))
     } finally {
       setIsDeleting(false)
     }
@@ -325,7 +328,7 @@ function ProfileContent() {
   if (liffLoading || !authChecked || isLoadingData) {
     return (
       <>
-        <LiffPageHeader title="ครอบครัว" onBack={() => navigateTo('/liff')} />
+        <LiffPageHeader title={tr('ครอบครัว')} onBack={() => navigateTo('/liff')} />
         <div className="liff-body">
           <div className="soft-card space-y-3 py-4"><Skeleton className="h-14 w-full" /><Skeleton className="h-14 w-full" /></div>
           <Skeleton className="h-7 w-40" />
@@ -340,11 +343,11 @@ function ProfileContent() {
   if (hasParent === null && loadFailed) {
     return (
       <>
-        <LiffPageHeader title="ครอบครัว" onBack={() => navigateTo('/liff')} />
+        <LiffPageHeader title={tr('ครอบครัว')} onBack={() => navigateTo('/liff')} />
         <div className="liff-body">
           <div className="soft-card space-y-3 py-6 text-center">
-            <p>โหลดข้อมูลไม่สำเร็จ</p>
-            <Button onClick={() => { setIsLoadingData(true); if (profile?.userId) loadParentData(profile.userId) }}>ลองใหม่</Button>
+            <p>{tr('โหลดข้อมูลไม่สำเร็จ')}</p>
+            <Button onClick={() => { setIsLoadingData(true); if (profile?.userId) loadParentData(profile.userId) }}>{tr('ลองใหม่')}</Button>
           </div>
         </div>
       </>
@@ -354,14 +357,14 @@ function ProfileContent() {
   if (hasParent === false) {
     return (
       <>
-        <LiffPageHeader title="ยังไม่ได้ลงทะเบียน" onBack={() => navigateTo('/liff')} />
+        <LiffPageHeader title={tr('ยังไม่ได้ลงทะเบียน')} onBack={() => navigateTo('/liff')} />
         <div className="liff-body">
-          <ManBand pose="hello" big="ลงทะเบียนก่อนเริ่มใช้งาน" />
-          <Button size="lg" className="w-full" onClick={() => navigateTo('/liff/register')}><UserPlus />ลงทะเบียนใหม่</Button>
-          <LiffSection title="เคยลงทะเบียนที่สาขาแล้ว">
+          <ManBand pose="hello" big={tr('ลงทะเบียนก่อนเริ่มใช้งาน')} />
+          <Button size="lg" className="w-full" onClick={() => navigateTo('/liff/register')}><UserPlus />{tr('ลงทะเบียนใหม่')}</Button>
+          <LiffSection title={tr('เคยลงทะเบียนที่สาขาแล้ว')}>
             <div className="soft-card space-y-3 py-4">
-              <p>ขอลิงก์เชื่อมบัญชีจากแอดมิน แล้วกดลิงก์นั้นครั้งเดียวก็ใช้ได้เลย</p>
-              <LineButton onClick={() => openOaChat(liff, 'ติดต่อขอเชื่อมบัญชี LINE')}>ขอลิงก์ทาง LINE</LineButton>
+              <p>{tr('ขอลิงก์เชื่อมบัญชีจากแอดมิน แล้วกดลิงก์นั้นครั้งเดียวก็ใช้ได้เลย')}</p>
+              <LineButton onClick={() => openOaChat(liff, forStaff(() => tr('ติดต่อขอเชื่อมบัญชี LINE')))}>{tr('ขอลิงก์ทาง LINE')}</LineButton>
             </div>
           </LiffSection>
         </div>
@@ -375,25 +378,26 @@ function ProfileContent() {
   return (
     <>
       <LiffPageHeader
-        title="ครอบครัว"
+        language
+        title={tr('ครอบครัว')}
         onBack={() => navigateTo('/liff')}
-        action={<button type="button" className="liff-header-btn -mr-2.5" onClick={handleLogout} aria-label="ออกจากระบบ"><LogOut /></button>}
+        action={<button type="button" className="liff-header-btn -mr-2.5" onClick={handleLogout} aria-label={tr('ออกจากระบบ')}><LogOut /></button>}
       />
 
       <div className="liff-body">
         {/* ข้อมูลของผู้ปกครองร่วม (account รอง) — เบอร์/อีเมลของเขาเอง โรงเรียนจะได้ติดต่อได้ */}
         {isSecondary && viewerRecipient && (
-          <LiffSection title="ข้อมูลของคุณ" action={!editingSelf && <LiffMore onClick={() => setEditingSelf(true)}>แก้ไข</LiffMore>}>
+          <LiffSection title={tr('ข้อมูลของคุณ')} action={!editingSelf && <LiffMore onClick={() => setEditingSelf(true)}>{tr('แก้ไข')}</LiffMore>}>
             <div className="soft-card py-3.5">
               {editingSelf ? (
                 <div className="space-y-3">
-                  {viewerRecipient.needsContactInfo && <p>กรอกเบอร์ไว้ให้โรงเรียนติดต่อกลับได้</p>}
-                  {selfField('fullName', 'ชื่อ-นามสกุลของคุณ', 'เช่น สมชาย ใจดี')}
-                  {selfField('label', 'ความเกี่ยวข้องกับนักเรียน', 'เช่น คุณพ่อ / คุณย่า')}
-                  {selfField('phone', 'เบอร์โทรศัพท์ *', '08xxxxxxxx', 'tel')}
-                  {selfField('email', 'อีเมล', 'you@example.com', 'email')}
+                  {viewerRecipient.needsContactInfo && <p>{tr('กรอกเบอร์ไว้ให้โรงเรียนติดต่อกลับได้')}</p>}
+                  {selfField('fullName', tr('ชื่อ-นามสกุลของคุณ'), tr('เช่น สมชาย ใจดี'))}
+                  {selfField('label', tr('ความเกี่ยวข้องกับนักเรียน'), tr('เช่น คุณพ่อ / คุณย่า'))}
+                  {selfField('phone', tr('เบอร์โทรศัพท์ *'), '08xxxxxxxx', 'tel')}
+                  {selfField('email', tr('อีเมล'), 'you@example.com', 'email')}
                   <div className="flex gap-2 pt-1">
-                    <Button onClick={saveSelfInfo} disabled={savingSelf} className="flex-1">{savingSelf ? 'กำลังบันทึก…' : 'บันทึก'}</Button>
+                    <Button onClick={saveSelfInfo} disabled={savingSelf} className="flex-1">{savingSelf ? tr('กำลังบันทึก…') : tr('บันทึก')}</Button>
                     {!viewerRecipient.needsContactInfo && (
                       <Button
                         variant="secondary"
@@ -405,16 +409,16 @@ function ProfileContent() {
                           })
                         }}
                       >
-                        ยกเลิก
+                        {tr('ยกเลิก')}
                       </Button>
                     )}
                   </div>
                 </div>
               ) : (
                 <>
-                  <p className="text-lg font-bold">{viewerRecipient.fullName || viewerRecipient.displayName || 'ยังไม่ได้ระบุชื่อ'}{viewerRecipient.label && ` (${viewerRecipient.label})`}</p>
-                  {viewerRecipient.displayName && <p className="text-muted-foreground">ชื่อ LINE {viewerRecipient.displayName}</p>}
-                  <p className="text-muted-foreground">{viewerRecipient.phone || 'ยังไม่ได้กรอกเบอร์โทร'}</p>
+                  <p className="text-lg font-bold">{viewerRecipient.fullName || viewerRecipient.displayName || tr('ยังไม่ได้ระบุชื่อ')}{viewerRecipient.label && ` (${said(viewerRecipient.label)})`}</p>
+                  {viewerRecipient.displayName && <p className="text-muted-foreground">{tr('ชื่อ LINE {0}', viewerRecipient.displayName)}</p>}
+                  <p className="text-muted-foreground">{viewerRecipient.phone || tr('ยังไม่ได้กรอกเบอร์โทร')}</p>
                   {viewerRecipient.email && <p className="break-all text-muted-foreground">{viewerRecipient.email}</p>}
                 </>
               )}
@@ -423,11 +427,11 @@ function ProfileContent() {
         )}
 
         <LiffSection
-          title="ลูก"
-          action={parentId && !isSecondary && <LiffMore onClick={() => navigateTo(`/liff/profile/${parentId}/students/new`)}><Plus className="size-5" />เพิ่ม</LiffMore>}
+          title={tr('ลูก')}
+          action={parentId && !isSecondary && <LiffMore onClick={() => navigateTo(`/liff/profile/${parentId}/students/new`)}><Plus className="size-5" />{tr('เพิ่ม')}</LiffMore>}
         >
           <div className="soft-card">
-            {students.length === 0 && <p className="soft-card-note">ยังไม่มีข้อมูลนักเรียน</p>}
+            {students.length === 0 && <p className="soft-card-note">{tr('ยังไม่มีข้อมูลนักเรียน')}</p>}
             {students.map((student) => {
               const allergy = allergyText(student.allergies)
               return (
@@ -435,13 +439,13 @@ function ProfileContent() {
                   <div className="min-w-0 flex-1">
                     <StudentBadge name={student.nickname || student.name} size="md" />
                     <p className="mt-1">{student.name}</p>
-                    <p className="text-muted-foreground">{[`${calculateAge(student.birthdate)} ขวบ`, student.gradeLevel, student.schoolName].filter(Boolean).join(' · ')}</p>
-                    {allergy && <p className="mt-1"><Pill tone="red" className="whitespace-normal">แพ้ {allergy.replace(/^แพ้\s*/, '')}</Pill></p>}
+                    <p className="text-muted-foreground">{[tr('{0} ขวบ', calculateAge(student.birthdate)), gradeShown(student.gradeLevel), student.schoolName].filter(Boolean).join(' · ')}</p>
+                    {allergy && <p className="mt-1"><Pill tone="red" className="whitespace-normal">{tr('แพ้ {0}', allergy.replace(/^แพ้\s*/, ''))}</Pill></p>}
                   </div>
                   {!isSecondary && (
                     <div className="flex shrink-0">
-                      <Button size="icon" variant="ghost" aria-label={`แก้ไขข้อมูล ${student.nickname || student.name}`} onClick={() => navigateTo(`/liff/profile/${parentId}/students/${student.id}`)}><Pencil className="size-5" /></Button>
-                      <Button size="icon" variant="ghost" aria-label={`ลบ ${student.nickname || student.name}`} onClick={() => setDeleteStudentData(student)}><Trash2 className="size-5 text-muted-foreground" /></Button>
+                      <Button size="icon" variant="ghost" aria-label={tr('แก้ไขข้อมูล {0}', student.nickname || student.name)} onClick={() => navigateTo(`/liff/profile/${parentId}/students/${student.id}`)}><Pencil className="size-5" /></Button>
+                      <Button size="icon" variant="ghost" aria-label={tr('ลบ {0}', student.nickname || student.name)} onClick={() => setDeleteStudentData(student)}><Trash2 className="size-5 text-muted-foreground" /></Button>
                     </div>
                   )}
                 </div>
@@ -451,24 +455,24 @@ function ProfileContent() {
         </LiffSection>
 
         <LiffSection
-          title={isSecondary ? 'ผู้ปกครองหลัก' : 'ผู้ปกครอง'}
-          action={parentId && !isSecondary && <LiffMore onClick={() => navigateTo(`/liff/profile/${parentId}`)}>แก้ไข</LiffMore>}
+          title={isSecondary ? tr('ผู้ปกครองหลัก') : tr('ผู้ปกครอง')}
+          action={parentId && !isSecondary && <LiffMore onClick={() => navigateTo(`/liff/profile/${parentId}`)}>{tr('แก้ไข')}</LiffMore>}
         >
           <div className="soft-card py-3.5">
-            <p className="text-lg font-bold">{parentData?.displayName || 'ยังไม่ได้ระบุชื่อ'}</p>
-            {!isSecondary && lineName && <p className="text-muted-foreground">ชื่อ LINE {lineName}</p>}
-            {parentData?.phone && <p className="text-muted-foreground">{parentData.phone}{parentData.emergencyPhone ? ` · ฉุกเฉิน ${parentData.emergencyPhone}` : ''}</p>}
+            <p className="text-lg font-bold">{parentData?.displayName || tr('ยังไม่ได้ระบุชื่อ')}</p>
+            {!isSecondary && lineName && <p className="text-muted-foreground">{tr('ชื่อ LINE {0}', lineName)}</p>}
+            {parentData?.phone && <p className="text-muted-foreground">{parentData.phone}{parentData.emergencyPhone ? tr(' · ฉุกเฉิน {0}', parentData.emergencyPhone) : ''}</p>}
             {parentData?.email && <p className="break-all text-muted-foreground">{parentData.email}</p>}
-            <p className="text-muted-foreground">ที่อยู่ {formatAddress(parentData?.address)}</p>
-            {isSecondary && <p className="mt-2">คุณเป็นผู้ปกครองร่วม ดูตาราง แจ้งลา และดูผลงานได้ ส่วนข้อมูลครอบครัวแก้จากบัญชีหลัก</p>}
+            <p className="text-muted-foreground">{tr('ที่อยู่ {0}', formatAddress(parentData?.address))}</p>
+            {isSecondary && <p className="mt-2">{tr('คุณเป็นผู้ปกครองร่วม ดูตาราง แจ้งลา และดูผลงานได้ ส่วนข้อมูลครอบครัวแก้จากบัญชีหลัก')}</p>}
           </div>
         </LiffSection>
 
         {/* ผู้รับแจ้งเตือน LINE เพิ่มเติม (พ่อ/แม่คนที่ 2) — จัดการได้เฉพาะ account หลัก */}
         {!isSecondary && (
-          <LiffSection title="ผู้รับแจ้งเตือนทาง LINE" action={<LiffMore onClick={() => setShowInviteForm(true)}><UserPlus className="size-5" />เชิญ</LiffMore>}>
+          <LiffSection title={tr('ผู้รับแจ้งเตือนทาง LINE')} action={<LiffMore onClick={() => setShowInviteForm(true)}><UserPlus className="size-5" />{tr('เชิญ')}</LiffMore>}>
             <div className="soft-card">
-              <div className="soft-row"><span className="min-w-0 flex-1 truncate font-semibold">{lineName || 'คุณ'}</span><Pill>หลัก</Pill></div>
+              <div className="soft-row"><span className="min-w-0 flex-1 truncate font-semibold">{lineName || tr('คุณ')}</span><Pill>{tr('หลัก')}</Pill></div>
               {recipients.map((r) => (
                 <div key={r.id} className="soft-row">
                   {r.pictureUrl && (
@@ -476,11 +480,11 @@ function ProfileContent() {
                     <img src={r.pictureUrl} alt="" className="size-10 shrink-0 rounded-full object-cover" />
                   )}
                   <div className="min-w-0 flex-1">
-                    <p className="truncate font-semibold">{r.displayName || r.label || 'รอตอบรับคำเชิญ'}</p>
-                    <p className="text-muted-foreground">{r.accepted ? r.label || 'ดูตารางและแจ้งลาได้' : 'ส่งคำเชิญแล้ว รอกดตอบรับ'}</p>
+                    <p className="truncate font-semibold">{r.displayName || said(r.label) || tr('รอตอบรับคำเชิญ')}</p>
+                    <p className="text-muted-foreground">{r.accepted ? said(r.label) || tr('ดูตารางและแจ้งลาได้') : tr('ส่งคำเชิญแล้ว รอกดตอบรับ')}</p>
                   </div>
-                  {!r.accepted && r.inviteUrl && <Button variant="ghost" size="icon" aria-label="ส่งคำเชิญอีกครั้ง" onClick={() => shareInviteUrl(r.inviteUrl!)}><Share2 className="size-5" /></Button>}
-                  <Button variant="ghost" size="icon" aria-label="เอาออก" disabled={removingRecipientId === r.id} onClick={() => askRemoveRecipient(r)}>
+                  {!r.accepted && r.inviteUrl && <Button variant="ghost" size="icon" aria-label={tr('ส่งคำเชิญอีกครั้ง')} onClick={() => shareInviteUrl(r.inviteUrl!)}><Share2 className="size-5" /></Button>}
+                  <Button variant="ghost" size="icon" aria-label={tr('เอาออก')} disabled={removingRecipientId === r.id} onClick={() => askRemoveRecipient(r)}>
                     {removingRecipientId === r.id ? <Loader2 className="size-5 animate-spin" /> : <Trash2 className="size-5 text-muted-foreground" />}
                   </Button>
                 </div>
@@ -489,13 +493,13 @@ function ProfileContent() {
           </LiffSection>
         )}
 
-        <LiffSection title="ติดต่อโรงเรียน">
+        <LiffSection title={tr('ติดต่อโรงเรียน')}>
           <div className="soft-card">
-            <LiffRow icon={MessageCircle} tone="green" title="แชทกับแอดมิน" onClick={() => openOaChat(liff, 'สอบถามค่ะ ')} />
+            <LiffRow icon={MessageCircle} tone="green" title={tr('แชทกับแอดมิน')} onClick={() => openOaChat(liff, forStaff(() => tr('สอบถามค่ะ')) + ' ')} />
             {branches.map((b) => (
               <Fragment key={b.id}>
-                {b.phone && <LiffRow icon={Phone} tone="blue" title={`โทรสาขา${b.name}`} text={b.phone} onClick={() => openOutside(liff, `tel:${b.phone!.replace(/[^\d+]/g, '')}`)} />}
-                {b.lat != null && b.lng != null && <LiffRow icon={MapPin} tone="orange" title={`แผนที่สาขา${b.name}`} onClick={() => openOutside(liff, `https://www.google.com/maps/search/?api=1&query=${b.lat},${b.lng}`)} />}
+                {b.phone && <LiffRow icon={Phone} tone="blue" title={tr('โทรสาขา{0}', b.name)} text={b.phone} onClick={() => openOutside(liff, `tel:${b.phone!.replace(/[^\d+]/g, '')}`)} />}
+                {b.lat != null && b.lng != null && <LiffRow icon={MapPin} tone="orange" title={tr('แผนที่สาขา{0}', b.name)} onClick={() => openOutside(liff, `https://www.google.com/maps/search/?api=1&query=${b.lat},${b.lng}`)} />}
               </Fragment>
             ))}
           </div>
@@ -505,23 +509,23 @@ function ProfileContent() {
       <Dialog open={showInviteForm} onOpenChange={setShowInviteForm}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>เชิญผู้รับแจ้งเตือน</DialogTitle>
-            <DialogDescription className="text-base">คนที่เชิญจะได้แจ้งเตือนเหมือนคุณ ดูตารางและแจ้งลาได้</DialogDescription>
+            <DialogTitle>{tr('เชิญผู้รับแจ้งเตือน')}</DialogTitle>
+            <DialogDescription className="text-base">{tr('คนที่เชิญจะได้แจ้งเตือนเหมือนคุณ ดูตารางและแจ้งลาได้')}</DialogDescription>
           </DialogHeader>
           <div className="space-y-4 text-base">
             <div className="flex gap-2">
               {['พ่อ', 'แม่'].map((l) => (
-                <Button key={l} variant={inviteLabel === l ? 'default' : 'secondary'} aria-pressed={inviteLabel === l} onClick={() => setInviteLabel(l)}>{l}</Button>
+                <Button key={l} variant={inviteLabel === l ? 'default' : 'secondary'} aria-pressed={inviteLabel === l} onClick={() => setInviteLabel(l)}>{said(l)}</Button>
               ))}
               <Input
                 value={['พ่อ', 'แม่'].includes(inviteLabel) ? '' : inviteLabel}
                 onChange={(e) => setInviteLabel(e.target.value)}
-                placeholder="หรือพิมพ์เอง เช่น คุณยาย"
+                placeholder={tr('หรือพิมพ์เอง เช่น คุณยาย')}
                 className="min-w-0 flex-1 text-base"
               />
             </div>
-            <LineButton onClick={() => { if (!creatingInvite) createInvite() }}>{creatingInvite ? 'กำลังสร้างคำเชิญ…' : 'ส่งคำเชิญทาง LINE'}</LineButton>
-            <p className="text-center text-muted-foreground">ลิงก์มีอายุ 3 วัน</p>
+            <LineButton onClick={() => { if (!creatingInvite) createInvite() }}>{creatingInvite ? tr('กำลังสร้างคำเชิญ…') : tr('ส่งคำเชิญทาง LINE')}</LineButton>
+            <p className="text-center text-muted-foreground">{tr('ลิงก์มีอายุ 3 วัน')}</p>
           </div>
         </DialogContent>
       </Dialog>
@@ -529,12 +533,12 @@ function ProfileContent() {
       <AlertDialog open={!!deleteStudentData} onOpenChange={() => setDeleteStudentData(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>ลบข้อมูล {deleteStudentData?.nickname || deleteStudentData?.name}</AlertDialogTitle>
-            <AlertDialogDescription className="text-base">ลบแล้วเอากลับมาไม่ได้</AlertDialogDescription>
+            <AlertDialogTitle>{tr('ลบข้อมูล {0}', deleteStudentData?.nickname || deleteStudentData?.name)}</AlertDialogTitle>
+            <AlertDialogDescription className="text-base">{tr('ลบแล้วเอากลับมาไม่ได้')}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={isDeleting}>ยกเลิก</AlertDialogCancel>
-            <AlertDialogAction onClick={handleDeleteStudent} disabled={isDeleting} className="bg-destructive hover:bg-destructive/90">{isDeleting ? 'กำลังลบ…' : 'ลบ'}</AlertDialogAction>
+            <AlertDialogCancel disabled={isDeleting}>{tr('ยกเลิก')}</AlertDialogCancel>
+            <AlertDialogAction onClick={handleDeleteStudent} disabled={isDeleting} className="bg-destructive hover:bg-destructive/90">{isDeleting ? tr('กำลังลบ…') : tr('ลบ')}</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

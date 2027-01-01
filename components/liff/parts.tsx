@@ -6,7 +6,8 @@
 import type { ReactNode } from 'react'
 import { ChevronRight, Loader2, MessageCircle, type LucideIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { THAI_WEEKDAYS_SHORT, THAI_MONTHS_SHORT } from '@/lib/format'
+import { monthShort, weekdayShort } from '@/lib/format'
+import { tr } from '@/lib/i18n/parent'
 
 export type LiffTone = 'blue' | 'orange' | 'aqua' | 'yellow' | 'magenta' | 'green' | 'violet' | 'red' | 'slate'
 export type ManPose = 'hello' | 'cheer' | 'thumbsup'
@@ -28,10 +29,10 @@ export function LiffMore({ children, onClick }: { children: ReactNode; onClick: 
 /** 'YYYY-MM-DD' as a coloured block. `top="month"` = month over the day (coming lessons), else the weekday */
 export function DateBlock({ date, top = 'weekday', tone = 'blue' }: { date: string; top?: 'weekday' | 'month'; tone?: LiffTone }) {
   const [y, m, d] = date.slice(0, 10).split('-').map(Number)
-  const wd = THAI_WEEKDAYS_SHORT[new Date(Date.UTC(y, m - 1, d)).getUTCDay()]
+  const wd = weekdayShort(new Date(Date.UTC(y, m - 1, d)).getUTCDay())
   return (
     <span className="date-block" data-tone={tone}>
-      <span className="date-block-top">{top === 'month' ? THAI_MONTHS_SHORT[m - 1] : wd}</span>
+      <span className="date-block-top">{top === 'month' ? monthShort(m - 1) : wd}</span>
       <span className="date-block-day">{d}</span>
     </span>
   )
@@ -50,7 +51,7 @@ export function LiffRow({ icon: Icon, image, tone = 'slate', title, text, end, b
         {text && <span className="block text-muted-foreground">{text}</span>}
       </span>
       {end}
-      {onClick && (busy ? <Loader2 className="soft-row-chevron animate-spin" aria-label="กำลังเปิด" /> : <ChevronRight className="soft-row-chevron" />)}
+      {onClick && (busy ? <Loader2 className="soft-row-chevron animate-spin" aria-label={tr('กำลังเปิด')} /> : <ChevronRight className="soft-row-chevron" />)}
     </>
   )
   return onClick

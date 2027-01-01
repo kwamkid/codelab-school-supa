@@ -5,6 +5,7 @@ import { Search, Check } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Subject } from '@/types/models';
+import { tr } from '@/lib/i18n/parent'
 
 interface SubjectSelectorProps {
   subjects: Subject[];
@@ -43,7 +44,7 @@ export function SubjectSelector({
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
           <Input
             type="text"
-            placeholder="ค้นหาวิชา..."
+            placeholder={tr('ค้นหาวิชา...')}
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             className="pl-10"
@@ -55,7 +56,7 @@ export function SubjectSelector({
         {filteredSubjects.length === 0 ? (
           <div className="col-span-2 text-center py-6 text-gray-500">
             <Search className="h-6 w-6 mx-auto mb-2 text-gray-300" />
-            <p className="text-sm">ไม่พบวิชาที่ค้นหา</p>
+            <p className="text-sm">{tr('ไม่พบวิชาที่ค้นหา')}</p>
           </div>
         ) : (
           filteredSubjects.map((subject) => {
@@ -80,7 +81,7 @@ export function SubjectSelector({
                     </div>
                     {subject.ageRange && (
                       <div className="text-xs text-gray-400 dark:text-gray-500 mt-1">
-                        อายุ {subject.ageRange.min}-{subject.ageRange.max} ปี
+                        {tr('อายุ {0}-{1} ปี', subject.ageRange.min, subject.ageRange.max)}
                       </div>
                     )}
                   </div>
@@ -94,7 +95,7 @@ export function SubjectSelector({
                 </div>
                 {isSelected && (
                   <Badge className="mt-2 bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300 border-green-300 dark:border-green-700">
-                    เลือกแล้ว
+                    {tr('เลือกแล้ว')}
                   </Badge>
                 )}
               </div>
@@ -105,7 +106,7 @@ export function SubjectSelector({
 
       {selectedSubjects.length > 0 && (
         <div className="text-sm text-gray-600 dark:text-gray-400 text-center pt-2 border-t dark:border-slate-700">
-          เลือกแล้ว {selectedSubjects.length} วิชา
+          {tr('เลือกแล้ว {0} วิชา', selectedSubjects.length)}
         </div>
       )}
     </div>

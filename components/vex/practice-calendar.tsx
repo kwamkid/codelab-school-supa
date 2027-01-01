@@ -24,11 +24,10 @@ import {
   startOfDay,
   format,
 } from 'date-fns'
-import { th } from 'date-fns/locale'
 import { toast } from 'sonner'
 import { ChevronLeft, ChevronRight, X, Plus, Pencil, Trash2, CalendarPlus } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { thaiDateLabel, thaiFullWeekdayDateLabel } from '@/lib/format'
+import { monthYearLabel, thaiDateLabel, thaiFullWeekdayDateLabel, thaiWeekdayDateLabel, weekdayShort } from '@/lib/format'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -39,6 +38,7 @@ import { TimeRangePicker } from '@/components/ui/time-range-picker'
 import { StudentBadge, StudentChips, StudentMultiChips } from '@/components/ui/student-badge'
 import type { PracticeStatus } from '@/lib/vex/types'
 import { Tooltip } from '@/components/ui/tooltip'
+import { said, tr } from '@/lib/i18n/parent'
 
 interface Kid { id: string; nickname: string }
 export interface Practice {
@@ -82,12 +82,12 @@ interface Props {
 }
 
 const STATUS_META: Record<PracticeStatus, { label: string; chip: string; dot: string }> = {
-  proposed: { label: 'รออนุมัติ', chip: 'bg-amber-100 text-amber-800 border-amber-200', dot: 'bg-amber-400' },
-  approved: { label: 'อนุมัติแล้ว', chip: 'bg-green-100 text-green-700 border-green-200', dot: 'bg-green-500' },
-  rejected: { label: 'ไม่อนุมัติ', chip: 'bg-red-100 text-red-600 border-red-200', dot: 'bg-red-400' },
+  proposed: { label: tr('รออนุมัติ'), chip: 'bg-amber-100 text-amber-800 border-amber-200', dot: 'bg-amber-400' },
+  approved: { label: tr('อนุมัติแล้ว'), chip: 'bg-green-100 text-green-700 border-green-200', dot: 'bg-green-500' },
+  rejected: { label: tr('ไม่อนุมัติ'), chip: 'bg-red-100 text-red-600 border-red-200', dot: 'bg-red-400' },
 }
 
-const WEEKDAYS = ['จ.', 'อ.', 'พ.', 'พฤ.', 'ศ.', 'ส.', 'อา.']
+const WEEKDAYS = [1, 2, 3, 4, 5, 6, 0].map(weekdayShort)
 
 function hhmm(t: string | null) {
   return t ? t.slice(0, 5) : ''
@@ -222,16 +222,16 @@ export function PracticeCalendar({
           type="button"
           onClick={() => setCurrentDate(subMonths(currentDate, 1))}
           className="inline-flex size-11 items-center justify-center rounded-xl bg-white text-gray-600 hover:bg-gray-50"
-          aria-label="เดือนก่อนหน้า"
+          aria-label={tr('เดือนก่อนหน้า')}
         >
           <ChevronLeft className="h-5 w-5" />
         </button>
-        <div className="font-bold text-lg">{format(currentDate, 'MMMM', { locale: th })} {currentDate.getFullYear() + 543}</div>
+        <div className="font-bold text-lg">{monthYearLabel(format(currentDate, 'yyyy-MM'))}</div>
         <button
           type="button"
           onClick={() => setCurrentDate(addMonths(currentDate, 1))}
           className="inline-flex size-11 items-center justify-center rounded-xl bg-white text-gray-600 hover:bg-gray-50"
-          aria-label="เดือนถัดไป"
+          aria-label={tr('เดือนถัดไป')}
         >
           <ChevronRight className="h-5 w-5" />
         </button>
@@ -244,7 +244,7 @@ export function PracticeCalendar({
           options={kids.map((k) => ({ id: k.id, name: k.nickname }))}
           value={kidFilter === 'all' ? '' : kidFilter}
           onChange={(id) => setKidFilter(id || 'all')}
-          allLabel="ทุกคน"
+          allLabel={tr('ทุกคน')}
           size="sm"
           className="pb-1"
         />
@@ -254,13 +254,13 @@ export function PracticeCalendar({
       {selectedDates.length > 0 && (
         <div className="sticky top-2 z-30 flex items-center gap-2 rounded-xl border-2 border-primary/40 bg-white p-2 shadow-sm">
           <p className="flex-1 pl-1 text-sm font-medium">
-            เลือกแล้ว {selectedDates.length} วัน
+            {tr('เลือกแล้ว {0} วัน', selectedDates.length)}
           </p>
           <Button size="sm" variant="ghost" onClick={() => setSelectedDates([])}>
-            ล้าง
+            {tr('ล้าง')}
           </Button>
           <Button size="sm" onClick={() => setProposeOpen(true)}>
-            จองซ้อม
+            {tr('จองซ้อม')}
           </Button>
         </div>
       )}
@@ -359,7 +359,7 @@ export function PracticeCalendar({
 
       {/* Right column: this month's list (sticks alongside the calendar on desktop) */}
       <div className={cn('min-w-0', !stacked && 'lg:sticky lg:top-4')}>
-        <h3 className="font-semibold px-1 mb-2">รายการเดือนนี้ ({monthPractices.length})</h3>
+        <h3 className="font-semibold px-1 mb-2">{tr('รายการเดือนนี้ ({0})', monthPractices.length)}</h3>
 
         {/* แยกตามสถานะเป็นแท็บ — เดิมกองรวมกันจนหาของที่รออนุมัติไม่เจอ */}
         <Tabs value={activeStatusTab} onValueChange={(v) => setStatusTab(v as PracticeStatus)}>
@@ -375,8 +375,8 @@ export function PracticeCalendar({
         {listPractices.length === 0 ? (
           <p className="text-center text-gray-500 py-6 text-base">
             {monthPractices.length === 0
-              ? 'แตะวันบนปฏิทินเพื่อจองวันซ้อม'
-              : `เดือนนี้ไม่มีรายการ${STATUS_META[activeStatusTab].label}`}
+              ? tr('แตะวันบนปฏิทินเพื่อจองวันซ้อม')
+              : tr('เดือนนี้ไม่มีรายการ{0}', STATUS_META[activeStatusTab].label)}
           </p>
         ) : (
           <div className={cn('space-y-2 mt-2', !stacked && 'lg:max-h-[calc(100vh-2rem)] lg:overflow-y-auto lg:pr-1')}>
@@ -390,7 +390,7 @@ export function PracticeCalendar({
                 <div className="min-w-0">
                   <StudentBadge name={kidName(p.kid_id)} />
                   <div className="text-sm text-gray-600 mt-1">
-                    {format(new Date(p.practice_date + 'T00:00:00'), 'd MMM', { locale: th })}
+                    {thaiDateLabel(p.practice_date, { year: false })}
                     {p.start_time ? ` ${hhmm(p.start_time)}` : ''}
                     {p.end_time ? ` - ${hhmm(p.end_time)}` : ''}
                   </div>
@@ -464,8 +464,8 @@ function ProposeModal({
 
   const submit = async () => {
     if (submitting) return
-    if (kidIds.length === 0) return toast.error('เลือกเด็กอย่างน้อย 1 คน')
-    if (start && end && end <= start) return toast.error('เวลาสิ้นสุดต้องหลังเวลาเริ่ม')
+    if (kidIds.length === 0) return toast.error(tr('เลือกเด็กอย่างน้อย 1 คน'))
+    if (start && end && end <= start) return toast.error(tr('เวลาสิ้นสุดต้องหลังเวลาเริ่ม'))
 
     setSubmitting(true)
     try {
@@ -487,12 +487,12 @@ function ProposeModal({
       const kidsCount = kidIds.length
       toast.success(
         kidsCount > 1 || daysCount > 1
-          ? `ส่งคำขอซ้อม ${kidsCount} คน × ${daysCount} วัน (${created.length} รายการ)`
-          : 'ส่งคำขอซ้อมแล้ว'
+          ? tr('ส่งคำขอซ้อม {0} คน × {1} วัน ({2} รายการ)', kidsCount, daysCount, created.length)
+          : tr('ส่งคำขอซ้อมแล้ว')
       )
       onCreated(created, { kidId: kidIds[0], start, end, note: note.trim() })
     } catch (e: any) {
-      toast.error(e?.message || 'ส่งคำขอไม่สำเร็จ')
+      toast.error(said(e?.message) || tr('ส่งคำขอไม่สำเร็จ'))
     } finally {
       setSubmitting(false)
     }
@@ -500,17 +500,17 @@ function ProposeModal({
 
   return (
     <ModalShell
-      title="จองวันซ้อม"
+      title={tr('จองวันซ้อม')}
       subtitle={
         daysCount === 1
           ? thaiFullWeekdayDateLabel(dates[0])
-          : `${daysCount} วัน (เวลาเดียวกันทุกวัน)`
+          : tr('{0} วัน (เวลาเดียวกันทุกวัน)', daysCount)
       }
       onClose={onClose}
     >
       <div className="space-y-4">
         <div className="space-y-2">
-          <Label>เด็ก {kidIds.length > 1 && `(${kidIds.length} คน)`}</Label>
+          <Label>{tr('เด็ก {0}', (kidIds.length > 1 && tr('({0} คน)', kidIds.length)) || '')}</Label>
           <StudentMultiChips
             options={kids.map((k) => ({ id: k.id, name: k.nickname }))}
             values={kidIds}
@@ -519,7 +519,7 @@ function ProposeModal({
         </div>
 
         <div className="space-y-2">
-          <Label>เวลา</Label>
+          <Label>{tr('เวลา')}</Label>
           <TimeRangePicker
             startTime={start}
             endTime={end}
@@ -531,29 +531,29 @@ function ProposeModal({
         {/* วันที่เลือกมาจากปฏิทิน — โชว์ให้ทวนก่อนส่ง */}
         {daysCount > 1 && (
           <div className="rounded-lg border p-3 space-y-1.5">
-            <p className="text-sm font-medium">วันที่เลือก ({daysCount} วัน)</p>
+            <p className="text-sm font-medium">{tr('วันที่เลือก ({0} วัน)', daysCount)}</p>
             <div className="flex flex-wrap gap-1.5">
               {dates.map((d) => (
                 <Badge key={d} variant="outline" className="text-xs">
-                  {format(new Date(d + 'T00:00:00'), 'EEE d MMM', { locale: th })}
+                  {thaiWeekdayDateLabel(d)}
                 </Badge>
               ))}
             </div>
-            <p className="text-xs text-gray-500">แต่ละวันเป็นคำขอแยกกัน</p>
+            <p className="text-xs text-gray-500">{tr('แต่ละวันเป็นคำขอแยกกัน')}</p>
           </div>
         )}
 
         <div className="space-y-2">
-          <Label htmlFor="pc_note">หมายเหตุ (ไม่บังคับ)</Label>
+          <Label htmlFor="pc_note">{tr('หมายเหตุ (ไม่บังคับ)')}</Label>
           <Input id="pc_note" value={note} onChange={(e) => setNote(e.target.value)} />
         </div>
 
         <div className="flex gap-3 pt-1">
           <Button variant="outline" onClick={onClose} className="flex-1" disabled={submitting}>
-            ยกเลิก
+            {tr('ยกเลิก')}
           </Button>
           <Button onClick={submit} className="flex-1" disabled={submitting}>
-            {submitting ? 'กำลังส่ง...' : daysCount > 1 ? `ส่ง ${daysCount} วัน` : 'ส่งคำขอ'}
+            {submitting ? tr('กำลังส่ง...') : daysCount > 1 ? tr('ส่ง {0} วัน', daysCount) : tr('ส่งคำขอ')}
           </Button>
         </div>
       </div>
@@ -594,7 +594,7 @@ function DetailModal({
 
   const save = async () => {
     if (busy) return
-    if (start && end && end <= start) return toast.error('เวลาสิ้นสุดต้องหลังเวลาเริ่ม')
+    if (start && end && end <= start) return toast.error(tr('เวลาสิ้นสุดต้องหลังเวลาเริ่ม'))
     setBusy(true)
     try {
       const updated = await onEdit(practice.id, {
@@ -602,11 +602,11 @@ function DetailModal({
         end_time: end || undefined,
         note: note.trim() || null,
       })
-      toast.success('บันทึกการแก้ไขแล้ว')
+      toast.success(tr('บันทึกการแก้ไขแล้ว'))
       onUpdated(updated)
       setMode('view')
     } catch (e: any) {
-      toast.error(e?.message || 'แก้ไขไม่สำเร็จ')
+      toast.error(said(e?.message) || tr('แก้ไขไม่สำเร็จ'))
     } finally {
       setBusy(false)
     }
@@ -617,24 +617,24 @@ function DetailModal({
     setBusy(true)
     try {
       await onDelete(practice.id)
-      toast.success('ยกเลิกคำขอแล้ว')
+      toast.success(tr('ยกเลิกคำขอแล้ว'))
       onDeleted(practice.id)
     } catch (e: any) {
-      toast.error(e?.message || 'ยกเลิกไม่สำเร็จ')
+      toast.error(said(e?.message) || tr('ยกเลิกไม่สำเร็จ'))
     } finally {
       setBusy(false)
     }
   }
 
   return (
-    <ModalShell title="รายละเอียดการซ้อม" onClose={onClose}>
+    <ModalShell title={tr('รายละเอียดการซ้อม')} onClose={onClose}>
       <div className="space-y-3">
         <div className="flex items-center justify-between">
-          <span className="text-gray-500">เด็ก</span>
+          <span className="text-gray-500">{tr('เด็ก')}</span>
           <StudentBadge name={kidName} />
         </div>
         <div className="flex items-center justify-between">
-          <span className="text-gray-500">วันที่</span>
+          <span className="text-gray-500">{tr('วันที่')}</span>
           <span className="font-medium">
             {thaiDateLabel(practice.practice_date, { year: true })}
           </span>
@@ -643,7 +643,7 @@ function DetailModal({
         {mode === 'view' ? (
           <>
             <div className="flex items-center justify-between">
-              <span className="text-gray-500">เวลา</span>
+              <span className="text-gray-500">{tr('เวลา')}</span>
               <span className="font-medium">
                 {hhmm(practice.start_time) || '-'}
                 {practice.end_time ? ` - ${hhmm(practice.end_time)}` : ''}
@@ -651,7 +651,7 @@ function DetailModal({
             </div>
             {practice.note && (
               <div>
-                <div className="text-gray-500 mb-1">หมายเหตุ</div>
+                <div className="text-gray-500 mb-1">{tr('หมายเหตุ')}</div>
                 <div className="bg-gray-50 rounded-lg p-2 text-sm">{practice.note}</div>
               </div>
             )}
@@ -662,14 +662,14 @@ function DetailModal({
                 onClick={() => onAddToCalendar(practice, kidName)}
               >
                 <CalendarPlus className="h-4 w-4 mr-1" />
-                บันทึกลงปฏิทิน
+                {tr('บันทึกลงปฏิทิน')}
               </Button>
             )}
           </>
         ) : (
           <>
             <div className="space-y-1">
-              <Label className="text-xs text-gray-500">เวลา</Label>
+              <Label className="text-xs text-gray-500">{tr('เวลา')}</Label>
               <TimeRangePicker
                 startTime={start}
                 endTime={end}
@@ -678,65 +678,65 @@ function DetailModal({
               />
             </div>
             <div className="space-y-1">
-              <Label htmlFor="d_note" className="text-xs text-gray-500">หมายเหตุ</Label>
+              <Label htmlFor="d_note" className="text-xs text-gray-500">{tr('หมายเหตุ')}</Label>
               <Input id="d_note" value={note} onChange={(e) => setNote(e.target.value)} />
             </div>
           </>
         )}
 
         <div className="flex items-center justify-between pt-1">
-          <span className="text-gray-500">สถานะ</span>
+          <span className="text-gray-500">{tr('สถานะ')}</span>
           <Badge className={STATUS_META[practice.status].chip}>{STATUS_META[practice.status].label}</Badge>
         </div>
 
         {practice.status === 'rejected' && practice.reject_reason && (
           <div className="rounded-lg bg-red-50 border border-red-200 p-3 text-sm text-red-700">
-            เหตุผลที่ไม่อนุมัติ: {practice.reject_reason}
+            {tr('เหตุผลที่ไม่อนุมัติ: {0}', practice.reject_reason)}
           </div>
         )}
 
         {!editable && (
-          <p className="text-xs text-gray-400">คำขอนี้ถูกตรวจแล้ว จึงแก้ไข/ยกเลิกไม่ได้</p>
+          <p className="text-xs text-gray-400">{tr('คำขอนี้ถูกตรวจแล้ว จึงแก้ไข/ยกเลิกไม่ได้')}</p>
         )}
 
         {/* Actions */}
         {mode === 'edit' ? (
           <div className="flex gap-3 pt-1">
             <Button variant="outline" onClick={() => setMode('view')} className="flex-1" disabled={busy}>
-              ยกเลิก
+              {tr('ยกเลิก')}
             </Button>
             <Button onClick={save} className="flex-1" disabled={busy}>
-              {busy ? 'กำลังบันทึก...' : 'บันทึก'}
+              {busy ? tr('กำลังบันทึก...') : tr('บันทึก')}
             </Button>
           </div>
         ) : confirmDelete ? (
           <div className="space-y-2 pt-1">
-            <p className="text-sm text-center text-gray-600">ยกเลิกคำขอซ้อมนี้?</p>
+            <p className="text-sm text-center text-gray-600">{tr('ยกเลิกคำขอซ้อมนี้?')}</p>
             <div className="flex gap-3">
               <Button variant="outline" onClick={() => setConfirmDelete(false)} className="flex-1" disabled={busy}>
-                ไม่
+                {tr('ไม่')}
               </Button>
               <Button onClick={doDelete} className="flex-1 bg-red-600 hover:bg-red-700" disabled={busy}>
-                {busy ? 'กำลังยกเลิก...' : 'ยกเลิกคำขอ'}
+                {busy ? tr('กำลังยกเลิก...') : tr('ยกเลิกคำขอ')}
               </Button>
             </div>
           </div>
         ) : editable ? (
           <div className="flex gap-2 pt-1">
             <Button variant="outline" onClick={() => setMode('edit')} className="flex-1 gap-1">
-              <Pencil className="h-4 w-4" /> แก้ไข
+              <Pencil className="h-4 w-4" />{' '}{tr('แก้ไข')}
             </Button>
             <Button
               variant="outline"
               onClick={() => setConfirmDelete(true)}
               className="flex-1 gap-1 text-red-600 border-red-200 hover:bg-red-50"
             >
-              <Trash2 className="h-4 w-4" /> ยกเลิก
+              <Trash2 className="h-4 w-4" />{' '}{tr('ยกเลิก')}
             </Button>
           </div>
         ) : (
           <Button variant="outline" onClick={onClose} className="w-full mt-1">
-            ปิด
+            {tr('ปิด')}
           </Button>
         )}
       </div>
@@ -768,7 +768,7 @@ function ModalShell({
             <h2 className="font-bold text-lg">{title}</h2>
             {subtitle && <p className="text-sm text-gray-500 mt-0.5">{subtitle}</p>}
           </div>
-          <button type="button" onClick={onClose} className="text-gray-400 hover:text-gray-600" aria-label="ปิด">
+          <button type="button" onClick={onClose} className="text-gray-400 hover:text-gray-600" aria-label={tr('ปิด')}>
             <X className="h-5 w-5" />
           </button>
         </div>

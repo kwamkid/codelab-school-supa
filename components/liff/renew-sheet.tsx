@@ -9,8 +9,9 @@ import { useLiff } from '@/components/liff/liff-provider'
 import { LiffOptions, LineButton, ManBand } from '@/components/liff/parts'
 import { openOaChat } from '@/lib/line/oa-chat'
 import { kidName } from '@/lib/line/kid-name'
-import { THAI_WEEKDAYS_FULL } from '@/lib/format'
+import { timeShown, weekdayFull } from '@/lib/format'
 import type { FamilyCourse } from '@/lib/supabase/services/liff-courses'
+import { forStaff, tr } from '@/lib/i18n/parent'
 
 type Want = 'same' | 'change' | 'talk'
 
@@ -28,32 +29,34 @@ function RenewBody({ course }: { course: FamilyCourse }) {
   const kid = kidName(course.studentName)
   const last = course.sessions[course.sessions.length - 1]?.date || course.endDate
   const [y, m, d] = last.split('-').map(Number)
-  const slot = `${THAI_WEEKDAYS_FULL[new Date(Date.UTC(y, m - 1, d)).getUTCDay()]} ${course.startTime}-${course.endTime} น.`
-  const tail: Record<Want, string> = {
-    same: `สะดวกวัน${slot} เหมือนเดิมค่ะ`,
-    change: 'แต่ขอเปลี่ยนวันหรือเวลาค่ะ',
-    talk: 'ขอรายละเอียดคอร์สต่อไปก่อนค่ะ',
+  const weekday = new Date(Date.UTC(y, m - 1, d)).getUTCDay()
+  // read again in Thai for the staff (forStaff), so made by functions
+  const slot = () => `${weekdayFull(weekday)} ${timeShown(`${course.startTime}-${course.endTime}`)}`
+  const tail: Record<Want, () => string> = {
+    same: () => tr('สะดวกวัน{0} เหมือนเดิมค่ะ', slot()),
+    change: () => tr('แต่ขอเปลี่ยนวันหรือเวลาค่ะ'),
+    talk: () => tr('ขอรายละเอียดคอร์สต่อไปก่อนค่ะ'),
   }
-  const text = `สนใจต่อคอร์สให้${kid} ต่อจาก ${course.subjectName}${course.branchName ? ` (${course.branchName})` : ''} ${tail[want]}`
+  const text = forStaff(() => tr('สนใจต่อคอร์สให้{0} ต่อจาก {1}{2} {3}', kidName(course.studentName), course.subjectName, course.branchName ? ` (${course.branchName})` : '', tail[want]()))
   return (
     <>
       <DialogHeader>
-        <DialogTitle>ต่อคอร์สให้{kid}</DialogTitle>
-        <DialogDescription className="sr-only">เลือกวันที่สะดวก แล้วส่งข้อความให้แอดมินทาง LINE</DialogDescription>
+        <DialogTitle>{tr('ต่อคอร์สให้{0}', kid)}</DialogTitle>
+        <DialogDescription className="sr-only">{tr('เลือกวันที่สะดวก แล้วส่งข้อความให้แอดมินทาง LINE')}</DialogDescription>
       </DialogHeader>
       <div className="space-y-4 text-base">
-        <ManBand pose="thumbsup" small="เรียนต่อจาก" big={course.subjectName} />
-        <LiffOptions<Want> label="อยากเรียนวันไหน" value={want} onChange={setWant} options={[
-          { value: 'same', label: `${slot} เหมือนเดิม` },
-          { value: 'change', label: 'ขอเปลี่ยนวันหรือเวลา' },
-          { value: 'talk', label: 'ขอคุยรายละเอียดก่อน' },
+        <ManBand pose="thumbsup" small={tr('เรียนต่อจาก')} big={course.subjectName} />
+        <LiffOptions<Want> label={tr('อยากเรียนวันไหน')} value={want} onChange={setWant} options={[
+          { value: 'same', label: tr('{0} เหมือนเดิม', slot()) },
+          { value: 'change', label: tr('ขอเปลี่ยนวันหรือเวลา') },
+          { value: 'talk', label: tr('ขอคุยรายละเอียดก่อน') },
         ]} />
         <div className="space-y-2">
-          <p className="font-semibold">ข้อความที่จะส่งให้แอดมิน</p>
-          <p className="rounded-xl bg-foreground/5 px-4 py-3">{text}</p>
+          <p className="font-semibold">{tr('ข้อความที่จะส่งให้แอดมิน')}</p>
+          <p className="rounded-xl bg-foreground/5 whitespace-pre-line px-4 py-3">{text}</p>
         </div>
-        <LineButton onClick={() => openOaChat(liff, text)}>ส่งทาง LINE</LineButton>
-        <p className="text-center text-muted-foreground">ยังไม่มีค่าใช้จ่าย แอดมินจะตอบกลับในแชท</p>
+        <LineButton onClick={() => openOaChat(liff, text)}>{tr('ส่งทาง LINE')}</LineButton>
+        <p className="text-center text-muted-foreground">{tr('ยังไม่มีค่าใช้จ่าย แอดมินจะตอบกลับในแชท')}</p>
       </div>
     </>
   )

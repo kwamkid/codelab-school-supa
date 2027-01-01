@@ -3,6 +3,7 @@
 import React from 'react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { said, tr } from '@/lib/i18n/parent'
 import { AlertCircle, RefreshCw, Home, LogIn } from 'lucide-react'
 
 interface Props {
@@ -115,7 +116,7 @@ export class LiffErrorBoundary extends React.Component<Props, State> {
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-red-600">
                 <AlertCircle className="h-5 w-5" />
-                {isTokenError ? 'การเข้าสู่ระบบหมดอายุ' : 'เกิดข้อผิดพลาด'}
+                {isTokenError ? tr('การเข้าสู่ระบบหมดอายุ') : tr('เกิดข้อผิดพลาด')}
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
@@ -123,25 +124,25 @@ export class LiffErrorBoundary extends React.Component<Props, State> {
                 {isTokenError ? (
                   <div className="space-y-2">
                     <p className="font-medium text-amber-600">
-                      Session ของคุณหมดอายุแล้ว
+                      {tr('Session ของคุณหมดอายุแล้ว')}
                     </p>
                     <p>
-                      กรุณาเข้าสู่ระบบใหม่เพื่อใช้งานต่อ
+                      {tr('กรุณาเข้าสู่ระบบใหม่เพื่อใช้งานต่อ')}
                     </p>
                     <div className="mt-2 p-2 bg-amber-50 rounded text-xs text-amber-700">
-                      หากยังคงพบปัญหา ลองปิดแอป LINE แล้วเปิดใหม่
+                      {tr('หากยังคงพบปัญหา ลองปิดแอป LINE แล้วเปิดใหม่')}
                     </div>
                   </div>
                 ) : (
                   <div className="space-y-2">
                     <p className="font-medium">
-                      {this.state.error?.message || 'เกิดข้อผิดพลาดที่ไม่ทราบสาเหตุ'}
+                      {said(this.state.error?.message) || tr('เกิดข้อผิดพลาดที่ไม่ทราบสาเหตุ')}
                     </p>
                     {/* Show technical details in development */}
                     {process.env.NODE_ENV === 'development' && this.state.errorInfo && (
                       <details className="mt-2">
                         <summary className="cursor-pointer text-xs text-gray-500">
-                          รายละเอียดทางเทคนิค
+                          {tr('รายละเอียดทางเทคนิค')}
                         </summary>
                         <pre className="text-xs mt-2 p-2 bg-gray-100 rounded overflow-auto max-h-40">
                           {this.state.error?.stack}
@@ -163,7 +164,7 @@ export class LiffErrorBoundary extends React.Component<Props, State> {
                       className="flex-1"
                     >
                       <LogIn className="h-4 w-4 mr-2" />
-                      เข้าสู่ระบบใหม่
+                      {tr('เข้าสู่ระบบใหม่')}
                     </Button>
                     <Button
                       onClick={this.handleReload}
@@ -171,7 +172,7 @@ export class LiffErrorBoundary extends React.Component<Props, State> {
                       className="flex-1"
                     >
                       <RefreshCw className="h-4 w-4 mr-2" />
-                      รีเฟรช
+                      {tr('รีเฟรช')}
                     </Button>
                   </>
                 ) : (
@@ -182,7 +183,7 @@ export class LiffErrorBoundary extends React.Component<Props, State> {
                       className="flex-1"
                     >
                       <RefreshCw className="h-4 w-4 mr-2" />
-                      โหลดใหม่
+                      {tr('โหลดใหม่')}
                     </Button>
                     <Button
                       onClick={() => window.location.href = '/'}
@@ -190,7 +191,7 @@ export class LiffErrorBoundary extends React.Component<Props, State> {
                       className="flex-1"
                     >
                       <Home className="h-4 w-4 mr-2" />
-                      กลับหน้าหลัก
+                      {tr('กลับหน้าหลัก')}
                     </Button>
                   </>
                 )}

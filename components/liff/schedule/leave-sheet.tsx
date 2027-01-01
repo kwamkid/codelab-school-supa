@@ -12,12 +12,14 @@ import type { LiffCall } from '@/components/liff/schedule/schedule-view'
 import { eventYmd, kidOf, timeRange } from '@/components/liff/schedule/event-view'
 import { kidName } from '@/lib/line/kid-name'
 import { thaiWeekdayDateLabel } from '@/lib/format'
+import { said, tr } from '@/lib/i18n/parent'
 import { toast } from 'sonner'
 
+// `value` is what is stored and staff read: always Thai
 const REASONS = [
-  { value: 'ป่วย', label: 'ป่วย' },
-  { value: 'ติดธุระ', label: 'ติดธุระ' },
-  { value: 'เดินทาง', label: 'เดินทาง' },
+  { value: 'ป่วย', label: tr('ป่วย') },
+  { value: 'ติดธุระ', label: tr('ติดธุระ') },
+  { value: 'เดินทาง', label: tr('เดินทาง') },
 ] as const
 type Reason = (typeof REASONS)[number]['value']
 
@@ -70,7 +72,7 @@ function LeaveBody({ event, call, busy, setBusy, onClose, onDone, onMakeup }: Pr
       setSent(true)
       onDone()
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'ไม่สามารถบันทึกการลาได้')
+      toast.error(error instanceof Error ? said(error.message) : tr('ไม่สามารถบันทึกการลาได้'))
     } finally {
       sending.current = false
       setBusy(false)
@@ -82,30 +84,30 @@ function LeaveBody({ event, call, busy, setBusy, onClose, onDone, onMakeup }: Pr
   return (
     <>
       <DialogHeader>
-        <DialogTitle>{sent ? 'แจ้งลาแล้ว' : 'แจ้งลา'}</DialogTitle>
+        <DialogTitle>{sent ? tr('แจ้งลาแล้ว') : tr('แจ้งลา')}</DialogTitle>
         <DialogDescription className="sr-only">{p.subjectName} {lesson}</DialogDescription>
       </DialogHeader>
       {sent ? (
         <div className="space-y-4 text-base">
-          <ManBand pose="thumbsup" small={`${kidName(kidOf(event))} · ${p.subjectName}`} big="แจ้งลาเรียบร้อย"><p>{lesson}</p></ManBand>
-          <Button size="lg" className="w-full" onClick={onMakeup}>นัดวันเรียนชดเชย</Button>
-          <Button size="lg" variant="secondary" className="w-full" onClick={onClose}>ปิด</Button>
+          <ManBand pose="thumbsup" small={`${kidName(kidOf(event))} · ${p.subjectName}`} big={tr('แจ้งลาเรียบร้อย')}><p>{lesson}</p></ManBand>
+          <Button size="lg" className="w-full" onClick={onMakeup}>{tr('นัดวันเรียนชดเชย')}</Button>
+          <Button size="lg" variant="secondary" className="w-full" onClick={onClose}>{tr('ปิด')}</Button>
         </div>
       ) : (
         <div className="space-y-4 text-base">
           <div>
             <p className="text-lg font-bold">{p.subjectName} · {kidName(kidOf(event))}</p>
-            <p className="text-muted-foreground">{lesson}{p.sessionNumber ? ` · ครั้งที่ ${p.sessionNumber}` : ''}</p>
+            <p className="text-muted-foreground">{lesson}{p.sessionNumber ? tr(' · ครั้งที่ {0}', p.sessionNumber) : ''}</p>
           </div>
-          <LiffOptions<Reason> label="เหตุผล" options={[...REASONS]} value={reason} onChange={setReason} disabled={busy} />
+          <LiffOptions<Reason> label={tr('เหตุผล')} options={[...REASONS]} value={reason} onChange={setReason} disabled={busy} />
           {quota && (
             <p className="text-muted-foreground">
-              {full ? `ใช้สิทธิ์ลาแล้วเรียนชดเชยครบ ${quota.limit} ครั้งแล้ว ติดต่อแอดมินทาง LINE`
-                : quota.limit == null ? 'ลาแล้วเรียนชดเชยได้'
-                : `ลาแล้วเรียนชดเชยได้ ใช้สิทธิ์ไป ${quota.used} จาก ${quota.limit} ครั้ง`}
+              {full ? tr('ใช้สิทธิ์ลาแล้วเรียนชดเชยครบ {0} ครั้งแล้ว ติดต่อแอดมินทาง LINE', quota.limit)
+                : quota.limit == null ? tr('ลาแล้วเรียนชดเชยได้')
+                : tr('ลาแล้วเรียนชดเชยได้ ใช้สิทธิ์ไป {0} จาก {1} ครั้ง', quota.used, quota.limit)}
             </p>
           )}
-          <Button size="lg" className="w-full" disabled={busy || full} onClick={submit}>{busy ? 'กำลังบันทึก…' : 'ยืนยันลา'}</Button>
+          <Button size="lg" className="w-full" disabled={busy || full} onClick={submit}>{busy ? tr('กำลังบันทึก…') : tr('ยืนยันลา')}</Button>
         </div>
       )}
     </>

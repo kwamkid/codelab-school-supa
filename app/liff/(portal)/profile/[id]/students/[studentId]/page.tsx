@@ -20,14 +20,15 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { DateRangePicker } from '@/components/ui/date-range-picker'
 import { Loading } from '@/components/ui/loading'
 import { useLiff } from '@/components/liff/liff-provider'
+import { said, tr } from '@/lib/i18n/parent'
 
 // Form schema
 const formSchema = z.object({
-  name: z.string().min(1, 'กรุณาระบุชื่อ-นามสกุล'),
+  name: z.string().min(1, tr('กรุณาระบุชื่อ-นามสกุล')),
   nameEn: z.string().optional(),
-  nickname: z.string().min(1, 'กรุณาระบุชื่อเล่น'),
-  birthdate: z.string().min(1, 'กรุณาเลือกวันเกิด'),
-  gender: z.enum(['M', 'F'], { required_error: 'กรุณาเลือกเพศ' }),
+  nickname: z.string().min(1, tr('กรุณาระบุชื่อเล่น')),
+  birthdate: z.string().min(1, tr('กรุณาเลือกวันเกิด')),
+  gender: z.enum(['M', 'F'], { required_error: tr('กรุณาเลือกเพศ') }),
   gradeLevel: z.string().optional(),
   schoolName: z.string().optional(),
   allergies: z.string().optional(),
@@ -103,7 +104,7 @@ function EditStudentContent() {
       const student = res.student
       
       if (!student) {
-        toast.error('ไม่พบข้อมูลนักเรียน')
+        toast.error(tr('ไม่พบข้อมูลนักเรียน'))
         navigateBack()
         return
       }
@@ -142,7 +143,7 @@ function EditStudentContent() {
       
     } catch (error) {
       console.error('Error loading student:', error)
-      toast.error('เกิดข้อผิดพลาดในการโหลดข้อมูล')
+      toast.error(tr('เกิดข้อผิดพลาดในการโหลดข้อมูล'))
     } finally {
       setLoading(false)
     }
@@ -176,12 +177,12 @@ function EditStudentContent() {
         },
       }, 'PATCH')
 
-      toast.success('บันทึกข้อมูลเรียบร้อย')
+      toast.success(tr('บันทึกข้อมูลเรียบร้อย'))
       navigateBack()
 
     } catch (error: any) {
       console.error('Error saving:', error)
-      toast.error(error?.message || 'เกิดข้อผิดพลาดในการบันทึก')
+      toast.error(said(error?.message) || tr('เกิดข้อผิดพลาดในการบันทึก'))
     } finally {
       setSaving(false)
     }
@@ -202,7 +203,7 @@ function EditStudentContent() {
   return (
     <div className="min-h-screen">
       {/* Header */}
-      <LiffPageHeader title="แก้ไขข้อมูลนักเรียน" onBack={navigateBack} />
+      <LiffPageHeader title={tr('แก้ไขข้อมูลนักเรียน')} onBack={navigateBack} />
 
       <div className="p-4 space-y-4">
         {/* Basic Information */}
@@ -210,12 +211,12 @@ function EditStudentContent() {
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <User className="h-5 w-5" />
-              ข้อมูลพื้นฐาน
+              {tr('ข้อมูลพื้นฐาน')}
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
             <div>
-              <Label htmlFor="name">ชื่อ-นามสกุล *</Label>
+              <Label htmlFor="name">{tr('ชื่อ-นามสกุล *')}</Label>
               <Controller
                 name="name"
                 control={control}
@@ -223,7 +224,7 @@ function EditStudentContent() {
                   <Input
                     {...field}
                     id="name"
-                    placeholder="ระบุชื่อ-นามสกุลภาษาไทย"
+                    placeholder={tr('ระบุชื่อ-นามสกุลภาษาไทย')}
                   />
                 )}
               />
@@ -233,7 +234,7 @@ function EditStudentContent() {
             </div>
 
             <div>
-              <Label htmlFor="nameEn">ชื่อ-นามสกุล (ภาษาอังกฤษ)</Label>
+              <Label htmlFor="nameEn">{tr('ชื่อ-นามสกุล (ภาษาอังกฤษ)')}</Label>
               <Controller
                 name="nameEn"
                 control={control}
@@ -242,18 +243,18 @@ function EditStudentContent() {
                     {...field}
                     value={field.value || ''}
                     id="nameEn"
-                    placeholder="เช่น Somchai Jaidee"
+                    placeholder={tr('เช่น Somchai Jaidee')}
                   />
                 )}
               />
               <p className="text-sm text-muted-foreground mt-1">
-                ใช้สำหรับออกใบประกาศนียบัตร (ไม่บังคับ)
+                {tr('ใช้สำหรับออกใบประกาศนียบัตร (ไม่บังคับ)')}
               </p>
             </div>
 
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <Label htmlFor="nickname">ชื่อเล่น *</Label>
+                <Label htmlFor="nickname">{tr('ชื่อเล่น *')}</Label>
                 <Controller
                   name="nickname"
                   control={control}
@@ -261,7 +262,7 @@ function EditStudentContent() {
                     <Input
                       {...field}
                       id="nickname"
-                      placeholder="ชื่อเล่น"
+                      placeholder={tr('ชื่อเล่น')}
                     />
                   )}
                 />
@@ -271,17 +272,17 @@ function EditStudentContent() {
               </div>
 
               <div>
-                <Label htmlFor="gender">เพศ *</Label>
+                <Label htmlFor="gender">{tr('เพศ *')}</Label>
                 <Select
                   value={watch('gender')}
                   onValueChange={(value) => setValue('gender', value as 'M' | 'F')}
                 >
                   <SelectTrigger>
-                    <SelectValue placeholder="เลือกเพศ" />
+                    <SelectValue placeholder={tr('เลือกเพศ')} />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="M">ชาย</SelectItem>
-                    <SelectItem value="F">หญิง</SelectItem>
+                    <SelectItem value="M">{tr('ชาย')}</SelectItem>
+                    <SelectItem value="F">{tr('หญิง')}</SelectItem>
                   </SelectContent>
                 </Select>
                 {errors.gender && (
@@ -291,7 +292,7 @@ function EditStudentContent() {
             </div>
 
             <div>
-              <Label htmlFor="birthdate">วันเกิด *</Label>
+              <Label htmlFor="birthdate">{tr('วันเกิด *')}</Label>
               <Controller
                 name="birthdate"
                 control={control}
@@ -302,7 +303,7 @@ function EditStudentContent() {
                     onChange={(date) => field.onChange(date || '')}
                     maxDate={new Date()}
                     minDate={minDate}
-                    placeholder="เลือกวันที่"
+                    placeholder={tr('เลือกวันที่')}
                   />
                 )}
               />
@@ -318,12 +319,12 @@ function EditStudentContent() {
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <School className="h-5 w-5" />
-              ข้อมูลการศึกษา
+              {tr('ข้อมูลการศึกษา')}
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
             <div>
-              <Label htmlFor="schoolName">โรงเรียน</Label>
+              <Label htmlFor="schoolName">{tr('โรงเรียน')}</Label>
               <Controller
                 name="schoolName"
                 control={control}
@@ -331,20 +332,20 @@ function EditStudentContent() {
                   <SchoolNameCombobox
                     value={field.value || ''}
                     onChange={field.onChange}
-                    placeholder="ชื่อโรงเรียน (ไม่บังคับ)"
+                    placeholder={tr('ชื่อโรงเรียน (ไม่บังคับ)')}
                   />
                 )}
               />
             </div>
             <div>
-              <Label htmlFor="gradeLevel">ระดับชั้น</Label>
+              <Label htmlFor="gradeLevel">{tr('ระดับชั้น')}</Label>
               <GradeLevelCombobox
                 value={watch('gradeLevel') || ''}
                 onChange={(value) => setValue('gradeLevel', value)}
-                placeholder="เลือกหรือพิมพ์ระดับชั้น..."
+                placeholder={tr('เลือกหรือพิมพ์ระดับชั้น...')}
               />
               <p className="text-xs text-gray-500 mt-1">
-                เริ่มพิมพ์เพื่อค้นหา เช่น "ป", "ประถม", "Grade", "Year"
+                {tr('เริ่มพิมพ์เพื่อค้นหา เช่น "ป", "ประถม", "Grade", "Year"')}
               </p>
             </div>
           </CardContent>
@@ -355,12 +356,12 @@ function EditStudentContent() {
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <AlertCircle className="h-5 w-5" />
-              ข้อมูลสุขภาพและฉุกเฉิน
+              {tr('ข้อมูลสุขภาพและฉุกเฉิน')}
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
             <div>
-              <Label htmlFor="allergies">ประวัติการแพ้</Label>
+              <Label htmlFor="allergies">{tr('ประวัติการแพ้')}</Label>
               <Controller
                 name="allergies"
                 control={control}
@@ -368,7 +369,7 @@ function EditStudentContent() {
                   <Textarea
                     {...field}
                     id="allergies"
-                    placeholder="ระบุอาหาร/ยา/สิ่งที่แพ้ (ถ้ามี)"
+                    placeholder={tr('ระบุอาหาร/ยา/สิ่งที่แพ้ (ถ้ามี)')}
                     rows={3}
                   />
                 )}
@@ -376,7 +377,7 @@ function EditStudentContent() {
             </div>
 
             <div>
-              <Label htmlFor="specialNeeds">ข้อควรระวังพิเศษ</Label>
+              <Label htmlFor="specialNeeds">{tr('ข้อควรระวังพิเศษ')}</Label>
               <Controller
                 name="specialNeeds"
                 control={control}
@@ -384,7 +385,7 @@ function EditStudentContent() {
                   <Textarea
                     {...field}
                     id="specialNeeds"
-                    placeholder="โรคประจำตัว หรือข้อควรระวังอื่นๆ (ถ้ามี)"
+                    placeholder={tr('โรคประจำตัว หรือข้อควรระวังอื่นๆ (ถ้ามี)')}
                     rows={3}
                   />
                 )}
@@ -393,7 +394,7 @@ function EditStudentContent() {
 
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <Label htmlFor="emergencyContact">ผู้ติดต่อฉุกเฉิน</Label>
+                <Label htmlFor="emergencyContact">{tr('ผู้ติดต่อฉุกเฉิน')}</Label>
                 <Controller
                   name="emergencyContact"
                   control={control}
@@ -401,14 +402,14 @@ function EditStudentContent() {
                     <Input
                       {...field}
                       id="emergencyContact"
-                      placeholder="ชื่อผู้ติดต่อ"
+                      placeholder={tr('ชื่อผู้ติดต่อ')}
                     />
                   )}
                 />
               </div>
 
               <div>
-                <Label htmlFor="emergencyPhone">เบอร์ฉุกเฉิน</Label>
+                <Label htmlFor="emergencyPhone">{tr('เบอร์ฉุกเฉิน')}</Label>
                 <Controller
                   name="emergencyPhone"
                   control={control}
@@ -437,10 +438,10 @@ function EditStudentContent() {
             {saving ? (
               <>
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                กำลังบันทึก...
+                {tr('กำลังบันทึก...')}
               </>
             ) : (
-              'บันทึกข้อมูล'
+              tr('บันทึกข้อมูล')
             )}
           </Button>
           <Button
@@ -449,7 +450,7 @@ function EditStudentContent() {
             onClick={navigateBack}
             disabled={saving}
           >
-            ยกเลิก
+            {tr('ยกเลิก')}
           </Button>
         </div>
       </div>

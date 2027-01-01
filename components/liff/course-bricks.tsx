@@ -4,6 +4,7 @@
 
 import type { CSSProperties } from 'react'
 import type { CourseSessionState, FamilyCourse } from '@/lib/supabase/services/liff-courses'
+import { tr } from '@/lib/i18n/parent'
 
 export const brickState = (s: CourseSessionState): 'done' | 'off' | 'next' | 'todo' =>
   s === 'attended' || s === 'done' || s === 'madeup' ? 'done' : s === 'missed' || s === 'leave' ? 'off' : s === 'next' ? 'next' : 'todo'
@@ -20,7 +21,7 @@ export function CourseBricks({ course, large }: { course: FamilyCourse; large?: 
   return (
     <div
       role="img"
-      aria-label={`ผ่านไป ${course.total - course.remaining} จาก ${course.total} ครั้ง`}
+      aria-label={tr('ผ่านไป {0} จาก {1} ครั้ง', course.total - course.remaining, course.total)}
       className={large ? 'course-bricks course-bricks-lg' : 'course-bricks'}
       style={brickVars(course, perRow)}
     >

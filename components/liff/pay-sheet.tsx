@@ -10,6 +10,7 @@ import { openOaChat } from '@/lib/line/oa-chat'
 import { kidName } from '@/lib/line/kid-name'
 import { formatNumber } from '@/lib/format'
 import type { FamilyBranch, FamilyCourse } from '@/lib/supabase/services/liff-courses'
+import { forStaff, said, tr } from '@/lib/i18n/parent'
 
 export function PaySheet({ course, branches, onClose }: { course: FamilyCourse | null; branches: FamilyBranch[]; onClose: () => void }) {
   const { liff } = useLiff()
@@ -18,21 +19,21 @@ export function PaySheet({ course, branches, onClose }: { course: FamilyCourse |
     <Dialog open={!!course} onOpenChange={(o) => { if (!o) onClose() }}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>แจ้งโอนค่าเรียน</DialogTitle>
-          <DialogDescription className="sr-only">ยอดค้าง บัญชีของสาขา และส่งสลิปทาง LINE</DialogDescription>
+          <DialogTitle>{tr('แจ้งโอนค่าเรียน')}</DialogTitle>
+          <DialogDescription className="sr-only">{tr('ยอดค้าง บัญชีของสาขา และส่งสลิปทาง LINE')}</DialogDescription>
         </DialogHeader>
         {course && (
           <div className="space-y-4 text-base">
             <div>
-              <p className="text-muted-foreground">ยอดค้าง {course.subjectName} · {kidName(course.studentName)}</p>
-              <p className="liff-amount">{formatNumber(course.unpaid)} บาท</p>
+              <p className="text-muted-foreground">{tr('ยอดค้าง {0} · {1}', course.subjectName, kidName(course.studentName))}</p>
+              <p className="liff-amount">{tr('{0} บาท', formatNumber(course.unpaid))}</p>
             </div>
             {branch?.accounts.length ? (
               <div className="divide-y divide-border">
                 {branch.accounts.map((a) => (
                   <div key={a.accountNumber} className="flex items-center gap-3 py-3">
                     <div className="min-w-0 flex-1">
-                      <p className="text-muted-foreground">{a.bankName}</p>
+                      <p className="text-muted-foreground">{said(a.bankName)}</p>
                       <p className="num text-lg font-bold">{a.accountNumber}</p>
                       <p className="text-muted-foreground">{a.accountName}</p>
                     </div>
@@ -41,12 +42,12 @@ export function PaySheet({ course, branches, onClose }: { course: FamilyCourse |
                 ))}
               </div>
             ) : (
-              <p className="rounded-xl bg-foreground/5 px-4 py-3">ขอเลขบัญชีของสาขา{branch ? branch.name : ''}ได้ในแชท LINE</p>
+              <p className="rounded-xl bg-foreground/5 px-4 py-3">{tr('ขอเลขบัญชีของสาขา{0}ได้ในแชท LINE', branch ? branch.name : '')}</p>
             )}
-            <LineButton onClick={() => openOaChat(liff, `แจ้งโอนค่าเรียน ${course.subjectName} ของ${kidName(course.studentName)} ยอด ${formatNumber(course.unpaid)} บาท${course.branchName ? ` (${course.branchName})` : ''} แนบสลิปด้านล่างค่ะ`)}>
-              ส่งสลิปทาง LINE
+            <LineButton onClick={() => openOaChat(liff, forStaff(() => tr('แจ้งโอนค่าเรียน {0} ของ{1} ยอด {2} บาท{3} แนบสลิปด้านล่างค่ะ', course.subjectName, kidName(course.studentName), formatNumber(course.unpaid), course.branchName ? ` (${course.branchName})` : '')))}>
+              {tr('ส่งสลิปทาง LINE')}
             </LineButton>
-            <p className="text-center text-muted-foreground">แอดมินตรวจแล้ว ยอดค้างจะหายไปเอง</p>
+            <p className="text-center text-muted-foreground">{tr('แอดมินตรวจแล้ว ยอดค้างจะหายไปเอง')}</p>
           </div>
         )}
       </DialogContent>

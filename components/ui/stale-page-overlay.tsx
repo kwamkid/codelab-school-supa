@@ -20,6 +20,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { tr } from '@/lib/i18n/core'
 
 /** ไม่ได้ดูหน้านี้นานเท่านี้ = ข้อมูลบนจออาจไม่ใช่ล่าสุดแล้ว */
 const STALE_AFTER_MS = 10 * 60 * 1000;
@@ -129,13 +130,13 @@ export function StalePageOverlay() {
         <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-orange-50 dark:bg-orange-900/30">
           <RefreshCw className="h-6 w-6 text-primary" />
         </div>
-        <h2 id="stale-page-title" className="text-lg font-semibold text-gray-900 dark:text-white">หน้านี้เปิดค้างไว้นาน</h2>
-        <p className="mt-2 text-base text-gray-600 dark:text-gray-300">โหลดหน้าใหม่เพื่อดูข้อความและข้อมูลล่าสุด</p>
+        <h2 id="stale-page-title" className="text-lg font-semibold text-gray-900 dark:text-white">{tr('หน้านี้เปิดค้างไว้นาน')}</h2>
+        <p className="mt-2 text-base text-gray-600 dark:text-gray-300">{tr('โหลดหน้าใหม่เพื่อดูข้อความและข้อมูลล่าสุด')}</p>
         <div className="mt-6 flex flex-col gap-2">
           <Button onClick={() => window.location.replace(staleReloadUrl())}>
-            <RefreshCw className="w-4 h-4" /> โหลดหน้าใหม่
+            <RefreshCw className="w-4 h-4" />{' '}{tr('โหลดหน้าใหม่')}
           </Button>
-          <Button variant="ghost" onClick={() => setStale(false)}>ไว้ทีหลัง</Button>
+          <Button variant="ghost" onClick={() => setStale(false)}>{tr('ไว้ทีหลัง')}</Button>
         </div>
       </div>
     </div>

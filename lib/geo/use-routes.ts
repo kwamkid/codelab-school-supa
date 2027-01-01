@@ -4,6 +4,7 @@
 // module memory so re-renders, tab switches and other maps on the page reuse it.
 
 import { useEffect, useState } from 'react'
+import { tr } from '@/lib/i18n/parent'
 
 export interface RouteInfo { km: number; minutes: number; line: [number, number][] }
 export interface RoutePair { key: string; from: { lat: number; lng: number }; to: { lat: number; lng: number } }
@@ -24,8 +25,8 @@ const fetchRoute = (p: RoutePair, china: boolean) => {
 }
 
 /** distance text: "450 ม." · "9.7 กม." */
-export const kmText = (km: number) => (km < 1 ? `${Math.round(km * 1000)} ม.` : `${km.toLocaleString('th-TH', { maximumFractionDigits: 1 })} กม.`)
-export const routeText = (r: RouteInfo) => `${kmText(r.km)} · ขับรถ ~${r.minutes} นาที`
+export const kmText = (km: number) => (km < 1 ? tr('{0} ม.', Math.round(km * 1000)) : tr('{0} กม.', km.toLocaleString('th-TH', { maximumFractionDigits: 1 })))
+export const routeText = (r: RouteInfo) => tr('{0} · ขับรถ ~{1} นาที', kmText(r.km), r.minutes)
 
 export function useRoutes(pairs: RoutePair[], china: boolean): Record<string, RouteInfo | null | undefined> {
   const [out, setOut] = useState<Record<string, RouteInfo | null>>({})

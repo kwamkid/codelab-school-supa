@@ -16,6 +16,7 @@
 // the admin assigns their room and records the cost as an adjustment.
 
 import type { TripAdjustment, TripConfig, TripItemPick, TripRoomPick, TripTravelerKind } from '@/lib/vex/trip-types'
+import { tr } from '@/lib/i18n/parent'
 
 export type TripPriceConfig = Pick<TripConfig,
   'coach_fee_per_kid' | 'currency' | 'fx_rate' | 'markup_percent' | 'markup_per_family' | 'hotels' | 'transfers' | 'items'>
@@ -101,13 +102,13 @@ export function itemUnitCount(unit: string, heads: ReturnType<typeof tripHeads>)
   return heads.people
 }
 
-export const ITEM_UNIT_LABEL: Record<string, string> = { person: 'ต่อคน', kid: 'ต่อเด็ก', adult: 'ต่อผู้ใหญ่', family: 'ต่อครอบครัว' }
+export const ITEM_UNIT_LABEL: Record<string, string> = { person: tr('ต่อคน'), kid: tr('ต่อเด็ก'), adult: tr('ต่อผู้ใหญ่'), family: tr('ต่อครอบครัว') }
 
 /** "4 คืน × $130 + ศ. $160 + ส. $180" — groups nights by price */
 function nightBreakdown(prices: number[], fmt: (v: number) => string): string {
   const groups = new Map<number, number>()
   for (const p of prices) groups.set(p, (groups.get(p) || 0) + 1)
-  return Array.from(groups.entries()).map(([p, c]) => `${c} คืน × ${fmt(p)}`).join(' + ')
+  return Array.from(groups.entries()).map(([p, c]) => tr('{0} คืน × {1}', c, fmt(p))).join(' + ')
 }
 
 export function priceTrip(cfg: TripPriceConfig, input: TripPriceInput, fmt: (v: number) => string = (v) => String(v)): { lines: TripPriceLine[]; total: number } {
@@ -116,7 +117,7 @@ export function priceTrip(cfg: TripPriceConfig, input: TripPriceInput, fmt: (v: 
   const baht = (v: number) => toBaht(cfg, v)
 
   if (heads.kids > 0 && n(cfg.coach_fee_per_kid) > 0) {
-    lines.push({ key: 'coach', label: 'ค่าครูผู้ดูแล', detail: `${heads.kids} คน × ฿${n(cfg.coach_fee_per_kid).toLocaleString('th-TH')}`, amount: heads.kids * n(cfg.coach_fee_per_kid) })
+    lines.push({ key: 'coach', label: tr('ค่าครูผู้ดูแล'), detail: tr('{0} คน × ฿{1}', heads.kids, n(cfg.coach_fee_per_kid).toLocaleString('th-TH')), amount: heads.kids * n(cfg.coach_fee_per_kid) })
   }
 
   const family = input.parent_accompanies
@@ -132,30 +133,30 @@ export function priceTrip(cfg: TripPriceConfig, input: TripPriceInput, fmt: (v: 
       included += qty * n(room.breakfast_included)
       const prices = nights.map((d) => roomNightPrice(room, d))
       const sum = prices.reduce((s, p) => s + p, 0)
-      lines.push({ key: `room:${room.id}`, label: `${hotel.name} · ${room.name} × ${qty} ห้อง`, detail: `${qty} ห้อง × (${nightBreakdown(prices, fmt)})`, amount: baht(qty * sum) })
+      lines.push({ key: `room:${room.id}`, label: tr('{0} · {1} × {2} ห้อง', hotel.name, room.name, qty), detail: tr('{0} ห้อง × ({1})', qty, nightBreakdown(prices, fmt)), amount: baht(qty * sum) })
       const beds = room.extra_bed_allowed ? Math.max(0, Math.round(n(pick.extra_beds))) : 0
       if (beds > 0) {
         const pct = n(hotel.extra_bed_pct) / 100
-        lines.push({ key: `bed:${room.id}`, label: `เตียงเสริม (${room.name})`, detail: `${beds} เตียง × ${nights.length} คืน × ${n(hotel.extra_bed_pct)}% ของค่าห้อง`, amount: baht(beds * sum * pct) })
+        lines.push({ key: `bed:${room.id}`, label: tr('เตียงเสริม ({0})', room.name), detail: tr('{0} เตียง × {1} คืน × {2}% ของค่าห้อง', beds, nights.length, n(hotel.extra_bed_pct)), amount: baht(beds * sum * pct) })
       }
     }
     const extraEaters = Math.max(0, breakfastEaters(hotel, heads) - included)
     if (input.breakfast_extra !== false && extraEaters > 0 && n(hotel.breakfast_price) > 0) {
-      lines.push({ key: 'breakfast', label: 'อาหารเช้าเพิ่ม', detail: `${extraEaters} คน × ${nights.length} เช้า × ${fmt(n(hotel.breakfast_price))} (ห้องรวมให้ ${included} คน)`, amount: baht(extraEaters * nights.length * n(hotel.breakfast_price)) })
+      lines.push({ key: 'breakfast', label: tr('อาหารเช้าเพิ่ม'), detail: tr('{0} คน × {1} เช้า × {2} (ห้องรวมให้ {3} คน)', extraEaters, nights.length, fmt(n(hotel.breakfast_price)), included), amount: baht(extraEaters * nights.length * n(hotel.breakfast_price)) })
     }
     const dinnerNights = (input.dinner_dates || []).filter((d) => nights.includes(d))
     const dinnerQty = Math.min(heads.people, Math.max(0, Math.round(n(input.dinner_qty))))
     if (hotel.dinner_price != null && n(hotel.dinner_price) > 0 && dinnerNights.length && dinnerQty > 0) {
-      lines.push({ key: 'dinner', label: 'อาหารเย็น', detail: `${dinnerQty} คน × ${dinnerNights.length} มื้อ × ${fmt(n(hotel.dinner_price))}`, amount: baht(dinnerQty * dinnerNights.length * n(hotel.dinner_price)) })
+      lines.push({ key: 'dinner', label: tr('อาหารเย็น'), detail: tr('{0} คน × {1} มื้อ × {2}', dinnerQty, dinnerNights.length, fmt(n(hotel.dinner_price))), amount: baht(dinnerQty * dinnerNights.length * n(hotel.dinner_price)) })
     }
   }
 
   if (family) {
-    for (const [key, id, label] of [['arrival', input.arrival_transfer_id, 'รถขาไป'], ['departure', input.departure_transfer_id, 'รถขากลับ']] as const) {
+    for (const [key, id, label] of [['arrival', input.arrival_transfer_id, tr('รถขาไป')], ['departure', input.departure_transfer_id, tr('รถขากลับ')]] as const) {
       const t = id ? cfg.transfers.find((x) => x.id === id) : null
       if (!t || n(t.price) <= 0) continue
       const units = t.price_unit === 'person' ? heads.people : 1
-      lines.push({ key, label: `${label} · ${t.city}`, detail: t.price_unit === 'person' ? `${units} คน × ${fmt(n(t.price))}` : `ต่อครอบครัว ${fmt(n(t.price))}`, amount: baht(units * n(t.price)) })
+      lines.push({ key, label: `${label} · ${t.city}`, detail: t.price_unit === 'person' ? tr('{0} คน × {1}', units, fmt(n(t.price))) : tr('ต่อครอบครัว {0}', fmt(n(t.price))), amount: baht(units * n(t.price)) })
     }
   }
 
@@ -174,25 +175,25 @@ export function priceTrip(cfg: TripPriceConfig, input: TripPriceInput, fmt: (v: 
       dates = item.dates.length ? (pick.dates || []).filter((d) => item.dates.includes(d)).length : 1
     }
     if (qty === 0 || dates === 0) continue
-    const unitWord = item.unit === 'family' ? 'ครอบครัว' : 'คน'
+    const unitWord = item.unit === 'family' ? tr('ครอบครัว') : tr('คน')
     lines.push({
       key: `item:${item.id}`, label: item.name,
-      detail: `${qty} ${unitWord}${item.dates.length ? ` × ${dates} วัน` : ''} × ${fmt(n(item.price))}`,
+      detail: `${qty} ${unitWord}${item.dates.length ? tr(' × {0} วัน', dates) : ''} × ${fmt(n(item.price))}`,
       amount: baht(qty * dates * n(item.price)),
     })
   }
 
   const subtotal = lines.reduce((s, l) => s + l.amount, 0)
   if (n(cfg.markup_percent) > 0 && subtotal > 0) {
-    lines.push({ key: 'markup', label: 'ค่าดำเนินการ', detail: `${n(cfg.markup_percent)}%`, amount: Math.ceil((subtotal * n(cfg.markup_percent)) / 100) })
+    lines.push({ key: 'markup', label: tr('ค่าดำเนินการ'), detail: `${n(cfg.markup_percent)}%`, amount: Math.ceil((subtotal * n(cfg.markup_percent)) / 100) })
   }
   if (n(cfg.markup_per_family) > 0 && heads.people > 0) {
-    lines.push({ key: 'markup_family', label: 'ค่าดำเนินการต่อครอบครัว', detail: 'ต่อครอบครัว', amount: n(cfg.markup_per_family) })
+    lines.push({ key: 'markup_family', label: tr('ค่าดำเนินการต่อครอบครัว'), detail: tr('ต่อครอบครัว'), amount: n(cfg.markup_per_family) })
   }
 
   for (const [i, a] of (input.adjustments || []).entries()) {
     if (!n(a.amount)) continue
-    lines.push({ key: `adj:${i}`, label: a.label || 'ปรับยอดโดยทีมงาน', detail: 'ทีมงานบันทึก', amount: Math.round(n(a.amount)) })
+    lines.push({ key: `adj:${i}`, label: a.label || tr('ปรับยอดโดยทีมงาน'), detail: tr('ทีมงานบันทึก'), amount: Math.round(n(a.amount)) })
   }
 
   return { lines, total: lines.reduce((s, l) => s + l.amount, 0) }
@@ -245,11 +246,11 @@ export function tripBalance(total: number, payments: TripPaymentLike[]) {
 }
 
 export const TRIP_PAY_STATE_LABEL: Record<ReturnType<typeof tripBalance>['state'], string> = {
-  unpaid: 'ยังไม่โอน',
-  partial: 'โอนยังไม่ครบ',
-  pending: 'รอตรวจสลิป',
-  paid: 'โอนครบแล้ว',
-  refund: 'รอคืนเงิน',
+  unpaid: tr('ยังไม่โอน'),
+  partial: tr('โอนยังไม่ครบ'),
+  pending: tr('รอตรวจสลิป'),
+  paid: tr('โอนครบแล้ว'),
+  refund: tr('รอคืนเงิน'),
 }
 
 /** Passport must be valid ≥ 6 months after the trip ends (most countries' entry rule). */
@@ -275,9 +276,9 @@ export function directionsLink(
 
 /** "Hotel (현지 이름)" → which language the bracketed local name is, for the copy button (owner 2026-12-26:
  *  a Korean name said "ชื่อจีน") */
-const LOCAL_NAME_LANG: Record<string, string> = { CN: 'จีน', TW: 'จีน', HK: 'จีน', KR: 'เกาหลี', JP: 'ญี่ปุ่น', VN: 'เวียดนาม', TH: 'ไทย' }
+const LOCAL_NAME_LANG: Record<string, string> = { CN: tr('จีน'), TW: tr('จีน'), HK: tr('จีน'), KR: tr('เกาหลี'), JP: tr('ญี่ปุ่น'), VN: tr('เวียดนาม'), TH: tr('ไทย') }
 export function localNameLabel(countryCode: string | null | undefined): string {
-  return `คัดลอกชื่อ${LOCAL_NAME_LANG[(countryCode || '').toUpperCase()] || 'ภาษาท้องถิ่น'}`
+  return tr('คัดลอกชื่อ{0}', LOCAL_NAME_LANG[(countryCode || '').toUpperCase()] || tr('ภาษาท้องถิ่น'))
 }
 
 /** Map link for a hotel/venue pin: China → Amap (GCJ-02 coords as stored), else Google Maps. */

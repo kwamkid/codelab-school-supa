@@ -3,6 +3,7 @@
 
 import { toast } from 'sonner'
 import { copyText } from '@/components/ui/copy-button'
+import { said, tr } from '@/lib/i18n/parent'
 
 /** `images` (public https URLs) are sent as real pictures by the picker; the other ways send their links. */
 export async function shareToLine(liff: any, { text, images = [], sent }: { text: string; images?: string[]; sent: string }) {
@@ -21,7 +22,7 @@ export async function shareToLine(liff: any, { text, images = [], sent }: { text
     else window.open(url, '_blank')
   } catch (error: any) {
     if (String(error?.message || '').includes('CANCEL')) return
-    if (await copyText(plain)) toast.success('คัดลอกข้อความแล้ว วางส่งใน LINE ได้เลย')
-    else toast.error(error?.message || 'แชร์ไม่สำเร็จ')
+    if (await copyText(plain)) toast.success(tr('คัดลอกข้อความแล้ว วางส่งใน LINE ได้เลย'))
+    else toast.error(said(error?.message) || tr('แชร์ไม่สำเร็จ'))
   }
 }

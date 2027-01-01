@@ -1,5 +1,11 @@
 import { type ClassValue, clsx } from "clsx"
 import { twMerge } from "tailwind-merge"
+import { timeShown, weekdayFull, weekdayShort } from '@/lib/format'
+import { LOCALE_TAG } from '@/lib/i18n/config'
+import { shownIn, tr } from '@/lib/i18n/core'
+
+/** Intl language of the page shown now ('th-TH' where nothing is translated) */
+const dateTag = () => (shownIn() === 'th' ? 'th-TH' : LOCALE_TAG[shownIn()])
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
@@ -54,7 +60,7 @@ export function formatDate(date: any, format: 'short' | 'long' | 'full' | 'time'
 
     // Format based on type
     if (format === 'time') {
-      return new Intl.DateTimeFormat('th-TH', {
+      return new Intl.DateTimeFormat(dateTag(), {
         timeZone: 'Asia/Bangkok',
         hour: '2-digit',
         minute: '2-digit'
@@ -74,7 +80,7 @@ export function formatDate(date: any, format: 'short' | 'long' | 'full' | 'time'
       options.minute = '2-digit';
     }
 
-    return new Intl.DateTimeFormat('th-TH', options).format(d);
+    return new Intl.DateTimeFormat(dateTag(), options).format(d);
     
   } catch (error) {
     console.error('Error formatting date:', error, 'Input:', date);
@@ -142,19 +148,17 @@ export function formatDateWithDay(date: any): string {
 // Format time (HH:mm)
 export function formatTime(time: string): string {
   const [hours, minutes] = time.split(':');
-  return `${hours.padStart(2, '0')}:${minutes.padStart(2, '0')} น.`;
+  return timeShown(`${hours.padStart(2, '0')}:${minutes.padStart(2, '0')}`);
 }
 
 // Get day name in Thai
 export function getDayName(dayIndex: number): string {
-  const days = ['อาทิตย์', 'จันทร์', 'อังคาร', 'พุธ', 'พฤหัสบดี', 'ศุกร์', 'เสาร์'];
-  return days[dayIndex] || '';
+  return dayIndex >= 0 && dayIndex < 7 ? weekdayFull(dayIndex) : '';
 }
 
 // Get short day name in Thai (1 char)
 export function getShortDayName(dayIndex: number): string {
-  const days = ['อา.', 'จ.', 'อ.', 'พ.', 'พฤ.', 'ศ.', 'ส.'];
-  return days[dayIndex] || '';
+  return dayIndex >= 0 && dayIndex < 7 ? weekdayShort(dayIndex) : '';
 }
 
 // Get short day name in English (3 letters)
@@ -249,7 +253,7 @@ export function formatDateShort(date: any): string {
 // Get days of week display
 export function getDaysOfWeekDisplay(days: number[]): string {
   if (days.length === 0) return '';
-  if (days.length === 7) return 'ทุกวัน';
+  if (days.length === 7) return tr('ทุกวัน');
   
   const sortedDays = [...days].sort((a, b) => a - b);
   const dayNames = sortedDays.map(day => getDayName(day));
@@ -376,7 +380,7 @@ export function getStatusText(status: string): string {
     'converted': 'สมัครเรียน',
   };
   
-  return statusTexts[status] || status;
+  return statusTexts[status] ? tr(statusTexts[status]) : status;
 }
 
 // เพิ่ม function นี้ใน lib/utils.ts

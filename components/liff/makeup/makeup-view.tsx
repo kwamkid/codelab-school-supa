@@ -16,6 +16,7 @@ import { RequestDaySheet, type MakeupRequest } from '@/components/liff/makeup/re
 import type { LiffCall } from '@/components/liff/schedule/schedule-view'
 import { usePageRefresh } from '@/hooks/usePageRefresh'
 import { bangkokToday, thaiWeekdayDateLabel } from '@/lib/format'
+import { said, tr } from '@/lib/i18n/parent'
 import { toast } from 'sonner'
 
 interface ClassMakeupData {
@@ -56,7 +57,7 @@ export function MakeupView({ call, userKey, onBack }: { call: LiffCall; userKey:
     } catch (error) {
       console.error('Error loading data:', error)
       setFailed(true)
-      toast.error('ไม่สามารถโหลดข้อมูลได้')
+      toast.error(tr('ไม่สามารถโหลดข้อมูลได้'))
     }
   }, [call, userKey])
   useEffect(() => { load() }, [load])
@@ -86,25 +87,25 @@ export function MakeupView({ call, userKey, onBack }: { call: LiffCall; userKey:
 
   const cancelLeave = async (m: any) => {
     const ok = await confirm({
-      title: 'ยกเลิกการลา',
-      description: `${m.subject} ${thaiWeekdayDateLabel(ymd(m.originalSessionDate))} น้องจะกลับมาเรียนตามปกติในคาบนี้`,
-      confirmText: 'ยกเลิกการลา',
-      cancelText: 'ปิด',
+      title: tr('ยกเลิกการลา'),
+      description: tr('{0} {1} น้องจะกลับมาเรียนตามปกติในคาบนี้', m.subject, thaiWeekdayDateLabel(ymd(m.originalSessionDate))),
+      confirmText: tr('ยกเลิกการลา'),
+      cancelText: tr('ปิด'),
     })
     if (!ok) return
     setCancellingId(m.id)
     try {
       await call('cancel-leave', { makeupId: m.id, studentId: m.studentId, classId: m.originalClassId, scheduleId: m.originalScheduleId })
-      toast.success('ยกเลิกการลาแล้ว')
+      toast.success(tr('ยกเลิกการลาแล้ว'))
       await load()
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'ไม่สามารถยกเลิกการลาได้')
+      toast.error(error instanceof Error ? said(error.message) : tr('ไม่สามารถยกเลิกการลาได้'))
     } finally {
       setCancellingId(null)
     }
   }
 
-  const leaveLine = (m: any) => `แทนคาบ ${thaiWeekdayDateLabel(ymd(m.originalSessionDate))}${m.originalSessionNumber ? ` · ครั้งที่ ${m.originalSessionNumber}` : ''}`
+  const leaveLine = (m: any) => tr('แทนคาบ {0}{1}', thaiWeekdayDateLabel(ymd(m.originalSessionDate)), m.originalSessionNumber ? tr(' · ครั้งที่ {0}', m.originalSessionNumber) : '')
   const bookedRow = (m: any) => {
     const s = m.makeupSchedule
     const teacher = m.makeupTeacher?.nickname || m.makeupTeacher?.name
@@ -113,22 +114,22 @@ export function MakeupView({ call, userKey, onBack }: { call: LiffCall; userKey:
         {s?.date && <DateBlock date={ymd(s.date)} top="month" tone={m.status === 'completed' ? 'slate' : 'violet'} />}
         <div className="ml-1 min-w-0 flex-1">
           <p className="font-semibold">{m.subject}</p>
-          {s?.date && <p>{thaiWeekdayDateLabel(ymd(s.date))} {hm(s.startTime)}-{hm(s.endTime)} น.</p>}
-          <p className="text-muted-foreground">{[m.makeupBranchName, m.makeupRoomName, teacher && `ครู${String(teacher).replace(/^ครู/, '')}`].filter(Boolean).join(' · ')}</p>
+          {s?.date && <p>{tr('{0} {1}-{2} น.', thaiWeekdayDateLabel(ymd(s.date)), hm(s.startTime), hm(s.endTime))}</p>}
+          <p className="text-muted-foreground">{[m.makeupBranchName, m.makeupRoomName, teacher && tr('ครู{0}', String(teacher).replace(/^ครู/, ''))].filter(Boolean).join(' · ')}</p>
           <p className="text-muted-foreground">{leaveLine(m)}</p>
         </div>
-        {m.attendance?.status === 'absent' && <Pill tone="red">ไม่ได้มา</Pill>}
+        {m.attendance?.status === 'absent' && <Pill tone="red">{tr('ไม่ได้มา')}</Pill>}
       </div>
     )
   }
 
   return (
     <>
-      <LiffPageHeader title="ลาและเรียนชดเชย" onBack={back} />
+      <LiffPageHeader title={tr('ลาและเรียนชดเชย')} onBack={back} />
       <div className="liff-body">
         {!data ? (
           failed
-            ? <p className="soft-card soft-card-note">โหลดข้อมูลไม่สำเร็จ ลองดึงหน้าลงเพื่อโหลดใหม่</p>
+            ? <p className="soft-card soft-card-note">{tr('โหลดข้อมูลไม่สำเร็จ ลองดึงหน้าลงเพื่อโหลดใหม่')}</p>
             : <div className="soft-card space-y-3 py-4"><Skeleton className="h-6 w-40" /><Skeleton className="h-14 w-full" /><Skeleton className="h-14 w-full" /></div>
         ) : (
           <>
@@ -136,10 +137,10 @@ export function MakeupView({ call, userKey, onBack }: { call: LiffCall; userKey:
               <StudentChips options={students.map((s: any) => ({ id: s.id, name: s.nickname || s.name }))} value={activeId} onChange={setStudentId} />
             )}
 
-            {items.filter((m) => m.status !== 'cancelled').length === 0 && <p className="soft-card soft-card-note">ยังไม่มีการลาหรือเรียนชดเชย</p>}
+            {items.filter((m) => m.status !== 'cancelled').length === 0 && <p className="soft-card soft-card-note">{tr('ยังไม่มีการลาหรือเรียนชดเชย')}</p>}
 
             {pending.length > 0 && (
-              <LiffSection title={`รอนัดวัน ${pending.length} ครั้ง`}>
+              <LiffSection title={tr('รอนัดวัน {0} ครั้ง', pending.length)}>
                 {pending.map((m) => (
                   <div key={m.id} className="soft-card space-y-3 py-3.5">
                     <div className="flex items-start gap-2">
@@ -148,28 +149,28 @@ export function MakeupView({ call, userKey, onBack }: { call: LiffCall; userKey:
                         <p className="font-semibold">{m.subject}</p>
                         <p className="text-muted-foreground">{leaveLine(m)}</p>
                         {(reasonText(m.reason) || m.requestedByName) && (
-                          <p className="text-muted-foreground">{[reasonText(m.reason), m.requestedByName && `แจ้งโดย ${m.requestedByName}`].filter(Boolean).join(' · ')}</p>
+                          <p className="text-muted-foreground">{[said(reasonText(m.reason)), m.requestedByName && tr('แจ้งโดย {0}', m.requestedByName)].filter(Boolean).join(' · ')}</p>
                         )}
                       </div>
                     </div>
                     <div className="flex gap-2">
-                      <Button className="flex-1" onClick={() => setAsking({ kid: student?.nickname || student?.name || '', subject: m.subject, leaveDate: ymd(m.originalSessionDate) })}>ขอนัดวันชดเชย</Button>
-                      {canCancel(m) && <Button variant="secondary" disabled={cancellingId === m.id} onClick={() => cancelLeave(m)}>{cancellingId === m.id ? 'กำลังยกเลิก…' : 'ยกเลิกการลา'}</Button>}
+                      <Button className="flex-1" onClick={() => setAsking({ kid: student?.nickname || student?.name || '', subject: m.subject, leaveDate: ymd(m.originalSessionDate) })}>{tr('ขอนัดวันชดเชย')}</Button>
+                      {canCancel(m) && <Button variant="secondary" disabled={cancellingId === m.id} onClick={() => cancelLeave(m)}>{cancellingId === m.id ? tr('กำลังยกเลิก…') : tr('ยกเลิกการลา')}</Button>}
                     </div>
                   </div>
                 ))}
               </LiffSection>
             )}
-            {scheduled.length > 0 && <LiffSection title="นัดแล้ว"><div className="soft-card">{scheduled.map(bookedRow)}</div></LiffSection>}
-            {completed.length > 0 && <LiffSection title="เรียนชดเชยแล้ว"><div className="soft-card">{completed.map(bookedRow)}</div></LiffSection>}
+            {scheduled.length > 0 && <LiffSection title={tr('นัดแล้ว')}><div className="soft-card">{scheduled.map(bookedRow)}</div></LiffSection>}
+            {completed.length > 0 && <LiffSection title={tr('เรียนชดเชยแล้ว')}><div className="soft-card">{completed.map(bookedRow)}</div></LiffSection>}
 
             {classes.length > 0 && (
-              <LiffSection title="สิทธิ์ลาแล้วเรียนชดเชย">
+              <LiffSection title={tr('สิทธิ์ลาแล้วเรียนชดเชย')}>
                 <div className="soft-card">
                   {classes.map((c) => (
                     <div key={c.classId} className="soft-row">
                       <span className="min-w-0 flex-1">{c.subjectName}</span>
-                      <span className="shrink-0 font-semibold">{c.stats.quotaLimit == null ? `ใช้ไป ${c.stats.totalUsed} ครั้ง` : `ใช้ไป ${c.stats.totalUsed} จาก ${c.stats.quotaLimit} ครั้ง`}</span>
+                      <span className="shrink-0 font-semibold">{c.stats.quotaLimit == null ? tr('ใช้ไป {0} ครั้ง', c.stats.totalUsed) : tr('ใช้ไป {0} จาก {1} ครั้ง', c.stats.totalUsed, c.stats.quotaLimit)}</span>
                     </div>
                   ))}
                 </div>

@@ -3,6 +3,7 @@
 import * as React from "react"
 import { Check, ChevronsUpDown } from "lucide-react"
 import { cn } from "@/lib/utils"
+import { tr } from "@/lib/i18n/core"
 import { Button } from "@/components/ui/button"
 import {
   Command,
@@ -18,7 +19,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover"
 
-// Thai provinces data
+// Thai provinces: the Thai name is what is stored, tr() only shows it
 const provinces = [
   'กรุงเทพมหานคร', 'กระบี่', 'กาญจนบุรี', 'กาฬสินธุ์', 'กำแพงเพชร',
   'ขอนแก่น', 'จันทบุรี', 'ฉะเชิงเทรา', 'ชลบุรี', 'ชัยนาท',
@@ -47,7 +48,7 @@ interface ProvinceComboboxProps {
 export function ProvinceCombobox({ 
   value, 
   onChange, 
-  placeholder = "เลือกจังหวัด..."
+  placeholder = tr('เลือกจังหวัด...')
 }: ProvinceComboboxProps) {
   const [open, setOpen] = React.useState(false)
   const [searchValue, setSearchValue] = React.useState("")
@@ -88,7 +89,7 @@ export function ProvinceCombobox({
             !value && "text-muted-foreground"
           )}
         >
-          <span className="truncate">{value || placeholder}</span>
+          <span className="truncate">{value ? tr(value) : placeholder}</span>
           <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
         </Button>
       </PopoverTrigger>
@@ -99,17 +100,17 @@ export function ProvinceCombobox({
       >
         <Command>
           <CommandInput 
-            placeholder="ค้นหาจังหวัด..." 
+            placeholder={tr('ค้นหาจังหวัด...')} 
             value={searchValue}
             onValueChange={setSearchValue}
           />
           <CommandList>
-            <CommandEmpty>ไม่พบจังหวัดที่ค้นหา</CommandEmpty>
+            <CommandEmpty>{tr('ไม่พบจังหวัดที่ค้นหา')}</CommandEmpty>
             <CommandGroup>
               {filteredProvinces.map((province) => (
                 <CommandItem
                   key={province}
-                  value={province}
+                  value={`${province} ${tr(province)}`}
                   onSelect={() => handleSelect(province)}
                   className="cursor-pointer"
                 >
@@ -119,7 +120,7 @@ export function ProvinceCombobox({
                       value === province ? "opacity-100" : "opacity-0"
                     )}
                   />
-                  {province}
+                  {tr(province)}
                 </CommandItem>
               ))}
             </CommandGroup>

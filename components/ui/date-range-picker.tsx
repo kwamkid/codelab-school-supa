@@ -6,6 +6,8 @@ import { ChevronLeft, ChevronRight, RefreshCw, X } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { Tooltip } from "@/components/ui/tooltip"
 import DatePickerCore, { DatePickerMulti, type DateValueType } from "@/components/ui/date-picker-core"
+import { LOCALE_TAG } from '@/lib/i18n/config'
+import { shownIn, tr } from '@/lib/i18n/core'
 
 // Central date picker. range/single render the aoo-techstack picker (date-picker-core.tsx: 2 months +
 // shortcuts on desktop, bottom sheet on phone, Buddhist year); multiple = DatePickerMulti (same look).
@@ -13,7 +15,8 @@ import DatePickerCore, { DatePickerMulti, type DateValueType } from "@/component
 
 /** "9 พ.ย. 69" — same short Thai date the rest of the app shows */
 const thaiShort = (d: Date) =>
-  d.toLocaleDateString("th-TH", { day: "numeric", month: "short", year: "2-digit" })
+  // Chinese in digits (2031/6/30): 2031年6月30日 does not fit half a phone
+  shownIn() === "zh" ? `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}` : d.toLocaleDateString(shownIn() === "th" ? "th-TH" : LOCALE_TAG[shownIn()], { day: "numeric", month: "short", year: shownIn() === "th" ? "2-digit" : "numeric" })
 
 function toDateStr(d: Date | string | null | undefined): string {
   if (!d) return ""
@@ -99,7 +102,7 @@ export function DateRangePicker(props: DateRangePickerProps) {
         <DatePickerMulti
           values={props.values || []}
           onChange={props.onChange}
-          placeholder={placeholder || "เลือกวันที่..."}
+          placeholder={placeholder || tr('เลือกวันที่...')}
           minDate={minDate}
           maxDate={maxDate}
           disabled={disabled}
@@ -113,12 +116,12 @@ export function DateRangePicker(props: DateRangePickerProps) {
                 key={d.toISOString()}
                 className="inline-flex items-center gap-1 rounded-full bg-blue-50 text-blue-700 px-2.5 py-0.5 text-sm"
               >
-                {d.toLocaleDateString("th-TH", { weekday: "short", day: "numeric", month: "short" })}
+                {d.toLocaleDateString(shownIn() === "th" ? "th-TH" : LOCALE_TAG[shownIn()], { weekday: "short", day: "numeric", month: "short" })}
                 <button
                   type="button"
                   onClick={() => props.onChange((props.values || []).filter((v) => v !== toDateStr(d)))}
                   className="opacity-60 hover:opacity-100"
-                  aria-label="เอาวันนี้ออก"
+                  aria-label={tr('เอาวันนี้ออก')}
                 >
                   <X className="h-3 w-3" />
                 </button>
@@ -139,7 +142,7 @@ export function DateRangePicker(props: DateRangePickerProps) {
           asSingle
           value={{ startDate: props.value || null, endDate: props.value || null }}
           onChange={(v) => props.onChange(toDateStr(v?.startDate as string | null) || undefined)}
-          placeholder={placeholder || "เลือกวันที่"}
+          placeholder={placeholder || tr('เลือกวันที่')}
           displayFormat={thaiShort}
           minDate={minDate}
           maxDate={maxDate}
@@ -180,23 +183,23 @@ export function DateRangePicker(props: DateRangePickerProps) {
             className={cn("day-stepper-btn day-stepper-today", onToday && "pointer-events-none")}
           >
             {onToday && <span className="day-stepper-dot" />}
-            วันนี้
+            {tr('วันนี้')}
           </button>
         )}
-        <Tooltip label="วันก่อนหน้า">
-          <button type="button" onClick={() => shiftDay(-1)} disabled={!canPrev} className="day-stepper-btn day-stepper-arrow" aria-label="วันก่อนหน้า">
+        <Tooltip label={tr('วันก่อนหน้า')}>
+          <button type="button" onClick={() => shiftDay(-1)} disabled={!canPrev} className="day-stepper-btn day-stepper-arrow" aria-label={tr('วันก่อนหน้า')}>
             <ChevronLeft className="h-4 w-4" />
           </button>
         </Tooltip>
         {picker}
-        <Tooltip label="วันถัดไป">
-          <button type="button" onClick={() => shiftDay(1)} disabled={!canNext} className="day-stepper-btn day-stepper-arrow" aria-label="วันถัดไป">
+        <Tooltip label={tr('วันถัดไป')}>
+          <button type="button" onClick={() => shiftDay(1)} disabled={!canNext} className="day-stepper-btn day-stepper-arrow" aria-label={tr('วันถัดไป')}>
             <ChevronRight className="h-4 w-4" />
           </button>
         </Tooltip>
         {props.onRefresh && (
-          <Tooltip label="โหลดใหม่">
-            <button type="button" onClick={props.onRefresh} disabled={disabled} className={cn("day-stepper-btn day-stepper-arrow", props.refreshing && "pointer-events-none")} aria-label="โหลดใหม่">
+          <Tooltip label={tr('โหลดใหม่')}>
+            <button type="button" onClick={props.onRefresh} disabled={disabled} className={cn("day-stepper-btn day-stepper-arrow", props.refreshing && "pointer-events-none")} aria-label={tr('โหลดใหม่')}>
               <RefreshCw className={cn("h-4 w-4", props.refreshing && "animate-spin")} />
             </button>
           </Tooltip>
@@ -229,7 +232,7 @@ function RangePicker({ value, onChange, placeholder, className, minDate, maxDate
       <DatePickerCore
         value={draft}
         onChange={handleChange}
-        placeholder={placeholder || "เลือกช่วงวันที่"}
+        placeholder={placeholder || tr('เลือกช่วงวันที่')}
         displayFormat={thaiShort}
         minDate={minDate}
         maxDate={maxDate}

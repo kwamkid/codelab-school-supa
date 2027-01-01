@@ -6,6 +6,7 @@ import { CalendarDays, ChevronRight, Trophy } from 'lucide-react'
 import { Pill } from '@/components/ui/pill'
 import { bangkokToday, daysAwayLabel, thaiDateRangeLabel, thaiWeekdayDateLabel } from '@/lib/format'
 import { eventLastDay, nextMatch, nextPractice, type TeamMember } from '@/lib/vex/team-view'
+import { tr } from '@/lib/i18n/parent'
 
 function Row({ icon: Icon, tone, label, main, text, end, onClick }: {
   icon: typeof Trophy; tone: string; label: string; main: string; text?: string; end?: React.ReactNode; onClick: () => void
@@ -27,20 +28,20 @@ export function TeamNext({ member, onMatch, onPractice }: { member: TeamMember; 
   const today = bangkokToday()
   const match = nextMatch(member, today)
   const practice = nextPractice(member, today)
-  const time = practice?.start_time ? ` ${practice.start_time.slice(0, 5)}${practice.end_time ? `-${practice.end_time.slice(0, 5)}` : ''} น.` : ''
+  const time = practice?.start_time ? tr(' {0}{1} น.', practice.start_time.slice(0, 5), practice.end_time ? `-${practice.end_time.slice(0, 5)}` : '') : ''
   return (
     <div className="soft-card">
       <Row
-        icon={Trophy} tone="yellow" label="แข่งครั้งถัดไป" onClick={onMatch}
-        main={match ? match.name : 'ยังไม่มีรายการแข่ง'}
+        icon={Trophy} tone="yellow" label={tr('แข่งครั้งถัดไป')} onClick={onMatch}
+        main={match ? match.name : tr('ยังไม่มีรายการแข่ง')}
         text={match ? `${thaiDateRangeLabel(match.dateStart.slice(0, 10), eventLastDay(match))} · ${daysAwayLabel(match.dateStart.slice(0, 10), today)}` : undefined}
-        end={match && (match.rsvp === 'go' ? <Pill tone="green">ไป</Pill> : <Pill tone="amber">ยังไม่ได้ตอบรับ</Pill>)}
+        end={match && (match.rsvp === 'go' ? <Pill tone="green">{tr('ไป')}</Pill> : <Pill tone="amber">{tr('ยังไม่ได้ตอบรับ')}</Pill>)}
       />
       <Row
-        icon={CalendarDays} tone="blue" label="ซ้อมครั้งถัดไป" onClick={onPractice}
-        main={practice ? `${thaiWeekdayDateLabel(practice.practice_date)}${time}` : 'ยังไม่ได้นัดซ้อม'}
-        text={practice ? daysAwayLabel(practice.practice_date, today) : 'แตะเพื่อจองวันซ้อม'}
-        end={practice?.status === 'proposed' && <Pill tone="amber">รออนุมัติ</Pill>}
+        icon={CalendarDays} tone="blue" label={tr('ซ้อมครั้งถัดไป')} onClick={onPractice}
+        main={practice ? `${thaiWeekdayDateLabel(practice.practice_date)}${time}` : tr('ยังไม่ได้นัดซ้อม')}
+        text={practice ? daysAwayLabel(practice.practice_date, today) : tr('แตะเพื่อจองวันซ้อม')}
+        end={practice?.status === 'proposed' && <Pill tone="amber">{tr('รออนุมัติ')}</Pill>}
       />
     </div>
   )

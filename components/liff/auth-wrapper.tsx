@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useLiff } from '@/components/liff/liff-provider';
 import { SectionLoading } from '@/components/ui/loading';
+import { tr } from '@/lib/i18n/parent'
 
 interface AuthWrapperProps {
   children: React.ReactNode;
@@ -41,7 +42,7 @@ export default function AuthWrapper({ children, requireAuth = true }: AuthWrappe
   if (isLoading || (requireAuth && isChecking)) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gradient-to-b from-blue-50 to-white">
-        <SectionLoading text="กำลังตรวจสอบสิทธิ์..." />
+        <SectionLoading text={tr('กำลังตรวจสอบสิทธิ์...')} />
       </div>
     );
   }
@@ -50,7 +51,7 @@ export default function AuthWrapper({ children, requireAuth = true }: AuthWrappe
   if (requireAuth && !isLoggedIn) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gradient-to-b from-blue-50 to-white">
-        <SectionLoading text="กำลังนำไปหน้าเข้าสู่ระบบ..." />
+        <SectionLoading text={tr('กำลังนำไปหน้าเข้าสู่ระบบ...')} />
       </div>
     );
   }

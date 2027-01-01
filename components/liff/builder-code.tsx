@@ -14,6 +14,7 @@ import { useLiff } from '@/components/liff/liff-provider'
 import { openOutside, outsideLink } from '@/lib/line/open-outside'
 import type { BuilderKid } from '@/lib/supabase/services/liff-vex-builder'
 import { STUDENT_BUILDER_PATH } from '@/lib/vex/builder-api'
+import { said, tr } from '@/lib/i18n/parent'
 
 export function BuilderCode({ kids, onRenew }: { kids: BuilderKid[]; onRenew: (studentId: string) => Promise<void> }) {
   const { liff } = useLiff()
@@ -25,12 +26,12 @@ export function BuilderCode({ kids, onRenew }: { kids: BuilderKid[]; onRenew: (s
     if (busy.current) return
     busy.current = true
     try {
-      if (!(await confirm({ title: `เปลี่ยน PIN ของ${kid.name}?`, description: 'PIN เดิมจะใช้ไม่ได้ เครื่องที่เข้าไว้ต้องเข้าใหม่ โมเดลที่บันทึกไว้ยังอยู่ครบ', confirmText: 'เปลี่ยน' }))) return
+      if (!(await confirm({ title: tr('เปลี่ยน PIN ของ{0}?', kid.name), description: tr('PIN เดิมจะใช้ไม่ได้ เครื่องที่เข้าไว้ต้องเข้าใหม่ โมเดลที่บันทึกไว้ยังอยู่ครบ'), confirmText: tr('เปลี่ยน') }))) return
       setRenewing(kid.id)
       await onRenew(kid.id)
-      toast.success(`ได้ PIN ใหม่ของ${kid.name}แล้ว`)
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'เปลี่ยน PIN ไม่สำเร็จ')
+      toast.success(tr('ได้ PIN ใหม่ของ{0}แล้ว', kid.name))
+    } catch (error) {
+      toast.error(error instanceof Error ? said(error.message) : tr('เปลี่ยน PIN ไม่สำเร็จ'))
     } finally {
       busy.current = false
       setRenewing(null)
@@ -44,18 +45,18 @@ export function BuilderCode({ kids, onRenew }: { kids: BuilderKid[]; onRenew: (s
         <div key={k.id} className="space-y-3 py-3.5 first:pt-0">
           {kids.length > 1 && <StudentBadge name={k.name} size="md" />}
           <dl className="login-code">
-            <div><dt>รหัสนักเรียน</dt><dd>{k.code}</dd></div>
+            <div><dt>{tr('รหัสนักเรียน')}</dt><dd>{k.code}</dd></div>
             <div><dt>PIN</dt><dd>{k.pin}</dd></div>
           </dl>
           <div className="flex gap-2">
-            <CopyButton label="คัดลอกส่งให้ลูก" text={`ต่อหุ่นยนต์ VEX 3D\n${outsideLink(url)}\nรหัสนักเรียน ${k.code}\nPIN ${k.pin}`} size="default" variant="secondary" className="flex-1" />
-            <Button variant="ghost" disabled={!!renewing} onClick={() => renew(k)}><RefreshCw className={renewing === k.id ? 'animate-spin' : undefined} />เปลี่ยน PIN</Button>
+            <CopyButton label={tr('คัดลอกส่งให้ลูก')} text={tr('ต่อหุ่นยนต์ VEX 3D\n{0}\nรหัสนักเรียน {1}\nPIN {2}', outsideLink(url), k.code, k.pin)} size="default" variant="secondary" className="flex-1" />
+            <Button variant="ghost" disabled={!!renewing} onClick={() => renew(k)}><RefreshCw className={renewing === k.id ? 'animate-spin' : undefined} />{tr('เปลี่ยน PIN')}</Button>
           </div>
         </div>
       ))}
       <div className="space-y-2 pt-3.5">
-        <Button size="lg" className="w-full" onClick={() => openOutside(liff, url)}><ExternalLink />เปิดหน้าต่อหุ่นยนต์</Button>
-        <p className="text-center text-muted-foreground">คอมพิวเตอร์หรือแท็บเล็ตต่อง่ายกว่ามือถือ</p>
+        <Button size="lg" className="w-full" onClick={() => openOutside(liff, url)}><ExternalLink />{tr('เปิดหน้าต่อหุ่นยนต์')}</Button>
+        <p className="text-center text-muted-foreground">{tr('คอมพิวเตอร์หรือแท็บเล็ตต่อง่ายกว่ามือถือ')}</p>
       </div>
     </div>
   )

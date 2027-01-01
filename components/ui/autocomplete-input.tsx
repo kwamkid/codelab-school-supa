@@ -3,6 +3,7 @@
 import * as React from "react"
 import { cn } from "@/lib/utils"
 import { Input } from "@/components/ui/input"
+import { tr } from '@/lib/i18n/core'
 
 export interface AutocompleteOption {
   value: string
@@ -195,7 +196,7 @@ export function AutocompleteInput({
         <div className="absolute z-50 w-full mt-1 bg-white border rounded-md shadow-lg max-h-60 overflow-auto">
           {loading && suggestions.length === 0 ? (
             <div className="py-3 text-center text-sm text-muted-foreground">
-              กำลังค้นหา...
+              {tr('กำลังค้นหา...')}
             </div>
           ) : (
             grouped.map((g, gi) => (

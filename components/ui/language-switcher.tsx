@@ -1,7 +1,7 @@
 'use client'
 
 // The one language button of the app (look and flags: aoo-techstack/i18n/I18N.md): a round flag → ไทย · English · 中文.
-// Choosing a language loads the page again; `before` may save something first, or return false to stay.
+// Choosing a language loads the page again; `before` may save something first, or return false to stay (may be a promise: ask first).
 
 import { Check } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -12,9 +12,9 @@ import { locale, setLocale, tr } from '@/lib/i18n/core'
 // eslint-disable-next-line @next/next/no-img-element
 const Flag = ({ of }: { of: Locale }) => <img src={`/flags/${of}.svg`} alt="" className="lang-flag" />
 
-export function LanguageSwitcher({ before, className }: { before?: () => boolean; className?: string }) {
-  const choose = (next: Locale) => {
-    if (next !== locale && before?.() !== false) setLocale(next)
+export function LanguageSwitcher({ before, className }: { before?: () => boolean | Promise<boolean>; className?: string }) {
+  const choose = async (next: Locale) => {
+    if (next !== locale && (await before?.()) !== false) setLocale(next)
   }
   return (
     <DropdownMenu>

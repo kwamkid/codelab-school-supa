@@ -13,6 +13,7 @@ import { FormSelect } from '@/components/ui/form-select';
 import { DateRangePicker } from '@/components/ui/date-range-picker';
 import { SchoolNameCombobox } from '@/components/ui/school-name-combobox';
 import { GradeLevelCombobox } from '@/components/ui/grade-level-combobox';
+import { said, tr } from '@/lib/i18n/parent'
 import { toast } from 'sonner';
 import { Loader2, CheckCircle, User, GraduationCap } from 'lucide-react';
 
@@ -51,7 +52,7 @@ export function RegisterForm({
   submit,
   prefill,
   onDone,
-  doneLabel = 'ไปหน้าโปรไฟล์',
+  doneLabel = tr('ไปหน้าโปรไฟล์'),
 }: {
   /** false while the host is still resolving who is filling the form */
   ready: boolean;
@@ -121,12 +122,12 @@ export function RegisterForm({
     const newErrors: Record<string, string> = {};
 
     if (!existingParentId) {
-      if (!parentName.trim()) newErrors.parentName = 'กรุณากรอกชื่อผู้ปกครอง';
-      if (!parentPhone.trim()) newErrors.parentPhone = 'กรุณากรอกเบอร์โทรศัพท์';
+      if (!parentName.trim()) newErrors.parentName = tr('กรุณากรอกชื่อผู้ปกครอง');
+      if (!parentPhone.trim()) newErrors.parentPhone = tr('กรุณากรอกเบอร์โทรศัพท์');
     }
-    if (!studentName.trim()) newErrors.studentName = 'กรุณากรอกชื่อนักเรียน';
-    if (!studentNickname.trim()) newErrors.studentNickname = 'กรุณากรอกชื่อเล่น';
-    if (!studentBirthdate) newErrors.studentBirthdate = 'กรุณาเลือกวันเกิด';
+    if (!studentName.trim()) newErrors.studentName = tr('กรุณากรอกชื่อนักเรียน');
+    if (!studentNickname.trim()) newErrors.studentNickname = tr('กรุณากรอกชื่อเล่น');
+    if (!studentBirthdate) newErrors.studentBirthdate = tr('กรุณาเลือกวันเกิด');
 
     if (Object.keys(newErrors).length > 0) {
       setErrors(newErrors);
@@ -165,7 +166,7 @@ export function RegisterForm({
     } catch (error: any) {
       console.error('Registration error:', error);
       // The server returns a friendly message (duplicate phone, missing data, …).
-      toast.error(error?.message || 'เกิดข้อผิดพลาดในการลงทะเบียน');
+      toast.error(said(error?.message) || tr('เกิดข้อผิดพลาดในการลงทะเบียน'));
     } finally {
       submitGuardRef.current = false;
       setSubmitting(false);
@@ -177,8 +178,8 @@ export function RegisterForm({
     return (
       <div className="min-h-screen bg-gray-50 flex flex-col items-center justify-center px-4 text-center">
         <CheckCircle className="h-16 w-16 text-green-500 mb-4" />
-        <h2 className="text-xl font-bold mb-2">ลงทะเบียนสำเร็จ!</h2>
-        <p className="text-gray-600 mb-6">ทางสถาบันจะติดต่อกลับเพื่อยืนยันรายละเอียดและจัดคลาสเรียนให้</p>
+        <h2 className="text-xl font-bold mb-2">{tr('ลงทะเบียนสำเร็จ!')}</h2>
+        <p className="text-gray-600 mb-6">{tr('ทางสถาบันจะติดต่อกลับเพื่อยืนยันรายละเอียดและจัดคลาสเรียนให้')}</p>
         <Button
           onClick={() => (onDone ? onDone() : router.push('/liff/profile'))}
           className="bg-green-500 hover:bg-green-600"
@@ -200,15 +201,15 @@ export function RegisterForm({
   return (
     <div className="min-h-screen bg-gray-50">
       <div className="max-w-md mx-auto p-4 space-y-4">
-        <h1 className="text-xl font-bold text-gray-900">ลงทะเบียนนักเรียน</h1>
-        <p className="text-base text-gray-500">กรอกข้อมูลเพื่อลงทะเบียน ทางสถาบันจะจัดคลาสเรียนให้ภายหลัง</p>
+        <h1 className="text-xl font-bold text-gray-900">{tr('ลงทะเบียนนักเรียน')}</h1>
+        <p className="text-base text-gray-500">{tr('กรอกข้อมูลเพื่อลงทะเบียน ทางสถาบันจะจัดคลาสเรียนให้ภายหลัง')}</p>
 
         {/* Parent Section */}
         <Card>
           <CardHeader className="pb-3">
             <CardTitle className="text-base flex items-center gap-2">
               <User className="h-4 w-4" />
-              ผู้ปกครอง
+              {tr('ผู้ปกครอง')}
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
@@ -223,17 +224,17 @@ export function RegisterForm({
             ) : (
               <>
                 <div className="space-y-1.5">
-                  <Label className="text-base">ชื่อ-นามสกุล <span className="text-red-500">*</span></Label>
+                  <Label className="text-base">{tr('ชื่อ-นามสกุล')}{' '}<span className="text-red-500">*</span></Label>
                   <Input
                     value={parentName}
                     onChange={(e) => { setParentName(e.target.value); clearError('parentName'); }}
-                    placeholder="ชื่อ-นามสกุลผู้ปกครอง"
+                    placeholder={tr('ชื่อ-นามสกุลผู้ปกครอง')}
                     className={errCls('parentName')}
                   />
                   {errors.parentName && <p className="text-sm text-red-500">{errors.parentName}</p>}
                 </div>
                 <div className="space-y-1.5">
-                  <Label className="text-base">เบอร์โทรศัพท์ <span className="text-red-500">*</span></Label>
+                  <Label className="text-base">{tr('เบอร์โทรศัพท์')}{' '}<span className="text-red-500">*</span></Label>
                   <Input
                     value={parentPhone}
                     onChange={(e) => { setParentPhone(e.target.value); clearError('parentPhone'); }}
@@ -253,65 +254,65 @@ export function RegisterForm({
           <CardHeader className="pb-3">
             <CardTitle className="text-base flex items-center gap-2">
               <GraduationCap className="h-4 w-4" />
-              นักเรียน
+              {tr('นักเรียน')}
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
             <div className="space-y-1.5">
-              <Label className="text-base">ชื่อ-นามสกุล <span className="text-red-500">*</span></Label>
+              <Label className="text-base">{tr('ชื่อ-นามสกุล')}{' '}<span className="text-red-500">*</span></Label>
               <Input
                 value={studentName}
                 onChange={(e) => { setStudentName(e.target.value); clearError('studentName'); }}
-                placeholder="ชื่อ-นามสกุลนักเรียน"
+                placeholder={tr('ชื่อ-นามสกุลนักเรียน')}
                 className={errCls('studentName')}
               />
               {errors.studentName && <p className="text-sm text-red-500">{errors.studentName}</p>}
             </div>
             <div className="space-y-1.5">
-              <Label className="text-base">ชื่อเล่น <span className="text-red-500">*</span></Label>
+              <Label className="text-base">{tr('ชื่อเล่น')}{' '}<span className="text-red-500">*</span></Label>
               <Input
                 value={studentNickname}
                 onChange={(e) => { setStudentNickname(e.target.value); clearError('studentNickname'); }}
-                placeholder="ชื่อเล่น"
+                placeholder={tr('ชื่อเล่น')}
                 className={errCls('studentNickname')}
               />
               {errors.studentNickname && <p className="text-sm text-red-500">{errors.studentNickname}</p>}
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <Label className="text-base">วันเกิด <span className="text-red-500">*</span></Label>
+                <Label className="text-base">{tr('วันเกิด')}{' '}<span className="text-red-500">*</span></Label>
                 <DateRangePicker
                   mode="single"
                   value={studentBirthdate}
                   onChange={(d) => { setStudentBirthdate(d || ''); clearError('studentBirthdate'); }}
                   maxDate={new Date()}
-                  placeholder="เลือกวันที่"
+                  placeholder={tr('เลือกวันที่')}
                 />
                 {errors.studentBirthdate && <p className="text-sm text-red-500">{errors.studentBirthdate}</p>}
               </div>
               <div className="space-y-1.5">
-                <Label className="text-base">เพศ <span className="text-red-500">*</span></Label>
+                <Label className="text-base">{tr('เพศ')}{' '}<span className="text-red-500">*</span></Label>
                 <FormSelect
                   value={studentGender}
                   onValueChange={(v) => setStudentGender(v as 'M' | 'F')}
-                  options={[{ value: 'M', label: 'ชาย' }, { value: 'F', label: 'หญิง' }]}
+                  options={[{ value: 'M', label: tr('ชาย') }, { value: 'F', label: tr('หญิง') }]}
                 />
               </div>
             </div>
             <div className="space-y-1.5">
-              <Label className="text-base">โรงเรียน</Label>
+              <Label className="text-base">{tr('โรงเรียน')}</Label>
               <SchoolNameCombobox
                 value={studentSchoolName}
                 onChange={setStudentSchoolName}
-                placeholder="พิมพ์ชื่อโรงเรียน (ไม่บังคับ)"
+                placeholder={tr('พิมพ์ชื่อโรงเรียน (ไม่บังคับ)')}
               />
             </div>
             <div className="space-y-1.5">
-              <Label className="text-base">ระดับชั้น</Label>
+              <Label className="text-base">{tr('ระดับชั้น')}</Label>
               <GradeLevelCombobox
                 value={studentGradeLevel}
                 onChange={setStudentGradeLevel}
-                placeholder="เลือกหรือพิมพ์ระดับชั้น..."
+                placeholder={tr('เลือกหรือพิมพ์ระดับชั้น...')}
               />
             </div>
           </CardContent>
@@ -325,9 +326,9 @@ export function RegisterForm({
           size="lg"
         >
           {submitting ? (
-            <><Loader2 className="h-4 w-4 mr-2 animate-spin" />กำลังลงทะเบียน...</>
+            <><Loader2 className="h-4 w-4 mr-2 animate-spin" />{tr('กำลังลงทะเบียน...')}</>
           ) : (
-            'ลงทะเบียน'
+            tr('ลงทะเบียน')
           )}
         </Button>
       </div>

@@ -1,3 +1,5 @@
+import { tr } from '@/lib/i18n/core'
+
 export const gradeLevels = [
   // ระบบไทย - อนุบาล
   { value: 'อนุบาล 1', label: 'อนุบาล 1', category: 'อนุบาล', searchTerms: ['อ1', 'อนุบาล1', 'อ.1', 'อนุบาลปีที่1', 'อนุบาลปีที่ 1'] },
@@ -187,4 +189,11 @@ export function normalizeGradeLevel(input: string): string {
   
   // ถ้าไม่เจอ return ค่าเดิม
   return input;
+}
+
+/** A stored grade in the language of the page: 'ป.4' → 'Prathom 4' · '小学4年级'. The stored value stays Thai. */
+export function gradeShown(grade: string | null | undefined): string {
+  const m = (grade || '').trim().match(/^(อนุบาล |ป\.|ม\.)(\d)$/)
+  if (!m) return tr(grade || '')
+  return m[1] === 'ป.' ? tr('ป.{0}', m[2]) : m[1] === 'ม.' ? tr('ม.{0}', m[2]) : tr('อนุบาล {0}', m[2])
 }

@@ -3,6 +3,8 @@
 // via <input type="file" accept="image/*"> arrive as JPEG (Safari converts HEIC),
 // so the canvas re-encode below handles them. Output is always JPEG.
 
+import { tr } from '@/lib/i18n/core'
+
 export async function resizeImageToJpeg(
   file: File | Blob,
   maxW = 1280,
@@ -30,7 +32,7 @@ export async function resizeImageToJpeg(
     };
     img.onerror = () => {
       URL.revokeObjectURL(url);
-      reject(new Error('ไม่สามารถอ่านไฟล์รูปได้ (ไฟล์อาจไม่ใช่รูปภาพ)'));
+      reject(new Error(tr('ไม่สามารถอ่านไฟล์รูปได้ (ไฟล์อาจไม่ใช่รูปภาพ)')));
     };
     img.src = url;
   });

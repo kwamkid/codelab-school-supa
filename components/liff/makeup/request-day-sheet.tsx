@@ -9,6 +9,7 @@ import { getLiffInstance } from '@/lib/line/liff-client'
 import { kidName } from '@/lib/line/kid-name'
 import { openOaChat } from '@/lib/line/oa-chat'
 import { thaiWeekdayDateLabel } from '@/lib/format'
+import { forStaff, tr } from '@/lib/i18n/parent'
 
 const DAYS = [
   { value: 'evening', label: 'วันธรรมดา ช่วงเย็น' },
@@ -26,20 +27,20 @@ export function RequestDaySheet({ item, onClose }: { item: MakeupRequest | null;
     <Dialog open={!!item} onOpenChange={(o) => { if (!o) onClose() }}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>ขอนัดวันเรียนชดเชย</DialogTitle>
-          <DialogDescription className="sr-only">เลือกวันที่สะดวก แล้วส่งให้แอดมินทาง LINE</DialogDescription>
+          <DialogTitle>{tr('ขอนัดวันเรียนชดเชย')}</DialogTitle>
+          <DialogDescription className="sr-only">{tr('เลือกวันที่สะดวก แล้วส่งให้แอดมินทาง LINE')}</DialogDescription>
         </DialogHeader>
         {item && (
           <div className="space-y-4 text-base">
             <div>
               <p className="text-lg font-bold">{item.subject} · {kidName(item.kid)}</p>
-              <p className="text-muted-foreground">แทนคาบ {thaiWeekdayDateLabel(item.leaveDate)}</p>
+              <p className="text-muted-foreground">{tr('แทนคาบ {0}', thaiWeekdayDateLabel(item.leaveDate))}</p>
             </div>
-            <LiffOptions<Day> label="วันที่สะดวก" options={[...DAYS]} value={day} onChange={setDay} />
-            <LineButton onClick={() => openOaChat(getLiffInstance(), `ขอนัดเรียนชดเชย ${item.subject} ของ${kidName(item.kid)} แทนคาบ ${thaiWeekdayDateLabel(item.leaveDate)} สะดวก${label}ค่ะ`)}>
-              ส่งให้แอดมินทาง LINE
+            <LiffOptions<Day> label={tr('วันที่สะดวก')} options={DAYS.map((d) => ({ value: d.value, label: tr(d.label) }))} value={day} onChange={setDay} />
+            <LineButton onClick={() => openOaChat(getLiffInstance(), forStaff(() => tr('ขอนัดเรียนชดเชย {0} ของ{1} แทนคาบ {2} สะดวก{3}ค่ะ', item.subject, kidName(item.kid), thaiWeekdayDateLabel(item.leaveDate), tr(label))))}>
+              {tr('ส่งให้แอดมินทาง LINE')}
             </LineButton>
-            <p className="text-center text-muted-foreground">แอดมินจะยืนยันวันและครูอีกครั้ง</p>
+            <p className="text-center text-muted-foreground">{tr('แอดมินจะยืนยันวันและครูอีกครั้ง')}</p>
           </div>
         )}
       </DialogContent>

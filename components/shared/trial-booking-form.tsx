@@ -36,6 +36,7 @@ import { AvailabilityIssue } from '@/lib/utils/availability';
 import { getMetaClickIds } from '@/lib/fb/click-ids';
 import { SubjectBadge } from '@/components/ui/subject-badge';
 import { FORM_TEST_FAMILY } from '@/lib/form-test-sample';
+import { said, tr } from '@/lib/i18n/parent'
 
 interface StudentForm {
   id: string; // stable key
@@ -164,7 +165,7 @@ export function TrialBookingForm({ context, prefill: prefillProp, onSuccess, onC
           setTeachers(teachersData.filter((t) => t.isActive));
         }
       } catch {
-        toast.error('ไม่สามารถโหลดข้อมูลได้');
+        toast.error(tr('ไม่สามารถโหลดข้อมูลได้'));
       } finally {
         setLoading(false);
       }
@@ -322,21 +323,21 @@ export function TrialBookingForm({ context, prefill: prefillProp, onSuccess, onC
     const newErrors: Record<string, string> = {};
 
     if (s === 1) {
-      if (!selectedBranch) newErrors.branch = 'กรุณาเลือกสาขา';
-      if (!parentName.trim()) newErrors.parentName = 'กรุณากรอกชื่อผู้ปกครอง';
+      if (!selectedBranch) newErrors.branch = tr('กรุณาเลือกสาขา');
+      if (!parentName.trim()) newErrors.parentName = tr('กรุณากรอกชื่อผู้ปกครอง');
       if (!parentPhone.trim()) {
-        newErrors.parentPhone = 'กรุณากรอกเบอร์โทรศัพท์';
+        newErrors.parentPhone = tr('กรุณากรอกเบอร์โทรศัพท์');
       } else {
         const cleanPhone = parentPhone.replace(/[-\s]/g, '');
-        if (!/^0[0-9]{8,9}$/.test(cleanPhone)) newErrors.parentPhone = 'เบอร์โทรศัพท์ไม่ถูกต้อง';
+        if (!/^0[0-9]{8,9}$/.test(cleanPhone)) newErrors.parentPhone = tr('เบอร์โทรศัพท์ไม่ถูกต้อง');
       }
     }
 
     if (s === 2) {
       for (let i = 0; i < students.length; i++) {
         const st = students[i];
-        if (!st.name.trim()) newErrors[`student_${i}_name`] = 'กรุณากรอกชื่อนักเรียน';
-        if (st.subjectInterests.length === 0) newErrors[`student_${i}_subjects`] = 'กรุณาเลือกวิชาที่สนใจ';
+        if (!st.name.trim()) newErrors[`student_${i}_name`] = tr('กรุณากรอกชื่อนักเรียน');
+        if (st.subjectInterests.length === 0) newErrors[`student_${i}_subjects`] = tr('กรุณาเลือกวิชาที่สนใจ');
       }
       // Navigate to the first student with an error
       const firstErrIdx = students.findIndex((_, i) => newErrors[`student_${i}_name`] || newErrors[`student_${i}_subjects`]);
@@ -344,10 +345,10 @@ export function TrialBookingForm({ context, prefill: prefillProp, onSuccess, onC
     }
 
     if (s === 3) {
-      if (!sessionData.subjectId) newErrors.sessionSubject = 'กรุณาเลือกวิชา';
-      if (!sessionData.scheduledDate) newErrors.sessionDate = 'กรุณาเลือกวันที่';
-      if (!sessionData.teacherId) newErrors.sessionTeacher = 'กรุณาเลือกครูผู้สอน';
-      if (!sessionData.roomId) newErrors.sessionRoom = 'กรุณาเลือกห้องเรียน';
+      if (!sessionData.subjectId) newErrors.sessionSubject = tr('กรุณาเลือกวิชา');
+      if (!sessionData.scheduledDate) newErrors.sessionDate = tr('กรุณาเลือกวันที่');
+      if (!sessionData.teacherId) newErrors.sessionTeacher = tr('กรุณาเลือกครูผู้สอน');
+      if (!sessionData.roomId) newErrors.sessionRoom = tr('กรุณาเลือกห้องเรียน');
     }
 
     if (Object.keys(newErrors).length > 0) {
@@ -373,7 +374,7 @@ export function TrialBookingForm({ context, prefill: prefillProp, onSuccess, onC
 
     if (withSession) {
       if (!validateStep(3)) return;
-      if (availabilityIssues.length > 0) { toast.error('ไม่สามารถจองเวลานี้ได้'); return; }
+      if (availabilityIssues.length > 0) { toast.error(tr('ไม่สามารถจองเวลานี้ได้')); return; }
     }
 
     submitGuardRef.current = true;
@@ -424,7 +425,7 @@ export function TrialBookingForm({ context, prefill: prefillProp, onSuccess, onC
           });
           const result = await res.json().catch(() => ({}));
           if (!res.ok || !result.bookingId) {
-            throw new Error(result?.error || 'เกิดข้อผิดพลาดในการบันทึกข้อมูล');
+            throw new Error(said(result?.error) || tr('เกิดข้อผิดพลาดในการบันทึกข้อมูล'));
           }
           bookingId = result.bookingId;
         }
@@ -468,12 +469,12 @@ export function TrialBookingForm({ context, prefill: prefillProp, onSuccess, onC
       if (isLiff) {
         setShowSuccess(true);
       } else {
-        toast.success('บันทึกการจองทดลองเรียนสำเร็จ');
+        toast.success(tr('บันทึกการจองทดลองเรียนสำเร็จ'));
         onSuccess?.(bookingId);
       }
     } catch (error: any) {
       console.error('Error creating booking:', error);
-      toast.error(error?.message || 'เกิดข้อผิดพลาดในการบันทึกข้อมูล');
+      toast.error(said(error?.message) || tr('เกิดข้อผิดพลาดในการบันทึกข้อมูล'));
     } finally {
       submitGuardRef.current = false;
       setSubmitting(false);
@@ -485,11 +486,11 @@ export function TrialBookingForm({ context, prefill: prefillProp, onSuccess, onC
     return (
       <div className="flex flex-col items-center justify-center py-12 px-4 text-center">
         <CheckCircle className="h-16 w-16 text-green-500 mb-4" />
-        <h2 className="text-xl font-bold mb-2">ลงทะเบียนทดลองเรียนสำเร็จ!</h2>
-        <p className="text-gray-600 mb-6">ทางสถาบันจะติดต่อกลับเพื่อนัดหมายเวลาเรียนทดลอง</p>
+        <h2 className="text-xl font-bold mb-2">{tr('ลงทะเบียนทดลองเรียนสำเร็จ!')}</h2>
+        <p className="text-gray-600 mb-6">{tr('ทางสถาบันจะติดต่อกลับเพื่อนัดหมายเวลาเรียนทดลอง')}</p>
         {isLiff && (
           <Button onClick={() => { setShowSuccess(false); setStep(1); setStudents([makeStudent()]); setParentName(''); setParentPhone(''); setContactNote(''); setParentMode('search'); setSelectedParentId(''); setErrors({}); }}>
-            ลงทะเบียนอีกครั้ง
+            {tr('ลงทะเบียนอีกครั้ง')}
           </Button>
         )}
       </div>
@@ -506,8 +507,8 @@ export function TrialBookingForm({ context, prefill: prefillProp, onSuccess, onC
 
   // ─── Step labels ───
   const stepLabels = showSessionStep
-    ? ['ผู้ปกครอง', 'นักเรียน', 'นัดหมาย']
-    : ['ผู้ปกครอง', 'นักเรียน'];
+    ? [tr('ผู้ปกครอง'), tr('นักเรียน'), tr('นัดหมาย')]
+    : [tr('ผู้ปกครอง'), tr('นักเรียน')];
 
   // ─── Step indicator ───
   const stepIndicator = (
@@ -544,12 +545,12 @@ export function TrialBookingForm({ context, prefill: prefillProp, onSuccess, onC
       <div className="mr-auto">
         {step > 1 && (
           <Button type="button" variant="outline" onClick={goPrev}>
-            <ChevronLeft className="h-4 w-4 mr-1" /> กลับ
+            <ChevronLeft className="h-4 w-4 mr-1" />{' '}{tr('กลับ')}
           </Button>
         )}
         {step === 1 && onCancel && (
           <Button type="button" variant="outline" onClick={onCancel} disabled={submitting}>
-            {isAdmin ? <><ArrowLeft className="h-4 w-4 mr-1" /> กลับ</> : 'ยกเลิก'}
+            {isAdmin ? <><ArrowLeft className="h-4 w-4 mr-1" />{' '}{tr('กลับ')}</> : tr('ยกเลิก')}
           </Button>
         )}
       </div>
@@ -557,14 +558,14 @@ export function TrialBookingForm({ context, prefill: prefillProp, onSuccess, onC
         <>
           {showSessionStep && (
             <Button type="button" variant="outline" onClick={() => handleSubmit(false)} disabled={submitting}>
-              บันทึกโดยไม่นัดเวลา
+              {tr('บันทึกโดยไม่นัดเวลา')}
             </Button>
           )}
           <Button
             onClick={() => {
               if (showSessionStep) {
                 const hasSession = !!(sessionData.subjectId && sessionData.scheduledDate && sessionData.teacherId && sessionData.roomId);
-                if (hasSession && availabilityIssues.length > 0) { toast.error('ไม่สามารถจองเวลานี้ได้'); return; }
+                if (hasSession && availabilityIssues.length > 0) { toast.error(tr('ไม่สามารถจองเวลานี้ได้')); return; }
                 handleSubmit(hasSession);
               } else {
                 handleSubmit(false);
@@ -573,12 +574,12 @@ export function TrialBookingForm({ context, prefill: prefillProp, onSuccess, onC
             disabled={submitting || (showSessionStep && checkingAvailability)}
             className={cn(isLiff ? 'bg-green-500 hover:bg-green-600' : 'bg-red-500 hover:bg-red-600')}
           >
-            {submitting ? <><Loader2 className="h-4 w-4 mr-2 animate-spin" />กำลังบันทึก...</> : <><Save className="h-4 w-4 mr-2" />บันทึก</>}
+            {submitting ? <><Loader2 className="h-4 w-4 mr-2 animate-spin" />{tr('กำลังบันทึก...')}</> : <><Save className="h-4 w-4 mr-2" />{tr('บันทึก')}</>}
           </Button>
         </>
       ) : (
         <Button onClick={goNext} className="bg-gray-900 hover:bg-gray-800 dark:bg-white dark:text-gray-900 dark:hover:bg-gray-100">
-          ถัดไป <ChevronRight className="h-4 w-4 ml-1" />
+          {tr('ถัดไป')}{' '}<ChevronRight className="h-4 w-4 ml-1" />
         </Button>
       )}
     </FormActions>
@@ -596,8 +597,8 @@ export function TrialBookingForm({ context, prefill: prefillProp, onSuccess, onC
   const activeStudent = students[activeStudentIdx];
   const sessionStudent = students[sessionData.studentIndex];
   const notesField = (
-    <Field label="หมายเหตุ (ถ้ามี)" span="full">
-      <Textarea value={contactNote} onChange={(e) => setContactNote(e.target.value)} placeholder="เช่น ต้องการเรียนช่วงเย็นวันธรรมดา" rows={2} />
+    <Field label={tr('หมายเหตุ (ถ้ามี)')} span="full">
+      <Textarea value={contactNote} onChange={(e) => setContactNote(e.target.value)} placeholder={tr('เช่น ต้องการเรียนช่วงเย็นวันธรรมดา')} rows={2} />
     </Field>
   );
 
@@ -605,35 +606,35 @@ export function TrialBookingForm({ context, prefill: prefillProp, onSuccess, onC
     <>
       {/* ══════════ STEP 1: Branch + Parent ══════════ */}
       {step === 1 && (
-        <Section isChat={isChat} title="ข้อมูลผู้ปกครอง" icon={User}>
+        <Section isChat={isChat} title={tr('ข้อมูลผู้ปกครอง')} icon={User}>
           <FieldGrid cols={gridCols}>
-            <Field label="สาขา" required error={errors.branch} span="full">
+            <Field label={tr('สาขา')} required error={errors.branch} span="full">
               <FormSelect
                 value={selectedBranch}
                 onValueChange={(v) => { setSelectedBranch(v); clearError('branch'); }}
-                placeholder="เลือกสาขา"
+                placeholder={tr('เลือกสาขา')}
                 options={branches.map((b) => ({ value: b.id, label: b.name }))}
                 className={errCls('branch')}
               />
             </Field>
 
             {parentMode === 'linked' ? (
-              <Field label="ผู้ปกครอง" span="full">
+              <Field label={tr('ผู้ปกครอง')} span="full">
                 <div className="flex flex-wrap items-center gap-3">
                   <ParentInfo name={parentName} phone={parentPhone} show={['phone']} className="flex-1" />
-                  <Pill tone="green" size="sm"><CheckCircle2 className="h-4 w-4" />เชื่อมแล้ว</Pill>
-                  <Button type="button" variant="outline" onClick={handleChangeParent}>เปลี่ยน</Button>
+                  <Pill tone="green" size="sm"><CheckCircle2 className="h-4 w-4" />{tr('เชื่อมแล้ว')}</Pill>
+                  <Button type="button" variant="outline" onClick={handleChangeParent}>{tr('เปลี่ยน')}</Button>
                 </div>
               </Field>
             ) : (
               <>
-                <Field label="ค้นหาผู้ปกครองเดิม" span="full">
+                <Field label={tr('ค้นหาผู้ปกครองเดิม')} span="full">
                   <ParentSearchInput onSelect={handleParentSelect} />
                 </Field>
-                <Field label="ชื่อผู้ปกครอง" required error={errors.parentName}>
-                  <Input value={parentName} onChange={(e) => { setParentName(e.target.value); clearError('parentName'); }} placeholder="ชื่อ-นามสกุล" className={errCls('parentName')} />
+                <Field label={tr('ชื่อผู้ปกครอง')} required error={errors.parentName}>
+                  <Input value={parentName} onChange={(e) => { setParentName(e.target.value); clearError('parentName'); }} placeholder={tr('ชื่อ-นามสกุล')} className={errCls('parentName')} />
                 </Field>
-                <Field label="เบอร์โทร" required error={errors.parentPhone}>
+                <Field label={tr('เบอร์โทร')} required error={errors.parentPhone}>
                   <Input type="tel" inputMode="tel" value={parentPhone} onChange={(e) => { setParentPhone(e.target.value); clearError('parentPhone'); }} placeholder="08x-xxx-xxxx" className={errCls('parentPhone')} />
                 </Field>
               </>
@@ -646,12 +647,12 @@ export function TrialBookingForm({ context, prefill: prefillProp, onSuccess, onC
       {step === 2 && (
         <Section
           isChat={isChat}
-          title="ข้อมูลนักเรียน"
+          title={tr('ข้อมูลนักเรียน')}
           icon={GraduationCap}
-          description={students.length > 1 ? `${students.length} คน — แตะรายชื่อเพื่อแก้ไขทีละคน` : undefined}
+          description={students.length > 1 ? tr('{0} คน — แตะรายชื่อเพื่อแก้ไขทีละคน', students.length) : undefined}
           action={
             <Button type="button" onClick={addStudent} variant="outline">
-              <Plus className="h-4 w-4 mr-1" /> เพิ่มนักเรียน
+              <Plus className="h-4 w-4 mr-1" />{' '}{tr('เพิ่มนักเรียน')}
             </Button>
           }
         >
@@ -665,8 +666,8 @@ export function TrialBookingForm({ context, prefill: prefillProp, onSuccess, onC
                     key={s.id}
                     dotClassName={studentHasError(idx) ? 'bg-red-500' : isActive ? 'bg-primary' : 'bg-gray-300'}
                     right={
-                      <Tooltip label="ลบนักเรียนคนนี้">
-                        <Button type="button" variant="ghost" size="icon" aria-label="ลบนักเรียนคนนี้" onClick={() => removeStudent(idx)} className="text-red-500 hover:text-red-600">
+                      <Tooltip label={tr('ลบนักเรียนคนนี้')}>
+                        <Button type="button" variant="ghost" size="icon" aria-label={tr('ลบนักเรียนคนนี้')} onClick={() => removeStudent(idx)} className="text-red-500 hover:text-red-600">
                           <Trash2 className="h-4 w-4" />
                         </Button>
                       </Tooltip>
@@ -674,15 +675,15 @@ export function TrialBookingForm({ context, prefill: prefillProp, onSuccess, onC
                   >
                     <button type="button" onClick={() => setActiveStudentIdx(idx)} className="press-flat block w-full min-w-0 text-left">
                       <StudentInfo
-                        student={{ name: s.name || `คนที่ ${idx + 1}`, birthdate: s.birthdate || null, schoolName: s.schoolName, gradeLevel: s.gradeLevel }}
+                        student={{ name: s.name || tr('คนที่ {0}', idx + 1), birthdate: s.birthdate || null, schoolName: s.schoolName, gradeLevel: s.gradeLevel }}
                         show={['age', 'school', 'grade']}
                         size="sm"
                       />
                     </button>
                     {(isActive || studentHasError(idx) || s.subjectInterests.length > 0) && (
                       <div className="flex flex-wrap items-center gap-1.5">
-                        {isActive && <Pill tone="blue" size="sm">กำลังกรอก</Pill>}
-                        {studentHasError(idx) && <Pill tone="red" size="sm">ยังกรอกไม่ครบ</Pill>}
+                        {isActive && <Pill tone="blue" size="sm">{tr('กำลังกรอก')}</Pill>}
+                        {studentHasError(idx) && <Pill tone="red" size="sm">{tr('ยังกรอกไม่ครบ')}</Pill>}
                         {subjectBadges(s.subjectInterests)}
                       </div>
                     )}
@@ -697,42 +698,42 @@ export function TrialBookingForm({ context, prefill: prefillProp, onSuccess, onC
             <div className={cn('space-y-4', students.length > 1 && 'border-t pt-4')}>
               {students.length > 1 && (
                 <p className="font-medium text-gray-700 dark:text-gray-200">
-                  คนที่ {activeStudentIdx + 1}{activeStudent.name ? `: ${activeStudent.name}` : ''}
+                  {tr('คนที่ {0}{1}', activeStudentIdx + 1, activeStudent.name ? `: ${activeStudent.name}` : '')}
                 </p>
               )}
               <FieldGrid cols={gridCols}>
-                <Field label="ชื่อนักเรียน" required error={errors[`student_${activeStudentIdx}_name`]}>
+                <Field label={tr('ชื่อนักเรียน')} required error={errors[`student_${activeStudentIdx}_name`]}>
                   <Input
                     value={activeStudent.name}
                     onChange={(e) => { updateStudent(activeStudentIdx, 'name', e.target.value); clearError(`student_${activeStudentIdx}_name`); }}
-                    placeholder="ชื่อ-นามสกุล"
+                    placeholder={tr('ชื่อ-นามสกุล')}
                     className={errCls(`student_${activeStudentIdx}_name`)}
                   />
                 </Field>
-                <Field label="วันเกิด" hint={activeStudent.birthdate ? `อายุ ${calculateAge(new Date(activeStudent.birthdate))} ปี` : undefined}>
+                <Field label={tr('วันเกิด')} hint={activeStudent.birthdate ? tr('อายุ {0} ปี', calculateAge(new Date(activeStudent.birthdate))) : undefined}>
                   <DateRangePicker
                     mode="single"
                     value={activeStudent.birthdate}
                     onChange={(d) => updateStudent(activeStudentIdx, 'birthdate', d || '')}
                     maxDate={new Date()}
-                    placeholder="เลือกวันที่"
+                    placeholder={tr('เลือกวันที่')}
                   />
                 </Field>
-                <Field label="โรงเรียน">
+                <Field label={tr('โรงเรียน')}>
                   <SchoolNameCombobox
                     value={activeStudent.schoolName}
                     onChange={(v) => updateStudent(activeStudentIdx, 'schoolName', v)}
-                    placeholder="พิมพ์ชื่อโรงเรียน..."
+                    placeholder={tr('พิมพ์ชื่อโรงเรียน...')}
                   />
                 </Field>
-                <Field label="ระดับชั้น">
+                <Field label={tr('ระดับชั้น')}>
                   <GradeLevelCombobox
                     value={activeStudent.gradeLevel}
                     onChange={(v) => updateStudent(activeStudentIdx, 'gradeLevel', v)}
-                    placeholder="เลือกหรือพิมพ์ระดับชั้น..."
+                    placeholder={tr('เลือกหรือพิมพ์ระดับชั้น...')}
                   />
                 </Field>
-                <Field label="วิชาที่สนใจ" required error={errors[`student_${activeStudentIdx}_subjects`]} span="full">
+                <Field label={tr('วิชาที่สนใจ')} required error={errors[`student_${activeStudentIdx}_subjects`]} span="full">
                   <div className={errors[`student_${activeStudentIdx}_subjects`] ? 'rounded-lg border border-red-500 ring-1 ring-red-500 p-2' : ''}>
                     <SubjectSelector
                       key={`subjects-${activeStudent.id}`}
@@ -767,7 +768,7 @@ export function TrialBookingForm({ context, prefill: prefillProp, onSuccess, onC
 
       {/* ══════════ STEP 3: Session scheduling ══════════ */}
       {step === 3 && showSessionStep && (
-        <Section isChat={isChat} title="นัดหมายทดลองเรียน" icon={CalendarClock}>
+        <Section isChat={isChat} title={tr('นัดหมายทดลองเรียน')} icon={CalendarClock}>
           {/* Student picker (if multiple) */}
           {students.length > 1 && (
             <div className="flex flex-wrap gap-2">
@@ -783,7 +784,7 @@ export function TrialBookingForm({ context, prefill: prefillProp, onSuccess, onC
                       : 'bg-white text-gray-600 border-gray-300 hover:bg-gray-50 dark:bg-slate-800 dark:text-gray-300 dark:border-slate-600'
                   )}
                 >
-                  {s.name || `นักเรียนคนที่ ${idx + 1}`}
+                  {s.name || tr('นักเรียนคนที่ {0}', idx + 1)}
                 </button>
               ))}
             </div>
@@ -798,7 +799,7 @@ export function TrialBookingForm({ context, prefill: prefillProp, onSuccess, onC
               />
               {sessionStudent.subjectInterests.length > 0 && (
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="text-sm text-gray-500">สนใจ</span>
+                  <span className="text-sm text-gray-500">{tr('สนใจ')}</span>
                   {subjectBadges(sessionStudent.subjectInterests)}
                 </div>
               )}
@@ -806,25 +807,25 @@ export function TrialBookingForm({ context, prefill: prefillProp, onSuccess, onC
           )}
 
           <FieldGrid cols={gridCols}>
-            <Field label="วิชา" required error={errors.sessionSubject}>
+            <Field label={tr('วิชา')} required error={errors.sessionSubject}>
               <FormSelect
                 value={sessionData.subjectId}
                 onValueChange={(v) => { setSessionData((prev) => ({ ...prev, subjectId: v })); clearError('sessionSubject'); }}
-                placeholder="เลือกวิชา"
+                placeholder={tr('เลือกวิชา')}
                 options={subjects.map((s) => ({ value: s.id, label: s.name, color: s.color }))}
                 className={errCls('sessionSubject')}
               />
             </Field>
-            <Field label="วันที่" required error={errors.sessionDate}>
+            <Field label={tr('วันที่')} required error={errors.sessionDate}>
               <DateRangePicker
                 mode="single"
                 value={sessionData.scheduledDate}
                 onChange={(d) => { setSessionData((prev) => ({ ...prev, scheduledDate: d || '' })); clearError('sessionDate'); }}
                 minDate={new Date()}
-                placeholder="เลือกวันที่"
+                placeholder={tr('เลือกวันที่')}
               />
             </Field>
-            <Field label="เวลา" required span="full">
+            <Field label={tr('เวลา')} required span="full">
               <TimeRangePicker
                 startTime={sessionData.startTime}
                 endTime={sessionData.endTime}
@@ -832,21 +833,21 @@ export function TrialBookingForm({ context, prefill: prefillProp, onSuccess, onC
                 onEndTimeChange={(v) => setSessionData((prev) => ({ ...prev, endTime: v }))}
               />
             </Field>
-            <Field label="ครูผู้สอน" required error={errors.sessionTeacher}>
+            <Field label={tr('ครูผู้สอน')} required error={errors.sessionTeacher}>
               <FormSelect
                 value={sessionData.teacherId}
                 onValueChange={(v) => { setSessionData((prev) => ({ ...prev, teacherId: v })); clearError('sessionTeacher'); }}
-                placeholder="เลือกครู"
+                placeholder={tr('เลือกครู')}
                 options={availableTeachers.map((t) => ({ value: t.id, label: t.nickname || t.name }))}
                 className={errCls('sessionTeacher')}
               />
             </Field>
-            <Field label="ห้องเรียน" required error={errors.sessionRoom}>
+            <Field label={tr('ห้องเรียน')} required error={errors.sessionRoom}>
               <FormSelect
                 value={sessionData.roomId}
                 onValueChange={(v) => { setSessionData((prev) => ({ ...prev, roomId: v })); clearError('sessionRoom'); }}
-                placeholder={rooms.length ? 'เลือกห้อง' : 'เลือกสาขาก่อน'}
-                options={rooms.map((r) => ({ value: r.id, label: `${r.name} (จุ ${r.capacity} คน)` }))}
+                placeholder={rooms.length ? tr('เลือกห้อง') : tr('เลือกสาขาก่อน')}
+                options={rooms.map((r) => ({ value: r.id, label: tr('{0} (จุ {1} คน)', r.name, r.capacity) }))}
                 className={errCls('sessionRoom')}
               />
             </Field>
@@ -854,11 +855,11 @@ export function TrialBookingForm({ context, prefill: prefillProp, onSuccess, onC
             {/* Availability status — one inline line, no boxed alert */}
             {checkingAvailability ? (
               <p className="col-span-full flex items-center gap-2 text-gray-500">
-                <Loader2 className="h-4 w-4 animate-spin" /> กำลังตรวจสอบห้องว่าง...
+                <Loader2 className="h-4 w-4 animate-spin" />{' '}{tr('กำลังตรวจสอบห้องว่าง...')}
               </p>
             ) : availabilityIssues.length > 0 ? (
               <div className="col-span-full space-y-1 text-red-600">
-                <p className="flex items-center gap-2 font-medium"><AlertCircle className="h-4 w-4 shrink-0" />ไม่สามารถจองเวลานี้ได้</p>
+                <p className="flex items-center gap-2 font-medium"><AlertCircle className="h-4 w-4 shrink-0" />{tr('ไม่สามารถจองเวลานี้ได้')}</p>
                 {availabilityIssues.map((issue, i) => (
                   <p key={i} className="flex items-start gap-2 pl-6 text-sm">
                     <XCircle className="h-4 w-4 mt-0.5 shrink-0" />
@@ -869,7 +870,7 @@ export function TrialBookingForm({ context, prefill: prefillProp, onSuccess, onC
             ) : (
               sessionData.scheduledDate && sessionData.startTime && sessionData.endTime && sessionData.teacherId && sessionData.roomId && (
                 <p className="col-span-full flex items-center gap-2 text-green-700 dark:text-green-400">
-                  <CheckCircle2 className="h-4 w-4 shrink-0" /> เวลานี้สามารถจองได้
+                  <CheckCircle2 className="h-4 w-4 shrink-0" />{' '}{tr('เวลานี้สามารถจองได้')}
                 </p>
               )
             )}
@@ -883,7 +884,7 @@ export function TrialBookingForm({ context, prefill: prefillProp, onSuccess, onC
 
   return (
     <div className={cn('space-y-5', isAdmin && 'max-w-4xl')}>
-      {isAdmin && <PageHeader title="เพิ่มการจองทดลองเรียน" backHref="/trial" />}
+      {isAdmin && <PageHeader title={tr('เพิ่มการจองทดลองเรียน')} backHref="/trial" />}
 
       {stepIndicator}
 

@@ -5,6 +5,7 @@
 
 import { X } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { tr } from '@/lib/i18n/core'
 
 export type PillSize = 'md' | 'sm' | 'xs'
 
@@ -26,7 +27,7 @@ const TONES: Record<PillTone, string> = {
 
 /** `onRemove` adds a small × (tags, branches …) — `removeLabel` names it for screen readers */
 /** size 'sm' = compact padding for dense rows (text stays text-sm) · 'xs' = small chip for crowded table cells */
-export function Pill({ tone = 'gray', size = 'md', className, children, onRemove, removeLabel = 'ลบ' }: {
+export function Pill({ tone = 'gray', size = 'md', className, children, onRemove, removeLabel = tr('ลบ') }: {
   tone?: PillTone; size?: PillSize; className?: string; children: React.ReactNode; onRemove?: () => void; removeLabel?: string
 }) {
   return (

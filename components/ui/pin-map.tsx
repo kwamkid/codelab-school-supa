@@ -26,6 +26,7 @@ import 'leaflet/dist/leaflet.css'
 import { Button } from '@/components/ui/button'
 import { Tooltip } from '@/components/ui/tooltip'
 import { cn } from '@/lib/utils'
+import { tr } from '@/lib/i18n/core'
 
 export interface MapPin { id: string; label: string; lat: number; lng: number; kind?: 'venue' | 'place'; active?: boolean; draggable?: boolean; compact?: boolean }
 export interface MapLine { id: string; points: [number, number][]; label?: string }
@@ -283,7 +284,7 @@ export function PinMap({ pins, lines = [], tiles = 'osm', onPick, onMapClick, on
   return (
     <div className={cn('pin-map', full && 'pin-map-full', !full && className)}>
       <div ref={box} className="pin-map-canvas" />
-      <Tooltip label={full ? 'ย่อกลับ (Esc)' : 'ดูแผนที่เต็มจอ'}>
+      <Tooltip label={full ? tr('ย่อกลับ (Esc)') : tr('ดูแผนที่เต็มจอ')}>
         <Button type="button" variant="outline" size="icon" className="pin-map-full-btn" onClick={() => setFull((f) => !f)}>
           {full ? <Minimize2 className="h-5 w-5" /> : <Maximize2 className="h-5 w-5" />}
         </Button>

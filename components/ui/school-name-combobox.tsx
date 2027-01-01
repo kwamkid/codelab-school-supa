@@ -3,6 +3,7 @@
 import { useCallback } from "react"
 import { AutocompleteInput, AutocompleteOption } from "@/components/ui/autocomplete-input"
 import { normalizeSchoolName } from "@/lib/utils/normalize-school-name"
+import { tr } from '@/lib/i18n/core'
 
 interface SchoolNameComboboxProps {
   value: string
@@ -14,7 +15,7 @@ interface SchoolNameComboboxProps {
 export function SchoolNameCombobox({
   value,
   onChange,
-  placeholder = "ชื่อโรงเรียน",
+  placeholder = tr('ชื่อโรงเรียน'),
   className,
 }: SchoolNameComboboxProps) {
   const handleSearch = useCallback(async (query: string): Promise<AutocompleteOption[]> => {

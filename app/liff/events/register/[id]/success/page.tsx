@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { tr } from '@/lib/i18n/parent'
 import { CheckCircle, Calendar, Home, MessageCircle } from 'lucide-react';
 import Image from 'next/image';
 
@@ -43,13 +44,13 @@ export default function EventRegistrationSuccessPage() {
               {/* Success Message */}
               <div>
                 <h2 className="text-2xl font-bold text-green-800 mb-2">
-                  ลงทะเบียนสำเร็จ!
+                  {tr('ลงทะเบียนสำเร็จ!')}
                 </h2>
                 <p className="text-gray-600">
-                  ข้อมูลของคุณได้ถูกบันทึกเรียบร้อยแล้ว
+                  {tr('ข้อมูลของคุณได้ถูกบันทึกเรียบร้อยแล้ว')}
                 </p>
                 <p className="text-sm text-gray-500 mt-2">
-                  เจ้าหน้าที่จะติดต่อกลับเพื่อยืนยันการเข้าร่วมงาน
+                  {tr('เจ้าหน้าที่จะติดต่อกลับเพื่อยืนยันการเข้าร่วมงาน')}
                 </p>
               </div>
 
@@ -60,7 +61,7 @@ export default function EventRegistrationSuccessPage() {
                   className="w-full bg-primary hover:bg-primary/90"
                 >
                   <Calendar className="h-4 w-4 mr-2" />
-                  ดู Events อื่นๆ
+                  {tr('ดู Events อื่นๆ')}
                 </Button>
                 
                 <Button
@@ -69,14 +70,14 @@ export default function EventRegistrationSuccessPage() {
                   className="w-full"
                 >
                   <Home className="h-4 w-4 mr-2" />
-                  กลับหน้าหลัก
+                  {tr('กลับหน้าหลัก')}
                 </Button>
               </div>
 
               {/* Login Suggestion */}
               <div className="pt-4 border-t">
                 <p className="text-xs text-gray-500 mb-2">
-                  หากต้องการติดตามสถานะการลงทะเบียน
+                  {tr('หากต้องการติดตามสถานะการลงทะเบียน')}
                 </p>
                 <Button
                   onClick={() => {
@@ -92,7 +93,7 @@ export default function EventRegistrationSuccessPage() {
                   className="text-green-600"
                 >
                   <MessageCircle className="h-4 w-4 mr-1" />
-                  เข้าสู่ระบบด้วย LINE
+                  {tr('เข้าสู่ระบบด้วย LINE')}
                 </Button>
               </div>
             </div>

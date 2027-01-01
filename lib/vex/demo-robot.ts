@@ -2,9 +2,10 @@
 // (components/liff/robot-demo.tsx). Our own example model "หุ่นฐานขับ IQ 2 มอเตอร์", its places copied from vex.builds.
 // Only data: the GLB files stay in the private bucket and come by signed URL (action 'demo' of /api/liff/vex-builder).
 
+import { tr } from '@/lib/i18n/parent'
 import type { VexPart } from './parts'
 
-export const DEMO_STEPS = ['ใส่โครง', 'ใส่มอเตอร์', 'ใส่เพลา', 'ใส่ล้อ', 'ใส่คานข้าง', 'ใส่สมองหุ่น']
+export const DEMO_STEPS = [tr('ใส่โครง'), tr('ใส่มอเตอร์'), tr('ใส่เพลา'), tr('ใส่ล้อ'), tr('ใส่คานข้าง'), tr('ใส่สมองหุ่น')]
 
 export const DEMO_PARTS: VexPart[] = [
   {"id":"iq_228-2500-045","s":"iq","pn":"228-2500-045","name":"4x12 Plate","th":"แผ่น 4x12","c":"plate","dim":[152.1,50.5,6.1],"q":null,"col":false,"hex":"#54585a"},

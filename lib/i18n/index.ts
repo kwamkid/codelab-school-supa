@@ -4,11 +4,13 @@
 // On the server everything stays Thai; the browser translates what the server says with `said()`.
 // Check that nothing is missing: node scripts/check-i18n.mjs
 
-import { setWords } from './core'
+import { setWords, setWordTable } from './core'
 import { en } from './en'
+import { SHARED_WORDS } from './words-shared'
 import { zh } from './zh'
 
+setWordTable(SHARED_WORDS)
 setWords({ en, zh })
 
-export { dateTimeIn, locale, said, setLocale, tr } from './core'
+export { dateTimeIn, forStaff, inThai, locale, said, setLocale, shownIn, tr, trn } from './core'
 export { LOCALE_TAG } from './config'

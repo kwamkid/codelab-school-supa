@@ -30,6 +30,7 @@ import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { LEVEL_LABELS } from '@/lib/vex/types'
 import { toast } from 'sonner'
 import { openEventInCalendar, openPracticeInCalendar } from '@/lib/calendar-link'
+import { said, tr } from '@/lib/i18n/parent'
 import {
   BookOpen,
   FileCheck2,
@@ -49,9 +50,9 @@ import {
 type TeamTab = 'practice' | 'events' | 'coding' | 'notebook'
 
 const TEAM_TABS: { value: TeamTab; label: string; icon: LucideIcon }[] = [
-  { value: 'practice', label: 'ซ้อม', icon: CalendarDays },
-  { value: 'events', label: 'แข่งขัน', icon: Trophy },
-  { value: 'coding', label: 'ฝึก coding', icon: Gamepad2 },
+  { value: 'practice', label: tr('ซ้อม'), icon: CalendarDays },
+  { value: 'events', label: tr('แข่งขัน'), icon: Trophy },
+  { value: 'coding', label: tr('ฝึก coding'), icon: Gamepad2 },
   { value: 'notebook', label: 'Notebook', icon: BookOpen },
 ]
 const isTab = (v: string | null): v is TeamTab => TEAM_TABS.some((t) => t.value === v)
@@ -69,10 +70,10 @@ function CopyRow({ label, value }: { label: string; value: string }) {
     try {
       await navigator.clipboard.writeText(value)
       setCopied(true)
-      toast.success(`คัดลอก${label}แล้ว`)
+      toast.success(tr('คัดลอก{0}แล้ว', label))
       setTimeout(() => setCopied(false), 1500)
     } catch {
-      toast.error('คัดลอกไม่สำเร็จ')
+      toast.error(tr('คัดลอกไม่สำเร็จ'))
     }
   }
   return (
@@ -128,7 +129,7 @@ export default function TeamPage() {
   const call = useCallback(
     async (body: any) => {
       const res = await liffFetch('/api/liff/team', { lineUserId: profile?.userId, ...body })
-      if (!res?.success) throw new Error(res?.error || 'ทำรายการไม่สำเร็จ')
+      if (!res?.success) throw new Error(said(res?.error) || tr('ทำรายการไม่สำเร็จ'))
       return res
     },
     [profile?.userId]
@@ -192,7 +193,7 @@ export default function TeamPage() {
       dateEnd: e.dateEnd,
       place: e.place,
       details: member
-        ? `ทีม ${member.team.teamNumber}${member.team.name ? ` — ${member.team.name}` : ''}`
+        ? tr('ทีม {0}{1}', member.team.teamNumber, member.team.name ? ` — ${member.team.name}` : '')
         : undefined,
     })
 
@@ -203,7 +204,7 @@ export default function TeamPage() {
       date: p.practice_date,
       startTime: p.start_time,
       endTime: p.end_time,
-      title: `ซ้อม VEX ทีม ${member?.team.teamNumber || ''}${kidName ? ` — ${kidName}` : ''}`.trim(),
+      title: tr('ซ้อม VEX ทีม {0}{1}', member?.team.teamNumber || '', kidName ? ` — ${kidName}` : '').trim(),
       note: p.note,
     })
 
@@ -212,16 +213,16 @@ export default function TeamPage() {
   const copyVrAll = async () => {
     if (!member) return
     const lines = [
-      'ฝึกเขียนโค้ด VEX VR',
-      `เว็บ: ${VEX_VR_URL}`,
-      `รหัสทีม: ${member.team.teamNumber}`,
+      tr('ฝึกเขียนโค้ด VEX VR'),
+      tr('เว็บ: {0}', VEX_VR_URL),
+      tr('รหัสทีม: {0}', member.team.teamNumber),
       member.team.vrSkillsKey ? `Virtual Skills Key: ${member.team.vrSkillsKey}` : null,
     ].filter(Boolean)
     try {
       await navigator.clipboard.writeText(lines.join('\n'))
-      toast.success('คัดลอกข้อมูลทั้งหมดแล้ว', { description: 'วางในแชทส่งต่อได้เลย' })
+      toast.success(tr('คัดลอกข้อมูลทั้งหมดแล้ว'), { description: tr('วางในแชทส่งต่อได้เลย') })
     } catch {
-      toast.error('คัดลอกไม่สำเร็จ')
+      toast.error(tr('คัดลอกไม่สำเร็จ'))
     }
   }
 
@@ -239,7 +240,7 @@ export default function TeamPage() {
     try {
       await call({ action: 'rsvp', eventId, kidId: member.kidId, status })
     } catch (e: any) {
-      toast.error(e?.message || 'บันทึกไม่สำเร็จ')
+      toast.error(said(e?.message) || tr('บันทึกไม่สำเร็จ'))
       reload()
     }
   }
@@ -248,7 +249,7 @@ export default function TeamPage() {
   if (loading && members.length === 0) {
     return (
       <>
-        <LiffPageHeader title="ทีมแข่ง VEX" onBack={() => router.push('/liff')} />
+        <LiffPageHeader title={tr('ทีมแข่ง VEX')} onBack={() => router.push('/liff')} />
         <div className="liff-body">
           <Skeleton className="h-8 w-40" />
           <div className="soft-card space-y-3 py-4"><Skeleton className="h-12 w-full" /><Skeleton className="h-12 w-full" /></div>
@@ -262,8 +263,8 @@ export default function TeamPage() {
   if (!member) {
     return (
       <>
-        <LiffPageHeader title="ทีมแข่ง VEX" onBack={() => router.push('/liff')} />
-        <div className="liff-body"><p className="soft-card soft-card-note">ยังไม่มีข้อมูลทีม</p></div>
+        <LiffPageHeader title={tr('ทีมแข่ง VEX')} onBack={() => router.push('/liff')} />
+        <div className="liff-body"><p className="soft-card soft-card-note">{tr('ยังไม่มีข้อมูลทีม')}</p></div>
       </>
     )
   }
@@ -272,7 +273,7 @@ export default function TeamPage() {
   const today = bangkokToday()
   const upcoming = upcomingEvents(member, today)
   const past = member.events.filter((e) => eventLastDay(e) < today).sort((a, b) => b.dateStart.localeCompare(a.dateStart))
-  const askCoach = `ติดต่อครูผู้ดูแลทีม${t.coachName ? ` (ครู${t.coachName})` : ''}`
+  const askCoach = tr('ติดต่อครูผู้ดูแลทีม{0}', t.coachName ? tr(' (ครู{0})', t.coachName) : '')
 
   const eventInfo = (e: TeamEvent) => (
     <>
@@ -285,7 +286,7 @@ export default function TeamPage() {
 
   return (
     <>
-      <LiffPageHeader title="ทีมแข่ง VEX" onBack={() => router.push('/liff')} />
+      <LiffPageHeader title={tr('ทีมแข่ง VEX')} onBack={() => router.push('/liff')} />
       <div className="liff-body">
         {/* เลือกลูก — ชิปสีประจำตัวเด็ก (ตัวเดียวกับหน้าตารางเรียน) */}
         {members.length > 1 && (
@@ -298,13 +299,13 @@ export default function TeamPage() {
             {t.name && <span className="text-lg font-semibold">{t.name}</span>}
           </p>
           <p className="text-muted-foreground">
-            {LEVEL_LABELS[t.level as keyof typeof LEVEL_LABELS] || t.level}{t.coachName && ` · ครู${t.coachName}`}
+            {LEVEL_LABELS[t.level as keyof typeof LEVEL_LABELS] || t.level}{t.coachName && tr(' · ครู{0}', t.coachName)}
           </p>
-          {t.teammates.length > 0 && <p className="text-muted-foreground">สมาชิก {t.teammates.map((k) => k.nickname).join(', ')}</p>}
+          {t.teammates.length > 0 && <p className="text-muted-foreground">{tr('สมาชิก {0}', t.teammates.map((k) => k.nickname).join(', '))}</p>}
         </div>
 
         <TeamNext member={member} onMatch={() => openTab('events')} onPractice={() => openTab('practice')} />
-        {tab !== 'practice' && <Button size="lg" className="w-full" onClick={() => openTab('practice')}><CalendarPlus />จองวันซ้อม</Button>}
+        {tab !== 'practice' && <Button size="lg" className="w-full" onClick={() => openTab('practice')}><CalendarPlus />{tr('จองวันซ้อม')}</Button>}
 
         <div ref={tabsRef} className="scroll-mt-2 pt-1">
           <Tabs value={tab} onValueChange={(v) => setTab(v as TeamTab)}>
@@ -326,7 +327,7 @@ export default function TeamPage() {
         {/* ปฏิทินซ้อม — คอมโพเนนต์เดียวกับ /team (จิ้มวันบนปฏิทินเพื่อจองซ้อม) */}
         {tab === 'practice' && (
           <>
-            <p className="px-0.5 text-muted-foreground">แตะวันในปฏิทินเพื่อจองวันซ้อม เลือกได้หลายวัน</p>
+            <p className="px-0.5 text-muted-foreground">{tr('แตะวันในปฏิทินเพื่อจองวันซ้อม เลือกได้หลายวัน')}</p>
             <PracticeCalendar
               stacked
               key={t.id}
@@ -343,34 +344,34 @@ export default function TeamPage() {
 
         {tab === 'events' && (
           <>
-            {upcoming.length === 0 && <p className="soft-card soft-card-note">ยังไม่มีรายการแข่งขันที่กำลังจะถึง</p>}
+            {upcoming.length === 0 && <p className="soft-card soft-card-note">{tr('ยังไม่มีรายการแข่งขันที่กำลังจะถึง')}</p>}
             {upcoming.map((e) => (
               <div key={e.id} className="soft-card space-y-3 py-3.5">
                 <div>
                   <div className="mb-1 flex flex-wrap items-center gap-2">
                     <Pill tone="blue">{daysAwayLabel(e.dateStart.slice(0, 10), today)}</Pill>
-                    {e.rsvp === 'pend' && <Pill tone="amber">ยังไม่ได้ตอบรับ</Pill>}
+                    {e.rsvp === 'pend' && <Pill tone="amber">{tr('ยังไม่ได้ตอบรับ')}</Pill>}
                   </div>
                   {eventInfo(e)}
                 </div>
                 <div className="flex gap-2">
-                  <Button variant={e.rsvp === 'go' ? 'default' : 'secondary'} aria-pressed={e.rsvp === 'go'} onClick={() => setRsvp(e.id, 'go')} className="flex-1"><Check />ไป</Button>
-                  <Button variant={e.rsvp === 'no' ? 'default' : 'secondary'} aria-pressed={e.rsvp === 'no'} onClick={() => setRsvp(e.id, 'no')} className="flex-1"><X />ไม่ไป</Button>
+                  <Button variant={e.rsvp === 'go' ? 'default' : 'secondary'} aria-pressed={e.rsvp === 'go'} onClick={() => setRsvp(e.id, 'go')} className="flex-1"><Check />{tr('ไป')}</Button>
+                  <Button variant={e.rsvp === 'no' ? 'default' : 'secondary'} aria-pressed={e.rsvp === 'no'} onClick={() => setRsvp(e.id, 'no')} className="flex-1"><X />{tr('ไม่ไป')}</Button>
                 </div>
                 {/* ตอบว่าไปแล้ว → กันลืม ด้วยการบันทึกลงปฏิทินมือถือ */}
-                {e.rsvp === 'go' && <Button variant="ghost" onClick={() => addToCalendar(e)} className="w-full"><CalendarPlus />บันทึกลงปฏิทิน</Button>}
+                {e.rsvp === 'go' && <Button variant="ghost" onClick={() => addToCalendar(e)} className="w-full"><CalendarPlus />{tr('บันทึกลงปฏิทิน')}</Button>}
               </div>
             ))}
             {past.length > 0 && (
               <details className="soft-card group">
                 <summary className="soft-row cursor-pointer select-none">
-                  <span className="flex-1 font-semibold">แข่งไปแล้ว {past.length} รายการ</span>
+                  <span className="flex-1 font-semibold">{tr('แข่งไปแล้ว {0} รายการ', past.length)}</span>
                   <ChevronRight className="soft-row-chevron transition-transform group-open:rotate-90" />
                 </summary>
                 {past.map((e) => (
                   <div key={e.id} className="border-t border-border py-3">
                     {eventInfo(e)}
-                    {e.rsvp !== 'pend' && <p className="text-muted-foreground">{e.rsvp === 'go' ? 'ไปแข่ง' : 'ไม่ได้ไป'}</p>}
+                    {e.rsvp !== 'pend' && <p className="text-muted-foreground">{e.rsvp === 'go' ? tr('ไปแข่ง') : tr('ไม่ได้ไป')}</p>}
                   </div>
                 ))}
               </details>
@@ -380,14 +381,14 @@ export default function TeamPage() {
 
         {/* VEX VR */}
         {tab === 'coding' && (
-          <LiffSection title="เข้า VEX VR" action={<LiffMore onClick={copyVrAll}><ClipboardCopy className="size-5" />คัดลอกทั้งหมด</LiffMore>}>
-            <p className="px-0.5 text-muted-foreground">เข้าเว็บแล้วล็อกอินด้วย 2 รหัสนี้ แตะแถวไหนก็คัดลอกแถวนั้น</p>
+          <LiffSection title={tr('เข้า VEX VR')} action={<LiffMore onClick={copyVrAll}><ClipboardCopy className="size-5" />{tr('คัดลอกทั้งหมด')}</LiffMore>}>
+            <p className="px-0.5 text-muted-foreground">{tr('เข้าเว็บแล้วล็อกอินด้วย 2 รหัสนี้ แตะแถวไหนก็คัดลอกแถวนั้น')}</p>
             <div className="soft-card">
-              <CopyRow label="เว็บ" value={VEX_VR_URL} />
-              <CopyRow label="รหัสทีม" value={t.teamNumber} />
+              <CopyRow label={tr('เว็บ')} value={VEX_VR_URL} />
+              <CopyRow label={tr('รหัสทีม')} value={t.teamNumber} />
               {t.vrSkillsKey
                 ? <CopyRow label="Virtual Skills Key" value={t.vrSkillsKey} />
-                : <p className="soft-row">ยังไม่มี Virtual Skills Key {askCoach}</p>}
+                : <p className="soft-row">{tr('ยังไม่มี Virtual Skills Key {0}', askCoach)}</p>}
             </div>
           </LiffSection>
         )}
@@ -397,15 +398,15 @@ export default function TeamPage() {
             <div className="soft-card">
               {t.notebookUrl && (
                 <a href={t.notebookUrl} target="_blank" rel="noreferrer" className="soft-row">
-                  <BookOpen className="size-5" /><span className="flex-1 font-semibold">เล่มที่กำลังทำ</span><ExternalLink className="soft-row-chevron" />
+                  <BookOpen className="size-5" /><span className="flex-1 font-semibold">{tr('เล่มที่กำลังทำ')}</span><ExternalLink className="soft-row-chevron" />
                 </a>
               )}
               {t.notebookSubmitUrl && (
                 <a href={t.notebookSubmitUrl} target="_blank" rel="noreferrer" className="soft-row">
-                  <FileCheck2 className="size-5" /><span className="flex-1 font-semibold">ฉบับส่ง (PDF)</span><ExternalLink className="soft-row-chevron" />
+                  <FileCheck2 className="size-5" /><span className="flex-1 font-semibold">{tr('ฉบับส่ง (PDF)')}</span><ExternalLink className="soft-row-chevron" />
                 </a>
               )}
-              {!t.notebookUrl && !t.notebookSubmitUrl && <p className="soft-card-note">ยังไม่มีลิงก์เล่ม {askCoach}</p>}
+              {!t.notebookUrl && !t.notebookSubmitUrl && <p className="soft-card-note">{tr('ยังไม่มีลิงก์เล่ม {0}', askCoach)}</p>}
             </div>
           </LiffSection>
         )}

@@ -18,6 +18,7 @@ import { PARENT_PALETTE, PARENT_RING } from '@/components/ui/parent-badge'
 import { studentColor } from '@/components/ui/student-badge'
 import { Tooltip } from '@/components/ui/tooltip'
 import { useStudentPhotoUrl } from '@/lib/student-photos'
+import { tr } from '@/lib/i18n/core'
 
 type Size = keyof typeof PERSON_SIZES
 
@@ -40,7 +41,7 @@ export function ParentInfo({
   avatar?: boolean
   className?: string
 }) {
-  const label = name?.trim() || 'ไม่ระบุชื่อ'
+  const label = name?.trim() || tr('ไม่ระบุชื่อ')
   const s = PERSON_SIZES[size]
   const nameEl = <span className="truncate font-medium text-gray-900 dark:text-gray-100">{label}</span>
   const detail = (show.includes('phone') && phone) || (show.includes('line') && lineLinked)
@@ -59,7 +60,7 @@ export function ParentInfo({
               </a>
             )}
             {show.includes('line') && lineLinked && (
-              <Tooltip label="ผูก LINE แล้ว"><MessageCircle className="h-4 w-4 text-green-600" /></Tooltip>
+              <Tooltip label={tr('ผูก LINE แล้ว')}><MessageCircle className="h-4 w-4 text-green-600" /></Tooltip>
             )}
           </div>
         )}
@@ -113,15 +114,15 @@ export function StudentInfo({
   href?: string
   className?: string
 }) {
-  const name = student.name?.trim() || student.nickname?.trim() || 'ไม่ระบุชื่อ'
+  const name = student.name?.trim() || student.nickname?.trim() || tr('ไม่ระบุชื่อ')
   const nick = show.includes('nickname') && student.nickname?.trim() && student.nickname.trim() !== name ? student.nickname.trim() : null
   const age = show.includes('age') ? ageOf(student.birthdate) : null
   const school = show.includes('school') ? student.schoolName?.trim() : null
   const grade = show.includes('grade') ? shortGrade(student.gradeLevel) : null
-  const gender = show.includes('gender') ? (student.gender === 'M' ? 'ชาย' : student.gender === 'F' ? 'หญิง' : null) : null
+  const gender = show.includes('gender') ? (student.gender === 'M' ? tr('ชาย') : student.gender === 'F' ? tr('หญิง') : null) : null
   // grade before school: school names are long and the line truncates at the end
   const flip = nicknameFirst && !!nick
-  const meta = [flip ? name : null, gender, age != null ? `${age} ปี` : null, grade, school].filter(Boolean).join(' · ')
+  const meta = [flip ? name : null, gender, age != null ? tr('{0} ปี', age) : null, grade, school].filter(Boolean).join(' · ')
   const s = PERSON_SIZES[size]
   const photo = useStudentPhotoUrl(student.imageUrl)
   const title = (

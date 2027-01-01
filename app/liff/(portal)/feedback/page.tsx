@@ -19,6 +19,7 @@ import { getLiffCache, setLiffCache } from '@/lib/line/liff-cache'
 import { kidName } from '@/lib/line/kid-name'
 import { shareToLine } from '@/lib/line/share'
 import { thaiDateLabel } from '@/lib/format'
+import { tr } from '@/lib/i18n/parent'
 import { toast } from 'sonner'
 
 interface Work {
@@ -59,7 +60,7 @@ export default function WorkPage() {
     } catch (error) {
       console.error('Error loading feedback:', error)
       setFailed(true)
-      toast.error('โหลดผลงานไม่สำเร็จ')
+      toast.error(tr('โหลดผลงานไม่สำเร็จ'))
     }
   }, [userId, cacheKey])
 
@@ -78,18 +79,18 @@ export default function WorkPage() {
   const works = ofKid.filter((f) => subject === 'all' || f.subjectName === subject)
 
   const share = (w: Work) => shareToLine(liff, {
-    text: [`ผลงานของ${kidName(w.studentName)} · ${w.subjectName}`, w.feedback, 'CodeLab'].filter(Boolean).join('\n'),
+    text: [tr('ผลงานของ{0} · {1}', kidName(w.studentName), w.subjectName), w.feedback, 'CodeLab'].filter(Boolean).join('\n'),
     images: w.photos,
-    sent: 'แชร์ผลงานแล้ว',
+    sent: tr('แชร์ผลงานแล้ว'),
   })
 
   return (
     <>
-      <LiffPageHeader title="ผลงาน" action={<ProfileButton />} />
+      <LiffPageHeader title={tr('ผลงาน')} action={<ProfileButton />} />
       <div className="liff-body">
         {!data ? (
           failed
-            ? <p className="soft-card soft-card-note">โหลดข้อมูลไม่สำเร็จ ลองดึงหน้าลงเพื่อโหลดใหม่</p>
+            ? <p className="soft-card soft-card-note">{tr('โหลดข้อมูลไม่สำเร็จ ลองดึงหน้าลงเพื่อโหลดใหม่')}</p>
             : [0, 1].map((i) => <div key={i} className="soft-card space-y-3 py-4"><Skeleton className="h-48 w-full" /><Skeleton className="h-6 w-40" /><Skeleton className="h-12 w-full" /></div>)
         ) : (
           <>
@@ -99,27 +100,27 @@ export default function WorkPage() {
                 value={studentId}
                 // the new kid's courses differ: a stale course would show an empty list
                 onChange={(id) => { setStudentId(id); setSubject('all'); setLimit(PAGE) }}
-                allLabel="ทุกคน"
+                allLabel={tr('ทุกคน')}
               />
             )}
             {subjects.length > 1 && (
               <FormSelect
                 value={subject}
                 onValueChange={(v) => { setSubject(v); setLimit(PAGE) }}
-                options={[{ value: 'all', label: 'ทุกคอร์ส' }, ...subjects.map((s) => ({ value: s, label: s }))]}
+                options={[{ value: 'all', label: tr('ทุกคอร์ส') }, ...subjects.map((s) => ({ value: s, label: s }))]}
               />
             )}
 
-            {!works.length && <p className="soft-card soft-card-note">ครูจะส่งผลงานมาให้ดูที่นี่หลังเรียน</p>}
+            {!works.length && <p className="soft-card soft-card-note">{tr('ครูจะส่งผลงานมาให้ดูที่นี่หลังเรียน')}</p>}
 
             {works.slice(0, limit).map((w) => (
               <article key={w.id} className="soft-card overflow-hidden px-0">
                 {w.photos?.length > 0 && (
                   <div className={w.photos.length > 1 ? 'grid grid-cols-2 gap-0.5' : undefined}>
                     {w.photos.map((url, i) => (
-                      <button key={url} type="button" onClick={() => setZoom({ images: w.photos, index: i })} className="press-flat block w-full" aria-label="ดูรูปใหญ่">
+                      <button key={url} type="button" onClick={() => setZoom({ images: w.photos, index: i })} className="press-flat block w-full" aria-label={tr('ดูรูปใหญ่')}>
                         {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src={url} alt={`ผลงานของ${kidName(w.studentName)}`} loading="lazy" className="work-photo" />
+                        <img src={url} alt={tr('ผลงานของ{0}', kidName(w.studentName))} loading="lazy" className="work-photo" />
                       </button>
                     ))}
                   </div>
@@ -128,14 +129,14 @@ export default function WorkPage() {
                   <div className="flex items-start gap-2">
                     <div className="min-w-0 flex-1">
                       <h2 className="text-lg font-bold leading-snug">{w.subjectName}</h2>
-                      <p className="text-muted-foreground">ครั้งที่ {w.sessionNumber} · {thaiDateLabel(w.sessionDate)}</p>
+                      <p className="text-muted-foreground">{tr('ครั้งที่ {0} · {1}', w.sessionNumber, thaiDateLabel(w.sessionDate))}</p>
                     </div>
                     <StudentBadge name={w.studentName} size="md" />
                   </div>
                   {w.feedback && <p className="whitespace-pre-wrap">{w.feedback}</p>}
                   <div className="flex items-center justify-between gap-2">
                     <TeacherBadge name={w.teacherName} imageUrl={w.teacherImage} size="md" />
-                    <LiffMore onClick={() => share(w)}><Share2 className="size-5" />แชร์</LiffMore>
+                    <LiffMore onClick={() => share(w)}><Share2 className="size-5" />{tr('แชร์')}</LiffMore>
                   </div>
                 </div>
               </article>
@@ -152,5 +153,5 @@ export default function WorkPage() {
 }
 
 function LiffMoreButton({ onClick, left }: { onClick: () => void; left: number }) {
-  return <div className="text-center"><LiffMore onClick={onClick}>ดูอีก {left} รายการ</LiffMore></div>
+  return <div className="text-center"><LiffMore onClick={onClick}>{tr('ดูอีก {0} รายการ', left)}</LiffMore></div>
 }

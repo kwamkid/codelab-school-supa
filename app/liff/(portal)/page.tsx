@@ -13,6 +13,7 @@ import { CourseCard } from '@/components/liff/course-card'
 import { DateBlock, LiffMore, LiffRow, LiffSection, ManBand, manSrc, type ManPose } from '@/components/liff/parts'
 import { PaySheet } from '@/components/liff/pay-sheet'
 import { RenewSheet } from '@/components/liff/renew-sheet'
+import { LiffLanguageButton } from '@/components/liff/language'
 import { ProfileButton } from '@/components/liff/profile-button'
 import { TeamNext } from '@/components/liff/team-next'
 import { useFamilyCourses } from '@/hooks/useFamilyCourses'
@@ -27,6 +28,7 @@ import { upcomingEvents } from '@/lib/vex/team-view'
 import type { FamilyCourse } from '@/lib/supabase/services/liff-courses'
 import { Loading } from '@/components/ui/loading'
 import { Skeleton } from '@/components/ui/skeleton'
+import { said, tr } from '@/lib/i18n/parent'
 import { toast } from 'sonner'
 
 interface NextClass {
@@ -54,6 +56,7 @@ function Hero({ title, text, pose = 'hello', children }: { title: React.ReactNod
       <div className="liff-hero-top">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/logo-white.svg" alt="CodeLab" className="liff-hero-logo brand-white" />
+        <LiffLanguageButton className="liff-header-btn ml-auto" />
         <ProfileButton />
       </div>
       <h1 className="liff-hero-title">{title}</h1>
@@ -106,7 +109,7 @@ function Dashboard() {
         // ข้อมูลลูกเงียบ ๆ ไม่ต้องเด้งข้อความเหมือนทำอะไรผิด
         if (!res?.alreadyAccepted) {
           toast.success(
-            '🎉 ตอบรับสำเร็จ! ดูตารางเรียน แจ้งลา และดูผลการเรียนของบุตรหลานได้เลย',
+            tr('🎉 ตอบรับสำเร็จ! ดูตารางเรียน แจ้งลา และดูผลการเรียนของบุตรหลานได้เลย'),
             { duration: 6000 }
           )
           // ยังไม่มีข้อมูลติดต่อของผู้รับคนนี้ → พาไปกรอกที่หน้าโปรไฟล์
@@ -114,7 +117,7 @@ function Dashboard() {
           setTimeout(() => router.push('/liff/profile'), 1200)
         }
       } catch (e: any) {
-        toast.error(e?.message || 'ตอบรับคำเชิญไม่สำเร็จ', { duration: 6000 })
+        toast.error(said(e?.message) || tr('ตอบรับคำเชิญไม่สำเร็จ'), { duration: 6000 })
       } finally {
         const url = new URL(window.location.href)
         url.searchParams.delete('recipientInvite')
@@ -176,7 +179,7 @@ function Dashboard() {
   if (liffLoading || loading) {
     return (
       <>
-        <Hero title="สวัสดีค่ะ" />
+        <Hero title={tr('สวัสดีค่ะ')} />
         <div className="liff-body liff-hero-overlap">
           <div className="soft-card space-y-3 py-4"><Skeleton className="h-14 w-full" /><Skeleton className="h-14 w-full" /></div>
           <Skeleton className="h-7 w-32" />
@@ -190,11 +193,11 @@ function Dashboard() {
   if (!data) {
     return (
       <>
-        <Hero title="สวัสดีค่ะ" />
+        <Hero title={tr('สวัสดีค่ะ')} />
         <div className="liff-body liff-hero-overlap">
           <div className="soft-card space-y-3 py-6 text-center">
-            <p>โหลดข้อมูลไม่สำเร็จ</p>
-            <Button onClick={() => { setLoading(true); load() }}>ลองใหม่</Button>
+            <p>{tr('โหลดข้อมูลไม่สำเร็จ')}</p>
+            <Button onClick={() => { setLoading(true); load() }}>{tr('ลองใหม่')}</Button>
           </div>
         </div>
       </>
@@ -205,12 +208,12 @@ function Dashboard() {
   if (data.hasParent === false) {
     return (
       <>
-        <Hero title="ยินดีต้อนรับสู่ CodeLab" text="ลงทะเบียนก่อนเริ่มใช้งาน" />
+        <Hero title={tr('ยินดีต้อนรับสู่ CodeLab')} text={tr('ลงทะเบียนก่อนเริ่มใช้งาน')} />
         <div className="liff-body liff-hero-overlap">
           <div className="soft-card space-y-3 py-4">
-            <p>ดูตารางเรียน แจ้งลา และดูผลงานของลูกได้ในแอปนี้</p>
-            <Button size="lg" className="w-full" onClick={() => router.push('/liff/register')}><UserPlus />ลงทะเบียนใหม่</Button>
-            <Button size="lg" variant="secondary" className="w-full" onClick={() => router.push('/liff/profile')}>เคยลงทะเบียนที่สาขาแล้ว</Button>
+            <p>{tr('ดูตารางเรียน แจ้งลา และดูผลงานของลูกได้ในแอปนี้')}</p>
+            <Button size="lg" className="w-full" onClick={() => router.push('/liff/register')}><UserPlus />{tr('ลงทะเบียนใหม่')}</Button>
+            <Button size="lg" variant="secondary" className="w-full" onClick={() => router.push('/liff/profile')}>{tr('เคยลงทะเบียนที่สาขาแล้ว')}</Button>
           </div>
         </div>
       </>
@@ -218,7 +221,7 @@ function Dashboard() {
   }
 
   const today = bangkokToday()
-  const name = (profile?.displayName || data.parentName || 'ผู้ปกครอง').trim()
+  const name = (profile?.displayName || data.parentName || tr('ผู้ปกครอง')).trim()
   const nextClasses = data.nextClasses?.length ? data.nextClasses : data.nextClass ? [data.nextClass] : []
   const courses = family?.courses ?? []
   // home lessons carry the kid's name only, so the filter goes by name
@@ -241,12 +244,12 @@ function Dashboard() {
   return (
     <>
       <Hero
-        title={<>สวัสดีค่ะ<br />{name}</>}
-        text={first ? `คาบถัดไป ${daysAwayLabel(first.sessionDate.slice(0, 10), today)}` : 'ยังไม่มีคาบเรียนถัดไป'}
+        title={<>{tr('สวัสดีค่ะ')}<br />{name}</>}
+        text={first ? tr('คาบถัดไป {0}', daysAwayLabel(first.sessionDate.slice(0, 10), today)) : tr('ยังไม่มีคาบเรียนถัดไป')}
         pose={family && !live.length && ended.length ? 'cheer' : 'hello'}
       >
         {kids.length > 1 && (
-          <StudentChips onBrand options={kids.map((k) => ({ id: k, name: k }))} value={kid} onChange={setKid} allLabel="ทุกคน" className="relative mt-3" />
+          <StudentChips onBrand options={kids.map((k) => ({ id: k, name: k }))} value={kid} onChange={setKid} allLabel={tr('ทุกคน')} className="relative mt-3" />
         )}
       </Hero>
 
@@ -260,67 +263,67 @@ function Dashboard() {
                   <span className="min-w-0 flex-1 text-lg font-bold leading-snug">{n.subjectName}</span>
                   <StudentBadge name={n.studentName} size="md" />
                 </span>
-                <span className="block text-muted-foreground">{thaiWeekdayDateLabel(n.sessionDate)} {n.startTime?.slice(0, 5)}-{n.endTime?.slice(0, 5)} น.</span>
-                <span className="block text-muted-foreground">{n.branchName}{n.branchName && ' · '}ครั้งที่ {n.sessionNumber}{n.totalSessions ? `/${n.totalSessions}` : ''}</span>
+                <span className="block text-muted-foreground">{tr('{0} {1}-{2} น.', thaiWeekdayDateLabel(n.sessionDate), n.startTime?.slice(0, 5), n.endTime?.slice(0, 5))}</span>
+                <span className="block text-muted-foreground">{tr('{0}{1}ครั้งที่ {2}{3}', n.branchName, (n.branchName && ' · ') || '', n.sessionNumber, n.totalSessions ? `/${n.totalSessions}` : '')}</span>
               </span>
             </button>
           ))}
-          {!lessons.length && <p className="soft-card-note">ไม่มีคาบเรียนที่กำลังจะถึง</p>}
+          {!lessons.length && <p className="soft-card-note">{tr('ไม่มีคาบเรียนที่กำลังจะถึง')}</p>}
         </div>
 
         {/* ยังไม่ได้เพิ่มเพื่อน OA → แจ้งเตือนทาง LINE จะส่งไม่ถึง */}
         {addFriendUrl && (
           <div className="soft-card">
             <LiffRow
-              icon={MessageCircle} tone="green" title="เพิ่มเพื่อน CodeLab ใน LINE" text="ไม่อย่างนั้นแจ้งเตือนจะส่งไม่ถึง"
+              icon={MessageCircle} tone="green" title={tr('เพิ่มเพื่อน CodeLab ใน LINE')} text={tr('ไม่อย่างนั้นแจ้งเตือนจะส่งไม่ถึง')}
               onClick={() => { if (liff?.openWindow) liff.openWindow({ url: addFriendUrl, external: true }); else window.open(addFriendUrl, '_blank') }}
             />
           </div>
         )}
 
         {hasTodo && (
-          <LiffSection title="สิ่งที่ต้องทำ">
+          <LiffSection title={tr('สิ่งที่ต้องทำ')}>
             <div className="soft-card">
               {endingSoon.map((c) => (
-                <LiffRow key={c.enrollmentId} icon={GraduationCap} tone="blue" title={`คอร์ส${kidName(c.studentName)}ใกล้จบ`} text={`${c.subjectName} เหลือ ${c.remaining} ครั้ง คุยต่อคอร์สได้เลย`} onClick={() => setRenew(c)} />
+                <LiffRow key={c.enrollmentId} icon={GraduationCap} tone="blue" title={tr('คอร์ส{0}ใกล้จบ', kidName(c.studentName))} text={tr('{0} เหลือ {1} ครั้ง คุยต่อคอร์สได้เลย', c.subjectName, c.remaining)} onClick={() => setRenew(c)} />
               ))}
               {owing.map((c) => (
-                <LiffRow key={c.enrollmentId} icon={WalletMinimal} tone="red" title={`ค่าเรียนค้าง ${formatNumber(c.unpaid)} บาท`} text={`${c.subjectName} · ${kidName(c.studentName)}`} onClick={() => setPay(c)} />
+                <LiffRow key={c.enrollmentId} icon={WalletMinimal} tone="red" title={tr('ค่าเรียนค้าง {0} บาท', formatNumber(c.unpaid))} text={`${c.subjectName} · ${kidName(c.studentName)}`} onClick={() => setPay(c)} />
               ))}
               {unanswered.map(({ m, n }) => (
-                <LiffRow key={m.kidId} icon={Trophy} tone="yellow" title={`ตอบรับการแข่ง ${n} รายการ`} text={`${kidName(m.nickname)} · ทีม ${m.team.teamNumber}`} onClick={() => router.push('/liff/team?tab=events')} />
+                <LiffRow key={m.kidId} icon={Trophy} tone="yellow" title={tr('ตอบรับการแข่ง {0} รายการ', n)} text={tr('{0} · ทีม {1}', kidName(m.nickname), m.team.teamNumber)} onClick={() => router.push('/liff/team?tab=events')} />
               ))}
               {data.pendingMakeupCount > 0 && (
-                <LiffRow icon={CalendarSync} tone="violet" title={`นัดเรียนชดเชย ${data.pendingMakeupCount} ครั้ง`} text="เลือกวันที่สะดวกแล้วส่งให้แอดมิน" onClick={() => router.push('/liff/makeup')} />
+                <LiffRow icon={CalendarSync} tone="violet" title={tr('นัดเรียนชดเชย {0} ครั้ง', data.pendingMakeupCount)} text={tr('เลือกวันที่สะดวกแล้วส่งให้แอดมิน')} onClick={() => router.push('/liff/makeup')} />
               )}
             </div>
           </LiffSection>
         )}
 
         {members.map((m) => (
-          <LiffSection key={m.kidId} title={`ทีมแข่ง VEX ${m.team.teamNumber}`} action={members.length > 1 ? <StudentBadge name={m.nickname} size="md" /> : undefined}>
+          <LiffSection key={m.kidId} title={tr('ทีมแข่ง VEX {0}', m.team.teamNumber)} action={members.length > 1 ? <StudentBadge name={m.nickname} size="md" /> : undefined}>
             <TeamNext member={m} onMatch={() => router.push('/liff/team?tab=events')} onPractice={() => router.push('/liff/team?tab=practice')} />
           </LiffSection>
         ))}
 
         {live.length > 0 && (
-          <LiffSection title="คอร์สที่เรียนอยู่">
+          <LiffSection title={tr('คอร์สที่เรียนอยู่')}>
             {live.map((c) => <CourseCard key={c.enrollmentId} course={c} onOpen={() => router.push(`/liff/course/${c.enrollmentId}`)} onRenew={() => setRenew(c)} />)}
           </LiffSection>
         )}
 
         {ended.map((c) => (
           <div key={c.enrollmentId} className="space-y-2">
-            <ManBand pose="cheer" small={`${kidName(c.studentName)}เรียนจบแล้ว`} big={c.subjectName}><p>จบ {thaiDateLabel(c.endDate)}</p></ManBand>
+            <ManBand pose="cheer" small={tr('{0}เรียนจบแล้ว', kidName(c.studentName))} big={c.subjectName}><p>{tr('จบ {0}', thaiDateLabel(c.endDate))}</p></ManBand>
             <div className="flex gap-2">
-              <Button size="lg" className="flex-1" onClick={() => setRenew(c)}>คุยคอร์สถัดไป</Button>
-              <Button size="lg" variant="secondary" className="flex-1 bg-card" onClick={() => router.push(`/liff/course/${c.enrollmentId}`)}>ดูคอร์สนี้</Button>
+              <Button size="lg" className="flex-1" onClick={() => setRenew(c)}>{tr('คุยคอร์สถัดไป')}</Button>
+              <Button size="lg" variant="secondary" className="flex-1 bg-card" onClick={() => router.push(`/liff/course/${c.enrollmentId}`)}>{tr('ดูคอร์สนี้')}</Button>
             </div>
           </div>
         ))}
 
         {works.length > 0 && (
-          <LiffSection title="ผลงานล่าสุด" action={<LiffMore onClick={() => router.push('/liff/feedback')}>ดูทั้งหมด</LiffMore>}>
+          <LiffSection title={tr('ผลงานล่าสุด')} action={<LiffMore onClick={() => router.push('/liff/feedback')}>{tr('ดูทั้งหมด')}</LiffMore>}>
             {works.map((w) => (
               <button key={w.studentId} type="button" onClick={() => router.push('/liff/feedback')} className="soft-card press-flat flex w-full overflow-hidden px-0 text-left">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -331,7 +334,7 @@ function Dashboard() {
                     {!kid && <StudentBadge name={w.studentName} />}
                   </span>
                   {w.feedback && <span className="line-clamp-2 text-muted-foreground">{w.feedback}</span>}
-                  <span className="block text-muted-foreground">ครั้งที่ {w.number} · {thaiDateLabel(w.date)}</span>
+                  <span className="block text-muted-foreground">{tr('ครั้งที่ {0} · {1}', w.number, thaiDateLabel(w.date))}</span>
                 </span>
               </button>
             ))}

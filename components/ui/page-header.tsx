@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { ArrowLeft, LucideIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
+import { tr } from '@/lib/i18n/core'
 
 interface PageHeaderProps {
   title: string
@@ -30,7 +31,7 @@ export function PageHeader({ title, description, icon: Icon, iconColor = 'text-b
       <div className="page-header-main">
         {backHref && (
           <Button asChild variant="ghost" size="icon" className="page-header-back shrink-0 -ml-2">
-            <Link href={backHref} aria-label="ย้อนกลับ">
+            <Link href={backHref} aria-label={tr('ย้อนกลับ')}>
               <ArrowLeft className="h-5 w-5" />
             </Link>
           </Button>

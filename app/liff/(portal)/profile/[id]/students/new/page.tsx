@@ -19,14 +19,15 @@ import { useForm, Controller } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { DateRangePicker } from '@/components/ui/date-range-picker'
 import { useLiff } from '@/components/liff/liff-provider'
+import { said, tr } from '@/lib/i18n/parent'
 
 // Form schema
 const formSchema = z.object({
-  name: z.string().min(1, 'กรุณาระบุชื่อ-นามสกุล'),
+  name: z.string().min(1, tr('กรุณาระบุชื่อ-นามสกุล')),
   nameEn: z.string().optional(),
-  nickname: z.string().min(1, 'กรุณาระบุชื่อเล่น'),
-  birthdate: z.string().min(1, 'กรุณาเลือกวันเกิด'),
-  gender: z.enum(['M', 'F'], { required_error: 'กรุณาเลือกเพศ' }),
+  nickname: z.string().min(1, tr('กรุณาระบุชื่อเล่น')),
+  birthdate: z.string().min(1, tr('กรุณาเลือกวันเกิด')),
+  gender: z.enum(['M', 'F'], { required_error: tr('กรุณาเลือกเพศ') }),
   gradeLevel: z.string().optional(),
   schoolName: z.string().optional(),
   allergies: z.string().optional(),
@@ -81,12 +82,12 @@ function AddStudentContent() {
         },
       })
 
-      toast.success('เพิ่มข้อมูลนักเรียนเรียบร้อย')
+      toast.success(tr('เพิ่มข้อมูลนักเรียนเรียบร้อย'))
       router.push('/liff/profile')
 
     } catch (error: any) {
       console.error('Error saving:', error)
-      toast.error(error?.message || 'เกิดข้อผิดพลาดในการบันทึก')
+      toast.error(said(error?.message) || tr('เกิดข้อผิดพลาดในการบันทึก'))
     } finally {
       setSaving(false)
     }
@@ -103,7 +104,7 @@ function AddStudentContent() {
   return (
     <div className="min-h-screen">
       {/* Header */}
-      <LiffPageHeader title="เพิ่มข้อมูลนักเรียน" onBack={() => router.push('/liff/profile')} />
+      <LiffPageHeader title={tr('เพิ่มข้อมูลนักเรียน')} onBack={() => router.push('/liff/profile')} />
 
       <form onSubmit={handleSubmit(onSubmit)} className="p-4 space-y-4">
         {/* Basic Information */}
@@ -111,19 +112,19 @@ function AddStudentContent() {
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <User className="h-5 w-5" />
-              ข้อมูลพื้นฐาน
+              {tr('ข้อมูลพื้นฐาน')}
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
             <div>
-              <Label htmlFor="name">ชื่อ-นามสกุล *</Label>
+              <Label htmlFor="name">{tr('ชื่อ-นามสกุล *')}</Label>
               <Controller
                 name="name"
                 control={control}
                 render={({ field }) => (
                   <Input
                     id="name"
-                    placeholder="ระบุชื่อ-นามสกุลภาษาไทย"
+                    placeholder={tr('ระบุชื่อ-นามสกุลภาษาไทย')}
                     value={field.value || ''}
                     onChange={field.onChange}
                     onBlur={field.onBlur}
@@ -136,14 +137,14 @@ function AddStudentContent() {
             </div>
 
             <div>
-              <Label htmlFor="nameEn">ชื่อ-นามสกุล (ภาษาอังกฤษ)</Label>
+              <Label htmlFor="nameEn">{tr('ชื่อ-นามสกุล (ภาษาอังกฤษ)')}</Label>
               <Controller
                 name="nameEn"
                 control={control}
                 render={({ field }) => (
                   <Input
                     id="nameEn"
-                    placeholder="เช่น Somchai Jaidee"
+                    placeholder={tr('เช่น Somchai Jaidee')}
                     value={field.value || ''}
                     onChange={field.onChange}
                     onBlur={field.onBlur}
@@ -151,20 +152,20 @@ function AddStudentContent() {
                 )}
               />
               <p className="text-sm text-muted-foreground mt-1">
-                ใช้สำหรับออกใบประกาศนียบัตร (ไม่บังคับ)
+                {tr('ใช้สำหรับออกใบประกาศนียบัตร (ไม่บังคับ)')}
               </p>
             </div>
 
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <Label htmlFor="nickname">ชื่อเล่น *</Label>
+                <Label htmlFor="nickname">{tr('ชื่อเล่น *')}</Label>
                 <Controller
                   name="nickname"
                   control={control}
                   render={({ field }) => (
                     <Input
                       id="nickname"
-                      placeholder="ชื่อเล่น"
+                      placeholder={tr('ชื่อเล่น')}
                       value={field.value || ''}
                       onChange={field.onChange}
                       onBlur={field.onBlur}
@@ -177,7 +178,7 @@ function AddStudentContent() {
               </div>
 
               <div>
-                <Label htmlFor="gender">เพศ *</Label>
+                <Label htmlFor="gender">{tr('เพศ *')}</Label>
                 <Controller
                   name="gender"
                   control={control}
@@ -187,11 +188,11 @@ function AddStudentContent() {
                       onValueChange={field.onChange}
                     >
                       <SelectTrigger>
-                        <SelectValue placeholder="เลือกเพศ" />
+                        <SelectValue placeholder={tr('เลือกเพศ')} />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="M">ชาย</SelectItem>
-                        <SelectItem value="F">หญิง</SelectItem>
+                        <SelectItem value="M">{tr('ชาย')}</SelectItem>
+                        <SelectItem value="F">{tr('หญิง')}</SelectItem>
                       </SelectContent>
                     </Select>
                   )}
@@ -203,7 +204,7 @@ function AddStudentContent() {
             </div>
 
             <div>
-              <Label htmlFor="birthdate">วันเกิด *</Label>
+              <Label htmlFor="birthdate">{tr('วันเกิด *')}</Label>
               <Controller
                 name="birthdate"
                 control={control}
@@ -214,7 +215,7 @@ function AddStudentContent() {
                     onChange={(date) => field.onChange(date || '')}
                     maxDate={new Date()}
                     minDate={minDate}
-                    placeholder="เลือกวันที่"
+                    placeholder={tr('เลือกวันที่')}
                   />
                 )}
               />
@@ -230,12 +231,12 @@ function AddStudentContent() {
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <School className="h-5 w-5" />
-              ข้อมูลการศึกษา
+              {tr('ข้อมูลการศึกษา')}
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
             <div>
-              <Label htmlFor="schoolName">โรงเรียน</Label>
+              <Label htmlFor="schoolName">{tr('โรงเรียน')}</Label>
               <Controller
                 name="schoolName"
                 control={control}
@@ -243,14 +244,14 @@ function AddStudentContent() {
                   <SchoolNameCombobox
                     value={field.value || ''}
                     onChange={field.onChange}
-                    placeholder="ชื่อโรงเรียน (ไม่บังคับ)"
+                    placeholder={tr('ชื่อโรงเรียน (ไม่บังคับ)')}
                   />
                 )}
               />
             </div>
             
             <div>
-              <Label htmlFor="gradeLevel">ระดับชั้น</Label>
+              <Label htmlFor="gradeLevel">{tr('ระดับชั้น')}</Label>
               <Controller
                 name="gradeLevel"
                 control={control}
@@ -258,12 +259,12 @@ function AddStudentContent() {
                   <GradeLevelCombobox
                     value={field.value || ''}
                     onChange={field.onChange}
-                    placeholder="เลือกหรือพิมพ์ระดับชั้น..."
+                    placeholder={tr('เลือกหรือพิมพ์ระดับชั้น...')}
                   />
                 )}
               />
               <p className="text-xs text-gray-500 mt-1">
-                เริ่มพิมพ์เพื่อค้นหา เช่น "ป", "ประถม", "Grade", "Year"
+                {tr('เริ่มพิมพ์เพื่อค้นหา เช่น "ป", "ประถม", "Grade", "Year"')}
               </p>
             </div>
           </CardContent>
@@ -274,19 +275,19 @@ function AddStudentContent() {
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <AlertCircle className="h-5 w-5" />
-              ข้อมูลสุขภาพและฉุกเฉิน
+              {tr('ข้อมูลสุขภาพและฉุกเฉิน')}
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
             <div>
-              <Label htmlFor="allergies">ประวัติการแพ้</Label>
+              <Label htmlFor="allergies">{tr('ประวัติการแพ้')}</Label>
               <Controller
                 name="allergies"
                 control={control}
                 render={({ field }) => (
                   <Textarea
                     id="allergies"
-                    placeholder="ระบุอาหาร/ยา/สิ่งที่แพ้ (ถ้ามี)"
+                    placeholder={tr('ระบุอาหาร/ยา/สิ่งที่แพ้ (ถ้ามี)')}
                     rows={3}
                     value={field.value || ''}
                     onChange={field.onChange}
@@ -297,14 +298,14 @@ function AddStudentContent() {
             </div>
 
             <div>
-              <Label htmlFor="specialNeeds">ข้อควรระวังพิเศษ</Label>
+              <Label htmlFor="specialNeeds">{tr('ข้อควรระวังพิเศษ')}</Label>
               <Controller
                 name="specialNeeds"
                 control={control}
                 render={({ field }) => (
                   <Textarea
                     id="specialNeeds"
-                    placeholder="โรคประจำตัว หรือข้อควรระวังอื่นๆ (ถ้ามี)"
+                    placeholder={tr('โรคประจำตัว หรือข้อควรระวังอื่นๆ (ถ้ามี)')}
                     rows={3}
                     value={field.value || ''}
                     onChange={field.onChange}
@@ -316,14 +317,14 @@ function AddStudentContent() {
 
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <Label htmlFor="emergencyContact">ผู้ติดต่อฉุกเฉิน</Label>
+                <Label htmlFor="emergencyContact">{tr('ผู้ติดต่อฉุกเฉิน')}</Label>
                 <Controller
                   name="emergencyContact"
                   control={control}
                   render={({ field }) => (
                     <Input
                       id="emergencyContact"
-                      placeholder="ชื่อผู้ติดต่อ"
+                      placeholder={tr('ชื่อผู้ติดต่อ')}
                       value={field.value || ''}
                       onChange={field.onChange}
                       onBlur={field.onBlur}
@@ -333,7 +334,7 @@ function AddStudentContent() {
               </div>
 
               <div>
-                <Label htmlFor="emergencyPhone">เบอร์ฉุกเฉิน</Label>
+                <Label htmlFor="emergencyPhone">{tr('เบอร์ฉุกเฉิน')}</Label>
                 <Controller
                   name="emergencyPhone"
                   control={control}
@@ -363,10 +364,10 @@ function AddStudentContent() {
             {saving ? (
               <>
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                กำลังบันทึก...
+                {tr('กำลังบันทึก...')}
               </>
             ) : (
-              'เพิ่มนักเรียน'
+              tr('เพิ่มนักเรียน')
             )}
           </Button>
           <Button
@@ -375,7 +376,7 @@ function AddStudentContent() {
             onClick={() => router.push('/liff/profile')}
             disabled={saving}
           >
-            ยกเลิก
+            {tr('ยกเลิก')}
           </Button>
         </div>
       </form>

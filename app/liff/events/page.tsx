@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import { SectionLoading } from '@/components/ui/loading';
 import { formatDate } from '@/lib/utils';
+import { tr } from '@/lib/i18n/parent'
 import Image from 'next/image';
 
 function LiffEventsContent() {
@@ -77,7 +78,7 @@ function LiffEventsContent() {
       'parent-meeting': 'Parent Meeting',
       'showcase': 'Showcase',
       'workshop': 'Workshop',
-      'other': 'อื่นๆ'
+      'other': tr('อื่นๆ')
     };
     return types[type] || type;
   };
@@ -89,7 +90,7 @@ function LiffEventsContent() {
   if (loading) {
     return (
       <div className="flex items-center justify-center min-h-screen">
-        <SectionLoading text="กำลังโหลดข้อมูล..." />
+        <SectionLoading text={tr('กำลังโหลดข้อมูล...')} />
       </div>
     );
   }
@@ -109,7 +110,7 @@ function LiffEventsContent() {
             >
               <ChevronLeft className="h-5 w-5" />
             </Button>
-            <h1 className="text-xl font-bold">Events & กิจกรรม</h1>
+            <h1 className="text-xl font-bold">{tr('Events & กิจกรรม')}</h1>
           </div>
         </div>
       ) : (
@@ -118,7 +119,7 @@ function LiffEventsContent() {
           <div className="p-4">
             <div className="flex items-center gap-2">
               <Sparkles className="h-6 w-6 text-purple-600" />
-              <h1 className="text-xl font-bold">Events & กิจกรรม</h1>
+              <h1 className="text-xl font-bold">{tr('Events & กิจกรรม')}</h1>
             </div>
           </div>
         </div>
@@ -132,10 +133,10 @@ function LiffEventsContent() {
               <CardContent className="text-center py-12">
                 <CalendarX className="h-12 w-12 text-gray-300 mx-auto mb-4" />
                 <h3 className="text-lg font-medium text-gray-900 mb-2">
-                  ไม่มีงานที่กำลังจะมาถึง
+                  {tr('ไม่มีงานที่กำลังจะมาถึง')}
                 </h3>
                 <p className="text-gray-600">
-                  เราจะแจ้งให้คุณทราบเมื่อมีงานใหม่
+                  {tr('เราจะแจ้งให้คุณทราบเมื่อมีงานใหม่')}
                 </p>
               </CardContent>
             </Card>
@@ -189,7 +190,7 @@ function LiffEventsContent() {
                           className="inline-flex items-center gap-1 text-xs bg-blue-50 text-blue-600 px-2 py-0.5 rounded-full hover:bg-blue-100 flex-shrink-0"
                         >
                           <MapPin className="h-3 w-3" />
-                          แผนที่
+                          {tr('แผนที่')}
                         </a>
                       )}
                     </div>
@@ -199,7 +200,7 @@ function LiffEventsContent() {
                       <div className="space-y-2">
                         <p className="text-sm font-medium flex items-center gap-1">
                           <Calendar className="h-4 w-4" />
-                          รอบเวลา ({schedules.length} รอบ)
+                          {tr('รอบเวลา ({0} รอบ)', schedules.length)}
                         </p>
                         <div className={`grid gap-2 ${schedules.length >= 2 ? 'grid-cols-2' : 'grid-cols-1'}`}>
                           {schedules.slice(0, 4).map((schedule) => {
@@ -207,15 +208,15 @@ function LiffEventsContent() {
                               Object.values(schedule.attendeesByBranch).reduce((sum, count) => sum + count, 0);
 
                             return (
-                              <div key={schedule.id} className="text-xs bg-gray-50 p-2 rounded flex justify-between items-center gap-1">
-                                <span className="truncate">
+                              <div key={schedule.id} className="text-xs bg-gray-50 p-2 rounded flex flex-wrap justify-between items-center gap-1">
+                                <span>
                                   {formatDate(schedule.date, 'short')} {schedule.startTime?.substring(0, 5)}-{schedule.endTime?.substring(0, 5)}
                                 </span>
                                 <Badge
                                   variant={available > 0 ? "outline" : "secondary"}
                                   className="text-xs flex-shrink-0"
                                 >
-                                  {available > 0 ? `${available} ที่ว่าง` : 'เต็ม'}
+                                  {available > 0 ? tr('{0} ที่ว่าง', available) : tr('เต็ม')}
                                 </Badge>
                               </div>
                             );
@@ -223,7 +224,7 @@ function LiffEventsContent() {
                         </div>
                         {schedules.length > 4 && (
                           <p className="text-xs text-gray-500 text-center">
-                            และอีก {schedules.length - 4} รอบ
+                            {tr('และอีก {0} รอบ', schedules.length - 4)}
                           </p>
                         )}
                       </div>
@@ -233,18 +234,18 @@ function LiffEventsContent() {
                     <div className="pt-2 border-t">
                       <div className="flex justify-between items-center text-sm">
                         <div>
-                          <p className="text-gray-500">รับลงทะเบียน</p>
+                          <p className="text-gray-500">{tr('รับลงทะเบียน')}</p>
                           <p className="font-medium">
                             {formatDate(event.registrationStartDate, 'short')} - {formatDate(event.registrationEndDate, 'short')}
                           </p>
                         </div>
                         {isOpen ? (
                           <Badge className="bg-green-100 text-green-700">
-                            เปิดรับสมัคร
+                            {tr('เปิดรับสมัคร')}
                           </Badge>
                         ) : (
                           <Badge variant="secondary">
-                            ปิดรับสมัคร
+                            {tr('ปิดรับสมัคร')}
                           </Badge>
                         )}
                       </div>
@@ -256,7 +257,7 @@ function LiffEventsContent() {
                         className="w-full bg-red-500 hover:bg-red-600"
                         onClick={() => handleRegister(event.id)}
                       >
-                        ลงทะเบียน
+                        {tr('ลงทะเบียน')}
                         <ChevronRight className="h-4 w-4 ml-1" />
                       </Button>
                     )}

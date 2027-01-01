@@ -6,6 +6,7 @@ import { initializeLiff } from '@/lib/line/liff-client'
 import { Loading } from '@/components/ui/loading'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
+import { said, tr } from '@/lib/i18n/parent'
 import { AlertCircle } from 'lucide-react'
 
 // Define Profile type based on LIFF documentation
@@ -149,17 +150,17 @@ export function LiffProvider({ children, requireLogin = false, liffId, externalB
               <div className="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center">
                 <AlertCircle className="h-8 w-8 text-red-600" />
               </div>
-              <h2 className="text-lg font-semibold">เกิดข้อผิดพลาด</h2>
+              <h2 className="text-lg font-semibold">{tr('เกิดข้อผิดพลาด')}</h2>
               <p className="text-sm text-gray-600">
                 {error.message === 'Failed to initialize LIFF' 
-                  ? 'ไม่สามารถเริ่มต้นระบบได้ กรุณาลองใหม่อีกครั้ง' 
-                  : error.message}
+                  ? tr('ไม่สามารถเริ่มต้นระบบได้ กรุณาลองใหม่อีกครั้ง') 
+                  : said(error.message)}
               </p>
               <Button 
                 onClick={() => window.location.reload()}
                 className="bg-red-600 hover:bg-red-700"
               >
-                ลองใหม่
+                {tr('ลองใหม่')}
               </Button>
             </div>
           </CardContent>

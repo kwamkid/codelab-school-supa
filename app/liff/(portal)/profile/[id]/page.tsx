@@ -18,15 +18,16 @@ import { useForm, Controller } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Loading } from '@/components/ui/loading'
 import { ProvinceCombobox } from '@/components/ui/province-combobox'
+import { tr } from '@/lib/i18n/parent'
 
 // Thai provinces data - removed (using ProvinceCombobox instead)
 
 // Form schema
 const formSchema = z.object({
-  displayName: z.string().min(1, 'กรุณาระบุชื่อ-นามสกุล'),
-  phone: z.string().regex(/^[0-9]{10}$/, 'เบอร์โทรต้องเป็นตัวเลข 10 หลัก'),
-  emergencyPhone: z.string().regex(/^[0-9]{10}$/, 'เบอร์โทรต้องเป็นตัวเลข 10 หลัก').optional().or(z.literal('')),
-  email: z.string().email('รูปแบบอีเมลไม่ถูกต้อง').optional().or(z.literal('')),
+  displayName: z.string().min(1, tr('กรุณาระบุชื่อ-นามสกุล')),
+  phone: z.string().regex(/^[0-9]{10}$/, tr('เบอร์โทรต้องเป็นตัวเลข 10 หลัก')),
+  emergencyPhone: z.string().regex(/^[0-9]{10}$/, tr('เบอร์โทรต้องเป็นตัวเลข 10 หลัก')).optional().or(z.literal('')),
+  email: z.string().email(tr('รูปแบบอีเมลไม่ถูกต้อง')).optional().or(z.literal('')),
   preferredBranchId: z.string().optional(),
   address: z.object({
     houseNumber: z.string().optional(),
@@ -34,7 +35,7 @@ const formSchema = z.object({
     subDistrict: z.string().optional(),
     district: z.string().optional(),
     province: z.string().optional(),
-    postalCode: z.string().regex(/^[0-9]{5}$/, 'รหัสไปรษณีย์ต้องเป็นตัวเลข 5 หลัก').optional().or(z.literal('')),
+    postalCode: z.string().regex(/^[0-9]{5}$/, tr('รหัสไปรษณีย์ต้องเป็นตัวเลข 5 หลัก')).optional().or(z.literal('')),
   })
 })
 
@@ -105,7 +106,7 @@ function EditParentProfileContent() {
       const parent = res.parent && res.parent.id === parentId ? res.parent : null
       
       if (!parent) {
-        toast.error('ไม่พบข้อมูล')
+        toast.error(tr('ไม่พบข้อมูล'))
         navigateBack()
         return
       }
@@ -136,7 +137,7 @@ function EditParentProfileContent() {
       
     } catch (error) {
       console.error('Error loading data:', error)
-      toast.error('เกิดข้อผิดพลาดในการโหลดข้อมูล')
+      toast.error(tr('เกิดข้อผิดพลาดในการโหลดข้อมูล'))
     } finally {
       setLoading(false)
     }
@@ -186,12 +187,12 @@ function EditParentProfileContent() {
         lineUserId: profile?.userId,
       })
 
-      toast.success('บันทึกข้อมูลเรียบร้อย')
+      toast.success(tr('บันทึกข้อมูลเรียบร้อย'))
       navigateBack()
       
     } catch (error) {
       console.error('Error saving:', error)
-      toast.error('เกิดข้อผิดพลาดในการบันทึก')
+      toast.error(tr('เกิดข้อผิดพลาดในการบันทึก'))
     } finally {
       setSaving(false)
     }
@@ -204,7 +205,7 @@ function EditParentProfileContent() {
   return (
     <div className="min-h-screen">
       {/* Header */}
-      <LiffPageHeader title="แก้ไขข้อมูลผู้ปกครอง" onBack={navigateBack} />
+      <LiffPageHeader title={tr('แก้ไขข้อมูลผู้ปกครอง')} onBack={navigateBack} />
 
       <div className="p-4 space-y-4">
         {/* Personal Information */}
@@ -212,12 +213,12 @@ function EditParentProfileContent() {
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <User className="h-5 w-5" />
-              ข้อมูลส่วนตัว
+              {tr('ข้อมูลส่วนตัว')}
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
             <div>
-              <Label htmlFor="displayName">ชื่อ-นามสกุล *</Label>
+              <Label htmlFor="displayName">{tr('ชื่อ-นามสกุล *')}</Label>
               <Controller
                 name="displayName"
                 control={control}
@@ -225,7 +226,7 @@ function EditParentProfileContent() {
                   <Input
                     {...field}
                     id="displayName"
-                    placeholder="ระบุชื่อ-นามสกุล"
+                    placeholder={tr('ระบุชื่อ-นามสกุล')}
                   />
                 )}
               />
@@ -236,7 +237,7 @@ function EditParentProfileContent() {
 
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <Label htmlFor="phone">เบอร์โทรศัพท์ *</Label>
+                <Label htmlFor="phone">{tr('เบอร์โทรศัพท์ *')}</Label>
                 <Controller
                   name="phone"
                   control={control}
@@ -255,7 +256,7 @@ function EditParentProfileContent() {
               </div>
 
               <div>
-                <Label htmlFor="emergencyPhone">เบอร์ฉุกเฉิน</Label>
+                <Label htmlFor="emergencyPhone">{tr('เบอร์ฉุกเฉิน')}</Label>
                 <Controller
                   name="emergencyPhone"
                   control={control}
@@ -275,7 +276,7 @@ function EditParentProfileContent() {
             </div>
 
             <div>
-              <Label htmlFor="email">อีเมล</Label>
+              <Label htmlFor="email">{tr('อีเมล')}</Label>
               <Controller
                 name="email"
                 control={control}
@@ -300,13 +301,13 @@ function EditParentProfileContent() {
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <MapPin className="h-5 w-5" />
-              ที่อยู่ (ไม่บังคับ)
+              {tr('ที่อยู่ (ไม่บังคับ)')}
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <Label htmlFor="houseNumber">บ้านเลขที่</Label>
+                <Label htmlFor="houseNumber">{tr('บ้านเลขที่')}</Label>
                 <Controller
                   name="address.houseNumber"
                   control={control}
@@ -321,7 +322,7 @@ function EditParentProfileContent() {
               </div>
 
               <div>
-                <Label htmlFor="street">ถนน</Label>
+                <Label htmlFor="street">{tr('ถนน')}</Label>
                 <Controller
                   name="address.street"
                   control={control}
@@ -329,7 +330,7 @@ function EditParentProfileContent() {
                     <Input
                       {...field}
                       id="street"
-                      placeholder="ถนนสุขุมวิท"
+                      placeholder={tr('ถนนสุขุมวิท')}
                     />
                   )}
                 />
@@ -338,7 +339,7 @@ function EditParentProfileContent() {
 
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <Label htmlFor="subDistrict">แขวง/ตำบล</Label>
+                <Label htmlFor="subDistrict">{tr('แขวง/ตำบล')}</Label>
                 <Controller
                   name="address.subDistrict"
                   control={control}
@@ -346,14 +347,14 @@ function EditParentProfileContent() {
                     <Input
                       {...field}
                       id="subDistrict"
-                      placeholder="คลองตัน"
+                      placeholder={tr('คลองตัน')}
                     />
                   )}
                 />
               </div>
 
               <div>
-                <Label htmlFor="district">เขต/อำเภอ</Label>
+                <Label htmlFor="district">{tr('เขต/อำเภอ')}</Label>
                 <Controller
                   name="address.district"
                   control={control}
@@ -361,7 +362,7 @@ function EditParentProfileContent() {
                     <Input
                       {...field}
                       id="district"
-                      placeholder="คลองเตย"
+                      placeholder={tr('คลองเตย')}
                     />
                   )}
                 />
@@ -370,16 +371,16 @@ function EditParentProfileContent() {
 
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <Label htmlFor="province">จังหวัด</Label>
+                <Label htmlFor="province">{tr('จังหวัด')}</Label>
                 <ProvinceCombobox
                   value={watch('address.province') || ''}
                   onChange={(value) => setValue('address.province', value)}
-                  placeholder="เลือกหรือค้นหาจังหวัด..."
+                  placeholder={tr('เลือกหรือค้นหาจังหวัด...')}
                 />
               </div>
 
               <div>
-                <Label htmlFor="postalCode">รหัสไปรษณีย์</Label>
+                <Label htmlFor="postalCode">{tr('รหัสไปรษณีย์')}</Label>
                 <Controller
                   name="address.postalCode"
                   control={control}
@@ -405,7 +406,7 @@ function EditParentProfileContent() {
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <School className="h-5 w-5" />
-              สาขาที่สะดวก
+              {tr('สาขาที่สะดวก')}
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -414,10 +415,10 @@ function EditParentProfileContent() {
               onValueChange={(value) => setValue('preferredBranchId', value === 'none' ? '' : value)}
             >
               <SelectTrigger>
-                <SelectValue placeholder="เลือกสาขา" />
+                <SelectValue placeholder={tr('เลือกสาขา')} />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="none">ไม่ระบุ</SelectItem>
+                <SelectItem value="none">{tr('ไม่ระบุ')}</SelectItem>
                 {branches.map((branch) => (
                   <SelectItem key={branch.id} value={branch.id}>
                     {branch.name}
@@ -439,10 +440,10 @@ function EditParentProfileContent() {
             {saving ? (
               <>
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                กำลังบันทึก...
+                {tr('กำลังบันทึก...')}
               </>
             ) : (
-              'บันทึกข้อมูล'
+              tr('บันทึกข้อมูล')
             )}
           </Button>
           <Button
@@ -451,7 +452,7 @@ function EditParentProfileContent() {
             onClick={navigateBack}
             disabled={saving}
           >
-            ยกเลิก
+            {tr('ยกเลิก')}
           </Button>
         </div>
       </div>

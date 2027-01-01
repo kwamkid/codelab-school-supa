@@ -6,8 +6,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { htmlDocument } from '@/lib/html-doc'
 import { cn } from '@/lib/utils'
+import { tr } from '@/lib/i18n/core'
 
-export function HtmlFrame({ html, title = 'เนื้อหา', className }: { html: string; title?: string; className?: string }) {
+export function HtmlFrame({ html, title = tr('เนื้อหา'), className }: { html: string; title?: string; className?: string }) {
   const ref = useRef<HTMLIFrameElement>(null)
   const [height, setHeight] = useState(240)
   const fit = () => {

@@ -2,12 +2,36 @@
 // Pure + timezone-safe: date helpers take 'YYYY-MM' / 'YYYY-MM-DD' strings and
 // never build a Date from them (server runs in UTC — see memory
 // server-timezone-wall-clock), so they're safe in both server and client code.
+// The `thai…` labels follow the language of a translated page (lib/i18n): '4 ต.ค. 69' · '4 Oct 2026' · '2026年10月4日'.
+// Server and pages that are not translated: always Thai.
+
+import { shownIn, tr } from '@/lib/i18n/core'
 
 export const THAI_MONTHS_SHORT = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.']
 export const THAI_MONTHS_FULL = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม']
 
+const EN_MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+const EN_DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
+const ZH_DAYS = '日一二三四五六'
+
+/** Names in the language of the page. month: 0–11 · weekday: 0 Sunday – 6 */
+export const monthShort = (i: number) => ({ th: THAI_MONTHS_SHORT[i], en: EN_MONTHS[i].slice(0, 3), zh: `${i + 1}月` })[shownIn()]
+export const monthFull = (i: number) => ({ th: THAI_MONTHS_FULL[i], en: EN_MONTHS[i], zh: `${i + 1}月` })[shownIn()]
+export const weekdayShort = (i: number) => ({ th: THAI_WEEKDAYS_SHORT[i], en: EN_DAYS[i].slice(0, 3), zh: `周${ZH_DAYS[i]}` })[shownIn()]
+export const weekdayFull = (i: number) => ({ th: THAI_WEEKDAYS_FULL[i], en: EN_DAYS[i], zh: `星期${ZH_DAYS[i]}` })[shownIn()]
+/** 2027 → 2570 in Thai, 2027 elsewhere */
+export const yearShown = (y: number) => (shownIn() === 'th' ? y + 543 : y)
+/** 'YYYY-MM' → 'มกราคม 2570' · 'January 2027' · '2027年1月' */
+export const monthYearLabel = (ym: string) => {
+  const y = yearShown(+ym.slice(0, 4)); const m = monthFull(+ym.slice(5, 7) - 1)
+  return shownIn() === 'zh' ? `${y}年${m}` : `${m} ${y}`
+}
+/** '10:00' → '10:00 น.' · '10:00' */
+export const timeShown = (time: string) => (shownIn() === 'th' ? `${time} น.` : time)
+
 /** 'YYYY-MM' → 'ก.ค. 69' (ปี พ.ศ. 2 หลัก) */
 export function thaiMonthLabel(ym: string): string {
+  if (shownIn() !== 'th') return shownIn() === 'zh' ? monthYearLabel(ym) : `${monthShort(+ym.slice(5, 7) - 1)} ${ym.slice(0, 4)}`
   return `${THAI_MONTHS_SHORT[+ym.slice(5, 7) - 1]} ${(+ym.slice(0, 4) + 543) % 100}`
 }
 
@@ -15,13 +39,15 @@ export function thaiMonthLabel(ym: string): string {
 export function thaiDateLabel(ymd: string | null | undefined, opts: { year?: boolean } = {}): string {
   if (!ymd) return '—'
   const [y, m, d] = ymd.slice(0, 10).split('-').map(Number)
-  const base = `${d} ${THAI_MONTHS_SHORT[m - 1]}`
-  return opts.year === false ? base : `${base} ${(y + 543) % 100}`
+  if (shownIn() === 'zh') return `${opts.year === false ? '' : `${y}年`}${m}月${d}日`
+  const base = `${d} ${monthShort(m - 1)}`
+  return opts.year === false ? base : `${base} ${shownIn() === 'th' ? (y + 543) % 100 : y}`
 }
 
 /** Two 'YYYY-MM-DD' → '7–9 เม.ย. 70' · '28 มิ.ย. – 2 ก.ค. 70' */
 export function thaiDateRangeLabel(from: string, to: string, opts: { year?: boolean } = {}): string {
   if (from === to) return thaiDateLabel(from, opts)
+  if (shownIn() === 'zh') return `${thaiDateLabel(from, opts)} – ${thaiDateLabel(to, { year: opts.year !== false && from.slice(0, 4) !== to.slice(0, 4) })}`
   if (from.slice(0, 7) === to.slice(0, 7)) return `${+from.slice(8, 10)}–${thaiDateLabel(to, opts)}`
   return `${thaiDateLabel(from, { year: opts.year !== false && from.slice(0, 4) !== to.slice(0, 4) })} – ${thaiDateLabel(to, opts)}`
 }
@@ -31,7 +57,8 @@ export const THAI_WEEKDAYS_SHORT = ['อา.', 'จ.', 'อ.', 'พ.', 'พฤ.'
 /** 'YYYY-MM-DD' → 'ศ. 18 ธ.ค.' (weekday from pure calendar math, no timezone) */
 export function thaiWeekdayDateLabel(ymd: string): string {
   const [y, m, d] = ymd.slice(0, 10).split('-').map(Number)
-  return `${THAI_WEEKDAYS_SHORT[new Date(Date.UTC(y, m - 1, d)).getUTCDay()]} ${d} ${THAI_MONTHS_SHORT[m - 1]}`
+  const day = weekdayShort(new Date(Date.UTC(y, m - 1, d)).getUTCDay())
+  return shownIn() === 'zh' ? `${m}月${d}日 ${day}` : `${day} ${d} ${monthShort(m - 1)}`
 }
 
 export const THAI_WEEKDAYS_FULL = ['อาทิตย์', 'จันทร์', 'อังคาร', 'พุธ', 'พฤหัสบดี', 'ศุกร์', 'เสาร์']
@@ -39,6 +66,10 @@ export const THAI_WEEKDAYS_FULL = ['อาทิตย์', 'จันทร์'
 /** 'YYYY-MM-DD' → 'วันเสาร์ที่ 9 ม.ค.' (for sentences) */
 export function thaiFullWeekdayDateLabel(ymd: string): string {
   const [y, m, d] = ymd.slice(0, 10).split('-').map(Number)
+  if (shownIn() !== 'th') {
+    const day = weekdayFull(new Date(Date.UTC(y, m - 1, d)).getUTCDay())
+    return shownIn() === 'zh' ? `${m}月${d}日${day}` : `${day} ${d} ${monthShort(m - 1)}`
+  }
   return `วัน${THAI_WEEKDAYS_FULL[new Date(Date.UTC(y, m - 1, d)).getUTCDay()]}ที่ ${d} ${THAI_MONTHS_SHORT[m - 1]}`
 }
 
@@ -101,7 +132,7 @@ export function daysBetweenYmd(a: string, b: string): number {
 /** A coming day from today: 'วันนี้' · 'พรุ่งนี้' · 'อีก 12 วัน' */
 export function daysAwayLabel(ymd: string, today = bangkokToday()): string {
   const n = daysBetweenYmd(today, ymd)
-  return n <= 0 ? 'วันนี้' : n === 1 ? 'พรุ่งนี้' : `อีก ${n} วัน`
+  return n <= 0 ? tr('วันนี้') : n === 1 ? tr('พรุ่งนี้') : tr('อีก {0} วัน', n)
 }
 
 const thaiNumber = new Intl.NumberFormat('th-TH')

@@ -9,6 +9,7 @@ import { useEffect, useRef, useState } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { DEVICE_SIZE, DeviceFrame, type DeviceKind } from '@/components/ui/device-frame'
 import type { AppShot } from '@/lib/liff-apps'
+import { tr } from '@/lib/i18n/parent'
 
 const MAX_SCALE = 0.72
 const SHOT_SIZE: Record<DeviceKind, { width: number; height: number }> = {
@@ -128,11 +129,11 @@ export function AppTour({ name, shots, device = 'phone', below }: {
             <DeviceFrame kind={device}>
               <div className="app-tour-track h-full">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                {shots.map((s) => <img key={s.image} src={s.image} alt={`หน้าจอ ${name}: ${s.title}`} {...SHOT_SIZE[device]} />)}
+                {shots.map((s) => <img key={s.image} src={s.image} alt={tr('หน้าจอ {0}: {1}', name, s.title)} {...SHOT_SIZE[device]} />)}
               </div>
             </DeviceFrame>
-            {at > 0 && <button type="button" className="app-tour-arrow left-1" onClick={() => go(at - 1)} aria-label="ภาพก่อนหน้า"><ChevronLeft /></button>}
-            {at < last && <button type="button" className="app-tour-arrow right-1" onClick={() => go(at + 1)} aria-label="ภาพถัดไป"><ChevronRight /></button>}
+            {at > 0 && <button type="button" className="app-tour-arrow left-1" onClick={() => go(at - 1)} aria-label={tr('ภาพก่อนหน้า')}><ChevronLeft /></button>}
+            {at < last && <button type="button" className="app-tour-arrow right-1" onClick={() => go(at + 1)} aria-label={tr('ภาพถัดไป')}><ChevronRight /></button>}
           </div>
           {belowAt === 'stage' && below}
         </div>

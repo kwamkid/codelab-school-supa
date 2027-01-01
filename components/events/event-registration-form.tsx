@@ -47,9 +47,9 @@ import {
 } from 'lucide-react';
 import { DateRangePicker } from '@/components/ui/date-range-picker';
 import { SectionLoading } from '@/components/ui/loading';
+import { thaiDateLabel, timeShown } from '@/lib/format';
 import { formatDate, formatPhoneNumber, getShortDayNameEN } from '@/lib/utils';
-
-const THAI_MONTH_SHORT = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+import { said, shownIn, tr } from '@/lib/i18n/parent'
 
 const DAY_BADGE_COLORS = [
   'bg-red-100 text-red-700',       // SUN
@@ -92,12 +92,10 @@ function formatScheduleDate(date: Date): { dayName: string; rest: string; dayCla
   }
   const dayIdx = d.getDay();
   const dayName = getShortDayNameEN(dayIdx);
-  const day = d.getDate();
-  const month = THAI_MONTH_SHORT[d.getMonth()];
-  const year = String(d.getFullYear() + 543).slice(-2);
+  const ymd = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   return {
     dayName,
-    rest: `${day} ${month} ${year}`,
+    rest: shownIn() === 'zh' ? ymd.replace(/-/g, '/') : thaiDateLabel(ymd),
     dayClass: DAY_BADGE_COLORS[dayIdx],
   };
 }
@@ -194,7 +192,7 @@ export function EventRegistrationForm({ eventId, submit }: EventRegistrationForm
       const eventData = await getEvent(eventId);
       // test mode: draft events can be tried before they are published
       if (!eventData || (!isTest && eventData.status !== 'published')) {
-        toast.error('Event ไม่พร้อมให้ลงทะเบียน');
+        toast.error(tr('Event ไม่พร้อมให้ลงทะเบียน'));
         if (!isTest) router.push('/liff/events');
         return;
       }
@@ -223,7 +221,7 @@ export function EventRegistrationForm({ eventId, submit }: EventRegistrationForm
       
     } catch (error) {
       console.error('Error loading data:', error);
-      toast.error('ไม่พบกิจกรรมนี้');
+      toast.error(tr('ไม่พบกิจกรรมนี้'));
       if (!isTest) router.push('/liff/events');
     } finally {
       setLoading(false);
@@ -303,7 +301,7 @@ export function EventRegistrationForm({ eventId, submit }: EventRegistrationForm
       })));
     }
     
-    toast.success('ใช้ข้อมูลของคุณแล้ว');
+    toast.success(tr('ใช้ข้อมูลของคุณแล้ว'));
   };
 
   const handleResetData = () => {
@@ -321,7 +319,7 @@ export function EventRegistrationForm({ eventId, submit }: EventRegistrationForm
     setPhoneLookupDone(false);
     setParentData(null);
     setExistingStudents([]);
-    toast.success('รีเซ็ตข้อมูลแล้ว');
+    toast.success(tr('รีเซ็ตข้อมูลแล้ว'));
   };
 
   const handlePhoneLookup = async (phone: string) => {
@@ -398,38 +396,38 @@ export function EventRegistrationForm({ eventId, submit }: EventRegistrationForm
 
   const validateForm = (): boolean => {
     if (!selectedSchedule || !selectedBranch) {
-      toast.error('กรุณาเลือกรอบเวลาและสาขา');
+      toast.error(tr('กรุณาเลือกรอบเวลาและสาขา'));
       return false;
     }
 
     if (!contactForm.name || !contactForm.phone) {
-      toast.error('กรุณากรอกชื่อและเบอร์โทรติดต่อ');
+      toast.error(tr('กรุณากรอกชื่อและเบอร์โทรติดต่อ'));
       return false;
     }
 
     if (event?.countingMethod === 'students') {
       const selectedStudents = studentForms.filter(s => s.selected);
       if (selectedStudents.length === 0) {
-        toast.error('กรุณาเลือกนักเรียนอย่างน้อย 1 คน');
+        toast.error(tr('กรุณาเลือกนักเรียนอย่างน้อย 1 คน'));
         return false;
       }
       
       for (const student of selectedStudents) {
         if (!student.name || !student.nickname || !student.birthdate) {
-          toast.error('กรุณากรอกข้อมูลนักเรียนให้ครบถ้วน');
+          toast.error(tr('กรุณากรอกข้อมูลนักเรียนให้ครบถ้วน'));
           return false;
         }
       }
     } else if (event?.countingMethod === 'parents') {
       const validParents = parentForms.filter(p => p.name && p.phone);
       if (validParents.length === 0) {
-        toast.error('กรุณากรอกข้อมูลผู้ปกครองอย่างน้อย 1 คน');
+        toast.error(tr('กรุณากรอกข้อมูลผู้ปกครองอย่างน้อย 1 คน'));
         return false;
       }
     }
 
     if (!agreeTerms) {
-      toast.error('กรุณายอมรับเงื่อนไขการลงทะเบียน');
+      toast.error(tr('กรุณายอมรับเงื่อนไขการลงทะเบียน'));
       return false;
     }
 
@@ -512,7 +510,7 @@ export function EventRegistrationForm({ eventId, submit }: EventRegistrationForm
 
       if (submit) {
         await submit(registrationData);
-        toast.success('ลงทะเบียนสำเร็จ! (ข้อมูลทดสอบ)');
+        toast.success(tr('ลงทะเบียนสำเร็จ! (ข้อมูลทดสอบ)'));
         setTestDone(true);
         return;
       }
@@ -529,10 +527,10 @@ export function EventRegistrationForm({ eventId, submit }: EventRegistrationForm
       const result = await response.json();
       
       if (!response.ok) {
-        throw new Error(result.error || 'Failed to register');
+        throw new Error(said(result.error) || 'Failed to register');
       }
       
-      toast.success('ลงทะเบียนสำเร็จ!');
+      toast.success(tr('ลงทะเบียนสำเร็จ!'));
      
       
       // Send Flex Message if user has LINE ID
@@ -554,7 +552,7 @@ export function EventRegistrationForm({ eventId, submit }: EventRegistrationForm
             const endDateTime = new Date(calendarDate);
             endDateTime.setHours(parseInt(endHours), parseInt(endMinutes));
             
-            const googleCalendarUrl = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(event.name)}&dates=${startDateTime.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '')}Z/${endDateTime.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '')}Z&details=${encodeURIComponent(`Event: ${event.name}\n${event.description || ''}\n\nจำนวนผู้เข้าร่วม: ${registrationData.attendeeCount} คน`)}&location=${encodeURIComponent(event.location)}`;
+            const googleCalendarUrl = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(event.name)}&dates=${startDateTime.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '')}Z/${endDateTime.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '')}Z&details=${encodeURIComponent(tr('Event: {0}\n{1}\n\nจำนวนผู้เข้าร่วม: {2} คน', event.name, event.description || '', registrationData.attendeeCount))}&location=${encodeURIComponent(event.location)}`;
             
             // Send Flex Message
             await fetch('/api/line/send-flex-message', {
@@ -568,14 +566,14 @@ export function EventRegistrationForm({ eventId, submit }: EventRegistrationForm
                 data: {
                   eventName: event.name,
                   eventDate: formatDate(schedule.date, 'long'),
-                  eventTime: `${schedule.startTime} - ${schedule.endTime} น.`,
+                  eventTime: timeShown(`${schedule.startTime} - ${schedule.endTime}`),
                   location: event.location,
                   attendeeCount: registrationData.attendeeCount,
                   registrationId: result.registrationId,
                   googleCalendarUrl
                 },
                 accessToken: settings.messagingChannelAccessToken,
-                altText: `✅ ลงทะเบียน ${event.name} สำเร็จ!`
+                altText: tr('✅ ลงทะเบียน {0} สำเร็จ!', event.name)
               })
             });
           }
@@ -591,7 +589,7 @@ export function EventRegistrationForm({ eventId, submit }: EventRegistrationForm
       
     } catch (error: any) {
       console.error('Registration error:', error);
-      toast.error(error.message || 'ไม่สามารถลงทะเบียนได้');
+      toast.error(said(error.message) || tr('ไม่สามารถลงทะเบียนได้'));
     } finally {
       setSubmitting(false);
     }
@@ -628,7 +626,7 @@ export function EventRegistrationForm({ eventId, submit }: EventRegistrationForm
       'parent-meeting': 'Parent Meeting',
       'showcase': 'Showcase',
       'workshop': 'Workshop',
-      'other': 'อื่นๆ'
+      'other': tr('อื่นๆ')
     };
     return types[type] || type;
   };
@@ -636,7 +634,7 @@ export function EventRegistrationForm({ eventId, submit }: EventRegistrationForm
   if (loading) {
     return (
       <div className="flex items-center justify-center min-h-screen">
-        <SectionLoading text="กำลังโหลดข้อมูล..." />
+        <SectionLoading text={tr('กำลังโหลดข้อมูล...')} />
       </div>
     );
   }
@@ -645,9 +643,9 @@ export function EventRegistrationForm({ eventId, submit }: EventRegistrationForm
     return (
       <div className="flex flex-col items-center justify-center py-16 px-4 text-center">
         <CheckCircle className="h-16 w-16 text-green-500 mb-4" />
-        <h2 className="text-xl font-bold mb-2">ลงทะเบียนสำเร็จ!</h2>
-        <p className="text-gray-600 mb-6">รายการนี้ขึ้นในหน้ากิจกรรมพร้อมป้าย &quot;ทดสอบ&quot; ไม่นับที่นั่งและยอด</p>
-        <Button onClick={() => setTestDone(false)}>กรอกอีกครั้ง</Button>
+        <h2 className="text-xl font-bold mb-2">{tr('ลงทะเบียนสำเร็จ!')}</h2>
+        <p className="text-gray-600 mb-6">{tr('รายการนี้ขึ้นในหน้ากิจกรรมพร้อมป้าย "ทดสอบ" ไม่นับที่นั่งและยอด')}</p>
+        <Button onClick={() => setTestDone(false)}>{tr('กรอกอีกครั้ง')}</Button>
       </div>
     );
   }
@@ -658,11 +656,11 @@ export function EventRegistrationForm({ eventId, submit }: EventRegistrationForm
         <Card>
           <CardContent className="text-center py-12">
             <AlertCircle className="h-12 w-12 text-amber-500 mx-auto mb-4" />
-            <h3 className="text-lg font-medium mb-2">ไม่สามารถลงทะเบียนได้</h3>
-            <p className="text-gray-600 mb-4">Event นี้อาจปิดรับสมัครแล้วหรือเต็มแล้ว</p>
+            <h3 className="text-lg font-medium mb-2">{tr('ไม่สามารถลงทะเบียนได้')}</h3>
+            <p className="text-gray-600 mb-4">{tr('Event นี้อาจปิดรับสมัครแล้วหรือเต็มแล้ว')}</p>
             {!isTest && (
               <Button variant="outline" onClick={() => router.push('/liff/events')}>
-                กลับไปหน้า Events
+                {tr('กลับไปหน้า Events')}
               </Button>
             )}
           </CardContent>
@@ -699,7 +697,7 @@ export function EventRegistrationForm({ eventId, submit }: EventRegistrationForm
           >
             <ChevronLeft className="h-5 w-5 text-gray-600" />
           </button>
-          <h1 className="text-lg font-bold text-gray-900">ลงทะเบียน Event</h1>
+          <h1 className="text-lg font-bold text-gray-900">{tr('ลงทะเบียน Event')}</h1>
         </div>
       </div>
 
@@ -743,7 +741,7 @@ export function EventRegistrationForm({ eventId, submit }: EventRegistrationForm
                 <details className="mt-3 group">
                   <summary className="text-sm text-orange-600 font-medium cursor-pointer hover:text-orange-700 flex items-center gap-1">
                     <ChevronLeft className="h-4 w-4 -rotate-90 group-open:rotate-0 transition-transform" />
-                    ดูรายละเอียดเพิ่มเติม
+                    {tr('ดูรายละเอียดเพิ่มเติม')}
                   </summary>
                   <div className="mt-2 text-sm text-gray-600 leading-relaxed whitespace-pre-wrap border-t border-gray-100 pt-3">
                     {event.fullDescription}
@@ -772,7 +770,7 @@ export function EventRegistrationForm({ eventId, submit }: EventRegistrationForm
                         className="inline-flex items-center gap-1 text-xs bg-orange-50 text-orange-600 px-2 py-0.5 rounded-full hover:bg-orange-100 transition"
                       >
                         <MapPin className="h-3 w-3" />
-                        ดูแผนที่
+                        {tr('ดูแผนที่')}
                       </a>
                     ) : null;
                   })()}
@@ -791,7 +789,7 @@ export function EventRegistrationForm({ eventId, submit }: EventRegistrationForm
                   <CalendarDays className="h-3.5 w-3.5 text-green-600" />
                 </div>
                 <span className="text-gray-700">
-                  รับลงทะเบียน: {formatDate(event.registrationStartDate, 'short')} - {formatDate(event.registrationEndDate, 'short')}
+                  {tr('รับลงทะเบียน: {0} - {1}', formatDate(event.registrationStartDate, 'short'), formatDate(event.registrationEndDate, 'short'))}
                 </span>
               </div>
             </div>
@@ -801,15 +799,15 @@ export function EventRegistrationForm({ eventId, submit }: EventRegistrationForm
           <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-4 space-y-4">
             <h3 className="font-semibold text-gray-900 flex items-center gap-2">
               <div className="w-6 h-6 rounded-full bg-orange-500 text-white text-xs font-bold flex items-center justify-center">1</div>
-              เลือกสาขาและรอบเวลา
+              {tr('เลือกสาขาและรอบเวลา')}
             </h3>
 
             {/* Branch first */}
             <div className="space-y-1.5">
-              <Label className="text-sm font-medium text-gray-700">สาขา *</Label>
+              <Label className="text-sm font-medium text-gray-700">{tr('สาขา *')}</Label>
               <Select value={selectedBranch} onValueChange={setSelectedBranch}>
                 <SelectTrigger className="bg-gray-50 border-gray-200">
-                  <SelectValue placeholder="เลือกสาขา" />
+                  <SelectValue placeholder={tr('เลือกสาขา')} />
                 </SelectTrigger>
                 <SelectContent>
                   {branches.map(branch => (
@@ -826,10 +824,10 @@ export function EventRegistrationForm({ eventId, submit }: EventRegistrationForm
 
             {/* Schedule (after branch) */}
             <div className="space-y-1.5">
-              <Label className="text-sm font-medium text-gray-700">รอบเวลา *</Label>
+              <Label className="text-sm font-medium text-gray-700">{tr('รอบเวลา *')}</Label>
               <Select value={selectedSchedule} onValueChange={setSelectedSchedule}>
-                <SelectTrigger className="bg-gray-50 border-gray-200">
-                  <SelectValue placeholder="เลือกรอบเวลา" />
+                <SelectTrigger className="w-full min-w-0 bg-gray-50 border-gray-200">
+                  <SelectValue placeholder={tr('เลือกรอบเวลา')} />
                 </SelectTrigger>
                 <SelectContent>
                   {schedules.map(schedule => {
@@ -852,7 +850,7 @@ export function EventRegistrationForm({ eventId, submit }: EventRegistrationForm
                             </span>
                           </div>
                           <span className={`text-xs whitespace-nowrap ${available <= 2 && available > 0 ? 'text-red-600 font-semibold' : 'text-gray-500'}`}>
-                            {available <= 0 ? '(เต็ม)' : `(เหลือ ${available} ที่)`}
+                            {available <= 0 ? tr('(เต็ม)') : tr('(เหลือ {0} ที่)', available)}
                           </span>
                         </div>
                       </SelectItem>
@@ -863,7 +861,7 @@ export function EventRegistrationForm({ eventId, submit }: EventRegistrationForm
               {selectedScheduleData && availableSeats <= 2 && availableSeats > 0 && (
                 <div className="flex items-center gap-1.5 text-xs text-red-600 bg-red-50 px-3 py-1.5 rounded-lg">
                   <AlertCircle className="h-3 w-3" />
-                  เหลือที่ว่างน้อย รีบจองด่วน!
+                  {tr('เหลือที่ว่างน้อย รีบจองด่วน!')}
                 </div>
               )}
             </div>
@@ -874,13 +872,13 @@ export function EventRegistrationForm({ eventId, submit }: EventRegistrationForm
             <div className="flex justify-between items-center">
               <h3 className="font-semibold text-gray-900 flex items-center gap-2">
                 <div className="w-6 h-6 rounded-full bg-orange-500 text-white text-xs font-bold flex items-center justify-center">2</div>
-                ข้อมูลติดต่อ
+                {tr('ข้อมูลติดต่อ')}
               </h3>
               {lineProfile && parentData && (
                 <div className="flex gap-1.5">
                   <Button type="button" variant="outline" size="sm" onClick={handleUseMyData} className="text-xs h-8">
                     <UserCheck className="h-3.5 w-3.5 mr-1" />
-                    ใช้ข้อมูลของฉัน
+                    {tr('ใช้ข้อมูลของฉัน')}
                   </Button>
                   <Button type="button" variant="ghost" size="sm" onClick={handleResetData} className="h-8 w-8 p-0">
                     <RefreshCw className="h-3.5 w-3.5" />
@@ -892,12 +890,12 @@ export function EventRegistrationForm({ eventId, submit }: EventRegistrationForm
             {lineProfile && !parentData && (
               <div className="text-sm text-amber-700 bg-amber-50 p-3 rounded-xl flex items-center gap-2">
                 <AlertCircle className="h-4 w-4 flex-shrink-0" />
-                Login แล้วแต่ยังไม่ได้ลงทะเบียนในระบบ
+                {tr('Login แล้วแต่ยังไม่ได้ลงทะเบียนในระบบ')}
               </div>
             )}
 
             <div className="space-y-1.5">
-              <Label className="text-sm font-medium text-gray-700">เบอร์โทร *</Label>
+              <Label className="text-sm font-medium text-gray-700">{tr('เบอร์โทร *')}</Label>
               <div className="relative">
                 <Input
                   type="tel"
@@ -922,24 +920,24 @@ export function EventRegistrationForm({ eventId, submit }: EventRegistrationForm
               {phoneFound && (
                 <div className="flex items-center gap-2 text-sm text-green-700 bg-green-50 px-3 py-1.5 rounded-lg">
                   <CheckCircle className="h-3.5 w-3.5 flex-shrink-0" />
-                  <span>เบอร์นี้มีในระบบแล้ว — กรอกข้อมูลที่เหลือแล้วลงทะเบียนได้เลย</span>
+                  <span>{tr('เบอร์นี้มีในระบบแล้ว — กรอกข้อมูลที่เหลือแล้วลงทะเบียนได้เลย')}</span>
                 </div>
               )}
             </div>
 
             <div className="space-y-1.5">
-              <Label className="text-sm font-medium text-gray-700">ชื่อ-นามสกุล *</Label>
+              <Label className="text-sm font-medium text-gray-700">{tr('ชื่อ-นามสกุล *')}</Label>
               <Input
                 value={contactForm.name}
                 onChange={(e) => setContactForm({ ...contactForm, name: e.target.value })}
-                placeholder="ชื่อ-นามสกุล"
+                placeholder={tr('ชื่อ-นามสกุล')}
                 className="bg-gray-50 border-gray-200"
               />
             </div>
 
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <Label className="text-sm font-medium text-gray-700">อีเมล</Label>
+                <Label className="text-sm font-medium text-gray-700">{tr('อีเมล')}</Label>
                 <Input
                   type="email"
                   value={contactForm.email}
@@ -949,11 +947,11 @@ export function EventRegistrationForm({ eventId, submit }: EventRegistrationForm
                 />
               </div>
               <div className="space-y-1.5">
-                <Label className="text-sm font-medium text-gray-700">ที่อยู่</Label>
+                <Label className="text-sm font-medium text-gray-700">{tr('ที่อยู่')}</Label>
                 <Input
                   value={contactForm.address}
                   onChange={(e) => setContactForm({ ...contactForm, address: e.target.value })}
-                  placeholder="ที่อยู่สำหรับติดต่อ"
+                  placeholder={tr('ที่อยู่สำหรับติดต่อ')}
                   className="bg-gray-50 border-gray-200"
                 />
               </div>
@@ -966,8 +964,8 @@ export function EventRegistrationForm({ eventId, submit }: EventRegistrationForm
             <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-4 space-y-4">
               <h3 className="font-semibold text-gray-900 flex items-center gap-2">
                 <div className="w-6 h-6 rounded-full bg-orange-500 text-white text-xs font-bold flex items-center justify-center">3</div>
-                ข้อมูลนักเรียน
-                <Badge variant="secondary" className="ml-auto text-xs">{studentForms.filter(s => s.selected).length} คน</Badge>
+                {tr('ข้อมูลนักเรียน')}
+                <Badge variant="secondary" className="ml-auto text-xs">{tr('{0} คน', studentForms.filter(s => s.selected).length)}</Badge>
               </h3>
 
               {studentForms.map((student, index) => (
@@ -976,7 +974,7 @@ export function EventRegistrationForm({ eventId, submit }: EventRegistrationForm
                   {index > 0 && (
                     <div className="flex items-center gap-3 py-2 mb-4">
                       <div className="flex-1 border-t border-dashed border-gray-300" />
-                      <span className="text-xs text-gray-400 font-medium">นักเรียนคนที่ {index + 1}</span>
+                      <span className="text-xs text-gray-400 font-medium">{tr('นักเรียนคนที่ {0}', index + 1)}</span>
                       <div className="flex-1 border-t border-dashed border-gray-300" />
                     </div>
                   )}
@@ -1007,27 +1005,27 @@ export function EventRegistrationForm({ eventId, submit }: EventRegistrationForm
                             className="text-red-500 hover:text-red-600 text-xs h-7"
                           >
                             <Trash2 className="h-3 w-3 mr-1" />
-                            ลบ
+                            {tr('ลบ')}
                           </Button>
                         </div>
                       )}
 
                       <div className="grid grid-cols-2 gap-3">
                         <div className="space-y-1.5">
-                          <Label className="text-sm font-medium text-gray-700">ชื่อจริง *</Label>
+                          <Label className="text-sm font-medium text-gray-700">{tr('ชื่อจริง *')}</Label>
                           <Input
                             value={student.name}
                             onChange={(e) => handleUpdateStudent(index, 'name', e.target.value)}
-                            placeholder="ชื่อ-นามสกุล"
+                            placeholder={tr('ชื่อ-นามสกุล')}
                             className="bg-gray-50 border-gray-200"
                           />
                         </div>
                         <div className="space-y-1.5">
-                          <Label className="text-sm font-medium text-gray-700">ชื่อเล่น *</Label>
+                          <Label className="text-sm font-medium text-gray-700">{tr('ชื่อเล่น *')}</Label>
                           <Input
                             value={student.nickname}
                             onChange={(e) => handleUpdateStudent(index, 'nickname', e.target.value)}
-                            placeholder="ชื่อเล่น"
+                            placeholder={tr('ชื่อเล่น')}
                             className="bg-gray-50 border-gray-200"
                           />
                         </div>
@@ -1035,16 +1033,16 @@ export function EventRegistrationForm({ eventId, submit }: EventRegistrationForm
 
                       <div className="grid grid-cols-2 gap-3">
                         <div className="space-y-1.5">
-                          <Label className="text-sm font-medium text-gray-700">วันเกิด *</Label>
+                          <Label className="text-sm font-medium text-gray-700">{tr('วันเกิด *')}</Label>
                           <DateRangePicker
                             mode="single"
                             value={student.birthdate}
                             onChange={(date) => handleUpdateStudent(index, 'birthdate', date || '')}
-                            placeholder="เลือกวันที่"
+                            placeholder={tr('เลือกวันที่')}
                           />
                         </div>
                         <div className="space-y-1.5">
-                          <Label className="text-sm font-medium text-gray-700">โรงเรียน</Label>
+                          <Label className="text-sm font-medium text-gray-700">{tr('โรงเรียน')}</Label>
                           <SchoolNameCombobox
                             value={student.schoolName}
                             onChange={(value) => handleUpdateStudent(index, 'schoolName', value)}
@@ -1053,11 +1051,11 @@ export function EventRegistrationForm({ eventId, submit }: EventRegistrationForm
                       </div>
 
                       <div className="space-y-1.5">
-                        <Label className="text-sm font-medium text-gray-700">ระดับชั้น</Label>
+                        <Label className="text-sm font-medium text-gray-700">{tr('ระดับชั้น')}</Label>
                         <GradeLevelCombobox
                           value={student.gradeLevel}
                           onChange={(value) => handleUpdateStudent(index, 'gradeLevel', value)}
-                          placeholder="เลือกหรือพิมพ์ระดับชั้น..."
+                          placeholder={tr('เลือกหรือพิมพ์ระดับชั้น...')}
                         />
                       </div>
                     </div>
@@ -1072,7 +1070,7 @@ export function EventRegistrationForm({ eventId, submit }: EventRegistrationForm
                 className="w-full border-dashed border-gray-300 text-gray-600 hover:border-orange-300 hover:text-orange-600"
               >
                 <Plus className="h-4 w-4 mr-2" />
-                เพิ่มนักเรียน
+                {tr('เพิ่มนักเรียน')}
               </Button>
             </div>
           )}
@@ -1082,37 +1080,37 @@ export function EventRegistrationForm({ eventId, submit }: EventRegistrationForm
             <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-4 space-y-4">
               <h3 className="font-semibold text-gray-900 flex items-center gap-2">
                 <div className="w-6 h-6 rounded-full bg-orange-500 text-white text-xs font-bold flex items-center justify-center">3</div>
-                ผู้ร่วมงานเพิ่มเติม
-                <Badge variant="secondary" className="ml-auto text-xs">{parentForms.filter(p => p.name && p.phone).length} คน</Badge>
+                {tr('ผู้ร่วมงานเพิ่มเติม')}
+                <Badge variant="secondary" className="ml-auto text-xs">{tr('{0} คน', parentForms.filter(p => p.name && p.phone).length)}</Badge>
               </h3>
-              <p className="text-sm text-gray-500">เพิ่มผู้ร่วมงานอื่นๆ นอกจากผู้ร่วมงานหลัก</p>
+              <p className="text-sm text-gray-500">{tr('เพิ่มผู้ร่วมงานอื่นๆ นอกจากผู้ร่วมงานหลัก')}</p>
 
               {parentForms.slice(1).map((parent, index) => (
                 <div key={index + 1}>
                   {index > 0 && (
                     <div className="flex items-center gap-3 py-2 mb-4">
                       <div className="flex-1 border-t border-dashed border-gray-300" />
-                      <span className="text-xs text-gray-400 font-medium">คนที่ {index + 2}</span>
+                      <span className="text-xs text-gray-400 font-medium">{tr('คนที่ {0}', index + 2)}</span>
                       <div className="flex-1 border-t border-dashed border-gray-300" />
                     </div>
                   )}
                   <div className="space-y-3">
                     <div className="flex justify-end">
                       <Button type="button" variant="ghost" size="sm" onClick={() => handleRemoveParent(index + 1)} className="text-red-500 text-xs h-7">
-                        <Trash2 className="h-3 w-3 mr-1" /> ลบ
+                        <Trash2 className="h-3 w-3 mr-1" />{' '}{tr('ลบ')}
                       </Button>
                     </div>
                     <div className="space-y-1.5">
-                      <Label className="text-sm font-medium text-gray-700">ชื่อ-นามสกุล *</Label>
-                      <Input value={parent.name} onChange={(e) => handleUpdateParent(index + 1, 'name', e.target.value)} placeholder="ชื่อ-นามสกุล" className="bg-gray-50" />
+                      <Label className="text-sm font-medium text-gray-700">{tr('ชื่อ-นามสกุล *')}</Label>
+                      <Input value={parent.name} onChange={(e) => handleUpdateParent(index + 1, 'name', e.target.value)} placeholder={tr('ชื่อ-นามสกุล')} className="bg-gray-50" />
                     </div>
                     <div className="grid grid-cols-2 gap-3">
                       <div className="space-y-1.5">
-                        <Label className="text-sm font-medium text-gray-700">เบอร์โทร *</Label>
+                        <Label className="text-sm font-medium text-gray-700">{tr('เบอร์โทร *')}</Label>
                         <Input type="tel" value={parent.phone} onChange={(e) => handleUpdateParent(index + 1, 'phone', e.target.value)} placeholder="0812345678" className="bg-gray-50" />
                       </div>
                       <div className="space-y-1.5">
-                        <Label className="text-sm font-medium text-gray-700">อีเมล</Label>
+                        <Label className="text-sm font-medium text-gray-700">{tr('อีเมล')}</Label>
                         <Input type="email" value={parent.email} onChange={(e) => handleUpdateParent(index + 1, 'email', e.target.value)} placeholder="email@example.com" className="bg-gray-50" />
                       </div>
                     </div>
@@ -1121,7 +1119,7 @@ export function EventRegistrationForm({ eventId, submit }: EventRegistrationForm
               ))}
 
               <Button type="button" variant="outline" onClick={handleAddParent} className="w-full border-dashed border-gray-300 text-gray-600 hover:border-orange-300 hover:text-orange-600">
-                <Plus className="h-4 w-4 mr-2" /> เพิ่มผู้ร่วมงาน
+                <Plus className="h-4 w-4 mr-2" />{' '}{tr('เพิ่มผู้ร่วมงาน')}
               </Button>
             </div>
           )}
@@ -1130,33 +1128,33 @@ export function EventRegistrationForm({ eventId, submit }: EventRegistrationForm
           <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-4 space-y-4">
             <h3 className="font-semibold text-gray-900 flex items-center gap-2">
               <div className="w-6 h-6 rounded-full bg-gray-400 text-white text-xs font-bold flex items-center justify-center">{event.countingMethod === 'registrations' ? 3 : 4}</div>
-              ข้อมูลเพิ่มเติม
+              {tr('ข้อมูลเพิ่มเติม')}
             </h3>
 
             <div className="space-y-1.5">
-              <Label className="text-sm font-medium text-gray-700">ความต้องการพิเศษ</Label>
+              <Label className="text-sm font-medium text-gray-700">{tr('ความต้องการพิเศษ')}</Label>
               <Textarea
                 value={specialRequest}
                 onChange={(e) => setSpecialRequest(e.target.value)}
-                placeholder="เช่น อาหารที่แพ้, ความต้องการพิเศษ"
+                placeholder={tr('เช่น อาหารที่แพ้, ความต้องการพิเศษ')}
                 rows={2}
                 className="bg-gray-50 border-gray-200"
               />
             </div>
 
             <div className="space-y-1.5">
-              <Label className="text-sm font-medium text-gray-700">รู้จักงานนี้จากที่ไหน</Label>
+              <Label className="text-sm font-medium text-gray-700">{tr('รู้จักงานนี้จากที่ไหน')}</Label>
               <Select value={referralSource} onValueChange={setReferralSource}>
                 <SelectTrigger className="bg-gray-50 border-gray-200">
-                  <SelectValue placeholder="เลือกช่องทาง" />
+                  <SelectValue placeholder={tr('เลือกช่องทาง')} />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="facebook">Facebook</SelectItem>
                   <SelectItem value="line">LINE</SelectItem>
-                  <SelectItem value="website">เว็บไซต์</SelectItem>
-                  <SelectItem value="friend">เพื่อน/คนรู้จัก</SelectItem>
-                  <SelectItem value="school">โรงเรียน</SelectItem>
-                  <SelectItem value="other">อื่นๆ</SelectItem>
+                  <SelectItem value="website">{tr('เว็บไซต์')}</SelectItem>
+                  <SelectItem value="friend">{tr('เพื่อน/คนรู้จัก')}</SelectItem>
+                  <SelectItem value="school">{tr('โรงเรียน')}</SelectItem>
+                  <SelectItem value="other">{tr('อื่นๆ')}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -1167,7 +1165,7 @@ export function EventRegistrationForm({ eventId, submit }: EventRegistrationForm
             <div className="bg-blue-50 rounded-2xl border border-blue-200 p-4">
               <h3 className="font-medium mb-2 flex items-center gap-2 text-blue-800">
                 <Sparkles className="h-4 w-4" />
-                สิ่งที่ควรนำมา
+                {tr('สิ่งที่ควรนำมา')}
               </h3>
               <ul className="text-sm text-blue-700 space-y-1 list-disc list-inside">
                 {event.whatToBring.map((item, index) => (
@@ -1182,12 +1180,12 @@ export function EventRegistrationForm({ eventId, submit }: EventRegistrationForm
             <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 space-y-2">
               <h3 className="font-medium flex items-center gap-2 text-amber-800 text-sm">
                 <AlertCircle className="h-4 w-4" />
-                เงื่อนไขการลงทะเบียน
+                {tr('เงื่อนไขการลงทะเบียน')}
               </h3>
               <ul className="text-xs text-amber-700 space-y-1 list-disc list-inside">
-                <li>การลงทะเบียนจะสมบูรณ์เมื่อได้รับการยืนยันจากเจ้าหน้าที่</li>
-                <li>กรุณามาถึงสถานที่จัดงานก่อนเวลา 15 นาที</li>
-                <li>หากไม่สามารถเข้าร่วมได้ กรุณาแจ้งล่วงหน้าอย่างน้อย 24 ชั่วโมง</li>
+                <li>{tr('การลงทะเบียนจะสมบูรณ์เมื่อได้รับการยืนยันจากเจ้าหน้าที่')}</li>
+                <li>{tr('กรุณามาถึงสถานที่จัดงานก่อนเวลา 15 นาที')}</li>
+                <li>{tr('หากไม่สามารถเข้าร่วมได้ กรุณาแจ้งล่วงหน้าอย่างน้อย 24 ชั่วโมง')}</li>
               </ul>
             </div>
 
@@ -1199,8 +1197,7 @@ export function EventRegistrationForm({ eventId, submit }: EventRegistrationForm
                 className="mt-0.5 h-5 w-5 border-2 border-gray-400 data-[state=checked]:border-red-500 data-[state=checked]:bg-red-500"
               />
               <Label htmlFor="agreeTerms" className="text-sm font-normal leading-relaxed text-gray-700">
-                ข้าพเจ้ายอมรับเงื่อนไขการลงทะเบียนและยินยอมให้ CodeLab School
-                ใช้ข้อมูลเพื่อติดต่อและประชาสัมพันธ์กิจกรรมต่างๆ
+                {tr('ข้าพเจ้ายอมรับเงื่อนไขการลงทะเบียนและยินยอมให้ CodeLab School ใช้ข้อมูลเพื่อติดต่อและประชาสัมพันธ์กิจกรรมต่างๆ')}
               </Label>
             </div>
           </div>
@@ -1217,23 +1214,23 @@ export function EventRegistrationForm({ eventId, submit }: EventRegistrationForm
           {submitting ? (
             <>
               <Loader2 className="h-5 w-5 mr-2 animate-spin" />
-              กำลังลงทะเบียน...
+              {tr('กำลังลงทะเบียน...')}
             </>
           ) : (
             <>
               <CheckCircle className="h-5 w-5 mr-2" />
-              ยืนยันการลงทะเบียน
+              {tr('ยืนยันการลงทะเบียน')}
             </>
           )}
         </Button>
         <div className="mt-2 text-center text-xs text-gray-500">
           {event.countingMethod === 'students' && (
-            <span>นักเรียน {studentForms.filter(s => s.selected).length} คน</span>
+            <span>{tr('นักเรียน {0} คน', studentForms.filter(s => s.selected).length)}</span>
           )}
           {event.countingMethod === 'parents' && (
-            <span>ผู้เข้าร่วม {parentForms.filter(p => p.name && p.phone).length} คน</span>
+            <span>{tr('ผู้เข้าร่วม {0} คน', parentForms.filter(p => p.name && p.phone).length)}</span>
           )}
-          {event.countingMethod === 'registrations' && <span>1 รายการ</span>}
+          {event.countingMethod === 'registrations' && <span>{tr('1 รายการ')}</span>}
           {selectedScheduleData && (
             <span> | {formatDate(selectedScheduleData.date, 'short')} {selectedScheduleData.startTime?.substring(0, 5)}</span>
           )}
