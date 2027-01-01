@@ -3,7 +3,7 @@
 //   s<x>-<y>-<z>            size, per mille of the original
 //   c<axis>-<from>-<to>     what is left, tenths of a mm from the low end of that axis (after stretching)
 //   b<at>-<deg>-<turn>      bent at that place of the long axis (same measure, on the uncut part), deg = 180 + angle, turn = axis it turns about
-// Aluminium and steel of V5 may be cut and bent, IQ and GO plastic never; our own parts take everything (owner 31 Dec 2026).
+// Aluminium and steel of V5 may be cut and bent, IQ and GO plastic never; of our own parts only sheets and long profiles (owner 1 Jan 2027: a wheel cannot be cut).
 
 import { Matrix4, Quaternion, ShapeUtils, Vector2, Vector3 } from 'three'
 import type { VexPart } from './parts'
@@ -25,6 +25,8 @@ export interface Mods {
 }
 const MARK = '__'
 export const MAX_BENDS = 4
+/** Folded further than this, the sides of a profile are notched at the fold, as one does with real metal: they would run into each other */
+export const NOTCH_FROM = 30
 /** Smallest piece that can be cut off */
 export const MIN_PIECE = 3
 
@@ -62,6 +64,8 @@ export interface Allowed {
   /** longest it is sold (mm), for 'length' */
   max?: number
 }
+/** parts that are made, not stock: never sawn or folded, whatever their shape */
+const WHOLE = /wheel|tyre|tire|roller|gear|sprocket|pulley|motor|batter|brain|sensor|radio|cylinder|bearing|washer|spacer|standoff|\bnut\b|screw|collar|claw|hinge|chain|belt|link|ล้อ|เฟือง|มอเตอร์|แบต|น็อต|สกรู/i
 const NOTHING: Allowed = { cut: [], bend: 0, stretch: null }
 /** shafts are sold longer than the one in the library (mm) */
 export const LONGEST: Record<string, number> = { 'Standard Shaft': 304.8, 'High Strength Shaft': 609.6 }
@@ -70,14 +74,18 @@ export const LONGEST: Record<string, number> = { 'Standard Shaft': 304.8, 'High 
 export function allowedFor(part: VexPart, size: number[]): Allowed {
   const order = ([0, 1, 2] as Axis[]).sort((a, b) => size[b] - size[a])
   const thin = size[order[2]] < 4
-  if (part.own) return { cut: order.filter((a) => size[a] >= MIN_PIECE * 2), bend: thin && size[order[0]] > 20 ? 135 : 0, stretch: 'all' }
+  if (part.own) {
+    const [long, next] = order.map((a) => size[a])
+    const sheet = thin && long > 20
+    if (WHOLE.test(part.name) || !(sheet || long >= next * 3)) return { ...NOTHING, stretch: 'all' }
+    return { cut: sheet ? order.slice(0, 2) : [order[0]], bend: sheet ? 135 : 0, stretch: 'all' }
+  }
   if (part.s !== 'v5') return NOTHING
   const base = part.name.split(' · ')[0]
   if (LONGEST[base]) return { cut: [order[0]], bend: 0, stretch: 'length', max: LONGEST[base] }
   if (part.c === 'gusset' && thin) return { cut: order.slice(0, 2), bend: 135, stretch: null }
   if (part.c !== 'structure') return NOTHING
-  // a profile with sides cannot be folded far: its sides would run into each other
-  return { cut: thin ? order.slice(0, 2) : [order[0]], bend: /Slide/.test(part.name) ? 0 : thin ? 135 : 30, stretch: null }
+  return { cut: thin ? order.slice(0, 2) : [order[0]], bend: /Slide/.test(part.name) ? 0 : thin ? 135 : 90, stretch: null }
 }
 
 // ── geometry ──
@@ -207,7 +215,7 @@ function lid(rim: [number[], number[]][], axis: number, facing: 1 | -1): number[
 const unit = (a: number) => new Vector3(a === 0 ? 1 : 0, a === 1 ? 1 : 0, a === 2 ? 1 : 0)
 
 /** Height (along `n`) of the sheet itself: the face with the most area, so a channel folds along its web. */
-function sheetAt(meshes: Tris[], n: number): number {
+function sheetAt(meshes: Tris[], n: number, outside = 0): number {
   const sums = new Map<number, number>()
   let low = Infinity, high = -Infinity
   for (const t of meshes) for (let i = 0; i < t.length; i += 9) {
@@ -219,6 +227,14 @@ function sheetAt(meshes: Tris[], n: number): number {
     sums.set(k, (sums.get(k) ?? 0) + a)
   }
   if (high - low < 4) return (low + high) / 2
+  if (outside) {
+    // two sides alike (folding a channel the other way): the outer one stays whole, the rest is notched
+    const big = Math.max(...Array.from(sums.values()))
+    const faces = Array.from(sums).filter(([, a]) => a > big * 0.6).map(([k]) => k / 10)
+    const edge = outside > 0 ? Math.min(...faces) : Math.max(...faces)
+    const pair = faces.filter((f) => Math.abs(f - edge) < 3)
+    return pair.reduce((a, b) => a + b, 0) / pair.length
+  }
   const top = Array.from(sums).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([k]) => k / 10)
   return top.length === 2 && Math.abs(top[0] - top[1]) < 3 ? (top[0] + top[1]) / 2 : top[0] ?? (low + high) / 2
 }
@@ -269,7 +285,6 @@ export function applyMods(meshes: Tris[], joints: Joint[], size: number[], mods:
   const bends = mods.bends.filter((b) => b.at > from + 1 && b.at < to - 1 && b.turn !== long).sort((x, y) => x.at - y.at).slice(0, MAX_BENDS)
   const steps = bends.map((b) => {
     const n = (3 - long - b.turn) as Axis
-    const h = sheetAt(list, n)
     const thick = Math.min(full[n], 3)
     const rad = (b.deg * Math.PI) / 180
     const r = INSIDE + thick / 2
@@ -277,8 +292,43 @@ export function applyMods(meshes: Tris[], joints: Joint[], size: number[], mods:
     // turning by +rad about `turn` moves the long axis towards ±n
     const dir = unit(long).applyAxisAngle(unit(b.turn), Math.PI / 2)
     const towards = Math.sign(comp(dir, n)) * Math.sign(rad)
-    return { ...b, n, h, rad, r, arc, towards, lo: origin + b.at - arc / 2, hi: origin + b.at + arc / 2 }
+    const notch = full[n] >= 4 && Math.abs(b.deg) > NOTCH_FROM
+    const h = sheetAt(list, n, notch ? towards : 0)
+    return { ...b, n, h, rad, r, arc, towards, notch, lo: origin + b.at - arc / 2, hi: origin + b.at + arc / 2 }
   })
+  for (const s of steps) {
+    if (!s.notch) continue
+    // what stands off the sheet by more than its thickness is opened at the fold: a V on the inside, a slit on the outside
+    const SHEET = 1.4
+    for (const way of [1, -1] as const) {
+      const k = way === s.towards ? Math.tan(Math.abs(s.rad) / 2) : 0
+      const wall = s.h + way * SHEET
+      const lean = (t: Tris, by: number) => {
+        const out = new Float32Array(t)
+        for (let i = 0; i < t.length; i += 3) out[i + long] += by * (t[i + s.n] - s.h) * way
+        return out
+      }
+      const caps: number[] = []
+      list = list.map((t) => {
+        const flat = slice(t, s.n, wall, way > 0 ? -1 : 1)
+        const side = slice(t, s.n, wall, way)
+        if (!side.length) return flat
+        const halves = ([-1, 1] as const).map((half) => {
+          const rim: [number[], number[]][] = []
+          const cut = slice(lean(side, -half * k), long, half < 0 ? s.lo : s.hi, half, rim)
+          caps.push(...lean(new Float32Array(lid(rim, long, half < 0 ? 1 : -1)), half * k))
+          return lean(cut, half * k)
+        })
+        return new Float32Array([...Array.from(flat), ...halves.flatMap((x) => Array.from(x))])
+      })
+      if (caps.length) list[0] = new Float32Array([...Array.from(list[0]), ...caps])
+      js = js.filter((j) => {
+        const t = (comp(j.p, s.n) - s.h) * way
+        const x = comp(j.p, long)
+        return t < SHEET || x < s.lo - k * t - j.r * 0.5 || x > s.hi + k * t + j.r * 0.5
+      })
+    }
+  }
   for (const s of steps) {
     const cuts = Math.max(2, Math.ceil(Math.abs(s.deg) / 9))
     for (let i = 0; i <= cuts; i++) list = list.map((t) => slice(t, long, s.lo + ((s.hi - s.lo) * i) / cuts, 0))

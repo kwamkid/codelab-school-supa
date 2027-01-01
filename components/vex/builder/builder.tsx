@@ -8,7 +8,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { useSearchParams } from 'next/navigation'
 import { toast } from 'sonner'
 import {
-  Blocks, Cable, Camera, Check, ChevronsDown, ChevronsUp, Copy, Ellipsis, Eye, FileInput, FilePlus2, FlipHorizontal2, FlipVertical2, Gamepad2, Gauge, Hand, Rotate3d, House, Link2, ListChecks, ListOrdered,
+  Blocks, Cable, Camera, Check, ChevronsDown, ChevronsUp, Copy, Ellipsis, Eye, FileInput, Focus, FilePlus2, FlipHorizontal2, FlipVertical2, Gamepad2, Gauge, Hand, Rotate3d, House, Link2, ListChecks, ListOrdered,
   Move, Pencil, Redo2, RotateCcw, RotateCw, Save, SaveAll, Scissors, SkipForward, Spline, Trash2, Undo2, Wrench, X, ZoomIn, ZoomOut, type LucideIcon,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -34,7 +34,7 @@ import { GuideBar } from './guide-bar'
 import { BuilderHome, homeOpensMine, renameBuild, type Unfinished } from './home'
 import { MotionBar } from './motion-bar'
 import { PartsBar } from './parts-bar'
-import { ShopBar } from './shop-bar'
+import { ShopBar, shopLabel } from './shop-bar'
 import { StatsPanel } from './stats-panel'
 
 const STAFF_DRAFT_KEY = 'vex-builder-draft'
@@ -464,7 +464,7 @@ export default function Builder({ student, top }: BuilderProps) {
       : {
           KeyR: () => eng.turn(e.shiftKey ? 15 : 90), KeyF: () => eng.tip('x'), KeyG: () => eng.tip('z'), KeyN: () => eng.nextJoint(e.shiftKey ? -1 : 1),
           ArrowLeft: () => eng.spin(-1, e.shiftKey ? 15 : step), ArrowRight: () => eng.spin(1, e.shiftKey ? 15 : step),
-          KeyX: () => eng.startShop(), BracketLeft: () => eng.slide(-1), BracketRight: () => eng.slide(1), ArrowDown: () => eng.slide(-1), ArrowUp: () => eng.slide(1), KeyM: () => eng.carry(false), KeyD: () => eng.carry(true), KeyJ: () => eng.selectJoined(),
+          KeyC: () => eng.centre(), KeyX: () => eng.startShop(), BracketLeft: () => eng.slide(-1), BracketRight: () => eng.slide(1), ArrowDown: () => eng.slide(-1), ArrowUp: () => eng.slide(1), KeyM: () => eng.carry(false), KeyD: () => eng.carry(true), KeyJ: () => eng.selectJoined(),
           Delete: () => eng.remove(), Backspace: () => eng.remove(), Enter: () => eng.confirm(),
           Escape: () => (state?.placing || state?.looping || state?.wiring ? eng.cancel() : eng.clearSelection()),
         }
@@ -623,6 +623,7 @@ export default function Builder({ student, top }: BuilderProps) {
               {!showing && <RailTool tone="green" icon={Gauge} name="สแตท" label="ค่าสแตทหุ่น" on={!!stats} onClick={() => setStats(stats ? null : { of: eng().stats() })} disabled={count < 2 || state?.loading} />}
             </div>
             <div className="builder-tools" aria-label="ซูม">
+              <RailTool tone="magenta" icon={Focus} name="กึ่งกลาง" label={selected ? 'เอาชิ้นที่เลือกมาไว้กลางจอ แล้วหมุนรอบชิ้นนั้น (C)' : 'เอาทั้งโมเดลมาไว้กลางจอ (C)'} onClick={() => eng().centre()} disabled={!count} />
               <Tool side="left" icon={ZoomIn} label="ซูมเข้า (+) หรือหมุนล้อเมาส์" onClick={() => eng().zoom(ZOOM_BY)} />
               <Tooltip label="ดูทั้งโมเดล (0)" side="left"><button type="button" className="num builder-zoom" aria-label="ดูทั้งโมเดล" onClick={() => eng().fit()}>{state?.zoom ?? 100}%</button></Tooltip>
               <Tool side="left" icon={ZoomOut} label="ซูมออก (-) หรือหมุนล้อเมาส์" onClick={() => eng().zoom(1 / ZOOM_BY)} />
@@ -681,11 +682,11 @@ export default function Builder({ student, top }: BuilderProps) {
               <>
                 <p className="builder-hint">
                   <span className="font-semibold">{label(placing.ids)}</span>{' · '}
-                  {placing.blocked ? <span className="font-semibold text-red-600">ทับกับ {placing.blocked} วางตรงนี้ไม่ได้</span> : placing.joined ? JOIN_TEXT[placing.joined] : placing.lift ? `ลอยสูง ${placing.lift} มม.` : 'วางบนพื้น'}
+                  {placing.full ? <span className="font-semibold text-red-600">สกรูไม่เหลือเกลียวให้ต่อแล้ว</span> : placing.blocked ? <span className="font-semibold text-red-600">ทับกับ {placing.blocked} วางตรงนี้ไม่ได้</span> : placing.joined ? JOIN_TEXT[placing.joined] : placing.lift ? `ลอยสูง ${placing.lift} มม.` : 'วางบนพื้น'}
                   {placing.options > 1 && ` · จุดต่อ ${placing.pick + 1}/${placing.options}`}
                 </p>
                 <div className="builder-bar">
-                  <Button onClick={() => eng().confirm()} disabled={!!placing.blocked}><Check /> วาง</Button>
+                  <Button onClick={() => eng().confirm()} disabled={!!placing.blocked || placing.full}><Check /> วาง</Button>
                   <Turner step={step} onStep={setStep} onTurn={(way) => eng().spin(way, step)} />
                   <Tool icon={FlipVertical2} label="พลิกหน้า-หลัง (F)" onClick={() => eng().tip('x')} />
                   <Tool icon={FlipHorizontal2} label="พลิกซ้าย-ขวา (G)" onClick={() => eng().tip('z')} />
@@ -705,7 +706,8 @@ export default function Builder({ student, top }: BuilderProps) {
                   <Turner step={step} onStep={setStep} onTurn={(way) => eng().spin(way, step)} />
                   <Tooltip label="หยิบชิ้นเหมือนกันอีกชิ้นมาวาง (D)" box="inline-flex"><Button variant="ghost" className="px-3" onClick={() => eng().carry(true)}><Copy /> ทำสำเนา</Button></Tooltip>
                   {state?.canLoop && <Button variant="ghost" className="px-3" onClick={() => eng().startLoop(state.canLoop!)}><Cable /> {LOOPS[state.canLoop].kind === 'chain' ? 'คล้องโซ่' : 'คล้องสายพาน'}</Button>}
-                  {state?.canShop && <Tooltip label="ตัด งอ หรือปรับขนาดชิ้นนี้ (X)" box="inline-flex"><Button variant="ghost" className="px-3" onClick={() => eng().startShop()}><Scissors /> ตัด / งอ</Button></Tooltip>}
+                  {state?.canShop && <Tooltip label={`${shopLabel(state.canShop)}ชิ้นนี้ (X)`} box="inline-flex"><Button variant="ghost" className="px-3" onClick={() => eng().startShop()}><Scissors /> {shopLabel(state.canShop)}</Button></Tooltip>}
+                  <Tool icon={Focus} label="ดูชิ้นนี้กลางจอ (C)" onClick={() => eng().centre()} />
                   <Tool icon={Link2} label="เลือกทุกชิ้นที่ต่อกันอยู่ (J)" onClick={() => eng().selectJoined()} />
                   <Tool icon={Trash2} label="ลบ (Delete)" danger onClick={() => eng().remove()} />
                   <Tool icon={X} label="เลิกเลือก (Esc)" onClick={() => eng().clearSelection()} />

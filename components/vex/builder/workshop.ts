@@ -5,7 +5,8 @@
 import * as T from 'three'
 import { changeModel, type PartModel } from '@/lib/vex/part-model'
 import type { VexPart } from '@/lib/vex/parts'
-import { allowedFor, keepPlace, MAX_BENDS, MIN_PIECE, modsId, parseMods, type Allowed, type Mods } from '@/lib/vex/shape-mods'
+import { allowedFor, keepPlace, MAX_BENDS, MIN_PIECE, modsId, NOTCH_FROM, parseMods, type Allowed, type Mods } from '@/lib/vex/shape-mods'
+import { BendJoint, type Fold } from './bend-joint'
 import { shout, sawThrough } from './saw'
 
 type Axis = 0 | 1 | 2
@@ -21,6 +22,8 @@ export interface ShopState {
   ways: number
   deg: number
   maxDeg: number
+  /** the sides of a profile are cut open to let it fold this far */
+  notched: boolean
   /** own part: x y z · shaft: only its length */
   size: number[]
   /** longest a shaft is sold */
@@ -49,6 +52,8 @@ export interface ShopHost {
   /** replaces the part by these pieces; their drawn copies come back */
   /** camera on this object when it does not fit the view any more */
   look: (obj: T.Object3D) => void
+  /** the same, seen from that side */
+  lookFrom: (obj: T.Object3D, from: T.Vector3) => void
   finish: (pieces: Piece[]) => Promise<T.Object3D[] | null>
 }
 
@@ -75,27 +80,30 @@ export class Workshop {
   private edge: T.LineSegments
   /** the part as it would be */
   private preview: { model: PartModel; piece: Piece; obj: T.Group } | null = null
-  private over = false
+  /** what the pointer took hold of */
+  private grip: 'slide' | 'pull' | null = null
+  /** pressed on the free end of a fold: dragging folds it, a tap puts the joint there */
+  private press: { mouse: T.Vector2; s: number; hit: T.Vector3 } | null = null
+  private joint: BendJoint
+  /** the fold shown was already in the part: leaving it starts a new, flat one */
+  private taken = false
 
-  constructor(private h: ShopHost, colour: T.Color) {
+  constructor(private h: ShopHost, colour: T.Color, blue: T.Color) {
     this.part = h.base.part
     this.can = allowedFor(this.part, h.base.size)
     this.mods = parseMods(h.item.id)
     this.long = ([0, 1, 2] as Axis[]).reduce((a, b) => (h.base.size[b] > h.base.size[a] + 1e-6 ? b : a), 0 as Axis)
-    this.tools = [...(this.can.cut.length ? ['cut' as const] : []), ...(this.can.bend ? ['bend' as const] : []), ...(this.can.stretch ? ['size' as const] : [])]
+    this.tools = toolsOf(this.can)
     this.tool = this.tools[0]
     this.sheet = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ color: colour, transparent: true, opacity: 0.22, side: T.DoubleSide, depthWrite: false }))
     this.edge = new T.LineSegments(new T.EdgesGeometry(this.sheet.geometry), new T.LineBasicMaterial({ color: colour, depthTest: false, transparent: true }))
     this.edge.renderOrder = 9
     this.line.add(this.sheet, this.edge)
-    h.scene.add(this.line)
+    this.joint = new BendJoint(blue, getComputedStyle(h.box).fontFamily)
+    h.scene.add(this.line, this.joint.group)
     this.s = this.snap(this.middle())
+    if (this.tool === 'bend') this.seeFold()
     this.show()
-  }
-
-  static allowed = (part: VexPart, size: number[]) => {
-    const a = allowedFor(part, size)
-    return a.cut.length > 0 || a.bend > 0 || !!a.stretch
   }
 
   // ── measures ──
@@ -138,7 +146,7 @@ export class Workshop {
     return {
       id: this.h.item.id, tools: this.tools, tool: this.tool, at: r(this.s - a), length: r(b - a),
       ways: this.tool === 'cut' ? this.cutWays() : this.tool === 'bend' ? this.foldSides().length : 1,
-      deg: this.deg, maxDeg: this.can.bend,
+      deg: this.deg, maxDeg: this.can.bend, notched: this.tool === 'bend' && Math.abs(this.deg) > NOTCH_FROM && this.foldSides().length > 1,
       size: (this.can.stretch === 'length' ? [this.long] : ([0, 1, 2] as Axis[])).map((k) => r(this.wide(k))),
       max: this.can.max ?? null, changed: !!this.preview && this.preview.piece.id !== this.h.item.id, busy: this.busy,
     }
@@ -150,16 +158,26 @@ export class Workshop {
     this.tool = tool
     this.way = 0
     this.deg = 0
+    this.taken = false
     this.mods = parseMods(this.h.item.id)
     this.s = this.snap(this.middle())
     this.drop()
+    if (tool === 'bend') this.seeFold()
     this.onPlace()
   }
   turnWay() {
     if (this.busy) return
     this.way++
     if (this.tool === 'cut') this.s = this.snap(this.middle())
+    else this.seeFold()
     this.onPlace()
+  }
+  /** A fold is only seen from beside it: the camera goes there, on the side it is already on. */
+  private seeFold() {
+    const { turn, flat } = this.foldNow()
+    const eye = this.h.camera.position.clone().sub(this.h.obj.position)
+    const from = turn.multiplyScalar(eye.dot(turn) < 0 ? -1 : 1)
+    this.h.lookFrom(this.h.obj, from.addScaledVector(flat, 0.3).add(new T.Vector3(0, 0.35, 0)))
   }
   setAt(mm: number) {
     if (this.busy) return
@@ -180,7 +198,11 @@ export class Workshop {
     if (there) {
       this.s = there.at
       this.way = Math.max(0, this.foldSides().indexOf(there.turn))
-      this.deg = there.deg
+      if (!this.taken) this.deg = there.deg
+      this.taken = true
+    } else if (this.taken) {
+      this.taken = false
+      this.deg = 0
     }
     this.fold()
   }
@@ -200,7 +222,28 @@ export class Workshop {
     this.mods = { ...old, bends: this.deg ? [...others, { at: this.s, deg: this.deg, turn: sides[this.way % sides.length] }] : others }
     const [a, b] = this.span(this.long)
     // the longer half stays where it is, joined to whatever it is joined to
-    this.make(this.s > (a + b) / 2 ? a + 0.5 : b - 0.5, 1)
+    this.make(this.upperMoves() ? a + 0.5 : b - 0.5, 1)
+  }
+  private upperMoves() {
+    const [a, b] = this.span(this.long)
+    return this.s > (a + b) / 2
+  }
+  /** The fold as it stands in the room, seen from the half that stays. */
+  private foldNow(): Fold {
+    const [a, b] = this.span(this.long)
+    const side = this.upperMoves() ? 1 : -1
+    const sides = this.foldSides()
+    const turn = sides[this.way % sides.length]
+    const beside = between(this.s - side * 6, a, b)
+    const { at, dir, q } = this.spot(beside)
+    return {
+      at: at.addScaledVector(dir, this.s - beside), flat: dir.multiplyScalar(side), turn: unit(turn).applyQuaternion(q), side,
+      reach: side > 0 ? b - this.s : this.s - a, wide: this.wide(turn) + 14, deg: this.deg, max: this.can.bend,
+    }
+  }
+  /** Called before every drawing. */
+  beforeDraw() {
+    this.joint.fit(this.h.camera, this.h.box.clientHeight)
   }
   /** One side of an own part (all sides with `keepRatio`), or the length of a shaft. */
   setSize(index: number, mm: number, keepRatio: boolean) {
@@ -225,12 +268,30 @@ export class Workshop {
   }
 
   // ── picking on the part ──
-  /** The pointer is on the part (or already dragging): the line goes there. False = it is somewhere else. */
-  point(ray: T.Raycaster, start: boolean): boolean {
+  /** The pointer is on the part (or already dragging): the line goes there, or the free end of a fold follows it. False = it is somewhere else. */
+  point(ray: T.Raycaster, mouse: T.Vector2, start: boolean): boolean {
     if (this.busy || this.tool === 'size') return false
     const hit = ray.intersectObject(this.shown().obj, true)[0]
-    if (start) this.over = !!hit
-    if (!this.over) return false
+    if (start) {
+      this.grip = hit ? 'slide' : null
+      if (this.tool === 'bend') {
+        this.grip = this.joint.under(mouse, this.h.camera, { w: this.h.box.clientWidth, h: this.h.box.clientHeight }) ?? this.grip
+        if (this.grip === 'pull') this.joint.hold(mouse, this.h.camera)
+      }
+    }
+    if (!this.grip) return false
+    if (this.press) {
+      const { w, h } = { w: this.h.box.clientWidth / 2, h: this.h.box.clientHeight / 2 }
+      if (Math.hypot((mouse.x - this.press.mouse.x) * w, (mouse.y - this.press.mouse.y) * h) < 6) return true
+      this.joint.hold(this.press.mouse, this.h.camera, this.press.hit)
+      this.press = null
+      this.grip = 'pull'
+    }
+    if (this.grip === 'pull') {
+      const deg = start ? this.deg : this.joint.pull(mouse, this.h.camera)
+      if (deg !== this.deg) this.setDeg(deg)
+      return true
+    }
     const [a, b] = this.span()
     let best = { s: this.s, d: Infinity }
     const n = 160
@@ -240,12 +301,25 @@ export class Workshop {
       const d = hit ? Math.abs(hit.point.clone().sub(at).dot(dir)) + hit.point.distanceTo(at) * 0.05 : ray.ray.distanceToPoint(at)
       if (d < best.d) best = { s, d }
     }
-    const s = this.snap(best.s)
-    if (s === this.s) return true
-    this.s = s
-    if (this.tool === 'bend' && !parseMods(this.h.item.id).bends.some((x) => Math.abs(x.at - s) < 2)) this.deg = 0
-    this.onPlace()
+    const beyond = (best.s - this.s) * (this.upperMoves() ? 1 : -1)
+    if (start && hit && this.tool === 'bend' && !this.joint.under(mouse, this.h.camera, { w: this.h.box.clientWidth, h: this.h.box.clientHeight }) && beyond > 8) {
+      this.press = { mouse: mouse.clone(), s: best.s, hit: hit.point.clone() }
+      return true
+    }
+    this.goTo(best.s)
     return true
+  }
+  private goTo(at: number) {
+    const s = this.snap(at)
+    if (s === this.s) return
+    this.s = s
+    this.onPlace()
+  }
+  /** The pointer is up again. */
+  release() {
+    if (this.press) this.goTo(this.press.s)
+    this.press = null
+    this.grip = null
   }
 
   // ── drawing ──
@@ -271,7 +345,8 @@ export class Workshop {
     return { at: at.applyQuaternion(piece.q).add(piece.p), dir: unit(axis).applyQuaternion(q), q }
   }
   private show() {
-    this.line.visible = this.tool !== 'size' && !this.busy
+    this.line.visible = this.tool === 'cut' && !this.busy
+    this.joint.show(this.tool === 'bend' && !this.busy ? this.foldNow() : null)
     const { at, q } = this.spot(this.s)
     const [u, v] = [(this.axis + 1) % 3, (this.axis + 2) % 3]
     this.line.position.copy(at)
@@ -362,6 +437,7 @@ export class Workshop {
   close() {
     this.drop()
     this.h.scene.remove(this.line)
+    this.joint.dispose()
     this.sheet.geometry.dispose()
     ;(this.sheet.material as T.Material).dispose()
     this.edge.geometry.dispose()
@@ -369,4 +445,9 @@ export class Workshop {
   }
 }
 
-export const canShop = (part: VexPart | undefined, size: number[] | undefined) => !!part && !!size && Workshop.allowed(part, size)
+const toolsOf = (a: Allowed): ShopTool[] => [...(a.cut.length ? ['cut' as const] : []), ...(a.bend ? ['bend' as const] : []), ...(a.stretch ? ['size' as const] : [])]
+/** What the bench can do with a part; null = nothing. */
+export function shopTools(part: VexPart | undefined, size: number[] | undefined): ShopTool[] | null {
+  const tools = part && size ? toolsOf(allowedFor(part, size)) : []
+  return tools.length ? tools : null
+}

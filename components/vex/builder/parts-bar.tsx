@@ -113,7 +113,7 @@ export const PartsBar = memo(function PartsBar({ catalog, system, activeId, star
               <Button variant="ghost" size="icon" aria-label={`กลับไป ${category.label}`} onClick={() => setGroupKey(null)}><ArrowLeft /></Button>
             )}
             {open === SEARCH
-              ? <SearchInput className="min-w-0 flex-1" value={query} onChange={setQuery} placeholder={`ค้นหาใน ${PART_SYSTEMS[shelf]} เช่น 2x8 beam, gear`} />
+              ? <SearchInput autoFocus className="min-w-0 flex-1" value={query} onChange={setQuery} placeholder={`ค้นหาใน ${PART_SYSTEMS[shelf]} เช่น 2x8 beam, gear`} />
               : <h2 className="min-w-0 flex-1 truncate text-lg font-semibold">{category!.label}{group && category!.groups.length > 1 && ` › ${group.label}`}</h2>}
             <Button variant="ghost" size="icon" aria-label="ปิดแถบชิ้นส่วน" onClick={() => setOpen(null)}><X /></Button>
           </div>

@@ -3,13 +3,14 @@
 // Start page of the builder: pick a set (GO · IQ · V5), go on with unsaved work, or open a saved model.
 
 import { useState } from 'react'
-import { Blocks, ClipboardCheck, FileInput, FolderOpen, LayoutTemplate, Plus, Share2, SquarePlus, Undo2, Users } from 'lucide-react'
+import { Blocks, ClipboardCheck, FileInput, FolderOpen, LayoutTemplate, Plus, SearchX, Share2, Undo2, Users } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
 import { SectionLoading } from '@/components/ui/loading'
 import { Pill } from '@/components/ui/pill'
 import { RowAction } from '@/components/ui/row-actions'
+import { SearchInput } from '@/components/ui/search-input'
 import { Section } from '@/components/ui/section'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useConfirm } from '@/components/ui/confirm-dialog'
@@ -93,8 +94,8 @@ interface BuilderHomeProps {
 }
 
 /** Tabs of the start page. The one used last comes back after working on a model. */
-type HomeTab = 'new' | 'templates' | 'mine' | 'pending' | 'others'
-let lastTab: HomeTab = 'new'
+type HomeTab = 'mine' | 'templates' | 'pending' | 'others'
+let lastTab: HomeTab = 'mine'
 /** A new model or a copy was made: back on the start page it is found under งานของฉัน. */
 export const homeOpensMine = () => { lastTab = 'mine' }
 
@@ -103,6 +104,8 @@ const editedLabel = (at: number | null) => (at ? `แก้ล่าสุด ${
 export function BuilderHome({ top, unfinished, onStart, onImport, onOpen, onCopy, onRenamed, onDiscard, onDeleted }: BuilderHomeProps) {
   const { data, loading, reload } = useAdminJson<BuildLists>(vexApi('/builds'))
   const [picked, setPicked] = useState<HomeTab>(lastTab)
+  const [find, setFind] = useState('')
+  const [onlySet, setOnlySet] = useState<PartSystem | null>(null)
   const [naming, setNaming] = useState<BuildRow | null>(null)
   const [saving, setSaving] = useState(false)
   const confirm = useConfirm()
@@ -189,14 +192,36 @@ export function BuilderHome({ top, unfinished, onStart, onImport, onOpen, onCopy
   }
   const { templates = [], pending = [], others = [] } = data ?? {}
   const tabs: { key: HomeTab; label: string; /** phone */ short?: string; icon: typeof Plus; tone: string; count?: number }[] = [
-    { key: 'new', label: 'ต่อใหม่', icon: SquarePlus, tone: 'orange' },
-    { key: 'templates', label: 'เริ่มจากแม่แบบ', short: 'แม่แบบ', icon: LayoutTemplate, tone: 'violet', count: templates.length },
     { key: 'mine', label: 'งานของฉัน', icon: FolderOpen, tone: 'blue', count: (builds?.length ?? 0) + loose.length },
+    { key: 'templates', label: 'เริ่มจากแม่แบบ', short: 'แม่แบบ', icon: LayoutTemplate, tone: 'violet', count: templates.length },
     ...(pending.length ? [{ key: 'pending' as const, label: 'รอตรวจ', icon: ClipboardCheck, tone: 'red', count: pending.length }] : []),
     ...(others.length ? [{ key: 'others' as const, label: 'งานของทีมงาน', icon: Users, tone: 'green', count: others.length }] : []),
   ]
+  const word = find.trim().toLowerCase()
+  const fits = (m: { name: string; system: PartSystem | null }) => (!onlySet || m.system === onlySet) && (!word || (m.name || 'โมเดลใหม่').toLowerCase().includes(word))
+  const finder = (
+    <div className="find-bar">
+      <SearchInput className="min-w-0 flex-1 basis-64" placeholder="ค้นหาโมเดล" value={find} onChange={setFind} />
+      <div className="find-sets" role="group" aria-label="กรองตามชุด VEX">
+        {SETS.map(([s]) => (
+          <button key={s} type="button" className="press-flat find-set" aria-pressed={onlySet === s} aria-label={`เฉพาะ ${PART_SYSTEMS[s]}`} onClick={() => setOnlySet(onlySet === s ? null : s)}>
+            <img src={PART_SYSTEM_LOGO[s]} alt="" />
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+  const none = (
+    <EmptyState icon={SearchX} title="ไม่เจอโมเดลที่ค้นหา" action={<Button variant="outline" onClick={() => { setFind(''); setOnlySet(null) }}>ดูทั้งหมด</Button>} />
+  )
+  const grid = <M extends { name: string; system: PartSystem | null }>(list: M[], card: (m: M) => React.ReactNode) => {
+    const found = list.filter(fits)
+    return found.length ? <div className="build-grid">{found.map(card)}</div> : none
+  }
+  const going = loose.filter(fits)
+  const mine = (builds ?? []).filter(fits)
   // the last one waiting was approved: that tab is gone
-  const tab = tabs.some((t) => t.key === picked) || !data ? picked : 'new'
+  const tab = tabs.some((t) => t.key === picked) || !data ? picked : 'mine'
   return (
     <div className="builder-home">
       {top}
@@ -209,25 +234,13 @@ export function BuilderHome({ top, unfinished, onStart, onImport, onOpen, onCopy
               </TabsTrigger>
             ))}
           </TabsList>
-          <TabsContent variant="line" value="new">
-        <Section title="เลือกชุด VEX ที่จะต่อ" action={!student && <Button variant="outline" onClick={onImport}><FileInput /> นำเข้าไฟล์ 3D</Button>}>
-          <div className="set-grid">
-            {SETS.map(([s, note]) => (
-              <button key={s} type="button" className="press-flat set-card" aria-label={`ต่อโมเดลใหม่ด้วย ${PART_SYSTEMS[s]}`} onClick={() => onStart(s)}>
-                <span className="set-logo"><img src={PART_SYSTEM_LOGO[s]} alt={PART_SYSTEMS[s]} /></span>
-                <span className="set-note">{note}</span>
-              </button>
-            ))}
-          </div>
-        </Section>
-          </TabsContent>
-          <TabsContent variant="line" value="templates">
+          <TabsContent variant="line" value="templates" className="space-y-6">
+            {finder}
             {loading && !data ? <SectionLoading /> : !templates.length ? (
               <EmptyState icon={LayoutTemplate} title="ยังไม่มีแม่แบบ" description="เผยแพร่งานของฉันเข้าส่วนกลางได้จากแท็บงานของฉัน" />
             ) : (
           <Section description="กดดูและลองขยับได้ อยากแก้ให้กด “ใช้ชิ้นงานนี้” จะได้เป็นงานของฉัน">
-            <div className="build-grid">
-              {templates.map((b) => (
+            {grid(templates, (b) => (
                 <ModelCard
                   key={b.id} name={b.name} system={b.system} thumb={b.thumb} onOpen={() => onOpen(b.id)} time={`อัปเดต ${thaiDateTimeLabel(b.updated_at)}`}
                   actions={(
@@ -240,16 +253,26 @@ export function BuilderHome({ top, unfinished, onStart, onImport, onOpen, onCopy
                 >
                   {formatNumber(b.part_count)} ชิ้น · {b.created_by_name ?? 'ทีมงาน'}
                 </ModelCard>
-              ))}
-            </div>
+            ))}
           </Section>
             )}
           </TabsContent>
-          <TabsContent variant="line" value="mine" className="space-y-8">
-        {loose.length > 0 && (
+          <TabsContent variant="line" value="mine" className="space-y-6">
+        <Section title="ต่อโมเดลใหม่" action={!student && <Button variant="outline" onClick={onImport}><FileInput /> นำเข้าไฟล์ 3D</Button>}>
+          <div className="set-grid">
+            {SETS.map(([s, note]) => (
+              <button key={s} type="button" className="press-flat set-card" aria-label={`ต่อโมเดลใหม่ด้วย ${PART_SYSTEMS[s]}`} onClick={() => onStart(s)}>
+                <span className="set-logo"><img src={PART_SYSTEM_LOGO[s]} alt={PART_SYSTEMS[s]} /></span>
+                <span className="set-note">{note}</span>
+              </button>
+            ))}
+          </div>
+        </Section>
+            {finder}
+        {going.length > 0 && (
           <Section title="ทำต่อ" description="เก็บให้เองในเครื่องนี้ กดบันทึกเมื่ออยากเก็บถาวร">
             <div className="build-grid">
-              {loose.map((u) => (
+              {going.map((u) => (
                 <ModelCard
                   key={u.key}
                   name={u.name || 'โมเดลใหม่'}
@@ -265,25 +288,25 @@ export function BuilderHome({ top, unfinished, onStart, onImport, onOpen, onCopy
             </div>
           </Section>
         )}
-        <Section title={loose.length ? "บันทึกแล้ว" : undefined}>
+        <Section title={going.length && mine.length ? 'บันทึกแล้ว' : undefined}>
           {loading && !data ? <SectionLoading /> : !builds?.length ? (
             <EmptyState icon={FolderOpen} title="ยังไม่มีงานของฉัน" description="ต่อโมเดลใหม่ หรือเริ่มจากแม่แบบ" />
-          ) : <div className="build-grid">{builds.map(own)}</div>}
+          ) : mine.length ? <div className="build-grid">{mine.map(own)}</div> : !going.length && none}
         </Section>
           </TabsContent>
-          <TabsContent variant="line" value="pending">
+          <TabsContent variant="line" value="pending" className="space-y-6">
+            {finder}
           <Section description="เปิดดู ลองขยับ แล้วกดอนุมัติหรือส่งกลับ">
-            <div className="build-grid">
-              {pending.map((b) => (
+            {grid(pending, (b) => (
                 <ModelCard key={b.id} name={b.name} system={b.system} thumb={b.thumb} onOpen={() => onOpen(b.id)} time={`ส่งเมื่อ ${thaiDateTimeLabel(b.updated_at)}`}>
                   {formatNumber(b.part_count)} ชิ้น · {b.created_by_name} <Pill tone="amber" size="sm">รออนุมัติ</Pill>
                 </ModelCard>
-              ))}
-            </div>
+            ))}
           </Section>
           </TabsContent>
-          <TabsContent variant="line" value="others">
-            <Section description="เห็นเฉพาะแอดมิน"><div className="build-grid">{others.map(own)}</div></Section>
+          <TabsContent variant="line" value="others" className="space-y-6">
+            {finder}
+            <Section description="เห็นเฉพาะแอดมิน">{grid(others, own)}</Section>
           </TabsContent>
         </Tabs>
       </div>

@@ -19,6 +19,8 @@ const TOUCH: Record<Family, number> = { iq: 0.95, v5: 0.72 }
 /** Room around a pin or axle: its collar and the rim of the hole. */
 const RIM = 2
 const LEAF = 6
+/** places looked at to see whether a part sits inside another one */
+const SPOTS = 40
 const EPS = 1e-9
 
 /** Box tree over the triangles of one part. */
@@ -211,9 +213,15 @@ function pierces(a: Solid, b: Solid, spared: Axis[], touch: number): boolean {
   const to = new Vector3()
   const d = new Vector3()
   const p = new Vector3()
-  // swallowed whole
-  if (deep(from.fromArray(a.tris, 0).applyQuaternion(turn).add(move))) return true
   const t = a.tris
+  // swallowed whole (a nut inside a wide spacer): no edge goes through a wall, so look at spots all over it
+  const faces = t.length / 9
+  const box = tb.box
+  for (let i = 0; i < SPOTS; i++) {
+    const f = Math.floor((i * faces) / SPOTS) * 9
+    p.set(t[f] + t[f + 3] + t[f + 6], t[f + 1] + t[f + 4] + t[f + 7], t[f + 2] + t[f + 5] + t[f + 8]).divideScalar(3).applyQuaternion(turn).add(move)
+    if (p.x > box[0] && p.y > box[1] && p.z > box[2] && p.x < box[3] && p.y < box[4] && p.z < box[5] && deep(p)) return true
+  }
   const u = b.tris
   // |turn| for the box of a turned box
   const m = new Matrix3().setFromMatrix4(new Matrix4().makeRotationFromQuaternion(turn)).elements

@@ -18,7 +18,7 @@ import { FloorGrid } from './floor-grid'
 import { cloudOf, hugCorners, Space } from '@/lib/vex/route'
 import { LoopShape } from './loop-shape'
 import { baseOf } from '@/lib/vex/shape-mods'
-import { canShop, Workshop, type Piece, type ShopState } from './workshop'
+import { shopTools, Workshop, type Piece, type ShopState, type ShopTool } from './workshop'
 import { LINES, MAX_VIA, aroundOwn, cannotJoin, noPlug, plugAt, plugsFor, plugsOf, stockLength, linePath, stubOf, type LineEnd } from '@/lib/vex/lines'
 import { CYLINDERS, checkAir } from '@/lib/vex/pneumatics'
 import { loadPartModel, ROD, type PartModel } from '@/lib/vex/part-model'
@@ -71,6 +71,8 @@ interface Ghost {
   options: number
   /** the part of the model it runs into where it is now */
   blocked: string | null
+  /** the screw it would go on has no thread left past what it already holds */
+  full: boolean
   /** what `blocked` was worked out for */
   checked: string
   /** joints of this part for the target it was last held at, the ones that do not run into anything first */
@@ -122,7 +124,7 @@ export interface BuilderState {
   count: number
   selected: number[]
   selectedIds: string[]
-  placing: { ids: string[]; moving: boolean; joined: JoinMode | null; options: number; pick: number; lift: number; blocked: string | null } | null
+  placing: { ids: string[]; moving: boolean; joined: JoinMode | null; options: number; pick: number; lift: number; blocked: string | null; full: boolean } | null
   canUndo: boolean
   canRedo: boolean
   loading: boolean
@@ -145,7 +147,7 @@ export interface BuilderState {
   /** the two selected parts are wheels a chain or belt fits */
   canLoop: string | null
   /** the one selected part can be cut, bent or resized */
-  canShop: boolean
+  canShop: ShopTool[] | null
   /** the bench: that part is being cut, bent or resized */
   shop: ShopState | null
 }
@@ -165,6 +167,9 @@ export interface LineInfo {
 }
 
 const GUIDE_MS = 650
+/** sliding the view: 1 = the model stays under the pointer, owner wants it quicker */
+const PAN_SPEED = 2
+const CENTRE_MS = 320
 const FRAME = new Set(['beam', 'plate', 'structure'])
 /** The next part of a step starts when the one before is this far */
 const GUIDE_LAG = 0.4
@@ -198,12 +203,16 @@ const CHECK_MS = 40
 const TRY_JOINTS = 6
 /** An arrow key goes through a part that is in the way when there is room within this many steps */
 const MAX_HOP = 60
+/** mm around a screw within which a nut ends */
+const NUT_R = 7
+/** mm of V5 screw that must still be free to take one more part */
+const MIN_THREAD = 2
 /** Bend in real life, so their stiff CAD shape says nothing */
 const SOFT = /Belt|Band|Rope|Chain|Tread|Cable|Tire|Tubing|Hose/
 
 const cssColor = (name: string) => {
-  const v = getComputedStyle(document.documentElement).getPropertyValue(name).trim().split(/\s+/)
-  return new T.Color(`hsl(${v.join(', ')})`)
+  const v = getComputedStyle(document.documentElement).getPropertyValue(name).trim()
+  return new T.Color(v.startsWith('#') ? v : `hsl(${v.split(/\s+/).join(', ')})`)
 }
 
 /** Round spot for the free plugs. */
@@ -358,6 +367,7 @@ export class BuilderEngine {
     this.orbit.maxDistance = 6000
     this.orbit.minDistance = 25
     this.orbit.zoomToCursor = true
+    this.orbit.panSpeed = PAN_SPEED
 
     el.addEventListener('pointerdown', this.onGrab, { capture: true }) // before the orbit, like the arrows
     el.addEventListener('pointerdown', this.onDown)
@@ -402,6 +412,7 @@ export class BuilderEngine {
     if (this.frame || this.dead) return
     this.frame = requestAnimationFrame(() => {
       this.frame = 0
+      this.bench?.beforeDraw()
       this.renderer.render(this.scene, this.camera)
       const zoom = Math.round((this.whole / this.camera.position.distanceTo(this.orbit.target)) * 20) * 5
       if (zoom === this.zoomNow) return
@@ -428,6 +439,32 @@ export class BuilderEngine {
       const k = Math.min(1, (performance.now() - start) / ZOOM_MS)
       const { target } = this.orbit
       this.camera.position.sub(target).setLength(from + (this.zoomGoal - from) * (1 - (1 - k) ** 2)).add(target)
+      this.orbit.update()
+      this.draw()
+      this.zoomFrame = k < 1 && !this.dead ? requestAnimationFrame(tick) : 0
+    }
+    tick()
+  }
+
+  /** The selected parts (or the whole model) in the middle of the view, from where the user looks now; turning goes around them from then on. */
+  centre() {
+    const picked = Array.from(this.selected).flatMap((uid) => this.shown.get(uid) ?? [])
+    if (!picked.length) return this.fit()
+    const ball = new T.Box3()
+    picked.forEach((s) => ball.expandByObject(s.obj))
+    const { center, radius } = ball.getBoundingSphere(new T.Sphere())
+    const { target } = this.orbit
+    const from = { target: target.clone(), at: this.camera.position.clone() }
+    const half = Math.atan(Math.tan((this.camera.fov / 2) * (Math.PI / 180)) * Math.min(0.6, this.camera.aspect))
+    const far = Math.max(90, (radius / Math.sin(half)) * 1.6)
+    const to = from.at.clone().sub(from.target).setLength(far).add(center)
+    cancelAnimationFrame(this.zoomFrame)
+    const start = performance.now()
+    const tick = () => {
+      const k = Math.min(1, (performance.now() - start) / CENTRE_MS)
+      const e = 1 - (1 - k) ** 3
+      target.lerpVectors(from.target, center, e)
+      this.camera.position.lerpVectors(from.at, to, e)
       this.orbit.update()
       this.draw()
       this.zoomFrame = k < 1 && !this.dead ? requestAnimationFrame(tick) : 0
@@ -702,10 +739,10 @@ export class BuilderEngine {
 
   // ── the bench: one part cut, bent or resized (workshop.ts) ──
   private canShopNow() {
-    if (this.selected.size !== 1 || this.busy || this.ghost) return false
+    if (this.selected.size !== 1 || this.busy || this.ghost) return null
     const id = this.shown.get(Array.from(this.selected)[0])?.item.id
     const part = id && this.catalog.get(baseOf(id))
-    return !!part && canShop(part, this.models.get(id)?.size)
+    return part ? shopTools(part, this.models.get(baseOf(id))?.size ?? this.models.get(id)?.size) : null
   }
 
   async startShop() {
@@ -724,23 +761,23 @@ export class BuilderEngine {
     this.bench = new Workshop({
       scene: this.scene, camera: this.camera, box: this.box, draw: this.draw, changed: () => this.bench && this.emit(), tell: this.onError,
       base: this.models.get(whole)!, now: this.models.get(s.item.id)!, item: s.item, obj: s.obj, tint: (o, look) => this.tint(o, look),
-      look: (o) => this.lookAt(o),
+      look: (o) => this.lookAt(o), lookFrom: (o, from) => this.lookAt(o, true, from),
       finish: (pieces) => this.finishShop(uid, pieces),
-    }, this.alarm)
-    this.lookAt(s.obj, true)
+    }, this.alarm, cssColor('--tone-blue'))
+    if (this.bench.state().tool !== 'bend') this.lookAt(s.obj, true)
     this.placeArrows()
     this.emit()
     this.draw()
   }
 
   /** One part fills the view, from where the user was looking. Without `always` only when it is far too big or small on the screen. */
-  private lookAt(obj: T.Object3D, always = false) {
+  private lookAt(obj: T.Object3D, always = false, side?: T.Vector3) {
     const ball = new T.Box3().setFromObject(obj).getBoundingSphere(new T.Sphere())
     const half = Math.atan(Math.tan((this.camera.fov / 2) * (Math.PI / 180)) * Math.min(0.6, this.camera.aspect))
     const far = Math.max(90, (ball.radius / Math.sin(half)) * 0.95)
     const now = this.camera.position.distanceTo(this.orbit.target)
     if (!always && now > far * 0.8 && now < far * 4) return
-    const from = this.camera.position.clone().sub(this.orbit.target).normalize()
+    const from = (side?.clone() ?? this.camera.position.clone().sub(this.orbit.target)).normalize()
     this.orbit.target.copy(ball.center)
     this.camera.position.copy(ball.center).addScaledVector(from, far)
     this.orbit.update()
@@ -790,7 +827,7 @@ export class BuilderEngine {
       count: this.items.length,
       selected: Array.from(this.selected),
       selectedIds: this.items.filter((i) => this.selected.has(i.uid)).map((i) => i.id),
-      placing: g && { ids: g.parts.map((p) => p.id), moving: g.moving.length > 0, joined: g.mode, options: g.options, pick: g.options ? ((g.pick % g.options) + g.options) % g.options : 0, lift: Math.round(g.lift), blocked: g.blocked && (this.catalog.get(g.blocked)?.name ?? g.blocked) },
+      placing: g && { ids: g.parts.map((p) => p.id), moving: g.moving.length > 0, joined: g.mode, options: g.options, pick: g.options ? ((g.pick % g.options) + g.options) % g.options : 0, lift: Math.round(g.lift), blocked: g.blocked && (this.catalog.get(g.blocked)?.name ?? g.blocked), full: g.full },
       canUndo: this.past.length > 0,
       canRedo: this.future.length > 0,
       loading: this.loading > 0 || (!!this.wait && this.wait.for !== 'parts'),
@@ -1183,7 +1220,7 @@ export class BuilderEngine {
     const start = moving.length ? this.shown.get(moving[0])!.item.p.clone() : this.orbit.target.clone()
     this.ghost = {
       parts, joints: free.length ? free : all, corners, obj, base, roll: 0, slide: 0, pick: 0,
-      target: null, floor: start.setY(0), lift, moving, mode: null, options: 0, blocked: null, checked: '', order: null,
+      target: null, floor: start.setY(0), lift, moving, mode: null, options: 0, blocked: null, full: false, checked: '', order: null,
     }
     if (this.pointer) this.aim(this.pointer.x, this.pointer.y)
     else this.place()
@@ -1334,6 +1371,22 @@ export class BuilderEngine {
     return g.order.list
   }
 
+  /** A nut holds the screw from one side only (lock nuts); what comes next on the screw rests on its back. Empty for every other part. */
+  private backOf(s: Shown, peg: Joint): Joint[] {
+    if (peg.k !== 2) return []
+    const on = s.joints.filter((j) => j.k !== 2 && isJoined(j, peg))
+    if (!on.length || on.some((j) => j.n.dot(peg.n) > 0.999)) return []
+    const t = this.meshOf(s.item.id)
+    const v = new T.Vector3()
+    let top = -Infinity
+    for (let i = 0; i < t.length; i += 3) {
+      v.fromArray(t, i).applyQuaternion(s.item.q).add(s.item.p).sub(peg.p)
+      const along = v.dot(peg.n)
+      if (v.lengthSq() - along * along < NUT_R * NUT_R) top = Math.max(top, along)
+    }
+    return top > 0 ? [{ ...on[0], p: peg.p.clone().addScaledVector(peg.n, Math.min(top, peg.l)), n: peg.n.clone(), o: 0 }] : []
+  }
+
   /** Where the ghost goes, from its target or the floor. */
   private place() {
     const g = this.ghost
@@ -1342,6 +1395,7 @@ export class BuilderEngine {
     let q = g.base
     g.mode = null
     g.options = 0
+    let full = false
     if (g.target) {
       const list = this.jointsFor(g.target)
       g.options = list.length
@@ -1351,6 +1405,8 @@ export class BuilderEngine {
         p = pose.p
         q = pose.q
         g.mode = pose.mode
+        const peg = g.target.joint
+        full = peg.k === 2 && peg.f === 'v5' && moveJoint(joint, p, q).p.sub(peg.p).dot(peg.n) > peg.l - MIN_THREAD
       }
     }
     if (!p) {
@@ -1362,11 +1418,13 @@ export class BuilderEngine {
     g.obj.quaternion.copy(q)
     g.obj.updateMatrixWorld(true)
     const spot = [...p.toArray(), ...q.toArray()].map((v) => v.toFixed(3)).join()
-    if (spot !== g.checked) {
+    if (spot !== g.checked || full !== g.full) {
       g.checked = spot
-      const was = g.blocked
+      const was = g.blocked || g.full
+      g.full = full
       g.blocked = this.wall(this.dropped(p, q), new Set(g.moving), performance.now() + CHECK_MS)
-      if (!was !== !g.blocked) this.tint(g.obj, g.blocked ? 'blocked' : 'ghost')
+      const no = g.blocked || g.full
+      if (!was !== !no) this.tint(g.obj, no ? 'blocked' : 'ghost')
     }
     this.marker.visible = !!g.mode
     if (g.mode && g.target) {
@@ -1382,6 +1440,7 @@ export class BuilderEngine {
   confirm() {
     const g = this.ghost
     if (!g) return
+    if (g.full) return this.onError('สกรูตัวนี้ไม่เหลือเกลียวให้ต่อแล้ว ใช้สกรูที่ยาวกว่านี้')
     const root = g.obj
     const placed = this.dropped(root.position, root.quaternion).map((part, i) => ({ uid: g.moving[i] ?? this.nextUid++, ...part }))
     const same = (a: Placed, b: Placed) => a.id === b.id && a.p.distanceTo(b.p) < 0.2 && Math.abs(a.q.dot(b.q)) > 0.9999
@@ -1784,7 +1843,7 @@ export class BuilderEngine {
   private onGrab = (e: PointerEvent) => {
     if (this.bench && !this.hand && !this.touches && e.button === 0) {
       this.cast(e.clientX, e.clientY)
-      if (!this.bench.point(this.ray, true)) return
+      if (!this.bench.point(this.ray, this.mouse, true)) return
       this.lining = true
       this.orbit.enabled = false
       this.renderer.domElement.setPointerCapture(e.pointerId)
@@ -2306,9 +2365,12 @@ export class BuilderEngine {
   }
 
   // ── pointer ──
+  /** −1…1 over the drawing */
+  private mouse = new T.Vector2()
   private cast(x: number, y: number) {
     const r = this.renderer.domElement.getBoundingClientRect()
-    this.ray.setFromCamera(new T.Vector2(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1), this.camera)
+    this.mouse.set(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1)
+    this.ray.setFromCamera(this.mouse, this.camera)
   }
 
   private hit(solid = false): { uid: number; distance: number; point: T.Vector3; normal: T.Vector3 } | null {
@@ -2386,7 +2448,7 @@ export class BuilderEngine {
       const reach = 60 + found.joint.l
       const near: Joint[] = []
       this.shown.forEach((s) => {
-        if (s.obj.visible && s.item.p.distanceTo(found.joint.p) < s.radius + reach) near.push(...s.joints)
+        if (s.obj.visible && s.item.p.distanceTo(found.joint.p) < s.radius + reach) near.push(...s.joints, ...this.backOf(s, found.joint))
       })
       g.target = { ...found, near }
     } else {
@@ -2421,7 +2483,7 @@ export class BuilderEngine {
         if (!this.pointer || this.dead) return
         if (!this.lining) return this.bendTo(this.pointer.x, this.pointer.y)
         this.cast(this.pointer.x, this.pointer.y)
-        this.bench?.point(this.ray, false)
+        this.bench?.point(this.ray, this.mouse, false)
       })
       return
     }
@@ -2449,6 +2511,7 @@ export class BuilderEngine {
 
   private onUp = (e: PointerEvent) => {
     const d = this.down
+    if (this.lining) this.bench?.release()
     if (this.bend) this.bendTo(e.clientX, e.clientY) // the last move may not be drawn yet
     const bent = this.dropBend(true)
     this.onCancel()

@@ -9,6 +9,8 @@ interface SearchInputProps {
   value: string
   onChange: (value: string) => void
   disabled?: boolean
+  /** opened by a press on a search button: ready to type at once */
+  autoFocus?: boolean
   className?: string
   /** 'onDark' = white text/icon + glassy bg, for use on dark/colored backgrounds */
   variant?: 'default' | 'onDark'
@@ -19,6 +21,7 @@ export function SearchInput({
   value,
   onChange,
   disabled = false,
+  autoFocus,
   className,
   variant = 'default',
 }: SearchInputProps) {
@@ -47,6 +50,7 @@ export function SearchInput({
           onDark && 'bg-white/15 border-white/40 text-white placeholder:text-white/70 focus-visible:ring-white/50 focus-visible:border-white/70'
         )}
         disabled={disabled}
+        autoFocus={autoFocus}
       />
       {value && (
         <button

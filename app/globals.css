@@ -1675,14 +1675,31 @@ button.branch-compact[role='combobox'] { position: relative; width: auto; min-wi
   .robot-tip > svg { @apply mt-0.5 size-5 shrink-0 text-muted-foreground; }
   .robot-tip[data-bad='true'] > svg { @apply text-amber-600; }
   .shop-card { @apply pointer-events-auto flex w-full max-w-xl flex-col gap-2 rounded-2xl bg-card p-3 shadow-xl; }
-  .shop-head { @apply flex items-center justify-between gap-2; }
-  .shop-tools { @apply flex rounded-xl bg-muted p-1; }
-  .shop-tool { @apply px-3; }
-  .shop-tool[aria-pressed='true'] { @apply bg-primary/10 font-semibold text-primary; }
-  .shop-tools .shop-tool[aria-pressed='true'] { @apply bg-card shadow-sm; }
-  .shop-name { @apply truncate text-center text-base text-muted-foreground; }
+  .shop-head { @apply flex items-center justify-between gap-2 max-sm:flex-wrap; }
+  .shop-tools { @apply flex shrink-0 gap-1 rounded-xl bg-muted p-1; }
+
+  .shop-tool > svg { color: var(--tone-ink); }
+  .shop-tool[aria-pressed='true'], .shop-tool[aria-pressed='true']:hover { @apply font-semibold text-white; background: color-mix(in srgb, var(--tone) 88%, black); }
+  .shop-tool[aria-pressed='true'] > svg { @apply text-white; }
+  .shop-chip { @apply min-w-0 rounded-full tabular-nums; }
+  .shop-chip[aria-pressed='true'], .shop-chip[aria-pressed='true']:hover { @apply font-semibold; background: var(--tone-mid); color: var(--tone-ink); }
+  .shop-name { @apply min-w-0 flex-1 truncate text-base leading-snug text-muted-foreground max-sm:order-last max-sm:basis-full max-sm:text-sm; }
+  .shop-fold { @apply flex items-center gap-3 rounded-xl p-2; background: var(--tone-soft); }
+  .shop-fold-set { @apply flex min-w-0 flex-1 flex-col gap-1; }
+  .shop-fold-set .shop-row { @apply flex-nowrap justify-start gap-1; }
+  .shop-side > span { @apply max-sm:hidden; }
+  .fold-dial { @apply size-24 shrink-0 rounded-xl bg-card max-sm:size-16; fill: none; stroke-linecap: round; }
+  .fold-dial-swing { stroke: var(--tone-mid); stroke-width: 1.5; stroke-dasharray: 0.1 4; }
+  .fold-dial-fill { fill: var(--tone-mid); }
+  .fold-dial-still { stroke: var(--tone-slate); stroke-width: 6; }
+  .fold-dial-moves { stroke: var(--tone); stroke-width: 6; }
+  .fold-dial-pin { fill: hsl(var(--card)); stroke: var(--tone-ink); stroke-width: 2.5; }
+  .shop-place { @apply flex items-center gap-2; }
+  .shop-ruler { @apply h-3 min-w-0 flex-1 rounded-full; }
+  .shop-ruler-a { fill: var(--tone); }
+  .shop-ruler-b { fill: var(--tone-mid); }
+  .shop-rest { @apply shrink-0 text-base tabular-nums text-muted-foreground; }
   .shop-row { @apply flex flex-wrap items-center justify-center gap-2; }
-  .shop-note { @apply text-base tabular-nums text-muted-foreground; }
   .shop-shout { @apply pointer-events-none absolute z-20 text-7xl font-black text-white; left: var(--x); top: var(--y); -webkit-text-stroke: 0.14em hsl(var(--primary)); paint-order: stroke fill; animation: shop-shout 1.1s ease-out both; }
   .shop-shout[data-look='bend'] { @apply text-6xl; -webkit-text-stroke-color: #2563eb; }
   .shop-shake { animation: shop-shake 0.45s linear; }
@@ -1705,8 +1722,14 @@ button.branch-compact[role='combobox'] { position: relative; width: auto; min-wi
   .builder-home { @apply absolute inset-0 z-30 overflow-y-auto bg-background; }
   .builder-home-in { @apply mx-auto max-w-6xl space-y-8 p-4 pb-12 md:p-8; }
   .set-grid { @apply grid grid-cols-3 gap-3 md:gap-5; }
-  .set-card { @apply flex min-w-0 flex-col items-center gap-3 rounded-2xl border border-border bg-card p-3 text-center transition-shadow hover:shadow-lg md:p-6; }
-  .set-logo { @apply grid h-16 w-full place-items-center rounded-xl bg-white p-2 md:h-32 md:p-5; }
+  .set-card { @apply flex min-w-0 flex-col items-center gap-1 rounded-2xl border border-border bg-card p-3 text-center transition-shadow hover:shadow-lg md:p-4; }
+  .set-logo { @apply grid h-12 w-full place-items-center rounded-xl bg-white p-1 md:h-20 md:p-3; }
+  .find-bar { @apply flex flex-wrap items-center gap-2; }
+  .find-sets { @apply flex gap-2 max-sm:w-full; }
+  /* white in dark mode too: the logos are drawn for white */
+  .find-set { @apply grid h-11 w-24 place-items-center rounded-xl border border-border bg-white px-3 transition-shadow max-sm:w-auto max-sm:flex-1; }
+  .find-set img { @apply max-h-5 max-w-full object-contain; }
+  .find-set[aria-pressed='true'] { @apply border-transparent; box-shadow: 0 0 0 2px hsl(var(--primary)); background: color-mix(in srgb, hsl(var(--primary)) 8%, white); }
   .set-logo img { @apply max-h-full max-w-full object-contain; }
   .set-note { @apply text-base leading-snug text-muted-foreground; }
   .build-grid { @apply grid gap-4; grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 1fr)); }
