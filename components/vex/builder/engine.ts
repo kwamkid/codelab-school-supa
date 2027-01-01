@@ -24,6 +24,7 @@ import { CYLINDERS, checkAir } from '@/lib/vex/pneumatics'
 import { loadPartModel, ROD, type PartModel } from '@/lib/vex/part-model'
 import type { BuildData, PlacedPart, VexPart } from '@/lib/vex/parts'
 import { familyOf, isJoined, joinMode, jointSegment, moveJoint, pullIn, rankJoints, restingQuat, SLIDE_STEP, solveJoin, type Joint, type JoinMode } from '@/lib/vex/snap'
+import { tr } from '@/lib/i18n'
 
 interface Placed {
   uid: number
@@ -657,7 +658,7 @@ export class BuilderEngine {
       const found = await Promise.all(
         missing.map(async (id) => {
           const part = this.catalog.get(id)
-          if (!part) throw new Error(`ไม่พบชิ้นส่วน ${id} ในคลัง`)
+          if (!part) throw new Error(tr('ไม่พบชิ้นส่วน {0} ในคลัง', id))
           const model = await loadPartModel(part)
           if (wait && this.wait === wait) {
             wait.done += 1 / missing.length
@@ -765,7 +766,7 @@ export class BuilderEngine {
     if (off.length) {
       this.items = whole.filter((i) => !off.includes(i))
       this.sync()
-      this.onError('ถอดโซ่หรือสายพานออกให้แล้ว เพราะเฟืองสองตัวไม่ตรงกัน')
+      this.onError(tr('ถอดโซ่หรือสายพานออกให้แล้ว เพราะเฟืองสองตัวไม่ตรงกัน'))
     }
     this.emit()
   }
@@ -786,7 +787,7 @@ export class BuilderEngine {
     try {
       await this.need([whole])
     } catch (e) {
-      this.onError(e instanceof Error ? e.message : 'โหลดชิ้นส่วนไม่สำเร็จ')
+      this.onError(e instanceof Error ? e.message : tr('โหลดชิ้นส่วนไม่สำเร็จ'))
       return
     }
     const s = this.shown.get(uid)
@@ -822,7 +823,7 @@ export class BuilderEngine {
     try {
       await this.need(pieces.map((p) => p.id))
     } catch (e) {
-      this.onError(e instanceof Error ? e.message : 'ทำชิ้นนี้ไม่สำเร็จ')
+      this.onError(e instanceof Error ? e.message : tr('ทำชิ้นนี้ไม่สำเร็จ'))
       this.emit()
       return null
     }
@@ -906,7 +907,7 @@ export class BuilderEngine {
     try {
       await this.need(data.parts.filter((p) => !p.on).map((p) => p.id))
     } catch (e) {
-      this.onError(e instanceof Error ? e.message : 'เปิดโมเดลไม่สำเร็จ')
+      this.onError(e instanceof Error ? e.message : tr('เปิดโมเดลไม่สำเร็จ'))
       return false
     }
     if (this.dead || mine !== this.ticket) return false
@@ -943,7 +944,7 @@ export class BuilderEngine {
     try {
       await this.need(parts.map((p) => p.id))
     } catch (e) {
-      this.onError(e instanceof Error ? e.message : 'โหลดชิ้นส่วนไม่สำเร็จ')
+      this.onError(e instanceof Error ? e.message : tr('โหลดชิ้นส่วนไม่สำเร็จ'))
       return
     }
     if (this.dead || mine !== this.ticket) return
@@ -1161,7 +1162,7 @@ export class BuilderEngine {
   }
 
   private tellBlocked(id: string) {
-    this.onError(`วางตรงนี้ไม่ได้ ทับกับ ${this.catalog.get(id)?.name ?? 'ชิ้นอื่น'}`)
+    this.onError(tr('วางตรงนี้ไม่ได้ ทับกับ {0}', this.catalog.get(id)?.name ?? tr('ชิ้นอื่น')))
   }
 
   /** The parts in hand if they were dropped at p, q. */
@@ -1199,7 +1200,7 @@ export class BuilderEngine {
     try {
       await this.need([id])
     } catch (e) {
-      this.onError(e instanceof Error ? e.message : 'โหลดชิ้นส่วนไม่สำเร็จ')
+      this.onError(e instanceof Error ? e.message : tr('โหลดชิ้นส่วนไม่สำเร็จ'))
       return
     }
     if (this.dead || mine !== this.ticket) return
@@ -1473,12 +1474,12 @@ export class BuilderEngine {
   confirm() {
     const g = this.ghost
     if (!g) return
-    if (g.full) return this.onError('สกรูตัวนี้ไม่เหลือเกลียวให้ต่อแล้ว ใช้สกรูที่ยาวกว่านี้')
+    if (g.full) return this.onError(tr('สกรูตัวนี้ไม่เหลือเกลียวให้ต่อแล้ว ใช้สกรูที่ยาวกว่านี้'))
     const root = g.obj
     const placed = this.dropped(root.position, root.quaternion).map((part, i) => ({ uid: g.moving[i] ?? this.nextUid++, ...part }))
     const same = (a: Placed, b: Placed) => a.id === b.id && a.p.distanceTo(b.p) < 0.2 && Math.abs(a.q.dot(b.q)) > 0.9999
     if (!g.moving.length && placed.every((n) => this.items.some((i) => same(i, n)))) {
-      this.onError('มีชิ้นนี้อยู่ตรงนี้แล้ว')
+      this.onError(tr('มีชิ้นนี้อยู่ตรงนี้แล้ว'))
       return
     }
     const moved = new Set(g.moving)
@@ -1524,14 +1525,14 @@ export class BuilderEngine {
 
   private putLoop(a: number, b: number, id?: string) {
     const [x, y] = [this.wheelOf(a), this.wheelOf(b)]
-    const fit: LoopFit = x && y ? fitLoop(x, y, id) : { ok: false, why: 'สองชิ้นนี้คล้องโซ่ไม่ได้' }
+    const fit: LoopFit = x && y ? fitLoop(x, y, id) : { ok: false, why: tr('สองชิ้นนี้คล้องโซ่ไม่ได้') }
     this.looping = null
     if (fit.ok === false) {
       this.onError(fit.why)
       return this.emit()
     }
     if (this.items.some((i) => i.on?.includes(a) && i.on.includes(b))) {
-      this.onError('สองตัวนี้คล้องกันอยู่แล้ว')
+      this.onError(tr('สองตัวนี้คล้องกันอยู่แล้ว'))
       return this.emit()
     }
     const uid = this.nextUid++
@@ -1545,7 +1546,7 @@ export class BuilderEngine {
     const { kind, fits } = LOOPS[l.id]
     // the first wheel decides: a 9P sprocket gets the 9P chain, whichever chain was picked
     const id = wheel && (fits.test(wheel.name) ? l.id : l.first === null || l.first === uid ? Object.keys(LOOPS).find((k) => LOOPS[k].kind === kind && LOOPS[k].fits.test(wheel.name)) : null)
-    if (!id) return this.onError(kind === 'chain' ? 'ชิ้นนี้ไม่ใช่เฟืองโซ่ของโซ่เส้นนี้' : 'ชิ้นนี้ไม่ใช่รอกของสายพานเส้นนี้')
+    if (!id) return this.onError(kind === 'chain' ? tr('ชิ้นนี้ไม่ใช่เฟืองโซ่ของโซ่เส้นนี้') : tr('ชิ้นนี้ไม่ใช่รอกของสายพานเส้นนี้'))
     l.id = id
     if (l.first === null || l.first === uid) {
       l.first = uid
@@ -1678,7 +1679,7 @@ export class BuilderEngine {
   private plugName({ uid, plug }: { uid: number; plug: number }) {
     const id = this.shown.get(uid)?.item.id ?? ''
     const all = plugsOf(id)
-    return `${this.catalog.get(id)?.name ?? 'ชิ้นส่วน'}${all.length > 1 && all[plug] ? ` ${all[plug].label}` : ''}`
+    return `${this.catalog.get(id)?.name ?? tr('ชิ้นส่วน')}${all.length > 1 && all[plug] ? ` ${all[plug].label}` : ''}`
   }
 
   /** Plugs of the whole model that this line fits and nothing is in. */
@@ -1749,7 +1750,7 @@ export class BuilderEngine {
     if (!plug) {
       if (!hit) return
       if (!w.from) return this.onError(noPlug(w.id, this.catalog.get(this.shown.get(hit.uid)!.item.id)?.name ?? ''))
-      if (w.via.length >= MAX_VIA) return this.onError(`พาดสายผ่านได้ไม่เกิน ${MAX_VIA} จุด`)
+      if (w.via.length >= MAX_VIA) return this.onError(tr('พาดสายผ่านได้ไม่เกิน {0} จุด', MAX_VIA))
       const s = this.shown.get(hit.uid)!
       if (s.loop) return
       const over = hit.point.clone().addScaledVector(hit.normal, LINES[w.id].thick / 2 + 0.4)
@@ -1897,7 +1898,7 @@ export class BuilderEngine {
       if (Math.hypot(x - b.from.x, y - b.from.y) <= 6) return
       if (b.fresh && (b.was.via?.length ?? 0) >= MAX_VIA) {
         this.dropBend(false)
-        return this.onError(`สายงอได้ไม่เกิน ${MAX_VIA} จุด ลากจุดที่มีอยู่แทน`)
+        return this.onError(tr('สายงอได้ไม่เกิน {0} จุด ลากจุดที่มีอยู่แทน', MAX_VIA))
       }
       b.moved = true
       this.select([b.item.uid], true)

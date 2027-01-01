@@ -4,6 +4,7 @@
 
 import { Vector3 } from 'three'
 import type { Joint } from './snap'
+import { tr } from '@/lib/i18n'
 
 export interface LoopSpec {
   kind: 'chain' | 'belt'
@@ -67,21 +68,21 @@ export type LoopFit = { ok: true; id: string; links: number } | { ok: false; why
 /** Can a loop run over these two wheels? `id` = try only that one, otherwise the best of the set. */
 export function fitLoop(a: LoopWheel, b: LoopWheel, id?: string): LoopFit {
   const found = Object.entries(LOOPS).filter(([key, s]) => (!id || key === id || s.kind === LOOPS[id]?.kind) && s.fits.test(a.name) && s.fits.test(b.name))
-  if (!found.length) return { ok: false, why: 'สองชิ้นนี้ใช้โซ่หรือสายพานเส้นเดียวกันไม่ได้' }
-  if (Math.abs(a.n.dot(b.n)) < 0.999) return { ok: false, why: 'เพลาของสองตัวนี้ไม่ขนานกัน' }
+  if (!found.length) return { ok: false, why: tr('สองชิ้นนี้ใช้โซ่หรือสายพานเส้นเดียวกันไม่ได้') }
+  if (Math.abs(a.n.dot(b.n)) < 0.999) return { ok: false, why: tr('เพลาของสองตัวนี้ไม่ขนานกัน') }
   const d = b.p.clone().sub(a.p)
   const side = d.dot(a.n)
-  if (Math.abs(side) > OUT_OF_LINE) return { ok: false, why: `สองตัวนี้ไม่อยู่ระนาบเดียวกัน ห่างกัน ${Math.round(Math.abs(side))} มม.` }
+  if (Math.abs(side) > OUT_OF_LINE) return { ok: false, why: tr('สองตัวนี้ไม่อยู่ระนาบเดียวกัน ห่างกัน {0} มม.', Math.round(Math.abs(side))) }
   const reach = d.addScaledVector(a.n, -side).length()
   for (const [key, spec] of found) {
     const [ra, rb] = [loopRadius(spec, a.name), loopRadius(spec, b.name)]
-    if (reach < ra + rb + spec.thick / 2) return { ok: false, why: 'สองตัวนี้ชิดกันเกินไป' }
-    if (reach > MAX_REACH) return { ok: false, why: 'สองตัวนี้ห่างกันเกิน 20 นิ้ว' }
+    if (reach < ra + rb + spec.thick / 2) return { ok: false, why: tr('สองตัวนี้ชิดกันเกินไป') }
+    if (reach > MAX_REACH) return { ok: false, why: tr('สองตัวนี้ห่างกันเกิน 20 นิ้ว') }
     const { length } = loopPath(a.p, b.p, a.n, ra, rb)
     if (spec.kind === 'chain') return { ok: true, id: key, links: Math.round(length / spec.pitch) }
     if (length >= spec.pitch * 0.98 && length <= spec.pitch * STRETCH) return { ok: true, id: key, links: 1 }
   }
-  return { ok: false, why: 'ไม่มีสายพานที่ยาวพอดีกับระยะนี้' }
+  return { ok: false, why: tr('ไม่มีสายพานที่ยาวพอดีกับระยะนี้') }
 }
 
 export interface LoopPath {

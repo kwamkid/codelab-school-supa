@@ -5,6 +5,7 @@
 
 import { useEffect, useState } from 'react'
 import { authFetch } from '@/lib/auth-fetch'
+import { said, tr } from '@/lib/i18n'
 import { vexApi } from './builder-api'
 import { cachedFile } from './file-cache'
 import { OWN, systemOfPart, type PartSystem, type PartsCatalog, type VexPart } from './parts'
@@ -16,8 +17,9 @@ export function loadCatalog(): Promise<PartsCatalog> {
   catalog ??= authFetch(vexApi('/parts'))
     .then(async (res) => {
       const json = await res.json()
-      if (!res.ok) throw new Error(json.error || 'โหลดคลังชิ้นส่วนไม่สำเร็จ')
-      return json as PartsCatalog
+      if (!res.ok) throw new Error(said(json.error) || tr('โหลดคลังชิ้นส่วนไม่สำเร็จ'))
+      const { cats, parts, ...rest } = json as PartsCatalog
+      return { ...rest, cats: cats.map(([k, name]): [string, string] => [k, said(name)]), parts: parts.map((p) => (/[ก-๙]/.test(p.pn) ? { ...p, pn: said(p.pn) } : p)) }
     })
     .catch((e) => {
       catalog = null
@@ -34,7 +36,7 @@ export function onCatalogChange(fn: (c: PartsCatalog) => void) {
 }
 async function change(edit: (parts: VexPart[]) => VexPart[]) {
   const now = await loadCatalog()
-  const next: PartsCatalog = { ...now, cats: now.cats.some(([k]) => k === OWN) ? now.cats : [...now.cats, [OWN, 'ชิ้นของเรา']], parts: edit(now.parts) }
+  const next: PartsCatalog = { ...now, cats: now.cats.some(([k]) => k === OWN) ? now.cats : [...now.cats, [OWN, tr('ชิ้นของเรา')]], parts: edit(now.parts) }
   catalog = Promise.resolve(next)
   listeners.forEach((fn) => fn(next))
 }

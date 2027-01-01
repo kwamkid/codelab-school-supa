@@ -9,6 +9,7 @@ import { Matrix4, Quaternion, ShapeUtils, Vector2, Vector3 } from 'three'
 import type { VexPart } from './parts'
 import type { Tris } from './shape'
 import type { Joint } from './snap'
+import { tr } from '@/lib/i18n'
 
 type Axis = 0 | 1 | 2
 export interface Bend {
@@ -406,9 +407,9 @@ export function modsText(part: VexPart, m: Mods): string {
   const cuts = Object.values(m.cut).map((c) => mm(c![1] - c![0]))
   const longer = m.scale.find((s) => s !== 1)
   return [
-    longer && (part.own ? `ปรับขนาด ${part.dim.map((d, a) => mm(d * m.scale[a])).join('×')} มม.` : !cuts.length && `ยาว ${mm(part.dim[0] * longer)} มม.`),
-    cuts.length > 0 && `ตัดเหลือ ${cuts.join('×')} มม.`,
-    m.bends.length > 0 && `งอ ${m.bends.map((b) => `${Math.abs(b.deg)}°`).join(', ')}`,
+    longer && (part.own ? tr('ปรับขนาด {0} มม.', part.dim.map((d, a) => mm(d * m.scale[a])).join('×')) : !cuts.length && tr('ยาว {0} มม.', mm(part.dim[0] * longer))),
+    cuts.length > 0 && tr('ตัดเหลือ {0} มม.', cuts.join('×')),
+    m.bends.length > 0 && tr('งอ {0}', m.bends.map((b) => `${Math.abs(b.deg)}°`).join(', ')),
   ].filter(Boolean).join(' · ')
 }
 

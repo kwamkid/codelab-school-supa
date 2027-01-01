@@ -2,6 +2,7 @@
 // Groups are read from the part names; a group with nothing in it is not shown.
 
 import { OWN, filterParts, type PartsCatalog, type PartSystem, type VexPart } from './parts'
+import { tr } from '@/lib/i18n'
 
 export const FREQUENT = 'frequent'
 export interface PartGroup {
@@ -19,8 +20,8 @@ export interface PartCategory {
 
 /** Short names under the icons. Order = order in the bar. */
 const SHORT: [string, string][] = [
-  ['pin', 'หมุด'], ['beam', 'คาน'], ['plate', 'แผ่น'], ['structure', 'โครงโลหะ'], ['gusset', 'แผ่นยึดมุม'], ['screw', 'สกรู'], ['connector', 'ข้อต่อ'], ['standoff', 'เสาค้ำ'],
-  ['wheel', 'ล้อ'], ['shaft', 'เพลา'], ['gear', 'เฟือง'], ['electronics', 'ไฟฟ้า'], ['pulley', 'รอก'], ['turntable', 'แท่นหมุน'], ['panel', 'แผง'], ['pneumatic', 'ระบบลม'], ['other', 'อื่น ๆ'], [OWN, 'ชิ้นของเรา'],
+  ['pin', tr('หมุด')], ['beam', tr('คาน')], ['plate', tr('แผ่น')], ['structure', tr('โครงโลหะ')], ['gusset', tr('แผ่นยึดมุม')], ['screw', tr('สกรู')], ['connector', tr('ข้อต่อ')], ['standoff', tr('เสาค้ำ')],
+  ['wheel', tr('ล้อ')], ['shaft', tr('เพลา')], ['gear', tr('เฟือง')], ['electronics', tr('ไฟฟ้า')], ['pulley', tr('รอก')], ['turntable', tr('แท่นหมุน')], ['panel', tr('แผง')], ['pneumatic', tr('ระบบลม')], ['other', tr('อื่น ๆ')], [OWN, tr('ชิ้นของเรา')],
 ]
 
 const TONES: Record<string, string> = {
@@ -30,57 +31,57 @@ const TONES: Record<string, string> = {
 
 /** First rule that matches the name wins; the last one takes the rest. */
 const RULES: Record<string, [string, RegExp][]> = {
-  pin: [['หมุดต่อ', /Connector Pin/], ['หมุดหมุนได้', /Idler Pin/], ['อื่น ๆ', /./]],
-  beam: [['แถวเดียว 1x', /^1x\d+ (Smooth )?Beam$/], ['สองแถว 2x', /^2x\d+ Beam/], ['มุมและตัวที', /Angle|Tee|Wye|Degree|Corner|Plus|Wedge/], ['ล็อกเพลา', /Lock/], ['อื่น ๆ', /./]],
-  plate: [['กว้าง 3', /^3x\d+ Plate$/], ['กว้าง 4', /^4x\d+ Plate$/], ['ใหญ่และรูปพิเศษ', /./]],
-  connector: [['กว้าง 1', /^1x/], ['กว้าง 2', /^2x/], ['ต่อหลายด้าน', /^(Double|Triple|Quad)/], ['มุมโครงและอื่น ๆ', /./]],
-  standoff: [['เสา', /Pitch Standoff|#8-32 Standoff/], ['ข้อต่อเสา', /./]],
-  wheel: [['ล้อ', /Wheel(?! Hub)|Roller|Puck/], ['ดุมล้อ', /Hub(?!\))/], ['ยาง', /Tire/], ['อื่น ๆ', /./]],
-  shaft: [['เพลามอเตอร์', /Motor (Snap )?Shaft/], ['เพลาหัวหมวก', /Capped/], ['เพลา', /Pitch (Plastic )?Shaft|^(High Strength|Standard) Shaft$/], ['ปลอกล็อก', /Collar|Lock/], ['แหวนรอง', /Spacer|Washer/], ['บูชและแบริ่ง', /./]],
-  gear: [['เฟือง', /Tooth.*Gear|\dT .*Gear|Crank|Worm|Differential/], ['โซ่และสเตอร์', /Sprocket|Chain|Tread|Link/], ['แรคเลื่อน', /Rack/], ['ลูกเบี้ยวและอื่น ๆ', /./]],
-  pulley: [['รอก', /Pulley|Spool/], ['สายพานและหนังยาง', /Belt|Band/], ['เชือก', /Rope/], ['อื่น ๆ', /./]],
-  panel: [['แบน', /Smooth|Flat Panel/], ['ลาดเอียง', /Slope/], ['โค้งและอื่น ๆ', /./]],
-  electronics: [['สมองและแบต', /Brain|Battery|Radio|Controller|Cable|Expander/], ['มอเตอร์', /Motor/], ['เซนเซอร์', /./]],
-  screw: [['สกรู', /Screw/], ['น็อต', /Nut/], ['อื่น ๆ', /./]],
-  structure: [['ซีแชนแนล', /Channel/], ['ฉาก', /^Angle/], ['แผ่นและแท่ง', /Plate|Bar/], ['อื่น ๆ', /./]],
-  gusset: [['แบบพับ', /Bent/], ['แบบแบน', /Flat/], ['อื่น ๆ', /./]],
+  pin: [[tr('หมุดต่อ'), /Connector Pin/], [tr('หมุดหมุนได้'), /Idler Pin/], [tr('อื่น ๆ'), /./]],
+  beam: [[tr('แถวเดียว 1x'), /^1x\d+ (Smooth )?Beam$/], [tr('สองแถว 2x'), /^2x\d+ Beam/], [tr('มุมและตัวที'), /Angle|Tee|Wye|Degree|Corner|Plus|Wedge/], [tr('ล็อกเพลา'), /Lock/], [tr('อื่น ๆ'), /./]],
+  plate: [[tr('กว้าง 3'), /^3x\d+ Plate$/], [tr('กว้าง 4'), /^4x\d+ Plate$/], [tr('ใหญ่และรูปพิเศษ'), /./]],
+  connector: [[tr('กว้าง 1'), /^1x/], [tr('กว้าง 2'), /^2x/], [tr('ต่อหลายด้าน'), /^(Double|Triple|Quad)/], [tr('มุมโครงและอื่น ๆ'), /./]],
+  standoff: [[tr('เสา'), /Pitch Standoff|#8-32 Standoff/], [tr('ข้อต่อเสา'), /./]],
+  wheel: [[tr('ล้อ'), /Wheel(?! Hub)|Roller|Puck/], [tr('ดุมล้อ'), /Hub(?!\))/], [tr('ยาง'), /Tire/], [tr('อื่น ๆ'), /./]],
+  shaft: [[tr('เพลามอเตอร์'), /Motor (Snap )?Shaft/], [tr('เพลาหัวหมวก'), /Capped/], [tr('เพลา'), /Pitch (Plastic )?Shaft|^(High Strength|Standard) Shaft$/], [tr('ปลอกล็อก'), /Collar|Lock/], [tr('แหวนรอง'), /Spacer|Washer/], [tr('บูชและแบริ่ง'), /./]],
+  gear: [[tr('เฟือง'), /Tooth.*Gear|\dT .*Gear|Crank|Worm|Differential/], [tr('โซ่และสเตอร์'), /Sprocket|Chain|Tread|Link/], [tr('แรคเลื่อน'), /Rack/], [tr('ลูกเบี้ยวและอื่น ๆ'), /./]],
+  pulley: [[tr('รอก'), /Pulley|Spool/], [tr('สายพานและหนังยาง'), /Belt|Band/], [tr('เชือก'), /Rope/], [tr('อื่น ๆ'), /./]],
+  panel: [[tr('แบน'), /Smooth|Flat Panel/], [tr('ลาดเอียง'), /Slope/], [tr('โค้งและอื่น ๆ'), /./]],
+  electronics: [[tr('สมองและแบต'), /Brain|Battery|Radio|Controller|Cable|Expander/], [tr('มอเตอร์'), /Motor/], [tr('เซนเซอร์'), /./]],
+  screw: [[tr('สกรู'), /Screw/], [tr('น็อต'), /Nut/], [tr('อื่น ๆ'), /./]],
+  structure: [[tr('ซีแชนแนล'), /Channel/], [tr('ฉาก'), /^Angle/], [tr('แผ่นและแท่ง'), /Plate|Bar/], [tr('อื่น ๆ'), /./]],
+  gusset: [[tr('แบบพับ'), /Bent/], [tr('แบบแบน'), /Flat/], [tr('อื่น ๆ'), /./]],
 }
 
 /** What nearly every robot uses (part number without 228-2500- for IQ and GO). */
 const OFTEN: Record<PartSystem, [string, string[]][]> = {
   iq: [
-    ['หมุด', ['060', '061', '062', '073', '084', '087']],
-    ['คานและแผ่น', ['019', '020', '021', '023', '026', '005', '007', '011', '040', '043', '045']],
-    ['ข้อต่อ', ['127', '129', '132', '128', '134', '137', '145', '150']],
-    ['ล้อ', ['1208', '209', '1953', '1958', '1211', '212']],
-    ['เพลา', ['2234', '2236', '2238', '2223', '143', '114']],
-    ['เฟือง', ['213', '227', '214', '215']],
-    ['เสาค้ำ', ['065', '067', '070', '1061']],
-    ['สมองและมอเตอร์', ['228-6480', '228-7045', '228-2560', '228-2540']],
+    [tr('หมุด'), ['060', '061', '062', '073', '084', '087']],
+    [tr('คานและแผ่น'), ['019', '020', '021', '023', '026', '005', '007', '011', '040', '043', '045']],
+    [tr('ข้อต่อ'), ['127', '129', '132', '128', '134', '137', '145', '150']],
+    [tr('ล้อ'), ['1208', '209', '1953', '1958', '1211', '212']],
+    [tr('เพลา'), ['2234', '2236', '2238', '2223', '143', '114']],
+    [tr('เฟือง'), ['213', '227', '214', '215']],
+    [tr('เสาค้ำ'), ['065', '067', '070', '1061']],
+    [tr('สมองและมอเตอร์'), ['228-6480', '228-7045', '228-2560', '228-2540']],
   ],
   go: [
-    ['หมุด', ['2260', '2261', '2258']],
-    ['คานและแผ่น', ['019', '021', '023', '026', '005', '007', '032', '043']],
-    ['ข้อต่อ', ['2288', '2295', '2296', '277']],
-    ['ล้อ', ['1383', '1384', '207']],
-    ['เพลา', ['328', '2234', '2238', '2221', '143']],
-    ['เฟือง', ['2180', '2181', '2182']],
-    ['สมองและมอเตอร์', ['269-6685-000', '269-6690-000', '269-6686-000', '269-6687-000']],
+    [tr('หมุด'), ['2260', '2261', '2258']],
+    [tr('คานและแผ่น'), ['019', '021', '023', '026', '005', '007', '032', '043']],
+    [tr('ข้อต่อ'), ['2288', '2295', '2296', '277']],
+    [tr('ล้อ'), ['1383', '1384', '207']],
+    [tr('เพลา'), ['328', '2234', '2238', '2221', '143']],
+    [tr('เฟือง'), ['2180', '2181', '2182']],
+    [tr('สมองและมอเตอร์'), ['269-6685-000', '269-6690-000', '269-6686-000', '269-6687-000']],
   ],
   v5: [
-    ['โครงโลหะ', ['276-2289', '276-4359', '276-2298', '276-6484', '276-2311']],
-    ['สกรูและน็อต', ['#8-32 Star Drive Screw · 1/2"', '#8-32 Star Drive Screw · 3/4"', '#8-32 Star Drive Screw · 1"', '275-1027', '275-1026', '276-2013']],
-    ['ล้อ', ['276-3526', '276-3525', '276-2185', '276-8026']],
-    ['เพลา', ['276-1149', '276-7465', '276-2010', '276-1209', '276-3521']],
-    ['เฟือง', ['276-5034', '276-5035', '276-7573', '276-3438']],
-    ['สมองและมอเตอร์', ['276-4810', '276-4840', '276-4842', '276-4811']],
+    [tr('โครงโลหะ'), ['276-2289', '276-4359', '276-2298', '276-6484', '276-2311']],
+    [tr('สกรูและน็อต'), ['#8-32 Star Drive Screw · 1/2"', '#8-32 Star Drive Screw · 3/4"', '#8-32 Star Drive Screw · 1"', '275-1027', '275-1026', '276-2013']],
+    [tr('ล้อ'), ['276-3526', '276-3525', '276-2185', '276-8026']],
+    [tr('เพลา'), ['276-1149', '276-7465', '276-2010', '276-1209', '276-3521']],
+    [tr('เฟือง'), ['276-5034', '276-5035', '276-7573', '276-3438']],
+    [tr('สมองและมอเตอร์'), ['276-4810', '276-4840', '276-4842', '276-4811']],
   ],
 }
 
 const homeOf = (p: VexPart) => (/\bTire\b/.test(p.name) ? 'wheel' : p.c) // the catalogue files some tyres under gears ("Tread")
 
 function split(cat: string, parts: VexPart[]): PartGroup[] {
-  const rules = RULES[cat] ?? [['ทั้งหมด', /./] as [string, RegExp]]
+  const rules = RULES[cat] ?? [[tr('ทั้งหมด'), /./] as [string, RegExp]]
   const groups = rules.map(([label], i) => ({ key: `${cat}-${i}`, label, parts: [] as VexPart[] }))
   for (const p of parts) groups[rules.findIndex(([, re]) => re.test(p.name))]?.parts.push(p)
   return groups.filter((g) => g.parts.length)
@@ -94,7 +95,7 @@ export function partCategories(catalog: PartsCatalog, system: PartSystem): PartC
     parts: ids.flatMap((id) => mine.find((p) => p.pn === `228-2500-${id}` || p.pn === id || p.name === id) ?? []),
   }))
   return [
-    { key: FREQUENT, label: 'ใช้บ่อย', tone: TONES[FREQUENT], groups: often.filter((g) => g.parts.length) },
+    { key: FREQUENT, label: tr('ใช้บ่อย'), tone: TONES[FREQUENT], groups: often.filter((g) => g.parts.length) },
     ...SHORT.map(([key, label]) => ({ key, label, tone: TONES[key] ?? 'slate', groups: split(key, mine.filter((p) => homeOf(p) === key)) })).filter((c) => c.groups.length),
   ]
 }

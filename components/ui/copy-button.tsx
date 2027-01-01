@@ -9,6 +9,7 @@ import { useState } from 'react'
 import { Check, Copy } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
+import { tr } from '@/lib/i18n/core'
 
 export async function copyText(text: string): Promise<boolean> {
   try {
@@ -48,7 +49,7 @@ export async function copyTextAsync(text: Promise<string>): Promise<boolean> {
   return copyText(await text)
 }
 
-export function CopyButton({ text, label = 'คัดลอก', size = 'sm', variant = 'outline', className }: {
+export function CopyButton({ text, label = tr('คัดลอก'), size = 'sm', variant = 'outline', className }: {
   text: string
   label?: string
   size?: 'sm' | 'default'
@@ -63,13 +64,13 @@ export function CopyButton({ text, label = 'คัดลอก', size = 'sm', va
       setDone(true)
       setTimeout(() => setDone(false), 1500)
     } else {
-      toast.error('คัดลอกไม่ได้ ลองกดค้างที่ข้อความแทน')
+      toast.error(tr('คัดลอกไม่ได้ ลองกดค้างที่ข้อความแทน'))
     }
   }
   return (
     <Button type="button" variant={variant} size={size} onClick={run} className={className}>
       {done ? <Check className="h-4 w-4 text-green-600" /> : <Copy className="h-4 w-4" />}
-      {done ? 'คัดลอกแล้ว' : label}
+      {done ? tr('คัดลอกแล้ว') : label}
     </Button>
   )
 }

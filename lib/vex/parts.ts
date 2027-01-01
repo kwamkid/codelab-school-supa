@@ -1,5 +1,7 @@
 // lib/vex/parts.ts — VEX parts catalogue: shared types + search (client and server).
 
+import { tr } from '@/lib/i18n'
+
 export type PartSystem = 'iq' | 'go' | 'v5'
 export const PART_SYSTEMS: Record<PartSystem, string> = { iq: 'VEX IQ', go: 'VEX GO', v5: 'VEX V5' }
 export const PART_SYSTEM_LOGO: Record<PartSystem, string> = { iq: '/vex/vex-iq-plain.svg', go: '/vex/vex-go.webp', v5: '/vex/vex-v5-plain.svg' }
@@ -82,7 +84,7 @@ export function systemOfBuild(d: BuildData): { system: PartSystem; mixed: boolea
   const fits = d.s && (!found.length || (d.s === 'v5') === (guess === 'v5'))
   return { system: fits ? d.s! : guess, mixed }
 }
-export const MIXED_BUILD = 'ชิ้นส่วน V5 ใช้ร่วมกับ IQ หรือ GO ไม่ได้ ลบออกให้เหลือชุดเดียวก่อน'
+export const MIXED_BUILD = tr('ชิ้นส่วน V5 ใช้ร่วมกับ IQ หรือ GO ไม่ได้ ลบออกให้เหลือชุดเดียวก่อน')
 export const MAX_BUILD_PARTS = 1500
 
 export interface BuildRow {

@@ -6,6 +6,7 @@ import * as T from 'three'
 import { changeModel, type PartModel } from '@/lib/vex/part-model'
 import type { VexPart } from '@/lib/vex/parts'
 import { allowedFor, keepPlace, MAX_BENDS, MIN_PIECE, modsId, NOTCH_FROM, parseMods, type Allowed, type Mods } from '@/lib/vex/shape-mods'
+import { tr } from '@/lib/i18n'
 import { BendJoint, type Fold } from './bend-joint'
 import { shout, sawThrough } from './saw'
 
@@ -216,7 +217,7 @@ export class Workshop {
     const others = old.bends.filter((b) => Math.abs(b.at - this.s) >= 2)
     if (this.deg && others.length >= MAX_BENDS) {
       this.deg = 0
-      this.h.tell(`งอได้ไม่เกิน ${MAX_BENDS} จุดต่อชิ้น`)
+      this.h.tell(tr('งอได้ไม่เกิน {0} จุดต่อชิ้น', MAX_BENDS))
     }
     const sides = this.foldSides()
     this.mods = { ...old, bends: this.deg ? [...others, { at: this.s, deg: this.deg, turn: sides[this.way % sides.length] }] : others }
@@ -404,7 +405,7 @@ export class Workshop {
     const folded = this.tool === 'bend'
     this.close()
     if (!(await this.h.finish([piece]))) return
-    if (folded) shout(this.h, at, 'กร๊อบ!', 'bend')
+    if (folded) shout(this.h, at, tr('กร๊อบ!'), 'bend')
   }
 
   private async cut() {

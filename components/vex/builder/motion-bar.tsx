@@ -8,26 +8,27 @@ import { Button } from '@/components/ui/button'
 import { Tooltip } from '@/components/ui/tooltip'
 import type { Stage } from '@/lib/vex/motion'
 import { assignKey, canUseKey, controlSlots, keyName, loadKeys, resolveKeys, saveKeys } from '@/lib/vex/motion-keys'
+import { locale, tr } from '@/lib/i18n'
 import type { BuilderEngine, BuilderState } from './engine'
 
 type Motion = NonNullable<BuilderState['motion']>
 type Way = 1 | -1
 
 const KIND = {
-  lift: { label: 'แขนยก', en: 'Lift', on: ['ขึ้น', 'Up'], off: ['ลง', 'Down'] },
-  claw: { label: 'กริปเปอร์', en: 'Claw', on: ['อ้า', 'Open'], off: ['หนีบ', 'Close'] },
-  piston: { label: 'กระบอกลม', en: 'Cylinder', on: ['ยืด', 'Extend'], off: ['หด', 'Retract'] },
-  spin: { label: 'มอเตอร์', en: 'Motor', on: ['หมุนไป', 'Forward'], off: ['หมุนกลับ', 'Reverse'] },
+  lift: { label: tr('แขนยก'), en: 'Lift', on: [tr('ขึ้น'), 'Up'], off: [tr('ลง'), 'Down'] },
+  claw: { label: tr('กริปเปอร์'), en: 'Claw', on: [tr('อ้า'), 'Open'], off: [tr('หนีบ'), 'Close'] },
+  piston: { label: tr('กระบอกลม'), en: 'Cylinder', on: [tr('ยืด'), 'Extend'], off: [tr('หด'), 'Retract'] },
+  spin: { label: tr('มอเตอร์'), en: 'Motor', on: [tr('หมุนไป'), 'Forward'], off: [tr('หมุนกลับ'), 'Reverse'] },
 } as const
-const STAGE = { gear: 'เฟือง', chain: 'โซ่', belt: 'สายพาน' } as const
+const STAGE = { gear: tr('เฟือง'), chain: tr('โซ่'), belt: tr('สายพาน') } as const
 const ARROWS: Record<string, [number, number]> = { ArrowUp: [1, 0], ArrowDown: [-1, 0], ArrowLeft: [0, 1], ArrowRight: [0, -1] }
 
 const round = (n: number, digits = 1) => Number(n.toFixed(n >= 20 ? 0 : digits)).toLocaleString('th-TH')
-const stageText = (s: Stage) => `${STAGE[s.kind]} ${s.from}${s.kind === 'belt' ? ' มม.' : 'T'}→${s.to}${s.kind === 'belt' ? ' มม.' : 'T'}`
+const stageText = (s: Stage) => `${STAGE[s.kind]} ${s.from}${s.kind === 'belt' ? tr(' มม.') : 'T'}→${s.to}${s.kind === 'belt' ? tr(' มม.') : 'T'}`
 /** "โซ่ 6T→24T · โซ่ 6T→24T = ทด 16:1" */
 function trainText(train: Stage[], ratio: number) {
-  if (!train.length) return 'ต่อตรงกับมอเตอร์'
-  return `${train.map(stageText).join(' · ')} = ${Math.abs(ratio - 1) < 0.005 ? '1:1' : ratio > 1 ? `ทด ${round(ratio)}:1` : `เร่ง 1:${round(1 / ratio)}`}`
+  if (!train.length) return tr('ต่อตรงกับมอเตอร์')
+  return `${train.map(stageText).join(' · ')} = ${Math.abs(ratio - 1) < 0.005 ? '1:1' : ratio > 1 ? tr('ทด {0}:1', round(ratio)) : tr('เร่ง 1:{0}', round(1 / ratio))}`
 }
 
 /** Runs while it is held down: finger, mouse or Space / Enter. */
@@ -87,7 +88,7 @@ function Stick({ keys, onSteer }: { keys: { ahead: number; left: number }; onSte
   }
   return (
     <div
-      ref={ring} className="stick" role="group" aria-label="จอยขับรถ Drive"
+      ref={ring} className="stick" role="group" aria-label={tr('จอยขับรถ Drive')}
       onPointerDown={(e) => { if (finger.current !== null) return; finger.current = e.pointerId; e.currentTarget.setPointerCapture(e.pointerId); push(e) }}
       onPointerMove={push} onPointerUp={drop} onPointerCancel={drop} onLostPointerCapture={drop} onContextMenu={(e) => e.preventDefault()}
     >
@@ -180,20 +181,20 @@ export function MotionBar({ motion, engine }: { motion: Motion; engine: () => Bu
       {drive && (
         <div className="motion-drive">
           <Stick keys={keys} onSteer={(ahead, left) => engine().steer(ahead, left)} />
-          <p className="motion-chip"><span className="font-semibold">ขับรถ Drive</span><span className="max-sm:hidden"> · ปุ่มลูกศร ↑ ↓ ← →</span></p>
+          <p className="motion-chip"><span className="font-semibold">{tr('ขับรถ Drive')}</span><span className="max-sm:hidden"> {tr('· ปุ่มลูกศร ↑ ↓ ← →')}</span></p>
         </div>
       )}
       <div className="guide-card motion-card">
         {count > 0 && (
           <div className="motion-title">
-            <p>{asking ? (asking.bad ? 'ใช้ได้เฉพาะตัวอักษรกับตัวเลข (ยกเว้น H)' : 'กดคีย์ที่ต้องการบนคีย์บอร์ด') : editing ? 'เลือกปุ่มที่จะเปลี่ยนคีย์' : 'กดค้าง Hold'}</p>
-            {editing && Object.keys(chosen).length > 0 && <Button variant="ghost" size="sm" className="motion-keyset" onClick={() => choose(null)}>ค่าเดิม</Button>}
-            <Button variant={editing ? 'default' : 'ghost'} size="sm" className="motion-keyset" onClick={() => { setEditing(!editing); setAsking(null) }}><Keyboard /> {editing ? 'เสร็จ' : 'ตั้งคีย์ Keys'}</Button>
+            <p>{asking ? (asking.bad ? tr('ใช้ได้เฉพาะตัวอักษรกับตัวเลข (ยกเว้น H)') : tr('กดคีย์ที่ต้องการบนคีย์บอร์ด')) : editing ? tr('เลือกปุ่มที่จะเปลี่ยนคีย์') : tr('กดค้าง Hold')}</p>
+            {editing && Object.keys(chosen).length > 0 && <Button variant="ghost" size="sm" className="motion-keyset" onClick={() => choose(null)}>{tr('ค่าเดิม')}</Button>}
+            <Button variant={editing ? 'default' : 'ghost'} size="sm" className="motion-keyset" onClick={() => { setEditing(!editing); setAsking(null) }}><Keyboard /> {editing ? tr('เสร็จ') : tr('ตั้งคีย์ Keys')}</Button>
           </div>
         )}
-        {!count && !drive && !air.length && <p className="guide-note">ยังไม่มีอะไรให้ขยับ ต่อเพลาเข้ากับมอเตอร์ก่อน แล้วใส่ล้อ เฟือง หรือแขนบนเพลานั้น</p>}
+        {!count && !drive && !air.length && <p className="guide-note">{tr('ยังไม่มีอะไรให้ขยับ ต่อเพลาเข้ากับมอเตอร์ก่อน แล้วใส่ล้อ เฟือง หรือแขนบนเพลานั้น')}</p>}
         <div className="motion-rows">
-          {airless.map((a, i) => <p key={i} className="guide-note"><span className="font-semibold">{a.name} ยังไม่ขยับ</span>: {a.missing.join(' · ')}</p>)}
+          {airless.map((a, i) => <p key={i} className="guide-note"><span className="font-semibold">{tr('{0} ยังไม่ขยับ', a.name)}</span>: {a.missing.join(' · ')}</p>)}
           {leaks.map((text) => <p key={text} className="guide-note">{text}</p>)}
           {controls.map((c, i) => {
             const run = (way: Way) => (down: boolean) => engine().holdControl(i, down ? way : 0)
@@ -201,8 +202,8 @@ export function MotionBar({ motion, engine }: { motion: Motion; engine: () => Bu
             return (
               <div key={i} className="motion-row">
                 <div className="min-w-0 flex-1">
-                  <p className="motion-name">{names[i]} <span className="font-normal">{en}</span>{c.stuck !== 0 && <span className="motion-end">สุดระยะ</span>}</p>
-                  <p className="motion-train">{c.kind === 'piston' ? `ก้านสูบออก ${c.stroke} มม.${c.group > 1 ? ` · ${c.group} กระบอก` : ''} · หยุดกลางทางไม่ได้` : trainText(c.train, c.ratio)}{c.rpm > 0 && ` · ${round(c.rpm)} รอบ/นาที`}{c.motors > 1 && ` · มอเตอร์ ${c.motors} ตัว`}</p>
+                  <p className="motion-name">{names[i]} {locale !== 'en' && <span className="font-normal">{en}</span>}{c.stuck !== 0 && <span className="motion-end">{tr('สุดระยะ')}</span>}</p>
+                  <p className="motion-train">{c.kind === 'piston' ? tr('ก้านสูบออก {0} มม.{1} · หยุดกลางทางไม่ได้', c.stroke, c.group > 1 ? tr(' · {0} กระบอก', c.group) : '') : trainText(c.train, c.ratio)}{c.rpm > 0 && tr(' · {0} รอบ/นาที', round(c.rpm))}{c.motors > 1 && tr(' · มอเตอร์ {0} ตัว', c.motors)}</p>
                 </div>
                 <div className="motion-keys">
                   {([[1, on, 0], [-1, off, 1]] as const).map(([way, [th, english], side]) => {
@@ -211,18 +212,18 @@ export function MotionBar({ motion, engine }: { motion: Motion; engine: () => Bu
                     if (editing) {
                       const mine = asking?.at === i && asking.side === side
                       return (
-                        <Button key={`${way}-key`} variant="outline" className="motion-key" data-lit={mine} aria-label={`เปลี่ยนคีย์ ${names[i]} ${th}`} onClick={() => setAsking(mine ? null : { at: i, side })}>
-                          <span>{th}</span>{mine ? <span className="motion-en">กดคีย์...</span> : cap ?? <span className="motion-en">ยังไม่มีคีย์</span>}
+                        <Button key={`${way}-key`} variant="outline" className="motion-key" data-lit={mine} aria-label={tr('เปลี่ยนคีย์ {0} {1}', names[i], th)} onClick={() => setAsking(mine ? null : { at: i, side })}>
+                          <span>{th}</span>{mine ? <span className="motion-en">{tr('กดคีย์...')}</span> : cap ?? <span className="motion-en">{tr('ยังไม่มีคีย์')}</span>}
                         </Button>
                       )
                     }
-                    return <HoldButton key={way} label={`${names[i]} ${th}`} hint={code && `คีย์ ${keyName(code)}`} lit={!!code && lit.includes(code)} disabled={c.stuck === way} onHold={run(way)}><span>{th}{cap}</span><span className="motion-en">{english}</span></HoldButton>
+                    return <HoldButton key={way} label={`${names[i]} ${th}`} hint={code && tr('คีย์ {0}', keyName(code))} lit={!!code && lit.includes(code)} disabled={c.stuck === way} onHold={run(way)}><span>{th}{cap}</span>{locale !== 'en' && <span className="motion-en">{english}</span>}</HoldButton>
                   })}
                 </div>
               </div>
             )
           })}
-          {drive && <p className="motion-train px-1">ล้อ Wheels · {trainText(drive.train, drive.ratio)}{drive.speed > 0 && ` · เร็วสุด ${round(drive.speed, 2)} ม./วินาที`}{drive.motors > 1 && ` · มอเตอร์ ${drive.motors} ตัว`}</p>}
+          {drive && <p className="motion-train px-1">{tr('ล้อ Wheels ·')} {trainText(drive.train, drive.ratio)}{drive.speed > 0 && tr(' · เร็วสุด {0} ม./วินาที', round(drive.speed, 2))}{drive.motors > 1 && tr(' · มอเตอร์ {0} ตัว', drive.motors)}</p>}
         </div>
       </div>
     </div>

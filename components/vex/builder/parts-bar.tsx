@@ -18,6 +18,7 @@ import { partFileUrl, updateInCatalog } from '@/lib/vex/part-files'
 import { isStudentBuilder } from '@/lib/vex/builder-api'
 import { FREQUENT, partCategories, type PartGroup } from '@/lib/vex/part-groups'
 import { ALL, PART_SYSTEMS, PART_SYSTEM_LOGO, USABLE_IN, filterParts, type PartSystem, type PartsCatalog, type VexPart } from '@/lib/vex/parts'
+import { said, tr } from '@/lib/i18n'
 import { PartPicture, PartTile } from '../parts/part-tile'
 import { CategoryIcon } from './category-icon'
 
@@ -29,9 +30,9 @@ const spread = (parts: VexPart[]) => (parts.length <= 4 ? parts : [0, 1, 2, 3].m
 /** Off the shelf only: models that use the part keep it. */
 async function hidePart(p: VexPart) {
   const res = await authFetch(`/api/admin/vex/own-parts/${p.id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ hidden: true }) })
-  if (!res.ok) return void toast.error((await res.json().catch(() => ({}))).error || 'เอาออกไม่สำเร็จ')
+  if (!res.ok) return void toast.error(said((await res.json().catch(() => ({}))).error) || tr('เอาออกไม่สำเร็จ'))
   updateInCatalog(p.id, { hidden: true })
-  toast.success('เอาออกจากคลังแล้ว')
+  toast.success(tr('เอาออกจากคลังแล้ว'))
 }
 
 interface PartsBarProps {
@@ -82,12 +83,12 @@ export const PartsBar = memo(function PartsBar({ catalog, system, activeId, star
 
   return (
     <>
-      <nav className="builder-cats" aria-label="หมวดชิ้นส่วน">
+      <nav className="builder-cats" aria-label={tr('หมวดชิ้นส่วน')}>
         {USABLE_IN[system].length > 1 && (
           <div className="builder-shelf">
             {USABLE_IN[system].map((s) => (
-              <Tooltip key={s} label={`ชิ้นส่วน ${PART_SYSTEMS[s]}`}>
-                <button type="button" className="press-flat builder-shelf-btn" aria-pressed={s === shelf} aria-label={`ชิ้นส่วน ${PART_SYSTEMS[s]}`} onClick={() => setShelf(s)}>
+              <Tooltip key={s} label={tr('ชิ้นส่วน {0}', PART_SYSTEMS[s])}>
+                <button type="button" className="press-flat builder-shelf-btn" aria-pressed={s === shelf} aria-label={tr('ชิ้นส่วน {0}', PART_SYSTEMS[s])} onClick={() => setShelf(s)}>
                   <img src={PART_SYSTEM_LOGO[s]} alt="" />
                 </button>
               </Tooltip>
@@ -96,7 +97,7 @@ export const PartsBar = memo(function PartsBar({ catalog, system, activeId, star
         )}
         <button type="button" className="press-flat builder-cat" data-tone="slate" aria-pressed={open === SEARCH} onClick={() => press(SEARCH)}>
           <span className="builder-cat-pic"><Search /></span>
-          ค้นหา
+          {tr('ค้นหา')}
         </button>
         {categories.map((c) => (
           <button key={c.key} type="button" className="press-flat builder-cat" data-tone={c.tone} aria-pressed={open === c.key} onClick={() => press(c.key)}>
@@ -107,15 +108,15 @@ export const PartsBar = memo(function PartsBar({ catalog, system, activeId, star
       </nav>
 
       {open && (category || open === SEARCH) && (
-        <aside className="builder-tray" aria-label="เลือกชิ้นส่วน">
+        <aside className="builder-tray" aria-label={tr('เลือกชิ้นส่วน')}>
           <div className="builder-tray-head">
             {group && category.groups.length > 1 && (
-              <Button variant="ghost" size="icon" aria-label={`กลับไป ${category.label}`} onClick={() => setGroupKey(null)}><ArrowLeft /></Button>
+              <Button variant="ghost" size="icon" aria-label={tr('กลับไป {0}', category.label)} onClick={() => setGroupKey(null)}><ArrowLeft /></Button>
             )}
             {open === SEARCH
-              ? <SearchInput autoFocus className="min-w-0 flex-1" value={query} onChange={setQuery} placeholder={`ค้นหาใน ${PART_SYSTEMS[shelf]} เช่น 2x8 beam, gear`} />
+              ? <SearchInput autoFocus className="min-w-0 flex-1" value={query} onChange={setQuery} placeholder={tr('ค้นหาใน {0} เช่น 2x8 beam, gear', PART_SYSTEMS[shelf])} />
               : <h2 className="min-w-0 flex-1 truncate text-lg font-semibold">{category!.label}{group && category!.groups.length > 1 && ` › ${group.label}`}</h2>}
-            <Button variant="ghost" size="icon" aria-label="ปิดแถบชิ้นส่วน" onClick={() => setOpen(null)}><X /></Button>
+            <Button variant="ghost" size="icon" aria-label={tr('ปิดแถบชิ้นส่วน')} onClick={() => setOpen(null)}><X /></Button>
           </div>
           <div className="builder-tray-body">
             {category && open !== FREQUENT && !group && (
@@ -125,7 +126,7 @@ export const PartsBar = memo(function PartsBar({ catalog, system, activeId, star
                     <span className="group-pics">{spread(g.parts).map((p) => <PartPicture key={p.id} part={p} mini />)}</span>
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-semibold">{g.label}</span>
-                      <span className="block text-muted-foreground">{formatNumber(g.parts.length)} แบบ</span>
+                      <span className="block text-muted-foreground">{formatNumber(g.parts.length)} {tr('แบบ')}</span>
                     </span>
                     <ChevronRight className="size-5 shrink-0 text-muted-foreground" />
                   </button>
@@ -139,13 +140,13 @@ export const PartsBar = memo(function PartsBar({ catalog, system, activeId, star
                   {g.parts.map((p) => p.own && !isStudentBuilder() ? (
                     <div key={p.id} className="own-part">
                       <PartTile part={p} compact active={p.id === activeId} onPick={pick} onHint={hint} />
-                      <span className="own-part-action"><RowAction kind="delete" label="เอาออกจากคลัง" onClick={() => hidePart(p)} confirm={{ title: `เอา “${p.name}” ออกจากคลัง?`, description: 'โมเดลที่ใช้ชิ้นนี้อยู่ยังใช้ได้เหมือนเดิม', destructive: true, confirmText: 'เอาออก' }} /></span>
+                      <span className="own-part-action"><RowAction kind="delete" label={tr('เอาออกจากคลัง')} onClick={() => hidePart(p)} confirm={{ title: tr('เอา “{0}” ออกจากคลัง?', p.name), description: tr('โมเดลที่ใช้ชิ้นนี้อยู่ยังใช้ได้เหมือนเดิม'), destructive: true, confirmText: tr('เอาออก') }} /></span>
                     </div>
                   ) : <PartTile key={p.id} part={p} compact active={p.id === activeId} onPick={pick} onHint={hint} />)}
                 </div>
               </div>
             ))}
-            {open === SEARCH && query.trim() && !found.length && <EmptyState icon={SearchX} title="ไม่พบชิ้นส่วนที่ค้นหา" description="ลองใช้คำภาษาอังกฤษสั้น ๆ" />}
+            {open === SEARCH && query.trim() && !found.length && <EmptyState icon={SearchX} title={tr('ไม่พบชิ้นส่วนที่ค้นหา')} description={tr('ลองใช้คำภาษาอังกฤษสั้น ๆ')} />}
           </div>
         </aside>
       )}

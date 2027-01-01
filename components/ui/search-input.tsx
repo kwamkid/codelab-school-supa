@@ -3,6 +3,7 @@
 import { Search, X } from 'lucide-react'
 import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
+import { tr } from '@/lib/i18n/core'
 
 interface SearchInputProps {
   placeholder?: string
@@ -17,7 +18,7 @@ interface SearchInputProps {
 }
 
 export function SearchInput({
-  placeholder = 'ค้นหา...',
+  placeholder = tr('ค้นหา...'),
   value,
   onChange,
   disabled = false,
@@ -55,7 +56,7 @@ export function SearchInput({
       {value && (
         <button
           type="button"
-          aria-label="ล้างคำค้น"
+          aria-label={tr('ล้างคำค้น')}
           onClick={() => onChange('')}
           className={cn('absolute right-3 top-1/2 transform -translate-y-1/2', onDark ? 'text-white/80 hover:text-white' : 'text-gray-400 hover:text-gray-600')}
         >

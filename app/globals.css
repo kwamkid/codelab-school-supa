@@ -1127,7 +1127,8 @@ button.branch-compact[role='combobox'] { position: relative; width: auto; min-wi
   .liff-hero-overlap { @apply relative -mt-12; }
 
   /* students' 3D builder (/3d): sign-in page, and the red bar over the start page */
-  .student-door { @apply min-h-full overflow-y-auto; background: hsl(var(--app-ground)); }
+  .student-door { @apply relative min-h-full overflow-y-auto; background: hsl(var(--app-ground)); }
+  .student-door-lang { @apply absolute right-3 top-3; }
   .student-door-in { @apply mx-auto flex min-h-full w-full max-w-md flex-col justify-center gap-4 px-4 py-8; }
   .student-bar { @apply sticky top-0 z-10; }
   /* PIN: wide spaced characters, hidden while typing on a shared screen */
@@ -1540,6 +1541,11 @@ button.branch-compact[role='combobox'] { position: relative; width: auto; min-wi
   .builder-mode[aria-pressed='true'] { @apply font-semibold text-white shadow-sm; background: color-mix(in srgb, var(--tone) 88%, black); }
   .builder-mode[aria-pressed='true'] > svg { @apply text-white; }
   .builder-mode-name { @apply max-md:sr-only; }
+  /* language button: round flag + its menu */
+  .lang-flag { @apply size-5 shrink-0 rounded-full object-cover; box-shadow: 0 0 0 1px hsl(var(--border)); }
+  .lang-menu { @apply min-w-40; }
+  .lang-item { @apply gap-2.5 px-3 py-2.5 text-base; }
+  .lang-item[data-on] { @apply bg-primary/10; }
   .builder-actions { @apply flex min-w-0 items-center justify-end gap-1 md:flex-1; }
   .builder-menu { @apply w-72 p-2; }
   .builder-menu [role='menuitem'] { @apply gap-3 rounded-lg px-2 py-2 text-base; }
@@ -1720,6 +1726,7 @@ button.branch-compact[role='combobox'] { position: relative; width: auto; min-wi
   .file-drop { @apply flex w-full flex-col items-center gap-1.5 rounded-2xl border-2 border-dashed border-border px-4 py-8 text-center text-base text-muted-foreground transition-colors hover:bg-muted; }
   .file-drop[data-over='true'] { @apply border-primary bg-primary/10; }
   .builder-home { @apply absolute inset-0 z-30 overflow-y-auto bg-background; }
+  .home-top { @apply flex items-center gap-1; }
   .builder-home-in { @apply mx-auto max-w-6xl space-y-8 p-4 pb-12 md:p-8; }
   .set-grid { @apply grid grid-cols-3 gap-3 md:gap-5; }
   .set-card { @apply flex min-w-0 flex-col items-center gap-1 rounded-2xl border border-border bg-card p-3 text-center transition-shadow hover:shadow-lg md:p-4; }

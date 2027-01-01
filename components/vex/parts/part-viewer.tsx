@@ -9,6 +9,7 @@ import { loadPartModel } from '@/lib/vex/part-model'
 import type { VexPart } from '@/lib/vex/parts'
 import { restingQuat } from '@/lib/vex/snap'
 import { SectionLoading } from '@/components/ui/loading'
+import { tr } from '@/lib/i18n'
 
 export default function PartViewer({ part }: { part: VexPart }) {
   const box = useRef<HTMLDivElement>(null)
@@ -77,10 +78,10 @@ export default function PartViewer({ part }: { part: VexPart }) {
   }, [part])
 
   return (
-    <div ref={box} className="part-view" role="img" aria-label={`โมเดล 3D ของ ${part.name}`}>
+    <div ref={box} className="part-view" role="img" aria-label={tr('โมเดล 3D ของ {0}', part.name)}>
       {state !== 'ready' && (
         <div className="absolute inset-0 grid place-items-center text-base text-slate-600">
-          {state === 'error' ? 'โหลดโมเดลไม่สำเร็จ ลองเปิดใหม่อีกครั้ง' : <SectionLoading />}
+          {state === 'error' ? tr('โหลดโมเดลไม่สำเร็จ ลองเปิดใหม่อีกครั้ง') : <SectionLoading />}
         </div>
       )}
     </div>

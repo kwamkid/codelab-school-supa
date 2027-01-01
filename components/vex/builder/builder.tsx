@@ -18,6 +18,8 @@ import { Loading, PageLoading } from '@/components/ui/loading'
 import { Pill } from '@/components/ui/pill'
 import { Progress } from '@/components/ui/progress'
 import { Tooltip } from '@/components/ui/tooltip'
+import { LanguageSwitcher } from '@/components/ui/language-switcher'
+import { usePageLanguage } from '@/hooks/usePageLanguage'
 import { authFetch } from '@/lib/auth-fetch'
 import { vexApi } from '@/lib/vex/builder-api'
 import { LINES } from '@/lib/vex/lines'
@@ -27,6 +29,7 @@ import { LOOPS } from '@/lib/vex/loops'
 import { loadCatalog, loadPictures, onCatalogChange, reloadCatalog } from '@/lib/vex/part-files'
 import { partCategories } from '@/lib/vex/part-groups'
 import { MIXED_BUILD, PART_SYSTEMS, PART_SYSTEM_LOGO, USABLE_IN, systemOfBuild, systemOfPart, type BuildData, type PartSystem, type PartsCatalog, type PlacedPart, type TemplateState } from '@/lib/vex/parts'
+import { said, tr } from '@/lib/i18n'
 import { lineText, NameDialog, PartsListDialog, ReasonDialog, type LineRow } from './dialogs'
 import { BuilderEngine, type BuilderState } from './engine'
 import { ImportDialog } from './import-dialog'
@@ -59,6 +62,9 @@ interface Draft extends Omit<Doc, 'system'> {
   at?: number
 }
 const newDoc = (system: PartSystem): Doc => ({ id: null, name: '', canEdit: true, system })
+
+/** set while the page loads again for another language */
+const WORKING_KEY = 'vex-builder-working'
 
 function readDraft(key: string): Draft | null {
   try {
@@ -99,12 +105,12 @@ function RailTool({ icon: Icon, name, label, tone, onClick, disabled, on }: { ic
 }
 
 const MODES = [
-  { key: 'build', label: 'ต่อ', tip: 'ต่อและแก้โมเดล', tone: 'orange', icon: Wrench },
-  { key: 'motion', label: 'ลองขยับ', tip: 'Preview: ขับรถ ยกแขน หนีบกริปเปอร์', tone: 'green', icon: Gamepad2 },
-  { key: 'guide', label: 'ทีละสเต็ป', tip: 'ดูวิธีประกอบทีละสเต็ป', tone: 'violet', icon: ListOrdered },
+  { key: 'build', label: tr('ต่อ'), tip: tr('ต่อและแก้โมเดล'), tone: 'orange', icon: Wrench },
+  { key: 'motion', label: tr('ลองขยับ'), tip: tr('Preview: ขับรถ ยกแขน หนีบกริปเปอร์'), tone: 'green', icon: Gamepad2 },
+  { key: 'guide', label: tr('ทีละสเต็ป'), tip: tr('ดูวิธีประกอบทีละสเต็ป'), tone: 'violet', icon: ListOrdered },
 ] as const
 type Mode = (typeof MODES)[number]['key']
-const WAIT_TEXT = { parts: 'กำลังโหลดชิ้นส่วน', preview: 'กำลังเตรียมหุ่น', guide: 'กำลังเรียงสเต็ป' }
+const WAIT_TEXT = { parts: tr('กำลังโหลดชิ้นส่วน'), preview: tr('กำลังเตรียมหุ่น'), guide: tr('กำลังเรียงสเต็ป') }
 const ZOOM_BY = 1.3
 
 const TURN_STEPS = [45, 90] as const
@@ -114,14 +120,14 @@ type TurnStep = (typeof TURN_STEPS)[number]
 function Turner({ step, onStep, onTurn }: { step: TurnStep; onStep: (s: TurnStep) => void; onTurn: (way: 1 | -1) => void }) {
   return (
     <div className="builder-turn">
-      <Tool icon={RotateCcw} label={`หมุนซ้าย ${step}° (←)`} onClick={() => onTurn(-1)} />
+      <Tool icon={RotateCcw} label={tr('หมุนซ้าย {0}° (←)', step)} onClick={() => onTurn(-1)} />
       {TURN_STEPS.map((s) => <Button key={s} variant="ghost" className="builder-angle" aria-pressed={s === step} onClick={() => onStep(s)}>{s}°</Button>)}
-      <Tool icon={RotateCw} label={`หมุนขวา ${step}° (→)`} onClick={() => onTurn(1)} />
+      <Tool icon={RotateCw} label={tr('หมุนขวา {0}° (→)', step)} onClick={() => onTurn(1)} />
     </div>
   )
 }
 
-const JOIN_TEXT = { peg: 'ต่อด้วยหมุด', axle: 'เสียบเพลา', ring: 'สวมล้อ', flush: 'วางแนบกัน (ยังไม่มีหมุดยึด)', dock: 'เสียบเข้าที่' } as const
+const JOIN_TEXT = { peg: tr('ต่อด้วยหมุด'), axle: tr('เสียบเพลา'), ring: tr('สวมล้อ'), flush: tr('วางแนบกัน (ยังไม่มีหมุดยึด)'), dock: tr('เสียบเข้าที่') } as const
 
 interface BuilderProps {
   /** a student is building (/3d): own drafts on a shared computer, no import of files */
@@ -143,6 +149,7 @@ export default function Builder({ student, top }: BuilderProps) {
   const eng = useCallback(() => engine.current!, [])
   const [state, setState] = useState<BuilderState | null>(null)
   const [view, setView] = useState<'home' | 'work'>('home')
+  usePageLanguage()
   const [ready, setReady] = useState(false)
   const [doc, setDoc] = useState<Doc>(() => newDoc('iq'))
   const [dirty, setDirty] = useState(false)
@@ -219,7 +226,7 @@ export default function Builder({ student, top }: BuilderProps) {
     setView('work')
     if (unsaved && left.data.parts.length) {
       keep(left)
-      toast('เก็บโมเดลที่ยังไม่บันทึกไว้ให้แล้ว', { description: 'กลับมาทำต่อได้จากหน้าแรก', duration: 10_000, action: { label: 'เอากลับมา', onClick: () => resume.current() } })
+      toast(tr('เก็บโมเดลที่ยังไม่บันทึกไว้ให้แล้ว'), { description: tr('กลับมาทำต่อได้จากหน้าแรก'), duration: 10_000, action: { label: tr('เอากลับมา'), onClick: () => resume.current() } })
     }
     return true
   }, [keep, show])
@@ -237,7 +244,7 @@ export default function Builder({ student, top }: BuilderProps) {
     const res = await authFetch(vexApi(`/builds/${id}`))
     const json = await res.json().catch(() => ({}))
     if (res.ok) return { id, name: json.build.name, canEdit: json.build.canEdit, dirty: false, data: json.build.data, template: json.build.template && !(work && json.build.canEdit) ? { state: json.build.template, by: json.build.by } : null }
-    toast.error(json.error || 'เปิดโมเดลไม่สำเร็จ')
+    toast.error(said(json.error) || tr('เปิดโมเดลไม่สำเร็จ'))
     return null
   }, [])
 
@@ -256,6 +263,11 @@ export default function Builder({ student, top }: BuilderProps) {
         setThumb(e.snapshot())
       }
       if (engine.current !== e) return
+      // the page was loaded again for another language: back to the model, not to the start page
+      if (sessionStorage.getItem(WORKING_KEY)) {
+        sessionStorage.removeItem(WORKING_KEY)
+        if (draft) setView('work')
+      }
       if (id && !(draft?.id === id && draft.dirty)) {
         const build = await fetchBuild(id)
         if (build && engine.current === e) await swap(build)
@@ -313,13 +325,13 @@ export default function Builder({ student, top }: BuilderProps) {
         body: JSON.stringify({ name, data: { ...eng().data(), s: doc.system }, thumb: eng().snapshot(), stats: eng().statsToSave() }),
       })
       const json = await res.json().catch(() => ({}))
-      if (!res.ok) throw new Error(json.error || 'บันทึกไม่สำเร็จ')
+      if (!res.ok) throw new Error(said(json.error) || tr('บันทึกไม่สำเร็จ'))
       setDoc({ ...doc, id: target ?? json.id, name, canEdit: true, template: null })
       setDirty(false)
       setDialog(null)
-      toast.success('บันทึกโมเดลแล้ว')
+      toast.success(tr('บันทึกโมเดลแล้ว'))
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'บันทึกไม่สำเร็จ')
+      toast.error(e instanceof Error ? e.message : tr('บันทึกไม่สำเร็จ'))
     } finally {
       savingRef.current = false
       setSaving(false)
@@ -377,9 +389,9 @@ export default function Builder({ student, top }: BuilderProps) {
       const res = await authFetch(vexApi(path), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
       const json = await res.json().catch(() => ({}))
       if (res.ok) return json
-      toast.error(json.error || 'ทำรายการไม่สำเร็จ')
+      toast.error(said(json.error) || tr('ทำรายการไม่สำเร็จ'))
     } catch {
-      toast.error('ทำรายการไม่สำเร็จ เช็คอินเทอร์เน็ตแล้วลองใหม่')
+      toast.error(tr('ทำรายการไม่สำเร็จ เช็คอินเทอร์เน็ตแล้วลองใหม่'))
     } finally {
       savingRef.current = false
       setSaving(false)
@@ -391,11 +403,11 @@ export default function Builder({ student, top }: BuilderProps) {
     if (!made) return
     homeOpensMine()
     const build = await fetchBuild(made.id)
-    if (build && (await swap(build))) toast.success('คัดลอกมาไว้ในงานของฉันแล้ว แก้ได้เลย')
+    if (build && (await swap(build))) toast.success(tr('คัดลอกมาไว้ในงานของฉันแล้ว แก้ได้เลย'))
   }
   const review = async (ok: boolean, reason?: string) => {
     if (!doc.id || !(await ask(`/builds/${doc.id}/review`, { ok, reason }))) return
-    toast.success(ok ? 'ขึ้นแม่แบบส่วนกลางแล้ว' : 'ส่งกลับให้เด็กแล้ว')
+    toast.success(ok ? tr('ขึ้นแม่แบบส่วนกลางแล้ว') : tr('ส่งกลับให้เด็กแล้ว'))
     setDialog(null)
     window.dispatchEvent(new Event('vex-models-changed'))
     goHome()
@@ -530,7 +542,7 @@ export default function Builder({ student, top }: BuilderProps) {
   const shop = state?.shop
   const count = state?.count ?? 0
   const selected = state?.selected.length ?? 0
-  const label = (ids: string[]) => (ids.length === 1 ? byId.get(ids[0])?.name ?? 'ชิ้นส่วน' : `${ids.length} ชิ้น`)
+  const label = (ids: string[]) => (ids.length === 1 ? byId.get(ids[0])?.name ?? tr('ชิ้นส่วน') : tr('{0} ชิ้น', ids.length))
   const unfinished: Unfinished[] = []
   if (count && (dirty || !doc.id)) unfinished.push({ key: 'now', id: doc.id, name: doc.name, system: doc.system, count, thumb, at: editedAt, open: () => setView('work') })
   if (kept) unfinished.push({ key: 'kept', id: kept.id, name: kept.name, system: systemOfBuild(kept.data).system, count: kept.data.parts.length, thumb: kept.thumb ?? null, at: kept.at ?? null, open: () => resume.current() })
@@ -544,6 +556,15 @@ export default function Builder({ student, top }: BuilderProps) {
     if (to === 'guide') void eng().startGuide()
   }
   const saved = !!doc.id && !dirty
+  /** Another language = the page loads again, and the draft brings the model back. */
+  const beforeLanguage = () => {
+    if (count && dirty && !readDraft(DRAFT_KEY)) {
+      toast.error(tr('บันทึกโมเดลก่อน แล้วค่อยเปลี่ยนภาษา'))
+      return false
+    }
+    if (view === 'work') sessionStorage.setItem(WORKING_KEY, '1')
+    return true
+  }
 
   return (
     <div
@@ -557,40 +578,41 @@ export default function Builder({ student, top }: BuilderProps) {
       }}
     >
       <header className="builder-head">
-        <Tooltip label="หน้าแรก: เลือกชุด เปิดโมเดล" box="inline-flex">
-          <Button variant="ghost" className="px-3" aria-label="หน้าแรก" onClick={goHome}><House /><img className="builder-logo" src={PART_SYSTEM_LOGO[doc.system]} alt={PART_SYSTEMS[doc.system]} /></Button>
+        <Tooltip label={tr('หน้าแรก: เลือกชุด เปิดโมเดล')} box="inline-flex">
+          <Button variant="ghost" className="px-3" aria-label={tr('หน้าแรก')} onClick={goHome}><House /><img className="builder-logo" src={PART_SYSTEM_LOGO[doc.system]} alt={PART_SYSTEMS[doc.system]} /></Button>
         </Tooltip>
         <div className="builder-title">
-          <Tooltip label={doc.canEdit ? 'เปลี่ยนชื่อ' : ''} box="inline-flex">
-            <Button variant="ghost" className="max-w-full px-2" aria-label={`เปลี่ยนชื่อโมเดล ${doc.name || 'โมเดลใหม่'}`} onClick={() => setDialog('rename')} disabled={!doc.canEdit || showing || !!doc.template}>
-              <span className="truncate font-semibold">{doc.name || 'โมเดลใหม่'}{dirty && count ? ' *' : ''}</span>{!doc.template && <Pencil className="text-muted-foreground" />}
+          <Tooltip label={doc.canEdit ? tr('เปลี่ยนชื่อ') : ''} box="inline-flex">
+            <Button variant="ghost" className="max-w-full px-2" aria-label={tr('เปลี่ยนชื่อโมเดล {0}', doc.name || tr('โมเดลใหม่'))} onClick={() => setDialog('rename')} disabled={!doc.canEdit || showing || !!doc.template}>
+              <span className="truncate font-semibold">{doc.name || tr('โมเดลใหม่')}{dirty && count ? ' *' : ''}</span>{!doc.template && <Pencil className="text-muted-foreground" />}
             </Button>
           </Tooltip>
-          {doc.template && <Pill tone={doc.template.state === 'live' ? 'blue' : 'amber'} className="ml-1 hidden shrink-0 self-center sm:inline-flex">{doc.template.state === 'live' ? 'แม่แบบ' : doc.template.state === 'pending' ? 'รออนุมัติ' : 'ยังไม่ผ่าน'}{doc.template.by && ` · ${doc.template.by}`}</Pill>}
+          {doc.template && <Pill tone={doc.template.state === 'live' ? 'blue' : 'amber'} className="ml-1 hidden shrink-0 self-center sm:inline-flex">{doc.template.state === 'live' ? tr('แม่แบบ') : doc.template.state === 'pending' ? tr('รออนุมัติ') : tr('ยังไม่ผ่าน')}{doc.template.by && ` · ${doc.template.by}`}</Pill>}
         </div>
-        <nav className="builder-modes" aria-label="โหมด">
+        <nav className="builder-modes" aria-label={tr('โหมด')}>
           {MODES.map((m) => (
             <Tooltip key={m.key} label={m.tip} box="inline-flex">
               <button type="button" className="builder-mode" data-tone={m.tone} aria-pressed={mode === m.key} aria-label={m.label} onClick={() => setMode(m.key)} disabled={m.key !== 'build' && mode !== m.key && (count < 2 || state?.loading)}>
-                {m.key === 'build' && doc.template ? <Eye /> : <m.icon />}<span className="builder-mode-name">{m.key === 'build' && doc.template ? 'ดู' : m.label}</span>
+                {m.key === 'build' && doc.template ? <Eye /> : <m.icon />}<span className="builder-mode-name">{m.key === 'build' && doc.template ? tr('ดู') : m.label}</span>
               </button>
             </Tooltip>
           ))}
         </nav>
         <div className="builder-actions">
-          {motion && <Tooltip label="กลับท่าเริ่มต้น" box="inline-flex"><Button variant="ghost" className="px-3" aria-label="กลับท่าเริ่มต้น" onClick={() => eng().resetMotion()}><RotateCcw /><span className="hidden lg:inline">เริ่มใหม่</span></Button></Tooltip>}
+          {motion && <Tooltip label={tr('กลับท่าเริ่มต้น')} box="inline-flex"><Button variant="ghost" className="px-3" aria-label={tr('กลับท่าเริ่มต้น')} onClick={() => eng().resetMotion()}><RotateCcw /><span className="hidden lg:inline">{tr('เริ่มใหม่')}</span></Button></Tooltip>}
           {!showing && !doc.template && (
-            <Tooltip label={saved ? 'บันทึกครบแล้ว' : 'บันทึก (Ctrl+S)'} box="inline-flex">
-              <Button className="tone-solid px-3 lg:px-5" data-tone="blue" aria-label="บันทึก" onClick={quickSave} disabled={!count || saving || saved}>{saved ? <Check /> : <Save />}<span className="hidden lg:inline">{saved ? 'บันทึกแล้ว' : 'บันทึก'}</span></Button>
+            <Tooltip label={saved ? tr('บันทึกครบแล้ว') : tr('บันทึก (Ctrl+S)')} box="inline-flex">
+              <Button className="tone-solid px-3 lg:px-5" data-tone="blue" aria-label={tr('บันทึก')} onClick={quickSave} disabled={!count || saving || saved}>{saved ? <Check /> : <Save />}<span className="hidden lg:inline">{saved ? tr('บันทึกแล้ว') : tr('บันทึก')}</span></Button>
             </Tooltip>
           )}
+          <LanguageSwitcher className="max-sm:hidden" before={beforeLanguage} />
           <DropdownMenu>
-            <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" aria-label="เมนูเพิ่มเติม"><Ellipsis /></Button></DropdownMenuTrigger>
+            <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" aria-label={tr('เมนูเพิ่มเติม')}><Ellipsis /></Button></DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="builder-menu">
-              {!showing && <DropdownMenuItem onSelect={() => startNew(doc.system)}><span className="builder-menu-icon" data-tone="green"><FilePlus2 /></span>เริ่มโมเดลใหม่</DropdownMenuItem>}
-              {!showing && !doc.template && doc.id && <DropdownMenuItem disabled={!count || saving} onSelect={() => setDialog('name')}><span className="builder-menu-icon" data-tone="blue"><SaveAll /></span>บันทึกแยกเป็นอีกโมเดล</DropdownMenuItem>}
-              {!showing && !student && !doc.template && <DropdownMenuItem onSelect={() => startImport(null)}><span className="builder-menu-icon" data-tone="violet"><FileInput /></span>นำเข้าไฟล์ 3D</DropdownMenuItem>}
-              <DropdownMenuItem disabled={!count} onSelect={picture}><span className="builder-menu-icon" data-tone="magenta"><Camera /></span>บันทึกเป็นรูป</DropdownMenuItem>
+              {!showing && <DropdownMenuItem onSelect={() => startNew(doc.system)}><span className="builder-menu-icon" data-tone="green"><FilePlus2 /></span>{tr('เริ่มโมเดลใหม่')}</DropdownMenuItem>}
+              {!showing && !doc.template && doc.id && <DropdownMenuItem disabled={!count || saving} onSelect={() => setDialog('name')}><span className="builder-menu-icon" data-tone="blue"><SaveAll /></span>{tr('บันทึกแยกเป็นอีกโมเดล')}</DropdownMenuItem>}
+              {!showing && !student && !doc.template && <DropdownMenuItem onSelect={() => startImport(null)}><span className="builder-menu-icon" data-tone="violet"><FileInput /></span>{tr('นำเข้าไฟล์ 3D')}</DropdownMenuItem>}
+              <DropdownMenuItem disabled={!count} onSelect={picture}><span className="builder-menu-icon" data-tone="magenta"><Camera /></span>{tr('บันทึกเป็นรูป')}</DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
@@ -601,32 +623,32 @@ export default function Builder({ student, top }: BuilderProps) {
         <div className="builder-stage">
           <div ref={box} className="builder-canvas" data-hand={hand || space} data-placing={!!placing} />
           {count === 0 && !placing && !state?.loading && (
-            <div className="builder-empty"><p className="max-w-sm">เลือกหมวดด้านบน กดชิ้นส่วน แล้วแตะตรงที่จะวาง<br />ชี้ที่รูหรือหมุดของชิ้นอื่น ชิ้นใหม่จะต่อเข้าให้เอง</p></div>
+            <div className="builder-empty"><p className="max-w-sm">{tr('เลือกหมวดด้านบน กดชิ้นส่วน แล้วแตะตรงที่จะวาง')}<br />{tr('ชี้ที่รูหรือหมุดของชิ้นอื่น ชิ้นใหม่จะต่อเข้าให้เอง')}</p></div>
           )}
 
           {state?.wait && (
             <div className="builder-wait" role="status">
               <div className="builder-wait-card">
                 <Loading text={WAIT_TEXT[state.wait.for]} />
-                {state.wait.for !== 'guide' && <Progress value={Math.round(state.wait.done * 100)} className="builder-wait-bar" aria-label="คืบหน้า" />}
+                {state.wait.for !== 'guide' && <Progress value={Math.round(state.wait.done * 100)} className="builder-wait-bar" aria-label={tr('คืบหน้า')} />}
               </div>
             </div>
           )}
 
           <div className="builder-side">
             <div className="builder-tools">
-              {!showing && !doc.template && <RailTool tone="slate" icon={Undo2} name="ย้อน" label="ย้อนกลับ (Ctrl+Z)" onClick={() => eng().undo()} disabled={!state?.canUndo} />}
-              {!showing && !doc.template && <RailTool tone="slate" icon={Redo2} name="ทำซ้ำ" label="ทำซ้ำ (Ctrl+Shift+Z)" onClick={() => eng().redo()} disabled={!state?.canRedo} />}
-              <RailTool tone="orange" icon={Rotate3d} name="หมุน" on={!hand && !space} label="ลากเพื่อหมุนมุมมอง (A)" onClick={() => setHand(false)} />
-              <RailTool tone="aqua" icon={Hand} name="เลื่อน" on={hand || space} label="ลากเพื่อเลื่อนมุมมอง (H) หรือกด Space ค้าง" onClick={() => setHand(true)} />
-              <RailTool tone="violet" icon={ListChecks} name="ชิ้นส่วน" label="ชิ้นส่วนที่ใช้" onClick={() => { setList(eng().data().parts); setLines(eng().lineLengths()); setDialog('list') }} disabled={!count} />
-              {!showing && <RailTool tone="green" icon={Gauge} name="สแตท" label="ค่าสแตทหุ่น" on={!!stats} onClick={() => setStats(stats ? null : { of: eng().stats() })} disabled={count < 2 || state?.loading} />}
+              {!showing && !doc.template && <RailTool tone="slate" icon={Undo2} name={tr('ย้อน')} label={tr('ย้อนกลับ (Ctrl+Z)')} onClick={() => eng().undo()} disabled={!state?.canUndo} />}
+              {!showing && !doc.template && <RailTool tone="slate" icon={Redo2} name={tr('ทำซ้ำ')} label={tr('ทำซ้ำ (Ctrl+Shift+Z)')} onClick={() => eng().redo()} disabled={!state?.canRedo} />}
+              <RailTool tone="orange" icon={Rotate3d} name={tr('หมุน')} on={!hand && !space} label={tr('ลากเพื่อหมุนมุมมอง (A)')} onClick={() => setHand(false)} />
+              <RailTool tone="aqua" icon={Hand} name={tr('เลื่อน')} on={hand || space} label={tr('ลากเพื่อเลื่อนมุมมอง (H) หรือกด Space ค้าง')} onClick={() => setHand(true)} />
+              <RailTool tone="violet" icon={ListChecks} name={tr('ชิ้นส่วน')} label={tr('ชิ้นส่วนที่ใช้')} onClick={() => { setList(eng().data().parts); setLines(eng().lineLengths()); setDialog('list') }} disabled={!count} />
+              {!showing && <RailTool tone="green" icon={Gauge} name={tr('สแตท')} label={tr('ค่าสแตทหุ่น')} on={!!stats} onClick={() => setStats(stats ? null : { of: eng().stats() })} disabled={count < 2 || state?.loading} />}
             </div>
-            <div className="builder-tools" aria-label="ซูม">
-              <RailTool tone="magenta" icon={Focus} name="กึ่งกลาง" label={selected ? 'เอาชิ้นที่เลือกมาไว้กลางจอ กดอีกทีซูมเข้าใกล้ (C)' : 'เอาทั้งโมเดลมาไว้กลางจอ (C)'} onClick={() => eng().centre()} disabled={!count} />
-              <Tool side="left" icon={ZoomIn} label="ซูมเข้า (+) หรือหมุนล้อเมาส์" onClick={() => eng().zoom(ZOOM_BY)} />
-              <Tooltip label="ดูทั้งโมเดล (0)" side="left"><button type="button" className="num builder-zoom" aria-label="ดูทั้งโมเดล" onClick={() => eng().fit()}>{state?.zoom ?? 100}%</button></Tooltip>
-              <Tool side="left" icon={ZoomOut} label="ซูมออก (-) หรือหมุนล้อเมาส์" onClick={() => eng().zoom(1 / ZOOM_BY)} />
+            <div className="builder-tools" aria-label={tr('ซูม')}>
+              <RailTool tone="magenta" icon={Focus} name={tr('กึ่งกลาง')} label={selected ? tr('เอาชิ้นที่เลือกมาไว้กลางจอ กดอีกทีซูมเข้าใกล้ (C)') : tr('เอาทั้งโมเดลมาไว้กลางจอ (C)')} onClick={() => eng().centre()} disabled={!count} />
+              <Tool side="left" icon={ZoomIn} label={tr('ซูมเข้า (+) หรือหมุนล้อเมาส์')} onClick={() => eng().zoom(ZOOM_BY)} />
+              <Tooltip label={tr('ดูทั้งโมเดล (0)')} side="left"><button type="button" className="num builder-zoom" aria-label={tr('ดูทั้งโมเดล')} onClick={() => eng().fit()}>{state?.zoom ?? 100}%</button></Tooltip>
+              <Tool side="left" icon={ZoomOut} label={tr('ซูมออก (-) หรือหมุนล้อเมาส์')} onClick={() => eng().zoom(1 / ZOOM_BY)} />
             </div>
           </div>
 
@@ -634,47 +656,47 @@ export default function Builder({ student, top }: BuilderProps) {
             <div className="builder-cta">
               {doc.template.state === 'pending' && !student && (
                 <>
-                  <Button size="lg" variant="outline" className="shadow-lg" onClick={() => setDialog('reason')} disabled={saving}><X /> ยังไม่ผ่าน</Button>
-                  <Button size="lg" className="tone-solid shadow-lg" data-tone="green" onClick={() => review(true)} disabled={saving}><Check /> อนุมัติ</Button>
+                  <Button size="lg" variant="outline" className="shadow-lg" onClick={() => setDialog('reason')} disabled={saving}><X /> {tr('ยังไม่ผ่าน')}</Button>
+                  <Button size="lg" className="tone-solid shadow-lg" data-tone="green" onClick={() => review(true)} disabled={saving}><Check /> {tr('อนุมัติ')}</Button>
                 </>
               )}
-              {doc.template.state === 'live' && <Tooltip label="คัดลอกไปไว้ในงานของฉัน แล้วแก้ต่อได้เลย" box="inline-flex"><Button size="lg" className="shadow-lg" onClick={() => copyTemplate(doc.id!)} disabled={saving}><Blocks /> ใช้ชิ้นงานนี้</Button></Tooltip>}
+              {doc.template.state === 'live' && <Tooltip label={tr('คัดลอกไปไว้ในงานของฉัน แล้วแก้ต่อได้เลย')} box="inline-flex"><Button size="lg" className="shadow-lg" onClick={() => copyTemplate(doc.id!)} disabled={saving}><Blocks /> {tr('ใช้ชิ้นงานนี้')}</Button></Tooltip>}
             </div>
           )}
 
           {stats && !showing && count > 1 && <StatsPanel stats={stats.of} onClose={() => setStats(null)} onShow={doc.template ? undefined : (uids) => eng().point(uids)} />}
 
           <div ref={bottom} className="builder-bottom">
-            {state?.loading && !state.wait && <p className="builder-hint">กำลังโหลดชิ้นส่วน...</p>}
+            {state?.loading && !state.wait && <p className="builder-hint">{tr('กำลังโหลดชิ้นส่วน...')}</p>}
             {guide && <GuideBar guide={guide} catalog={byId} engine={eng} />}
             {motion && <MotionBar motion={motion} engine={eng} />}
-            {shop && <ShopBar shop={shop} name={byId.get(shop.id)?.name ?? 'ชิ้นส่วน'} engine={eng} />}
+            {shop && <ShopBar shop={shop} name={byId.get(shop.id)?.name ?? tr('ชิ้นส่วน')} engine={eng} />}
             {looping && (
               <div className="builder-bar px-3">
-                <span className="py-2 text-base"><span className="font-semibold">{byId.get(looping.id)?.name}</span> · แตะ{LOOPS[looping.id].kind === 'chain' ? 'เฟืองโซ่' : 'รอก'}{looping.picked ? 'ตัวที่สอง' : 'ตัวแรก'}</span>
-                <Tool icon={X} label="เลิกคล้อง (Esc)" onClick={() => eng().cancel()} />
+                <span className="py-2 text-base"><span className="font-semibold">{byId.get(looping.id)?.name}</span> {tr('· แตะ{0}{1}', LOOPS[looping.id].kind === 'chain' ? tr('เฟืองโซ่') : tr('รอก'), looping.picked ? tr('ตัวที่สอง') : tr('ตัวแรก'))}</span>
+                <Tool icon={X} label={tr('เลิกคล้อง (Esc)')} onClick={() => eng().cancel()} />
               </div>
             )}
             {wiring && (
               <>
                 <p className="builder-hint">
                   <span className="font-semibold">{LINES[wiring.id].label}</span>{' · '}
-                  {!wiring.from ? 'แตะช่องเสียบต้นทาง (จุดกลม)' : <>จาก {wiring.from} · แตะช่องปลายทาง หรือแตะผิวชิ้นส่วนที่อยากให้สายพาดผ่าน{wiring.via > 0 && ` (${wiring.via} จุด)`}</>}
+                  {!wiring.from ? tr('แตะช่องเสียบต้นทาง (จุดกลม)') : <>{tr('จาก {0} · แตะช่องปลายทาง หรือแตะผิวชิ้นส่วนที่อยากให้สายพาดผ่าน', wiring.from)}{wiring.via > 0 && tr(' ({0} จุด)', wiring.via)}</>}
                 </p>
                 <div className="builder-bar">
-                  <Tool icon={Undo2} label="ถอยหนึ่งจุด (Backspace)" onClick={() => eng().backLine()} disabled={!wiring.from} />
-                  <Tool icon={X} label="เลิกเดินสาย (Esc)" onClick={() => eng().cancel()} />
+                  <Tool icon={Undo2} label={tr('ถอยหนึ่งจุด (Backspace)')} onClick={() => eng().backLine()} disabled={!wiring.from} />
+                  <Tool icon={X} label={tr('เลิกเดินสาย (Esc)')} onClick={() => eng().cancel()} />
                 </div>
               </>
             )}
             {line && (
               <>
-                <p className="builder-hint"><span className="font-semibold">{LINES[line.id].label}</span> · {line.from} → {line.to} · {lineText(line)}<br />ลากสายเพื่ออ้อมไปทางอื่น{line.bends > 0 && ' · แตะจุดเพื่อเอาจุดนั้นออก'}</p>
+                <p className="builder-hint"><span className="font-semibold">{LINES[line.id].label}</span> · {line.from} → {line.to} · {lineText(line)}<br />{tr('ลากสายเพื่ออ้อมไปทางอื่น')}{line.bends > 0 && tr(' · แตะจุดเพื่อเอาจุดนั้นออก')}</p>
                 <div className="builder-bar">
                   {line.ports.length > 0 && <FormSelect className="w-44" value={String(line.port)} onValueChange={(v) => eng().setPort(Number(v))} options={line.ports.map((p) => ({ value: String(p.index), label: p.label }))} />}
-                  {line.bends > 0 && <Tool icon={Spline} label="ดึงสายกลับให้ตรง" onClick={() => eng().straighten()} />}
-                  <Tool icon={Trash2} label="ถอดสาย (Delete)" danger onClick={() => eng().remove()} />
-                  <Tool icon={X} label="เลิกเลือก (Esc)" onClick={() => eng().clearSelection()} />
+                  {line.bends > 0 && <Tool icon={Spline} label={tr('ดึงสายกลับให้ตรง')} onClick={() => eng().straighten()} />}
+                  <Tool icon={Trash2} label={tr('ถอดสาย (Delete)')} danger onClick={() => eng().remove()} />
+                  <Tool icon={X} label={tr('เลิกเลือก (Esc)')} onClick={() => eng().clearSelection()} />
                 </div>
               </>
             )}
@@ -682,35 +704,35 @@ export default function Builder({ student, top }: BuilderProps) {
               <>
                 <p className="builder-hint">
                   <span className="font-semibold">{label(placing.ids)}</span>{' · '}
-                  {placing.full ? <span className="font-semibold text-red-600">สกรูไม่เหลือเกลียวให้ต่อแล้ว</span> : placing.blocked ? <span className="font-semibold text-red-600">ทับกับ {placing.blocked} วางตรงนี้ไม่ได้</span> : placing.joined ? JOIN_TEXT[placing.joined] : placing.lift ? `ลอยสูง ${placing.lift} มม.` : 'วางบนพื้น'}
-                  {placing.options > 1 && ` · จุดต่อ ${placing.pick + 1}/${placing.options}`}
+                  {placing.full ? <span className="font-semibold text-red-600">{tr('สกรูไม่เหลือเกลียวให้ต่อแล้ว')}</span> : placing.blocked ? <span className="font-semibold text-red-600">{tr('ทับกับ {0} วางตรงนี้ไม่ได้', placing.blocked)}</span> : placing.joined ? JOIN_TEXT[placing.joined] : placing.lift ? tr('ลอยสูง {0} มม.', placing.lift) : tr('วางบนพื้น')}
+                  {placing.options > 1 && tr(' · จุดต่อ {0}/{1}', placing.pick + 1, placing.options)}
                 </p>
                 <div className="builder-bar">
-                  <Button onClick={() => eng().confirm()} disabled={!!placing.blocked || placing.full}><Check /> วาง</Button>
+                  <Button onClick={() => eng().confirm()} disabled={!!placing.blocked || placing.full}><Check /> {tr('วาง')}</Button>
                   <Turner step={step} onStep={setStep} onTurn={(way) => eng().spin(way, step)} />
-                  <Tool icon={FlipVertical2} label="พลิกหน้า-หลัง (F)" onClick={() => eng().tip('x')} />
-                  <Tool icon={FlipHorizontal2} label="พลิกซ้าย-ขวา (G)" onClick={() => eng().tip('z')} />
-                  <Tool icon={SkipForward} label="ใช้รูหรือหมุดถัดไป (N)" onClick={() => eng().nextJoint(1)} disabled={placing.options < 2} />
-                  <Tool icon={ChevronsDown} label={placing.joined ? 'เลื่อนเข้า (↓)' : 'ลดลง (↓)'} onClick={() => eng().slide(-1)} disabled={placing.joined ? placing.joined === 'flush' : !placing.lift} />
-                  <Tool icon={ChevronsUp} label={placing.joined ? 'เลื่อนออก (↑)' : 'ยกขึ้น (↑)'} onClick={() => eng().slide(1)} disabled={placing.joined === 'flush'} />
-                  {placing.moving && <Tool icon={Trash2} label="ลบ (Delete)" danger onClick={() => eng().remove()} />}
-                  <Tool icon={X} label={placing.moving ? 'คืนที่เดิม (Esc)' : 'เลิกวาง (Esc)'} onClick={() => eng().cancel()} />
+                  <Tool icon={FlipVertical2} label={tr('พลิกหน้า-หลัง (F)')} onClick={() => eng().tip('x')} />
+                  <Tool icon={FlipHorizontal2} label={tr('พลิกซ้าย-ขวา (G)')} onClick={() => eng().tip('z')} />
+                  <Tool icon={SkipForward} label={tr('ใช้รูหรือหมุดถัดไป (N)')} onClick={() => eng().nextJoint(1)} disabled={placing.options < 2} />
+                  <Tool icon={ChevronsDown} label={placing.joined ? tr('เลื่อนเข้า (↓)') : tr('ลดลง (↓)')} onClick={() => eng().slide(-1)} disabled={placing.joined ? placing.joined === 'flush' : !placing.lift} />
+                  <Tool icon={ChevronsUp} label={placing.joined ? tr('เลื่อนออก (↑)') : tr('ยกขึ้น (↑)')} onClick={() => eng().slide(1)} disabled={placing.joined === 'flush'} />
+                  {placing.moving && <Tool icon={Trash2} label={tr('ลบ (Delete)')} danger onClick={() => eng().remove()} />}
+                  <Tool icon={X} label={placing.moving ? tr('คืนที่เดิม (Esc)') : tr('เลิกวาง (Esc)')} onClick={() => eng().cancel()} />
                 </div>
               </>
             )}
             {!placing && !looping && !wiring && !line && !showing && selected > 0 && (
               <>
-                <p className="builder-hint"><span className="font-semibold">เลือก {label(state!.selectedIds)}</span> · ลากลูกศรเพื่อเลื่อนหรือยกขึ้น</p>
+                <p className="builder-hint"><span className="font-semibold">{tr('เลือก')} {label(state!.selectedIds)}</span> {tr('· ลากลูกศรเพื่อเลื่อนหรือยกขึ้น')}</p>
                 <div className="builder-bar">
-                  <Tool icon={Move} label="ย้าย (M)" onClick={() => eng().carry(false)} />
+                  <Tool icon={Move} label={tr('ย้าย (M)')} onClick={() => eng().carry(false)} />
                   <Turner step={step} onStep={setStep} onTurn={(way) => eng().spin(way, step)} />
-                  <Tooltip label="หยิบชิ้นเหมือนกันอีกชิ้นมาวาง (D)" box="inline-flex"><Button variant="ghost" className="px-3" onClick={() => eng().carry(true)}><Copy /> ทำสำเนา</Button></Tooltip>
-                  {state?.canLoop && <Button variant="ghost" className="px-3" onClick={() => eng().startLoop(state.canLoop!)}><Cable /> {LOOPS[state.canLoop].kind === 'chain' ? 'คล้องโซ่' : 'คล้องสายพาน'}</Button>}
-                  {state?.canShop && <Tooltip label={`${shopLabel(state.canShop)}ชิ้นนี้ (X)`} box="inline-flex"><Button variant="ghost" className="px-3" onClick={() => eng().startShop()}><Scissors /> {shopLabel(state.canShop)}</Button></Tooltip>}
-                  <Tool icon={Focus} label="ดูชิ้นนี้กลางจอ กดอีกทีซูมเข้า (C)" onClick={() => eng().centre()} />
-                  <Tool icon={Link2} label="เลือกทุกชิ้นที่ต่อกันอยู่ (J)" onClick={() => eng().selectJoined()} />
-                  <Tool icon={Trash2} label="ลบ (Delete)" danger onClick={() => eng().remove()} />
-                  <Tool icon={X} label="เลิกเลือก (Esc)" onClick={() => eng().clearSelection()} />
+                  <Tooltip label={tr('หยิบชิ้นเหมือนกันอีกชิ้นมาวาง (D)')} box="inline-flex"><Button variant="ghost" className="px-3" onClick={() => eng().carry(true)}><Copy /> {tr('ทำสำเนา')}</Button></Tooltip>
+                  {state?.canLoop && <Button variant="ghost" className="px-3" onClick={() => eng().startLoop(state.canLoop!)}><Cable /> {LOOPS[state.canLoop].kind === 'chain' ? tr('คล้องโซ่') : tr('คล้องสายพาน')}</Button>}
+                  {state?.canShop && <Tooltip label={tr('{0}ชิ้นนี้ (X)', shopLabel(state.canShop))} box="inline-flex"><Button variant="ghost" className="px-3" onClick={() => eng().startShop()}><Scissors /> {shopLabel(state.canShop)}</Button></Tooltip>}
+                  <Tool icon={Focus} label={tr('ดูชิ้นนี้กลางจอ กดอีกทีซูมเข้า (C)')} onClick={() => eng().centre()} />
+                  <Tool icon={Link2} label={tr('เลือกทุกชิ้นที่ต่อกันอยู่ (J)')} onClick={() => eng().selectJoined()} />
+                  <Tool icon={Trash2} label={tr('ลบ (Delete)')} danger onClick={() => eng().remove()} />
+                  <Tool icon={X} label={tr('เลิกเลือก (Esc)')} onClick={() => eng().clearSelection()} />
                 </div>
               </>
             )}
@@ -719,13 +741,13 @@ export default function Builder({ student, top }: BuilderProps) {
       </div>
 
       {view === 'home' && (ready ? (
-        <BuilderHome top={top} unfinished={unfinished} onStart={startNew} onImport={() => startImport(null)} onOpen={openSaved} onCopy={copyTemplate} onRenamed={renamed} onDiscard={discard} onDeleted={(id) => {
+        <BuilderHome top={top} beforeLanguage={beforeLanguage} unfinished={unfinished} onStart={startNew} onImport={() => startImport(null)} onOpen={openSaved} onCopy={copyTemplate} onRenamed={renamed} onDiscard={discard} onDeleted={(id) => {
           if (id === doc.id) { setDoc({ ...doc, id: null, canEdit: true }); setDirty(true) }
           if (kept?.id === id) keep({ ...kept, id: null, canEdit: true })
         }} />
       ) : <div className="builder-home"><PageLoading /></div>)}
 
-      <NameDialog open={dialog === 'name'} initial={doc.id ? `${doc.name} (สำเนา)` : doc.name} saving={saving} onClose={() => setDialog(null)} onSave={(name) => save(name, true)} />
+      <NameDialog open={dialog === 'name'} initial={doc.id ? tr('{0} (สำเนา)', doc.name) : doc.name} saving={saving} onClose={() => setDialog(null)} onSave={(name) => save(name, true)} />
       <NameDialog open={dialog === 'rename'} rename initial={doc.name} saving={saving} onClose={() => setDialog(null)} onSave={rename} />
       <ImportDialog open={dialog === 'import'} file={dropped} parts={catalog.parts} model={view === 'work' ? { system: doc.system, count } : null} onClose={() => setDialog(null)} onInsert={(parts) => eng().insert(parts)} onNew={openImported} />
       <PartsListDialog open={dialog === 'list'} parts={list} lines={lines} catalog={byId} onClose={() => setDialog(null)} />

@@ -7,19 +7,20 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { SectionLoading } from '@/components/ui/loading'
 import { PART_SYSTEMS, type PartsCatalog, type VexPart } from '@/lib/vex/parts'
+import { locale, tr } from '@/lib/i18n'
 
 const PartViewer = dynamic(() => import('./part-viewer'), { ssr: false, loading: () => <div className="part-view"><SectionLoading /></div> })
 
 export function PartDialog({ part, catalog, onClose }: { part: VexPart | null; catalog: PartsCatalog; onClose: () => void }) {
   const facts: [string, string | null | undefined][] = part
     ? [
-        ['ระบบ', PART_SYSTEMS[part.s]],
-        ['หมวด', catalog.cats.find(([k]) => k === part.c)?.[1]],
-        ['รหัส', part.pn],
-        ['ขนาด', `${part.dim.map((d) => d.toFixed(1)).join(' × ')} มม.`],
-        ['ในชุด GO', part.q ? `${part.q} ชิ้น` : null],
-        ['วัสดุ', part.mat?.join(', ')],
-        ['ความยาวที่มี', part.range?.join(', ')],
+        [tr('ระบบ'), PART_SYSTEMS[part.s]],
+        [tr('หมวด'), catalog.cats.find(([k]) => k === part.c)?.[1]],
+        [tr('รหัส'), part.pn],
+        [tr('ขนาด'), tr('{0} มม.', part.dim.map((d) => d.toFixed(1)).join(' × '))],
+        [tr('ในชุด GO'), part.q ? tr('{0} ชิ้น', part.q) : null],
+        [tr('วัสดุ'), part.mat?.join(', ')],
+        [tr('ความยาวที่มี'), part.range?.join(', ')],
       ]
     : []
   return (
@@ -29,7 +30,7 @@ export function PartDialog({ part, catalog, onClose }: { part: VexPart | null; c
           <>
             <DialogHeader>
               <DialogTitle>{part.name}</DialogTitle>
-              <DialogDescription className="text-base">{part.th}</DialogDescription>
+              <DialogDescription className="text-base">{locale === 'th' ? part.th : part.pn || PART_SYSTEMS[part.s]}</DialogDescription>
             </DialogHeader>
             <div className="grid gap-4 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
               <PartViewer part={part} />
@@ -43,7 +44,7 @@ export function PartDialog({ part, catalog, onClose }: { part: VexPart | null; c
                   ))}
                 </dl>
                 <Button asChild className="w-full">
-                  <Link href={`/vexteam/builder?part=${encodeURIComponent(part.id)}`}><Blocks /> เอาไปต่อ 3D</Link>
+                  <Link href={`/vexteam/builder?part=${encodeURIComponent(part.id)}`}><Blocks /> {tr('เอาไปต่อ 3D')}</Link>
                 </Button>
               </div>
             </div>

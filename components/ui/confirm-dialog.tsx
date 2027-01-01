@@ -14,6 +14,7 @@ import {
   AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
 import { cn } from '@/lib/utils'
+import { tr } from '@/lib/i18n/core'
 
 export interface ConfirmOptions {
   title: string
@@ -61,12 +62,12 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
             )}
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel onClick={() => close(false)}>{opts?.cancelText ?? 'ยกเลิก'}</AlertDialogCancel>
+            <AlertDialogCancel onClick={() => close(false)}>{opts?.cancelText ?? tr('ยกเลิก')}</AlertDialogCancel>
             <AlertDialogAction
               onClick={() => close(true)}
               className={cn(opts?.destructive && 'bg-red-600 hover:bg-red-700')}
             >
-              {opts?.confirmText ?? 'ยืนยัน'}
+              {opts?.confirmText ?? tr('ยืนยัน')}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

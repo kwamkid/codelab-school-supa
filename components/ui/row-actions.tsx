@@ -24,6 +24,7 @@ import { Tooltip } from '@/components/ui/tooltip'
 import { useConfirm, type ConfirmOptions } from '@/components/ui/confirm-dialog'
 import { DropdownMenu, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { cn } from '@/lib/utils'
+import { tr } from '@/lib/i18n/core'
 
 export type RowActionTone = 'default' | 'danger' | 'warning' | 'success' | 'primary'
 
@@ -67,7 +68,7 @@ export function RowAction({ kind, icon, label, tone, href, onClick, confirm, dis
   const ask = useConfirm()
   const preset = kind ? ROW_ACTION_KINDS[kind] : undefined
   const Icon = icon ?? preset?.icon ?? MoreHorizontal
-  const text = label ?? preset?.label ?? ''
+  const text = label ?? (preset ? tr(preset.label) : '')
   const t: RowActionTone = tone ?? preset?.tone ?? 'default'
   const cls = cn(ICON_BTN, TONE_CLASS[t], className)
 

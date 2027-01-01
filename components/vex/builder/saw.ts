@@ -2,6 +2,7 @@
 // Only looks: the cut itself happens in `swap`. People who asked their device for less motion get the word and the result.
 
 import * as T from 'three'
+import { tr } from '@/lib/i18n'
 
 interface Stage {
   scene: T.Scene
@@ -123,7 +124,7 @@ function trash(o: T.Object3D) {
 /** Runs the show. `swap` puts the two pieces in the model when the blade is through and returns them, low end first. */
 export async function sawThrough(stage: Stage, cut: Cut, swap: () => Promise<T.Object3D[] | null>) {
   if (calm()) {
-    if (await swap()) shout(stage, cut.at, 'ชึบ!', 'cut')
+    if (await swap()) shout(stage, cut.at, tr('ชึบ!'), 'cut')
     return
   }
   const { scene, camera, box, draw } = stage
@@ -195,7 +196,7 @@ export async function sawThrough(stage: Stage, cut: Cut, swap: () => Promise<T.O
           failed = !made
           if (!made) return
           homes = made.map((o) => o.position.clone())
-          shout(stage, cut.at, 'ชึบ!', 'cut')
+          shout(stage, cut.at, tr('ชึบ!'), 'cut')
           shake(box)
         }, () => { failed = true })
       }

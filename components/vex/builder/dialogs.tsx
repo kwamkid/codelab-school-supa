@@ -13,6 +13,7 @@ import { isStudentBuilder } from '@/lib/vex/builder-api'
 import { formatNumber } from '@/lib/format'
 import { LINES } from '@/lib/vex/lines'
 import type { PlacedPart, VexPart } from '@/lib/vex/parts'
+import { tr } from '@/lib/i18n'
 import { PartPicture } from '../parts/part-tile'
 
 export function NameDialog({ open, rename, initial, saving, onClose, onSave }: { open: boolean; /** only the name changes */ rename?: boolean; initial: string; saving: boolean; onClose: () => void; onSave: (name: string) => void }) {
@@ -22,17 +23,17 @@ export function NameDialog({ open, rename, initial, saving, onClose, onSave }: {
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{rename ? 'เปลี่ยนชื่อโมเดล' : 'บันทึกโมเดล'}</DialogTitle>
-          <DialogDescription className="text-base">{rename ? 'ตัวโมเดลไม่เปลี่ยน' : isStudentBuilder() ? 'เก็บไว้ในงานของฉัน' : 'เก็บไว้ในงานของฉัน อยากให้คนอื่นใช้ กดเผยแพร่ที่หน้าแรก'}</DialogDescription>
+          <DialogTitle>{rename ? tr('เปลี่ยนชื่อโมเดล') : tr('บันทึกโมเดล')}</DialogTitle>
+          <DialogDescription className="text-base">{rename ? tr('ตัวโมเดลไม่เปลี่ยน') : isStudentBuilder() ? tr('เก็บไว้ในงานของฉัน') : tr('เก็บไว้ในงานของฉัน อยากให้คนอื่นใช้ กดเผยแพร่ที่หน้าแรก')}</DialogDescription>
         </DialogHeader>
         <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); if (name.trim() && !saving) onSave(name.trim()) }}>
           <div className="space-y-2">
-            <Label htmlFor="build-name">ชื่อโมเดล</Label>
-            <Input id="build-name" value={name} maxLength={120} autoComplete="off" onChange={(e) => setName(e.target.value)} placeholder="เช่น แขนยกคาบที่ 5" />
+            <Label htmlFor="build-name">{tr('ชื่อโมเดล')}</Label>
+            <Input id="build-name" value={name} maxLength={120} autoComplete="off" onChange={(e) => setName(e.target.value)} placeholder={tr('เช่น แขนยกคาบที่ 5')} />
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={onClose}>ยกเลิก</Button>
-            <Button type="submit" disabled={!name.trim() || saving}>{saving ? 'กำลังบันทึก...' : 'บันทึก'}</Button>
+            <Button variant="outline" onClick={onClose}>{tr('ยกเลิก')}</Button>
+            <Button type="submit" disabled={!name.trim() || saving}>{saving ? tr('กำลังบันทึก...') : tr('บันทึก')}</Button>
           </DialogFooter>
         </form>
       </DialogContent>
@@ -48,17 +49,17 @@ export function ReasonDialog({ open, saving, onClose, onSend }: { open: boolean;
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>ยังไม่ให้เข้าส่วนกลาง</DialogTitle>
-          <DialogDescription className="text-base">เด็กจะเห็นข้อความนี้ แก้แล้วส่งใหม่ได้</DialogDescription>
+          <DialogTitle>{tr('ยังไม่ให้เข้าส่วนกลาง')}</DialogTitle>
+          <DialogDescription className="text-base">{tr('เด็กจะเห็นข้อความนี้ แก้แล้วส่งใหม่ได้')}</DialogDescription>
         </DialogHeader>
         <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); if (reason.trim() && !saving) onSend(reason.trim()) }}>
           <div className="space-y-2">
-            <Label htmlFor="reason">ต้องแก้อะไร</Label>
-            <Textarea id="reason" value={reason} maxLength={300} rows={3} onChange={(e) => setReason(e.target.value)} placeholder="เช่น ล้อหลังยังไม่ได้ใส่เพลา" />
+            <Label htmlFor="reason">{tr('ต้องแก้อะไร')}</Label>
+            <Textarea id="reason" value={reason} maxLength={300} rows={3} onChange={(e) => setReason(e.target.value)} placeholder={tr('เช่น ล้อหลังยังไม่ได้ใส่เพลา')} />
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={onClose}>ยกเลิก</Button>
-            <Button type="submit" disabled={!reason.trim() || saving}>{saving ? 'กำลังส่ง...' : 'ส่งกลับให้เด็ก'}</Button>
+            <Button variant="outline" onClick={onClose}>{tr('ยกเลิก')}</Button>
+            <Button type="submit" disabled={!reason.trim() || saving}>{saving ? tr('กำลังส่ง...') : tr('ส่งกลับให้เด็ก')}</Button>
           </DialogFooter>
         </form>
       </DialogContent>
@@ -94,7 +95,7 @@ export interface LineRow {
 /** "ยาว 430 มม. ใช้สาย 600 มม." */
 export function lineText({ id, need, stock }: Pick<LineRow, 'id' | 'need' | 'stock'>) {
   const { stock: sold } = LINES[id]
-  return `ยาว ${formatNumber(need)} มม. ${stock ? `ใช้สาย ${formatNumber(stock)} มม.` : sold.length ? 'ยาวกว่าสายสำเร็จรูป ต้องทำสายเอง' : LINES[id].kind === 'air' ? 'ตัดสายตามนี้' : ''}`.trim()
+  return tr('ยาว {0} มม. {1}', formatNumber(need), stock ? tr('ใช้สาย {0} มม.', formatNumber(stock)) : sold.length ? tr('ยาวกว่าสายสำเร็จรูป ต้องทำสายเอง') : LINES[id].kind === 'air' ? tr('ตัดสายตามนี้') : '').trim()
 }
 
 export function PartsListDialog({ open, parts, lines, catalog, onClose }: { open: boolean; parts: PlacedPart[]; lines: LineRow[]; catalog: Map<string, VexPart>; onClose: () => void }) {
@@ -114,13 +115,13 @@ export function PartsListDialog({ open, parts, lines, catalog, onClose }: { open
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-h-[85vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>ชิ้นส่วนที่ใช้</DialogTitle>
-          <DialogDescription className="text-base">{formatNumber(parts.length)} ชิ้น จาก {formatNumber(rows.length)} แบบ</DialogDescription>
+          <DialogTitle>{tr('ชิ้นส่วนที่ใช้')}</DialogTitle>
+          <DialogDescription className="text-base">{tr('{0} ชิ้น จาก {1} แบบ', formatNumber(parts.length), formatNumber(rows.length))}</DialogDescription>
         </DialogHeader>
         <PartRows rows={rows} />
         {lines.length > 0 && (
           <div className="space-y-2">
-            <h3 className="text-base font-semibold">ความยาวสาย</h3>
+            <h3 className="text-base font-semibold">{tr('ความยาวสาย')}</h3>
             <ul className="space-y-2">
               {lines.map((l, i) => (
                 <li key={i} className="text-base">
@@ -129,10 +130,10 @@ export function PartsListDialog({ open, parts, lines, catalog, onClose }: { open
                 </li>
               ))}
             </ul>
-            <p className="text-base font-semibold">{totals.map((t) => `${LINES[t.id].label} รวม ${formatNumber(t.mm)} มม.`).join(' · ')}</p>
+            <p className="text-base font-semibold">{totals.map((t) => tr('{0} รวม {1} มม.', LINES[t.id].label, formatNumber(t.mm))).join(' · ')}</p>
           </div>
         )}
-        {rows.length > 0 && <DialogFooter><CopyButton text={text} label="คัดลอกรายการ" /></DialogFooter>}
+        {rows.length > 0 && <DialogFooter><CopyButton text={text} label={tr('คัดลอกรายการ')} /></DialogFooter>}
       </DialogContent>
     </Dialog>
   )

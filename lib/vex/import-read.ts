@@ -6,22 +6,23 @@ import { Color, Mesh, type Material, type MeshStandardMaterial, type Object3D } 
 import { moveTris, type CadNode, type Solid } from './import-match'
 import type { Tris } from './shape'
 import { splitStep } from './step-split'
+import { tr } from '@/lib/i18n'
 
 const OCCT: Record<string, string> = { step: 'step', stp: 'step', iges: 'iges', igs: 'iges', brep: 'brep' }
 export const MAX_CAD_BYTES = 200 * 1024 * 1024
 
 /** Files that only their own program can open → what to save instead. */
 const CLOSED: Record<string, string> = {
-  f3d: 'Fusion: เมนู File > Export แล้วเลือกชนิด STEP',
-  f3z: 'Fusion: เมนู File > Export แล้วเลือกชนิด STEP',
-  sldprt: 'SolidWorks: Save As แล้วเลือก STEP AP214',
-  sldasm: 'SolidWorks: Save As แล้วเลือก STEP AP214',
-  ipt: 'Inventor: Export > CAD Format แล้วเลือก STEP',
-  iam: 'Inventor: Export > CAD Format แล้วเลือก STEP',
-  x_t: 'Onshape: คลิกขวาที่แท็บ > Export แล้วเลือก STEP',
-  gltf: 'ส่งออกเป็น GLB (ไฟล์เดียว) แทน GLTF',
-  dwg: 'ส่งออกเป็น STEP แทน',
-  skp: 'SketchUp: File > Export > 3D Model แล้วเลือก STL',
+  f3d: tr('Fusion: เมนู File > Export แล้วเลือกชนิด STEP'),
+  f3z: tr('Fusion: เมนู File > Export แล้วเลือกชนิด STEP'),
+  sldprt: tr('SolidWorks: Save As แล้วเลือก STEP AP214'),
+  sldasm: tr('SolidWorks: Save As แล้วเลือก STEP AP214'),
+  ipt: tr('Inventor: Export > CAD Format แล้วเลือก STEP'),
+  iam: tr('Inventor: Export > CAD Format แล้วเลือก STEP'),
+  x_t: tr('Onshape: คลิกขวาที่แท็บ > Export แล้วเลือก STEP'),
+  gltf: tr('ส่งออกเป็น GLB (ไฟล์เดียว) แทน GLTF'),
+  dwg: tr('ส่งออกเป็น STEP แทน'),
+  skp: tr('SketchUp: File > Export > 3D Model แล้วเลือก STL'),
 }
 
 type ReadTell = (text: string, share?: number) => void
@@ -82,7 +83,7 @@ interface OcctFile {
   root: OcctNode
   meshes: OcctMesh[]
 }
-const TOO_MUCH = 'ไฟล์นี้ใหญ่หรือซับซ้อนเกินกว่าที่เบราว์เซอร์จะเปิดได้ ลองส่งออกเป็น GLB แทน'
+const TOO_MUCH = tr('ไฟล์นี้ใหญ่หรือซับซ้อนเกินกว่าที่เบราว์เซอร์จะเปิดได้ ลองส่งออกเป็น GLB แทน')
 /** A piece of this size is read in about 15 s; the reader itself gives up (empty shapes) somewhere above 40 MB */
 const PIECE_BYTES = 8_000_000
 
@@ -95,7 +96,7 @@ function askOcct(format: string, buffer: Uint8Array): Promise<OcctFile> {
     }
     worker.onmessage = ({ data }: MessageEvent<OcctFile>) => {
       worker.terminate()
-      if (!data?.success || !data.meshes?.length) fail(new Error('อ่านไฟล์นี้ไม่ได้ หรือในไฟล์ไม่มีชิ้นงาน 3D'))
+      if (!data?.success || !data.meshes?.length) fail(new Error(tr('อ่านไฟล์นี้ไม่ได้ หรือในไฟล์ไม่มีชิ้นงาน 3D')))
       else done(data)
     }
     worker.postMessage({ format, buffer, params: { linearUnit: 'millimeter', linearDeflectionType: 'absolute_value', linearDeflection: 0.15, angularDeflection: 0.5 } }, [buffer.buffer])
@@ -128,7 +129,7 @@ async function readOcct(format: string, bytes: ArrayBuffer, tell?: ReadTell): Pr
           if (m.index.array.length > file!.meshes[i].index.array.length) file!.meshes[i] = m
         })
       }
-      if (total > 1) tell?.(`อ่านไฟล์ ${++done}/${total}`, done / total)
+      if (total > 1) tell?.(tr('อ่านไฟล์ {0}/{1}', ++done, total), done / total)
     }
   }
   await Promise.all(Array.from({ length: Math.min(lanes, total) }, lane))
@@ -169,9 +170,9 @@ export function scaleTree(n: CadNode, by: number): CadNode {
 export async function readCad(file: File, tell?: ReadTell): Promise<CadFile> {
   const [, name, ext] = file.name.match(/^(.*)\.([^.]+)$/) ?? [null, file.name, '']
   const kind = ext.toLowerCase()
-  if (CLOSED[kind]) throw new Error(`เปิดไฟล์ .${kind} ตรง ๆ ไม่ได้ ให้ส่งออกใหม่ก่อน (${CLOSED[kind]})`)
-  if (!file.size) throw new Error('ไฟล์นี้ว่างเปล่า')
-  if (file.size > MAX_CAD_BYTES) throw new Error('ไฟล์ใหญ่เกิน 200 MB')
+  if (CLOSED[kind]) throw new Error(tr('เปิดไฟล์ .{0} ตรง ๆ ไม่ได้ ให้ส่งออกใหม่ก่อน ({1})', kind, CLOSED[kind]))
+  if (!file.size) throw new Error(tr('ไฟล์นี้ว่างเปล่า'))
+  if (file.size > MAX_CAD_BYTES) throw new Error(tr('ไฟล์ใหญ่เกิน 200 MB'))
   const bytes = await file.arrayBuffer()
   if (OCCT[kind]) return { name, root: await readOcct(OCCT[kind], bytes, tell), zUp: true, unitless: false }
   let root: Object3D
@@ -190,7 +191,7 @@ export async function readCad(file: File, tell?: ReadTell): Promise<CadFile> {
   } else if (kind === 'glb') {
     const [{ GLTFLoader }, { MeshoptDecoder }] = await Promise.all([import('three/examples/jsm/loaders/GLTFLoader.js'), import('three/examples/jsm/libs/meshopt_decoder.module.js')])
     root = (await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(bytes, '')).scene
-  } else throw new Error(`ยังไม่รองรับไฟล์ .${kind || '?'} ใช้ STEP, STL, OBJ, 3MF หรือ GLB`)
+  } else throw new Error(tr('ยังไม่รองรับไฟล์ .{0} ใช้ STEP, STL, OBJ, 3MF หรือ GLB', kind || '?'))
   root.updateMatrixWorld(true)
   // GLB is in metres by its own rules, 3MF in mm unless it says otherwise
   return { name, root: scaleTree(threeTree(root, coloured), kind === 'glb' ? 1000 : 1), zUp: kind !== 'glb', unitless: kind === 'stl' || kind === 'obj' }

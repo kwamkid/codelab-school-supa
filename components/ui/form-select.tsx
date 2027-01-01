@@ -16,6 +16,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from '@/components/ui/popover'
+import { tr } from '@/lib/i18n/core'
 
 export interface FormSelectOption {
   value: string
@@ -44,11 +45,11 @@ export function FormSelect({
   value,
   onValueChange,
   options,
-  placeholder = 'เลือก...',
+  placeholder = tr('เลือก...'),
   disabled = false,
   className,
   searchThreshold = 7,
-  searchPlaceholder = 'ค้นหา...',
+  searchPlaceholder = tr('ค้นหา...'),
 }: FormSelectProps) {
   const useSearch = options.length > searchThreshold
 
@@ -220,7 +221,7 @@ function SearchableSelect({
         >
           {filtered.length === 0 ? (
             <div className="py-6 text-center text-sm text-muted-foreground">
-              ไม่พบข้อมูล
+              {tr('ไม่พบข้อมูล')}
             </div>
           ) : (
             filtered.map((opt, idx) => (

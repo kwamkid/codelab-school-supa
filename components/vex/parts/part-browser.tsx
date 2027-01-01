@@ -9,6 +9,7 @@ import { FormSelect } from '@/components/ui/form-select'
 import { SearchInput } from '@/components/ui/search-input'
 import { formatNumber } from '@/lib/format'
 import { ALL, PART_SYSTEMS, filterParts, type PartFilter, type PartsCatalog, type VexPart } from '@/lib/vex/parts'
+import { tr } from '@/lib/i18n'
 import { PartTile } from './part-tile'
 
 const PAGE = 60
@@ -31,7 +32,7 @@ export function PartBrowser({ catalog, onPick }: PartBrowserProps) {
   const found = useMemo(() => filterParts(catalog, filter), [catalog, filter])
   const systems = useMemo(
     () => [
-      { value: ALL, label: 'ทุกระบบ' },
+      { value: ALL, label: tr('ทุกระบบ') },
       ...Object.entries(PART_SYSTEMS).map(([value, label]) => ({ value, label, hint: formatNumber(catalog.parts.filter((p) => p.s === value).length) })),
     ],
     [catalog],
@@ -39,7 +40,7 @@ export function PartBrowser({ catalog, onPick }: PartBrowserProps) {
   const categories = useMemo(() => {
     const inSystem = catalog.parts.filter((p) => filter.system === ALL || p.s === filter.system)
     return [
-      { value: ALL, label: 'ทุกหมวด' },
+      { value: ALL, label: tr('ทุกหมวด') },
       ...catalog.cats
         .map(([value, label]) => ({ value, label, n: inSystem.filter((p) => p.c === value).length }))
         .filter((c) => c.n)
@@ -59,18 +60,18 @@ export function PartBrowser({ catalog, onPick }: PartBrowserProps) {
   return (
     <>
       <div className="grid gap-2 md:grid-cols-[minmax(0,1fr)_12rem_15rem]">
-        <SearchInput value={filter.query} onChange={(query) => change({ query })} placeholder="ค้นหา เช่น 2x8 beam, gear, 228-2500" />
+        <SearchInput value={filter.query} onChange={(query) => change({ query })} placeholder={tr('ค้นหา เช่น 2x8 beam, gear, 228-2500')} />
         <FormSelect value={filter.system} onValueChange={(system) => change({ system, category: ALL })} options={systems} />
         <FormSelect value={filter.category} onValueChange={(category) => change({ category })} options={categories} />
       </div>
       <div className="space-y-3">
-        <p className="py-1 text-base text-muted-foreground">พบ {formatNumber(found.length)} รายการ</p>
+        <p className="py-1 text-base text-muted-foreground">{tr('พบ {0} รายการ', formatNumber(found.length))}</p>
         {found.length ? (
           <div className="part-grid">
             {found.slice(0, limit).map((p) => <PartTile key={p.id} part={p} onPick={onPick} />)}
           </div>
         ) : (
-          <EmptyState icon={SearchX} title="ไม่พบชิ้นส่วนที่ค้นหา" description="ลองใช้คำภาษาอังกฤษสั้น ๆ หรือเลือกทุกหมวด" />
+          <EmptyState icon={SearchX} title={tr('ไม่พบชิ้นส่วนที่ค้นหา')} description={tr('ลองใช้คำภาษาอังกฤษสั้น ๆ หรือเลือกทุกหมวด')} />
         )}
         <div ref={end} className="h-px" />
       </div>

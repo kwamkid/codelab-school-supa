@@ -11,6 +11,7 @@ import { loadPartModel, meshTris } from './part-model'
 import { USABLE_IN, type PartSystem, type PlacedPart, type VexPart } from './parts'
 import type { Tris } from './shape'
 import { PartMap } from './shape-mods'
+import { tr } from '@/lib/i18n'
 
 export interface Recognised extends MatchResult {
   file: CadFile
@@ -55,13 +56,13 @@ const breathe = () => {
 /** `prefer` = the set of the model on the table: used when the file fits it as well as any other set. Otherwise the file decides. */
 export async function recognise(file: CadFile, parts: VexPart[], { prefer, unit = 1, tell }: { prefer?: PartSystem; unit?: number; tell?: Tell }): Promise<Recognised> {
   const root = scaleTree(file.root, unit)
-  if (!countSolids(root)) throw new Error('ในไฟล์นี้ไม่มีชิ้นงาน 3D')
+  if (!countSolids(root)) throw new Error(tr('ในไฟล์นี้ไม่มีชิ้นงาน 3D'))
   const run = (sets: PartSystem[]) =>
     matchTree(root, {
       parts: parts.filter((p) => sets.includes(p.s) && !p.hidden),
       load: trisOfPart,
       rest: breathe(),
-      onProgress: (done, total) => tell?.(`หาชิ้นส่วนในคลัง ${done}/${total}`, done / total),
+      onProgress: (done, total) => tell?.(tr('หาชิ้นส่วนในคลัง {0}/{1}', done, total), done / total),
     })
   let result = await run(['iq', 'go', 'v5'])
   const count = (s: PartSystem) => result.found.filter((f) => f.part.s === s).length
@@ -94,7 +95,7 @@ export async function recognise(file: CadFile, parts: VexPart[], { prefer, unit 
 /** Saves the shapes that are new and returns everything as placed parts, standing on the floor around the middle. */
 export async function toParts(r: Recognised, { system, withOwn, tell }: { system: PartSystem; withOwn: boolean; tell?: Tell }): Promise<PlacedPart[]> {
   const fresh = withOwn ? r.own.slice(0, MAX_OWN_SHAPES) : []
-  const own = fresh.length ? await saveOwnShapes(fresh, system, r.file.name, (done, total) => tell?.(`เก็บชิ้นใหม่เข้าคลัง ${done}/${total}`, done / total)) : []
+  const own = fresh.length ? await saveOwnShapes(fresh, system, r.file.name, (done, total) => tell?.(tr('เก็บชิ้นใหม่เข้าคลัง {0}/{1}', done, total), done / total)) : []
   const all = [...r.found, ...own.flatMap((part, i) => fresh[i].copies.map((pose) => ({ part, pose })))]
   if (!all.length) return []
   const models = new Map(await Promise.all(Array.from(new Set(all.map((x) => x.part)), async (part) => [part.id, (await loadPartModel(part)).size] as const)))
@@ -130,7 +131,7 @@ export async function toParts(r: Recognised, { system, withOwn, tell }: { system
   })))
   // CAD files mostly leave the axles out; without them no wheel turns
   try {
-    tell?.('เติมเพลาที่ไฟล์ไม่ได้ใส่มา')
+    tell?.(tr('เติมเพลาที่ไฟล์ไม่ได้ใส่มา'))
     const known = new PartMap((await loadCatalog()).parts.map((p) => [p.id, p] as const))
     const done = await addAxles(items, system, async (id) => {
       const part = known.get(id)

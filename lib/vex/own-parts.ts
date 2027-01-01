@@ -5,6 +5,7 @@ import { AmbientLight, Box3, BufferGeometry, Color, DirectionalLight, DoubleSide
 import { GLTFExporter } from 'three/examples/jsm/exporters/GLTFExporter.js'
 import { mergeVertices, toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { authFetch } from '@/lib/auth-fetch'
+import { said, tr } from '@/lib/i18n'
 import { findJoints } from './find-joints'
 import { joinTris, type OwnShape } from './import-match'
 import { addToCatalog, rememberPicture } from './part-files'
@@ -53,7 +54,7 @@ function photographer() {
       camera.lookAt(ball.center)
       renderer.render(stage, camera)
       stage.remove(group)
-      return new Promise((done, fail) => renderer.domElement.toBlob((b) => (b ? done(b) : fail(new Error('ทำรูปชิ้นส่วนไม่สำเร็จ'))), 'image/webp', 0.85))
+      return new Promise((done, fail) => renderer.domElement.toBlob((b) => (b ? done(b) : fail(new Error(tr('ทำรูปชิ้นส่วนไม่สำเร็จ')))), 'image/webp', 0.85))
     },
     dispose: () => {
       renderer.dispose()
@@ -65,18 +66,18 @@ function photographer() {
 async function call<T>(method: 'POST' | 'PUT', body: unknown): Promise<T> {
   const res = await authFetch('/api/admin/vex/own-parts', { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
   const json = await res.json().catch(() => ({}))
-  if (!res.ok) throw new Error(json.error || 'บันทึกชิ้นส่วนไม่สำเร็จ')
+  if (!res.ok) throw new Error(said(json.error) || tr('บันทึกชิ้นส่วนไม่สำเร็จ'))
   return json
 }
 async function send(url: string, body: Blob) {
   const res = await fetch(url, { method: 'PUT', headers: { 'Content-Type': body.type, 'cache-control': 'max-age=31536000' }, body })
-  if (!res.ok) throw new Error('ส่งไฟล์ชิ้นส่วนไม่สำเร็จ ลองอีกครั้ง')
+  if (!res.ok) throw new Error(tr('ส่งไฟล์ชิ้นส่วนไม่สำเร็จ ลองอีกครั้ง'))
 }
 
 /** Save shapes as parts of this set. Comes back in the same order, already in the catalogue of this page. */
 export async function saveOwnShapes(shapes: OwnShape[], system: PartSystem, source: string, onProgress?: (done: number, total: number) => void): Promise<VexPart[]> {
   if (!shapes.length) return []
-  if (shapes.length > MAX_OWN_SHAPES) throw new Error(`ชิ้นที่ไม่มีในคลังมากเกินไป (สูงสุด ${MAX_OWN_SHAPES} แบบต่อครั้ง)`)
+  if (shapes.length > MAX_OWN_SHAPES) throw new Error(tr('ชิ้นที่ไม่มีในคลังมากเกินไป (สูงสุด {0} แบบต่อครั้ง)', MAX_OWN_SHAPES))
   const { parts: spots } = await call<{ parts: { id: string; glb: string; thumb: string }[] }>('POST', { system, count: shapes.length })
   const photo = photographer()
   const pictures: Blob[] = []
@@ -84,7 +85,7 @@ export async function saveOwnShapes(shapes: OwnShape[], system: PartSystem, sour
     for (const [i, shape] of Array.from(shapes.entries())) {
       const scene = sceneOf(shape, system)
       const glb = new Blob([(await new GLTFExporter().parseAsync(scene, { binary: true })) as ArrayBuffer], { type: 'model/gltf-binary' })
-      if (glb.size > 5 * 1024 * 1024) throw new Error(`ชิ้น ${shape.name} ละเอียดเกินไป`)
+      if (glb.size > 5 * 1024 * 1024) throw new Error(tr('ชิ้น {0} ละเอียดเกินไป', shape.name))
       pictures[i] = await photo.shoot(scene)
       await Promise.all([send(spots[i].glb, glb), send(spots[i].thumb, pictures[i])])
       scene.traverse((o) => (o as Mesh).geometry?.dispose())

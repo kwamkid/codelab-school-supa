@@ -7,6 +7,7 @@ import { ArrowLeft, ArrowRight, Pause, PartyPopper, Play } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Tooltip } from '@/components/ui/tooltip'
 import type { VexPart } from '@/lib/vex/parts'
+import { tr } from '@/lib/i18n'
 import { PartPicture } from '../parts/part-tile'
 import type { BuilderEngine, BuilderState } from './engine'
 
@@ -47,24 +48,24 @@ export function GuideBar({ guide, catalog, engine }: { guide: NonNullable<Builde
   return (
     <div className="guide-card" data-tone="violet">
       <div className="guide-head">
-        <p className="guide-step" aria-live="polite">{whole ? <><PartyPopper /> ครบแล้ว</> : <>สเต็ป <span className="num">{guide.at + 1}</span></>}</p>
+        <p className="guide-step" aria-live="polite">{whole ? <><PartyPopper /> {tr('ครบแล้ว')}</> : <>{tr('สเต็ป')} <span className="num">{guide.at + 1}</span></>}</p>
         <div className="guide-parts">
-          {whole ? <p className="guide-note">ประกอบครบ {guide.total} สเต็ป แตะชิ้นไหนก็ได้เพื่อดูสเต็ปของชิ้นนั้น</p> : rows.map(({ part, count }) => (
+          {whole ? <p className="guide-note">{tr('ประกอบครบ {0} สเต็ป แตะชิ้นไหนก็ได้เพื่อดูสเต็ปของชิ้นนั้น', guide.total)}</p> : rows.map(({ part, count }) => (
             <Tooltip key={part.id} label={part.name}>
               <div className="guide-part"><PartPicture part={part} small /><span className="num guide-times">×{count}</span></div>
             </Tooltip>
           ))}
         </div>
       </div>
-      <div ref={strip} className="guide-strip" aria-label="เลือกสเต็ป">
+      <div ref={strip} className="guide-strip" aria-label={tr('เลือกสเต็ป')}>
         {Array.from({ length: guide.total }, (_, i) => (
-          <button key={i} type="button" className="num guide-dot" data-done={i < guide.at} aria-current={i === guide.at ? 'step' : undefined} aria-label={`สเต็ป ${i + 1}`} onClick={go((e) => e.showStep(i))}>{i + 1}</button>
+          <button key={i} type="button" className="num guide-dot" data-done={i < guide.at} aria-current={i === guide.at ? 'step' : undefined} aria-label={tr('สเต็ป {0}', i + 1)} onClick={go((e) => e.showStep(i))}>{i + 1}</button>
         ))}
       </div>
       <div className="guide-keys">
-        <Button variant="outline" disabled={guide.at < 1} onClick={go((e) => e.stepGuide(-1))}><ArrowLeft /> ย้อน</Button>
-        <Tooltip label={playing ? 'หยุด' : 'เล่นต่อเนื่องเอง'}><Button variant="ghost" size="icon" aria-label={playing ? 'หยุด' : 'เล่นต่อเนื่องเอง'} onClick={play}>{playing ? <Pause /> : <Play />}</Button></Tooltip>
-        <Button className="tone-solid guide-next" disabled={whole} onClick={go((e) => e.stepGuide(1))}>{guide.at === guide.total - 1 ? 'ใส่ชุดสุดท้าย' : 'สเต็ปต่อไป'} <ArrowRight /></Button>
+        <Button variant="outline" disabled={guide.at < 1} onClick={go((e) => e.stepGuide(-1))}><ArrowLeft /> {tr('ย้อน')}</Button>
+        <Tooltip label={playing ? tr('หยุด') : tr('เล่นต่อเนื่องเอง')}><Button variant="ghost" size="icon" aria-label={playing ? tr('หยุด') : tr('เล่นต่อเนื่องเอง')} onClick={play}>{playing ? <Pause /> : <Play />}</Button></Tooltip>
+        <Button className="tone-solid guide-next" disabled={whole} onClick={go((e) => e.stepGuide(1))}>{guide.at === guide.total - 1 ? tr('ใส่ชุดสุดท้าย') : tr('สเต็ปต่อไป')} <ArrowRight /></Button>
       </div>
     </div>
   )

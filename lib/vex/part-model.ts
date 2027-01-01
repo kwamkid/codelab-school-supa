@@ -11,6 +11,7 @@ import { partTint, type VexPart } from './parts'
 import { CYLINDERS, type CylinderSpec } from './pneumatics'
 import { applyMods, baseOf, isChanged, parseMods, type Changed } from './shape-mods'
 import { familyOf, parseJoints, type Joint } from './snap'
+import { tr } from '@/lib/i18n'
 
 export interface PartModel {
   part: VexPart
@@ -96,7 +97,7 @@ export function loadPartModel(part: VexPart): Promise<PartModel> {
   const job = isChanged(part.id) ? loadPartModel({ ...part, id: baseOf(part.id) }).then((base) => changeModel(base, part)) : (async () => {
     const file = `glb/${part.id}.glb`
     const bytes = await cachedFile(file, part.own || part.v, () => partFileUrl(file))
-    if (!bytes) throw new Error(`โหลดโมเดล ${part.name} ไม่สำเร็จ`)
+    if (!bytes) throw new Error(tr('โหลดโมเดล {0} ไม่สำเร็จ', part.name))
     const { scene } = await loader.parseAsync(bytes, '')
     scene.traverse((o) => {
       const mesh = o as Mesh

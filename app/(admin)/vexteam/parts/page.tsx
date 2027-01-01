@@ -9,10 +9,13 @@ import { Blocks, Shapes } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { PageLoading } from '@/components/ui/loading'
 import { PageHeader } from '@/components/ui/page-header'
+import { LanguageSwitcher } from '@/components/ui/language-switcher'
+import { usePageLanguage } from '@/hooks/usePageLanguage'
 import { PartBrowser } from '@/components/vex/parts/part-browser'
 import { PartDialog } from '@/components/vex/parts/part-dialog'
 import { loadCatalog } from '@/lib/vex/part-files'
 import type { PartsCatalog, VexPart } from '@/lib/vex/parts'
+import { tr } from '@/lib/i18n'
 
 export default function VexPartsPage() {
   const [catalog, setCatalog] = useState<PartsCatalog | null>(null)
@@ -22,18 +25,19 @@ export default function VexPartsPage() {
     loadCatalog().then(setCatalog).catch((e) => toast.error(e.message))
   }, [])
 
+  usePageLanguage()
   if (!catalog) return <PageLoading />
   return (
     <div className="space-y-4">
       <PageHeader
-        title="คลังชิ้นส่วน VEX"
+        title={tr('คลังชิ้นส่วน VEX')}
         icon={Shapes}
         iconColor="text-red-500"
-        description="โมเดล 3D ของ VEX IQ, GO และ V5 กดที่ชิ้นเพื่อหมุนดูรอบด้าน"
-        action={<Button asChild><Link href="/vexteam/builder"><Blocks /> ต่อ 3D</Link></Button>}
+        description={tr('โมเดล 3D ของ VEX IQ, GO และ V5 กดที่ชิ้นเพื่อหมุนดูรอบด้าน')}
+        action={<><LanguageSwitcher /><Button asChild><Link href="/vexteam/builder"><Blocks /> {tr('ต่อ 3D')}</Link></Button></>}
       />
       <PartBrowser catalog={catalog} onPick={setPart} />
-      <p className="text-sm text-muted-foreground">โมเดล 3D เป็นลิขสิทธิ์ของ VEX Robotics, Inc. ใช้เพื่อการเรียนการสอนภายในเท่านั้น</p>
+      <p className="text-sm text-muted-foreground">{tr('โมเดล 3D เป็นลิขสิทธิ์ของ VEX Robotics, Inc. ใช้เพื่อการเรียนการสอนภายในเท่านั้น')}</p>
       <PartDialog part={part} catalog={catalog} onClose={() => setPart(null)} />
     </div>
   )
