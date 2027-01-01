@@ -5,10 +5,11 @@
 // KEPT_KEY and stays on the start page, so nothing asks before starting or opening.
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import dynamic from 'next/dynamic'
 import { useSearchParams } from 'next/navigation'
 import { toast } from 'sonner'
 import {
-  Blocks, Cable, Camera, Check, ChevronsDown, ChevronsUp, Copy, Ellipsis, Eye, FileInput, Focus, FilePlus2, FlipHorizontal2, FlipVertical2, Gamepad2, Gauge, Hand, Rotate3d, House, Link2, ListChecks, ListOrdered,
+  Blocks, Cable, Camera, Check, ChevronsDown, ChevronsUp, Copy, Ellipsis, Eye, FileInput, Focus, FilePlus2, Flag, FlipHorizontal2, FlipVertical2, Gamepad2, Gauge, Hand, Rotate3d, House, Link2, ListChecks, ListOrdered,
   Move, Pencil, Redo2, RotateCcw, RotateCw, Save, SaveAll, Scissors, SkipForward, Spline, Trash2, Undo2, Wrench, X, ZoomIn, ZoomOut, type LucideIcon,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -28,6 +29,7 @@ import type { RobotStats } from '@/lib/vex/stats'
 import { LOOPS } from '@/lib/vex/loops'
 import { loadCatalog, loadPictures, onCatalogChange, reloadCatalog } from '@/lib/vex/part-files'
 import { partCategories } from '@/lib/vex/part-groups'
+import type { RaceRobot } from '@/lib/vex/race/model'
 import { MIXED_BUILD, PART_SYSTEMS, PART_SYSTEM_LOGO, USABLE_IN, systemOfBuild, systemOfPart, type BuildData, type PartSystem, type PartsCatalog, type PlacedPart, type TemplateState } from '@/lib/vex/parts'
 import { said, tr } from '@/lib/i18n'
 import { lineText, NameDialog, PartsListDialog, ReasonDialog, type LineRow } from './dialogs'
@@ -39,6 +41,8 @@ import { MotionBar } from './motion-bar'
 import { PartsBar } from './parts-bar'
 import { ShopBar, shopLabel } from './shop-bar'
 import { StatsPanel } from './stats-panel'
+
+const RaceView = dynamic(() => import('@/components/vex/race/race-view'), { ssr: false, loading: () => <PageLoading /> })
 
 const STAFF_DRAFT_KEY = 'vex-builder-draft'
 const STAFF_KEPT_KEY = 'vex-builder-kept'
@@ -108,6 +112,7 @@ const MODES = [
   { key: 'build', label: tr('ต่อ'), tip: tr('ต่อและแก้โมเดล'), tone: 'orange', icon: Wrench },
   { key: 'motion', label: tr('ลองขยับ'), tip: tr('Preview: ขับรถ ยกแขน หนีบกริปเปอร์'), tone: 'green', icon: Gamepad2 },
   { key: 'guide', label: tr('ทีละสเต็ป'), tip: tr('ดูวิธีประกอบทีละสเต็ป'), tone: 'violet', icon: ListOrdered },
+  { key: 'race', label: tr('แข่ง'), tip: tr('พาหุ่นตัวนี้ลงสนามแข่ง'), tone: 'red', icon: Flag },
 ] as const
 type Mode = (typeof MODES)[number]['key']
 const WAIT_TEXT = { parts: tr('กำลังโหลดชิ้นส่วน'), preview: tr('กำลังเตรียมหุ่น'), guide: tr('กำลังเรียงสเต็ป') }
@@ -434,13 +439,15 @@ export default function Builder({ student, top }: BuilderProps) {
   }
 
   const [hand, setHand] = useState(false)
+  /** racing with the model on the table; robot undefined = being prepared, null = it cannot drive */
+  const [race, setRace] = useState<{ robot?: RaceRobot | null } | null>(null)
   const [step, setStep] = useState<TurnStep>(90)
   // Keyboard, off while a dialog is open or something is typed
   const keys = useRef<(e: KeyboardEvent) => void>(() => {})
   keys.current = (e) => {
     const eng = engine.current
     const el = e.target as HTMLElement
-    if (!eng || dialog || view === 'home' || el.closest('input, textarea, [contenteditable], [role="dialog"], [role="alertdialog"], [role="listbox"]')) return
+    if (!eng || race || dialog || view === 'home' || el.closest('input, textarea, [contenteditable], [role="dialog"], [role="alertdialog"], [role="listbox"]')) return
     if (!e.metaKey && !e.ctrlKey && !e.altKey) {
       // motion mode uses A for its first control: there H switches both ways
       if (e.code === 'KeyH') return setHand(state?.motion ? !hand : true)
@@ -547,11 +554,16 @@ export default function Builder({ student, top }: BuilderProps) {
   if (count && (dirty || !doc.id)) unfinished.push({ key: 'now', id: doc.id, name: doc.name, system: doc.system, count, thumb, at: editedAt, open: () => setView('work') })
   if (kept) unfinished.push({ key: 'kept', id: kept.id, name: kept.name, system: systemOfBuild(kept.data).system, count: kept.data.parts.length, thumb: kept.thumb ?? null, at: kept.at ?? null, open: () => resume.current() })
 
-  const mode: Mode = motion ? 'motion' : guide ? 'guide' : 'build'
+  const mode: Mode = race ? 'race' : motion ? 'motion' : guide ? 'guide' : 'build'
   const setMode = (to: Mode) => {
     if (to === mode) return
     if (guide) eng().stopGuide()
     if (motion) eng().stopMotion()
+    if (to === 'race') {
+      setRace({})
+      // the first frame of the loading card, then the slow part
+      eng().racer().catch(() => null).then((robot) => setRace((r) => r && { robot }))
+    }
     if (to === 'motion') void eng().startMotion()
     if (to === 'guide') void eng().startGuide()
   }
@@ -617,6 +629,8 @@ export default function Builder({ student, top }: BuilderProps) {
           </DropdownMenu>
         </div>
       </header>
+
+      {race && <RaceView robot={race.robot} name={doc.name || tr('โมเดลใหม่')} who={student?.id ?? 'staff'} onClose={() => setRace(null)} />}
 
       <div className="builder-main">
         {!showing && !doc.template && view === 'work' && <PartsBar key={round} catalog={catalog} system={doc.system} activeId={placing && !placing.moving && placing.ids.length === 1 ? placing.ids[0] : undefined} startOpen={!count && !placing} onPick={take} onHint={hint} />}

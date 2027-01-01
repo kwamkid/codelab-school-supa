@@ -123,6 +123,9 @@ export interface RobotStats {
   /** 0-100 */
   scores: Record<StatKey, number>
   warnings: StatsWarning[]
+  /** going ahead, before any loss: N at the floor standing still, N the driven wheels can hold, m/s with the wheels free.
+   *  Only from a model on the table (race game), not kept with a saved one. */
+  drive?: { force: number; grip: number; free: number; hold?: number }
 }
 export interface StatsPart extends MotionPart {
   id: string
@@ -461,6 +464,7 @@ export function robotStats(parts: StatsPart[], sim: MotionSim): RobotStats {
   const lost = warnings.reduce((s, w) => s + Math.min(COST[w.kind]?.max ?? 0, (COST[w.kind]?.each ?? 0) * Math.max(1, w.parts.length)), 0)
   return {
     v: STATS_VERSION, facts, warnings,
+    drive: ahead.length ? { force: stall, grip, free: Math.max(...ahead.map((g) => g.top)), hold: ahead[0].hold } : undefined,
     scores: {
       speed: points(speed, scale.speed), accel: speed ? points(accel, scale.accel) : 0, push: points(push, scale.push), side: points(side, scale.side), turn: Math.round(points(turn, scale.turn) * Math.min(1, spare * 2)),
       balance: points(Math.min(tipLong, tipSide), scale.balance), endurance: points(minutes, scale.endurance), quality: Math.max(0, 100 - lost),

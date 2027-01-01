@@ -24,6 +24,8 @@ import { CYLINDERS, checkAir } from '@/lib/vex/pneumatics'
 import { loadPartModel, ROD, type PartModel } from '@/lib/vex/part-model'
 import type { BuildData, PlacedPart, VexPart } from '@/lib/vex/parts'
 import { familyOf, isJoined, joinMode, jointSegment, moveJoint, pullIn, rankJoints, restingQuat, SLIDE_STEP, solveJoin, type Joint, type JoinMode } from '@/lib/vex/snap'
+import { raceModel, type RaceRobot } from '@/lib/vex/race/model'
+import { racerOf } from '@/lib/vex/race/racer'
 import { tr } from '@/lib/i18n'
 
 interface Placed {
@@ -2011,6 +2013,31 @@ export class BuilderEngine {
     }
     this.known = { at: this.revision, stats }
     return stats
+  }
+
+  /** This robot for the race (lib/vex/race): what it can do and a light copy of it. null = it cannot drive yet. */
+  async racer(): Promise<RaceRobot | null> {
+    this.cancel()
+    this.select([])
+    await painted()
+    if (this.dead || this.loading) return null
+    const stats = this.stats()
+    const racer = stats && racerOf(stats)
+    if (!racer) return null
+    const { sim, solid } = this.motionSim()
+    const facts = sim.wheelFacts()
+    const drawn = (i: number) => this.shown.get(solid[i].uid)!.obj
+    const taken = new Set<number>()
+    const wheels = facts.flatMap((w) => {
+      if (taken.has(w.part)) return [] // two wheels on one shaft
+      const same = solid.flatMap((_, i) => (sim.together(w.part, i) ? [i] : []))
+      if (same.length > solid.length / 2) return [] // fixed to the chassis
+      same.forEach((i) => taken.add(i))
+      return [{ objs: same.map(drawn), p: w.p, n: w.n, r: w.r }]
+    })
+    const body = this.items.flatMap((i) => (taken.has(solid.indexOf(i)) ? [] : [this.shown.get(i.uid)?.obj ?? []].flat()))
+    const { pivot, forward } = sim.chassis
+    return { racer, stats: stats!, model: raceModel(body, wheels, { pivot, forward, floor: Math.min(...facts.map((w) => w.p.y - w.r)) }) }
   }
 
   /** The stats to keep with a saved model: parts by their place in data(). */

@@ -1675,6 +1675,59 @@ button.branch-compact[role='combobox'] { position: relative; width: auto; min-wi
   .stick > svg:nth-of-type(3) { @apply bottom-1 left-1/2 -translate-x-1/2; }
   .stick > svg:nth-of-type(4) { @apply left-1 top-1/2 -translate-y-1/2; }
   .stick-knob { @apply pointer-events-none absolute left-1/2 top-1/2 size-16 rounded-full bg-primary shadow-lg sm:size-24; transform: translate(calc(-50% + var(--stick-x, 0) * 65%), calc(-50% + var(--stick-y, 0) * 65%)); transition: transform 80ms ease-out; }
+  /* race over the builder (components/vex/race): the 3D view, pages over it, and what is shown while driving */
+  .race { @apply absolute inset-0 z-40 select-none overflow-hidden bg-sky-100 text-base text-foreground; }
+  .race-view { @apply absolute inset-0; touch-action: none; }
+  .race-view canvas { @apply block; }
+  .race-page { @apply absolute inset-0 flex overflow-y-auto bg-slate-900/40 p-4; padding-bottom: calc(1rem + env(safe-area-inset-bottom, 0px)); }
+  .race-card { @apply m-auto flex w-full max-w-xl flex-col gap-4 rounded-3xl bg-card p-5 shadow-2xl sm:p-7; }
+  .race-head { @apply flex items-start justify-between gap-3; }
+  .race-title { @apply text-2xl font-bold leading-tight; }
+  .race-plan { @apply h-auto w-full rounded-2xl bg-emerald-200; }
+  .race-best { @apply mt-1 flex items-center gap-2 font-semibold; }
+  .race-keys { @apply grid gap-3 sm:grid-cols-2; }
+  .race-keyhint { @apply text-center text-muted-foreground; }
+  .race-hud { @apply pointer-events-none absolute inset-0 p-3; padding-top: calc(0.75rem + env(safe-area-inset-top, 0px)); }
+  .race-hud button { @apply pointer-events-auto; }
+  .race-top { @apply flex flex-wrap items-start gap-2 pr-28 sm:pr-40; }
+  .race-leave { @apply rounded-xl shadow; }
+  .race-chip { @apply flex h-11 items-center gap-1.5 rounded-xl bg-slate-900/80 px-3 font-bold text-white; }
+  .race-chip > svg { @apply size-5 text-amber-300; }
+  .race-place { @apply text-2xl; }
+  .race-place > small { @apply text-base font-semibold opacity-80; }
+  .race-mini { @apply absolute right-3 h-auto w-28 rounded-2xl bg-slate-900/70 sm:w-36; }
+  .race-powers { @apply mt-2 flex flex-wrap gap-2; }
+  .race-power { @apply flex h-10 items-center gap-1.5 rounded-xl px-3 font-bold text-white; background: color-mix(in srgb, var(--tone) 78%, black); }
+  .race-power > svg { @apply size-5; }
+  .race-call { @apply absolute inset-x-0 top-1/4 text-center text-8xl font-bold leading-tight text-white; text-shadow: 0 4px 20px rgb(15 23 42 / 0.6); }
+  .race-call[data-small='true'] { @apply text-5xl; }
+  .race-stuck { @apply absolute inset-x-3 top-1/3 mx-auto flex w-fit max-w-full flex-col items-center gap-2 rounded-2xl bg-card p-4 text-center font-semibold shadow-xl; }
+  .race-force { @apply absolute inset-x-0 bottom-4 mx-auto w-64 max-w-[70%] space-y-1.5 rounded-2xl bg-slate-900/80 p-3 text-white; }
+  .race-force > p { @apply flex justify-between gap-2 leading-tight; }
+  .race-bar { @apply !h-2.5; background: color-mix(in srgb, currentColor 18%, transparent); }
+  .race-bar > * { background: var(--tone) !important; }
+  .race-pad { @apply absolute hidden items-end gap-3; bottom: calc(1.25rem + env(safe-area-inset-bottom, 0px)); }
+  .race-pad-left { @apply left-4; }
+  .race-pad-right { @apply right-4; }
+  .race-key { @apply !h-20 w-[4.5rem] !rounded-3xl !border-0 !bg-white/85 !p-0 !text-slate-900 !shadow-lg; touch-action: none; }
+  .race-key svg { @apply !size-8; }
+  .race-key-go { @apply !h-28 !bg-primary !text-primary-foreground; }
+  .race-key:active { @apply !bg-slate-900 !text-white; }
+  @media (pointer: coarse) {
+    .race-pad { @apply flex; }
+    .race-keyhint { @apply hidden; }
+    .race-force { bottom: calc(9.5rem + env(safe-area-inset-bottom, 0px)); }
+    @media (min-width: 768px), (orientation: landscape) { .race-force { @apply bottom-4 max-w-[35%]; } }
+  }
+  .race-stars { @apply my-2 flex justify-center gap-1; }
+  .race-stars > svg { @apply size-12 fill-muted text-muted; }
+  .race-stars > svg[data-on='true'] { @apply fill-amber-400 text-amber-400; }
+  .race-board { @apply space-y-1; }
+  .race-board > li { @apply flex items-center gap-3 rounded-xl bg-muted px-4 py-2.5; }
+  .race-board > li[data-me='true'] { @apply bg-primary/10 font-bold; }
+  .race-rate { @apply grid grid-cols-[6.5rem_minmax(0,1fr)_3.25rem] items-center gap-3; }
+  .race-lesson { @apply flex gap-3 rounded-2xl p-4; background: var(--tone-soft); }
+  .race-lesson > svg { @apply size-6 shrink-0; color: var(--tone-ink); }
   /* start page */
   /* Bench: cut, bend or resize one part */
   /* Robot stats: floats next to the tools; icon + name + points, bar, the real figures under it */
