@@ -1,10 +1,10 @@
 'use client'
 
-// An app shown on ONE phone (or computer): the frame stays on screen while the parent scrolls down, and each step slides the
-// next screen + its caption in (owner 1 Jan 2027). Arrows and a sideways swipe do the same. A slide always runs
-// to the end by itself: the scroll only picks WHICH screen, so it never rests half-way between two.
-// A computer is short and has more page under it, so it is NOT pinned: it scrolls away like the rest, and only
-// arrows / swipe change the screen (owner 1 Jan 2027: pinned together with the 3D robot, the page felt stuck).
+// An app shown on ONE phone (or computer): the next screen + its caption slide in sideways.
+// Phone = fills the screen and is the LAST thing on the page: scroll down to it, then one swipe (or wheel burst) up or
+// down = ONE screen, however hard it is (owner 1 Jan 2027: tied to the scroll distance, one flick ran through them all).
+// From the first screen a swipe down scrolls the page again. Computer = short, more page under it: scrolls away like
+// the rest. Arrows and a sideways swipe work on both.
 // Only numbers are written here (--tour-x, --device-scale); the look is `.app-tour*` in globals.css + DeviceFrame.
 
 import { useEffect, useRef, useState } from 'react'
@@ -14,6 +14,10 @@ import type { AppShot } from '@/lib/liff-apps'
 import { tr } from '@/lib/i18n/parent'
 
 const MAX_SCALE = 0.72
+/** finger travel that changes the screen */
+const SWIPE_PX = 30
+/** wheel silent this long = the next turn is a new one (a trackpad keeps sending while it glides) */
+const WHEEL_GAP_MS = 180
 const SHOT_SIZE: Record<DeviceKind, { width: number; height: number }> = {
   phone: { width: 780, height: 1696 },
   computer: { width: 1536, height: 960 },
@@ -24,82 +28,102 @@ export function AppTour({ name, shots, device = 'phone' }: {
   shots: AppShot[]
   device?: DeviceKind
 }) {
-  const root = useRef<HTMLDivElement>(null)
   const stage = useRef<HTMLDivElement>(null)
   const room = useRef<HTMLDivElement>(null)
   const swipe = useRef<{ x: number; y: number } | null>(null)
   const [at, setAt] = useState(0)
   const last = shots.length - 1
-  const pinned = device === 'phone'
+  const full = device === 'phone'
 
-  // screen asked for by arrow / swipe: the scroll position catches up without choosing another one on the way
-  const asked = useRef<number | null>(null)
-
-  const position = () => {
-    const step = root.current?.querySelector<HTMLElement>('.app-tour-step')?.offsetHeight || 1
-    const scrolled = -(root.current?.getBoundingClientRect().top ?? 0)
-    return { step, scrolled, index: Math.min(last, Math.max(0, Math.round(scrolled / step))) }
-  }
-  const show = (i: number) => {
-    stage.current?.style.setProperty('--tour-x', String(i))
-    setAt(i)
-  }
-  const follow = () => {
-    const { index } = position()
-    if (asked.current !== null && asked.current !== index) return
-    asked.current = null
-    show(index)
-  }
   const go = (i: number) => {
     if (i < 0 || i > last) return
-    if (!pinned) return show(i)
-    const { step, scrolled } = position()
-    asked.current = i
-    show(i)
-    // phone already pinned → the jump is invisible; else bring it into place
-    document.body.scrollBy({ top: i * step - scrolled, behavior: scrolled >= 0 ? 'instant' : 'smooth' })
+    stage.current?.style.setProperty('--tour-x', String(i))
+    setAt(i)
+    if (full) document.body.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' }) // whole phone in view
   }
-  const followRef = useRef(follow)
-  followRef.current = follow
+  /** An up (1) / down (-1) move that belongs to the tour: takes it, or leaves it to the page. */
+  const turn = (by: 1 | -1) => at + by >= 0 && at + by <= last && (() => go(at + by))
+  const turnRef = useRef(turn)
+  turnRef.current = turn
 
   useEffect(() => {
-    let frame = 0
+    const el = stage.current
+    const box = room.current
+    if (!el || !box) return
     const fit = () => {
       const { w, h } = DEVICE_SIZE[device]
-      const wide = (room.current?.clientWidth ?? 0) / w
-      const fits = pinned ? Math.min((room.current?.clientHeight ?? 0) / h, wide) : wide
-      const scale = Math.min(MAX_SCALE, Math.max(0.2, fits))
-      stage.current?.style.setProperty('--device-scale', String(scale))
+      const wide = box.clientWidth / w
+      const fits = full ? Math.min(box.clientHeight / h, wide) : wide
+      el.style.setProperty('--device-scale', String(Math.min(MAX_SCALE, Math.max(0.2, fits))))
     }
-    const onScroll = () => { frame ||= requestAnimationFrame(() => { frame = 0; followRef.current() }) }
-    const onHand = () => { asked.current = null } // the parent scrolls again: follow them
     const size = new ResizeObserver(fit)
-    if (room.current) size.observe(room.current)
+    size.observe(box)
     fit()
-    if (!pinned) return () => size.disconnect()
-    document.addEventListener('scroll', onScroll, { capture: true, passive: true }) // capture: <body> is the scroller
-    document.addEventListener('wheel', onHand, { passive: true })
-    document.addEventListener('touchmove', onHand, { passive: true })
+    if (!full) return () => size.disconnect()
+
+    // <body> is the scroller; only at its end, with the whole phone in view, do moves turn the screens
+    const inPlace = () => document.body.scrollHeight - document.body.clientHeight - document.body.scrollTop <= 8
+    let from: { x: number; y: number } | null = null
+    let move: (() => void) | null = null
+    let chosen = false
+    const onStart = (e: TouchEvent) => {
+      from = e.touches.length === 1 && inPlace() ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null
+      move = null
+      chosen = false
+    }
+    const onMove = (e: TouchEvent) => {
+      if (!from) return
+      const dx = e.touches[0].clientX - from.x
+      const dy = e.touches[0].clientY - from.y
+      if (!chosen) {
+        if (!dx && !dy) return
+        chosen = true
+        move = Math.abs(dy) > Math.abs(dx) ? turnRef.current(dy < 0 ? 1 : -1) || null : null
+        if (!move) from = null // sideways, or nothing further that way: the page's own
+      }
+      if (!from) return
+      if (e.cancelable) e.preventDefault()
+      if (move && Math.abs(dy) >= SWIPE_PX) {
+        swipe.current = null
+        move()
+        move = null // one per touch; the rest of it is swallowed
+      }
+    }
+    let wheelAt = -Infinity
+    let wheelMine = false
+    const onWheel = (e: WheelEvent) => {
+      if (e.ctrlKey || Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return
+      const fresh = e.timeStamp - wheelAt > WHEEL_GAP_MS
+      wheelAt = e.timeStamp
+      if (fresh) {
+        const go = inPlace() && turnRef.current(e.deltaY > 0 ? 1 : -1)
+        wheelMine = !!go
+        if (go) go()
+      }
+      if (wheelMine) e.preventDefault()
+    }
+    el.addEventListener('touchstart', onStart, { passive: true })
+    el.addEventListener('touchmove', onMove, { passive: false })
+    el.addEventListener('wheel', onWheel, { passive: false })
     return () => {
       size.disconnect()
-      cancelAnimationFrame(frame)
-      document.removeEventListener('scroll', onScroll, { capture: true })
-      document.removeEventListener('wheel', onHand)
-      document.removeEventListener('touchmove', onHand)
+      el.removeEventListener('touchstart', onStart)
+      el.removeEventListener('touchmove', onMove)
+      el.removeEventListener('wheel', onWheel)
     }
-  }, [device, pinned])
+  }, [device, full])
 
   const endSwipe = (e: React.TouchEvent) => {
-    const from = swipe.current
+    const start = swipe.current
     swipe.current = null
-    if (!from) return
-    const dx = e.changedTouches[0].clientX - from.x
-    if (Math.abs(dx) < 40 || Math.abs(dx) < Math.abs(e.changedTouches[0].clientY - from.y)) return
+    if (!start) return
+    const dx = e.changedTouches[0].clientX - start.x
+    if (Math.abs(dx) < 40 || Math.abs(dx) < Math.abs(e.changedTouches[0].clientY - start.y)) return
     go(at + (dx < 0 ? 1 : -1))
   }
 
   return (
-    <div ref={root} className="app-tour" data-pinned={pinned}>
+    <div className="app-tour" data-full={full}>
       <div
         ref={stage}
         className="app-tour-stage"
@@ -132,7 +156,6 @@ export function AppTour({ name, shots, device = 'phone' }: {
           </div>
         </div>
       </div>
-      {pinned && shots.slice(1).map((s) => <div key={s.image} className="app-tour-step" aria-hidden />)}
     </div>
   )
 }

@@ -1081,12 +1081,11 @@ button.branch-compact[role='combobox'] { position: relative; width: auto; min-wi
   .liff-avatar svg { @apply size-5; }
   /* icon of another CodeLab app in a row, same size as .tone-icon */
   .app-icon { @apply size-11 shrink-0 rounded-xl object-cover; }
-  /* tour of an app (components/liff/app-tour.tsx): one phone stays put while the page scrolls, its screens and
+  /* tour of an app (components/liff/app-tour.tsx): one phone fills the screen at the end of the page, its screens and
      captions slide sideways. --tour-x = screen number; frame = <DeviceFrame> at --device-scale */
   .app-tour { @apply -mx-4; }
-  .app-tour-stage { @apply sticky top-0 flex flex-col items-center gap-4 overflow-hidden py-4; height: calc(var(--app-shell-h, 100dvh) - var(--liff-nav-h, 0px)); touch-action: pan-y; }
-  .app-tour[data-pinned='false'] .app-tour-stage { @apply static h-auto; }
-  .app-tour-step { height: 50vh; }
+  .app-tour-stage { @apply flex flex-col items-center gap-4 overflow-hidden py-4; height: calc(var(--app-shell-h, 100dvh) - var(--liff-nav-h, 0px) - 1.5rem); touch-action: pan-y; }
+  .app-tour[data-full='false'] .app-tour-stage { height: auto; }
   .app-tour-track { @apply flex; transform: translateX(calc(var(--tour-x, 0) * -100%)); transition: transform var(--m-pop) var(--m-ease-sheet); }
   @media (prefers-reduced-motion: reduce) { .app-tour-track { transition: none; } }
   .app-tour-arrow { @apply absolute top-1/2 z-10 -mt-6 inline-flex size-12 items-center justify-center rounded-full bg-card text-primary shadow-lg; }
