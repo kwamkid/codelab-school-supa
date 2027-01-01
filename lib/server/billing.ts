@@ -115,6 +115,17 @@ export const cancelSchema = z.object({
   reason: z.string().trim().min(1, 'ใส่เหตุผล').max(300),
 })
 
+export const refundSchema = z.object({
+  source: sourceField,
+  id: uuid,
+  amount: moneyField,
+  method: paymentMethod,
+  paidOn: date,
+  reason: z.string().trim().min(1, 'ใส่เหตุผล').max(300),
+  /** nothing more is owed or done: void the bill / cancel the family's trip */
+  close: z.boolean(),
+})
+
 /** Companies a person may issue papers for = the companies of their branches (no branch limit = all). */
 export async function companyOptions(scope: AdminScope): Promise<CompanyOptions> {
   const [companies, branches] = await Promise.all([
@@ -236,7 +247,7 @@ function sharedFields(r: Record<string, any>) {
 
 function toBill(r: Record<string, any>): Bill {
   return {
-    ...sharedFields(r), id: r.id, billNumber: r.bill_number, billDate: r.bill_date, dueDate: r.due_date, paidAmount: Number(r.paid_amount),
+    ...sharedFields(r), id: r.id, billNumber: r.bill_number, billDate: r.bill_date, dueDate: r.due_date, paidAmount: Number(r.paid_amount), refundedAmount: Number(r.refunded_amount),
     status: r.status, voidReason: r.void_reason, revision: r.revision,
   }
 }
@@ -260,7 +271,7 @@ export async function getBillDetail(scope: AdminScope, id: string): Promise<Bill
   const [payments, history, { names, ...paper }] = await Promise.all([
     restSelect('bill_payments', {
       bill_id: `eq.${id}`, order: 'created_at.asc',
-      select: '*,tax_invoices(id,tax_invoice_number,is_deposit),receipts(id,receipt_number,is_deposit),credit_notes(id,credit_note_number)',
+      select: '*,tax_invoices(id,tax_invoice_number,is_deposit),receipts(id,receipt_number,is_deposit),credit_notes(id,credit_note_number,document_type)',
     }),
     restSelect('bill_history', { bill_id: `eq.${id}`, order: 'id.desc', select: 'id,action,detail,actor_id,created_at' }),
     paperContext(row),
@@ -268,11 +279,11 @@ export async function getBillDetail(scope: AdminScope, id: string): Promise<Bill
   return {
     bill: toBill(row),
     payments: payments.map((p): BillPayment => ({
-      id: p.id, amount: Number(p.amount), whtAmount: Number(p.wht_amount), method: p.method, paidOn: p.paid_on, note: p.note, status: p.status,
+      id: p.id, kind: p.kind, amount: Number(p.amount), whtAmount: Number(p.wht_amount), method: p.method, paidOn: p.paid_on, note: p.note, status: p.status,
       cancelReason: p.cancel_reason, isDeposit: !!(p.tax_invoices ?? p.receipts)?.is_deposit,
       document: p.tax_invoices ? { kind: 'tax-invoice', id: p.tax_invoices.id, number: p.tax_invoices.tax_invoice_number }
         : p.receipts ? { kind: 'receipt', id: p.receipts.id, number: p.receipts.receipt_number } : null,
-      creditNote: p.credit_notes ? { id: p.credit_notes.id, number: p.credit_notes.credit_note_number } : null,
+      creditNote: p.credit_notes ? { kind: p.credit_notes.document_type, id: p.credit_notes.id, number: p.credit_notes.credit_note_number } : null,
     })),
     history: history.map((h) => ({ id: h.id, action: h.action, detail: h.detail, actor: names.get(h.actor_id) ?? null, at: h.created_at })),
     ...paper,
@@ -284,6 +295,7 @@ interface PaymentSource {
   branchOfPayment: (paymentId: string) => Promise<string>
   receive: (p: z.infer<typeof receiveSchema>, adminId: string) => Promise<any>
   cancel: (paymentId: string, reason: string, adminId: string) => Promise<any>
+  refund: (p: z.infer<typeof refundSchema>, adminId: string) => Promise<any>
 }
 
 const one = async (table: string, id: string, select: string) => {
@@ -309,6 +321,9 @@ const PAYMENT_SOURCES: Record<BillSource, PaymentSource> = {
       p_bill: p.id, p_amount: p.amount, p_wht: p.whtAmount, p_method: p.method, p_paid_on: p.paidOn, p_note: p.note || null, p_admin: admin, p_deposit: p.deposit,
     }),
     cancel: (id, reason, admin) => billingRpc('billing_cancel_bill_payment', { p_payment: id, p_reason: reason, p_admin: admin }),
+    refund: (p, admin) => billingRpc('billing_refund_bill', {
+      p_bill: p.id, p_amount: p.amount, p_method: p.method, p_on: p.paidOn, p_reason: p.reason, p_close: p.close, p_admin: admin,
+    }),
   },
   enrollment: {
     branchOf: async (id) => (await one('enrollments', id, 'branch_id')).branch_id,
@@ -317,6 +332,10 @@ const PAYMENT_SOURCES: Record<BillSource, PaymentSource> = {
       p_enrollment: p.id, p_amount: p.amount, p_method: p.method, p_paid_on: p.paidOn, p_note: p.note || null, p_admin: admin, p_deposit: p.deposit,
     }),
     cancel: (id, reason, admin) => billingRpc('billing_cancel_enrollment_payment', { p_payment: id, p_reason: reason, p_admin: admin }),
+    // the enrolment page drops the course itself (seats, makeups, audiences)
+    refund: (p, admin) => billingRpc('billing_refund_enrollment', {
+      p_enrollment: p.id, p_amount: p.amount, p_method: p.method, p_on: p.paidOn, p_reason: p.reason, p_admin: admin,
+    }),
   },
   trip: {
     branchOf: async (id) => (await vexOne('trip_registrations', id, 'branch_id')).branch_id,
@@ -328,6 +347,10 @@ const PAYMENT_SOURCES: Record<BillSource, PaymentSource> = {
     cancel: async (id, reason, admin) => billingRpc('billing_cancel_trip_payment', {
       p_payment: id, p_reason: reason, p_admin: admin, p_admin_name: await adminName(admin),
     }),
+    refund: async (p, admin) => billingRpc('billing_refund_trip', {
+      p_registration: p.id, p_amount: p.amount, p_method: p.method, p_on: p.paidOn, p_reason: p.reason, p_close: p.close,
+      p_admin: admin, p_admin_name: await adminName(admin),
+    }),
   },
 }
 
@@ -336,6 +359,14 @@ export async function receivePayment(scope: AdminScope, body: unknown) {
   const src = PAYMENT_SOURCES[p.source]
   assertBranch(scope, await src.branchOf(p.id))
   return src.receive(p, scope.adminId!)
+}
+
+export async function refundPayment(scope: AdminScope, body: unknown) {
+  const p = refundSchema.parse(body)
+  if (p.paidOn > bangkokToday()) throw new BillingError('วันที่คืนเงินเป็นวันในอนาคต')
+  const src = PAYMENT_SOURCES[p.source]
+  assertBranch(scope, await src.branchOf(p.id))
+  return src.refund(p, scope.adminId!)
 }
 
 export async function cancelPayment(scope: AdminScope, body: unknown) {

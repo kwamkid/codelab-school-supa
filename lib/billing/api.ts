@@ -15,6 +15,9 @@ async function call<T>(path: string, method: string, body: unknown): Promise<T> 
 export interface ReceivedPayment { paymentId: string; document: { kind: DocumentKind; id: string; number: string } | null }
 export type CancelledDocument = { kind: 'void' | 'credit-note'; id?: string; number: string } | null
 
+/** kind null = money that had no paper (old courses) */
+export interface RefundDocument { amount: number; kind: DocumentKind | null; id: string | null; number: string | null }
+
 export const createBill = (bill: BillInput, issue: boolean) => call<{ id: string }>('/bills', 'POST', { ...bill, issue })
 /** bill + money + paper in one go */
 export const createPaid = (bill: BillInput, payment: { kind: PaidKind; method: string }) => call<{ id: string } & ReceivedPayment>('/bills', 'POST', { ...bill, payment })
@@ -40,6 +43,8 @@ export const receivePayment = (p: { source: BillSource; id: string; amount: numb
   call<ReceivedPayment>('/payments', 'POST', p)
 export const cancelPayment = (source: BillSource, paymentId: string, reason: string) =>
   call<{ document: CancelledDocument }>('/payments', 'DELETE', { source, paymentId, reason })
+export const refundPayment = (p: { source: BillSource; id: string; amount: number; method: string; paidOn: string; reason: string; close: boolean }) =>
+  call<{ documents: RefundDocument[] }>('/refunds', 'POST', p)
 export const saveContact = (c: Omit<BillingContact, 'id'> & { id?: string }) => call<BillingContact>('/contacts', 'POST', c)
 
 /** what happened to the paper, in words */

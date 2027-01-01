@@ -55,7 +55,7 @@ export interface Trip {
   coach_fee_per_kid: number
   currency: string; fx_rate: number
   /** paper for parents' money: none = receipt · inclusive = tax invoice (price includes VAT) */
-  vat_mode: 'none' | 'inclusive'
+  vat_mode: 'none' | 'inclusive' | 'exclusive'
   markup_percent: number; markup_per_family: number
   venue_name: string | null; venue_lat: number | null; venue_lng: number | null
   /** one notice per line (park fee, beds are limited …) */
@@ -102,7 +102,7 @@ export interface TripPayment {
   id: string; registration_id?: string; kind: 'payment' | 'refund'; amount: number; status: 'pending' | 'confirmed' | 'rejected'
   transferred_at: string | null; note: string | null; created_at: string; created_by_name?: string | null
   reviewed_by?: string | null; slipUrl?: string | null
-  tax_invoice_id?: string | null; receipt_id?: string | null
+  tax_invoice_id?: string | null; receipt_id?: string | null; credit_note_id?: string | null
 }
 export interface TripRegistration extends Omit<TripRegistrationInput, 'travelers' | 'terms_accepted'> {
   id: string; trip_id: string; parent_id: string; branch_id: string | null; total_amount: number; status: 'submitted' | 'cancelled'

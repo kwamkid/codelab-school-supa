@@ -2,7 +2,7 @@
 
 import type { PillTone } from '@/components/ui/pill'
 import { bangkokToday } from '@/lib/format'
-import type { BillSource, BillStatus, DocumentKind, FormKind, PayoutStatus, PriceMode, QuotationStatus } from './types'
+import type { BillSource, BillStatus, DocumentKind, FormKind, PayoutStatus, Pp36, PriceMode, QuotationStatus } from './types'
 
 export const VAT_RATE = 7
 
@@ -126,6 +126,14 @@ export const PAYOUT_STATES: Record<PayoutStatus, { label: string; tone: PillTone
   paid: { label: 'โอนแล้ว', tone: 'green' },
   cancelled: { label: 'ยกเลิก', tone: 'gray' },
 }
+export const PP36_STATES: Record<Pp36, { label: string; tone: PillTone }> = {
+  undecided: { label: 'รอบัญชีดู', tone: 'gray' },
+  needed: { label: 'ต้องยื่น', tone: 'amber' },
+  filed: { label: 'ยื่นแล้ว', tone: 'green' },
+  not_needed: { label: 'ไม่ต้องยื่น', tone: 'gray' },
+}
+/** VAT of one transfer, on its baht value without the bank fee */
+export const pp36Vat = (p: { amount: number; fxRate: number }) => Math.round(Math.round(p.amount * p.fxRate * 100) * VAT_RATE / 100) / 100
 export const PAYOUT_CATEGORIES: Record<string, string> = {
   entry_fee: 'ค่าสมัครแข่ง', hotel: 'โรงแรม', transport: 'รถรับส่ง', ticket: 'ตั๋วเดินทาง', food: 'อาหาร', insurance: 'ประกันและวีซ่า', other: 'อื่น ๆ',
 }

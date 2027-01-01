@@ -66,7 +66,12 @@ export async function POST(request: NextRequest) {
     )
   }
 
-  const [companiesRes, branchesRes, taxInvoicesRes] = await Promise.all(promises)
+  const receiptIds = [...new Set(creditNotes.map((cn: any) => cn.receipt_id).filter(Boolean))]
+  const [[companiesRes, branchesRes, taxInvoicesRes], receiptsRes] = await Promise.all([
+    Promise.all(promises),
+    receiptIds.length ? (supabase as any).from('receipts').select('id, receipt_number, issued_at, created_at').in('id', receiptIds) : { data: [] },
+  ])
+  const receiptsMap = new Map((receiptsRes.data || []).map((r: any) => [r.id, { id: r.id, invoice_number: r.receipt_number, issued_at: r.issued_at || r.created_at }]))
 
   const companiesMap = new Map(
     (companiesRes.data || []).map((c: any) => [c.id, c])
@@ -94,7 +99,7 @@ export async function POST(request: NextRequest) {
         branch: branchesMap.get(creditNote.branch_id) || null,
         originalInvoice: creditNote.tax_invoice_id
           ? invoicesMap.get(creditNote.tax_invoice_id) || null
-          : null,
+          : receiptsMap.get(creditNote.receipt_id) || null,
       }
     })
     .filter(Boolean)

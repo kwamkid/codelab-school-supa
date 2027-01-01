@@ -12,14 +12,16 @@
 //   items       = required → every unit (× all dates) · optional → picked qty × picked dates
 //   markup      = % of everything above + baht per family (both 0 today — owner: built in, not charged yet)
 //   adjustments = admin lines in baht (shared room, discount …)
+//   VAT         = 7% of everything above, only when the trip's prices are without VAT (vat_mode 'exclusive')
 // Kids travelling with the coach (parent_accompanies=false): no hotel/transfer/dinner/breakfast here —
 // the admin assigns their room and records the cost as an adjustment.
 
 import type { TripAdjustment, TripConfig, TripItemPick, TripRoomPick, TripTravelerKind } from '@/lib/vex/trip-types'
+import { VAT_RATE } from '@/lib/billing/labels'
 import { tr } from '@/lib/i18n/parent'
 
 export type TripPriceConfig = Pick<TripConfig,
-  'coach_fee_per_kid' | 'currency' | 'fx_rate' | 'markup_percent' | 'markup_per_family' | 'hotels' | 'transfers' | 'items'>
+  'coach_fee_per_kid' | 'vat_mode' | 'currency' | 'fx_rate' | 'markup_percent' | 'markup_per_family' | 'hotels' | 'transfers' | 'items'>
 
 export interface TripPriceInput {
   travelers: { kind: TripTravelerKind; tall?: boolean | null }[]
@@ -196,6 +198,10 @@ export function priceTrip(cfg: TripPriceConfig, input: TripPriceInput, fmt: (v: 
     lines.push({ key: `adj:${i}`, label: a.label || tr('ปรับยอดโดยทีมงาน'), detail: tr('ทีมงานบันทึก'), amount: Math.round(n(a.amount)) })
   }
 
+  const beforeVat = lines.reduce((s, l) => s + l.amount, 0)
+  if (cfg.vat_mode === 'exclusive' && beforeVat > 0) {
+    lines.push({ key: 'vat', label: tr('ภาษีมูลค่าเพิ่ม (VAT)'), detail: `${VAT_RATE}%`, amount: Math.ceil((beforeVat * VAT_RATE) / 100) })
+  }
   return { lines, total: lines.reduce((s, l) => s + l.amount, 0) }
 }
 

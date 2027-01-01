@@ -5,9 +5,9 @@ import { BillingError, assertBranch } from '@/lib/server/billing'
 import type { AdminScope } from '@/lib/server/admin-auth'
 import { createServiceClient } from '@/lib/supabase/server'
 import { vexDb } from '@/lib/vex/supabase'
-import { PAYOUT_CATEGORIES, PAYOUT_METHODS } from '@/lib/billing/labels'
+import { PAYOUT_CATEGORIES, PAYOUT_METHODS, PP36_STATES } from '@/lib/billing/labels'
 import { bangkokToday } from '@/lib/format'
-import type { Payout, PayoutFile, PayoutTrip } from '@/lib/billing/types'
+import type { Payout, PayoutFile, PayoutTrip, Pp36 } from '@/lib/billing/types'
 
 const BUCKET = 'payout-files'
 const FILE_TYPES: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'application/pdf': 'pdf' }
@@ -33,6 +33,8 @@ const payoutSchema = z.object({
   reference: text(100),
   files: z.array(z.object({ path: z.string().regex(/^[\w-]+\.(jpg|png|webp|pdf)$/), name: z.string().max(200) })).max(10),
   note: text(1000),
+  pp36: z.enum(Object.keys(PP36_STATES) as [Pp36, ...Pp36[]]),
+  pp36FiledOn: day,
 })
 
 const ok = <T,>(r: { data: T; error: any }): T => {
@@ -67,7 +69,7 @@ export async function listPayouts(branches: string[] | null, tripId: string | nu
       id: r.id, tripId: r.trip_id, tripName: r.trips?.name ?? '', branchId: r.branch_id, category: r.category, payee: r.payee, payeeBank: r.payee_bank || '',
       description: r.description || '', currency: r.currency, amount: Number(r.amount), fxRate: Number(r.fx_rate), feeThb: Number(r.fee_thb),
       totalThb: Number(r.total_thb), status: r.status, dueDate: r.due_date, paidOn: r.paid_on, method: r.method || 'swift', reference: r.reference || '',
-      files: (r.files as PayoutFile[]).map((f) => ({ ...f, url: urls.get(f.path) ?? null })), note: r.note || '', cancelReason: r.cancel_reason,
+      files: (r.files as PayoutFile[]).map((f) => ({ ...f, url: urls.get(f.path) ?? null })), note: r.note || '', pp36: r.pp36, pp36FiledOn: r.pp36_filed_on, cancelReason: r.cancel_reason,
     })),
   }
 }
@@ -77,11 +79,14 @@ export async function savePayout(scope: AdminScope, body: unknown) {
   assertBranch(scope, p.branchId)
   if (p.status === 'paid' && !p.paidOn) throw new BillingError('ใส่วันที่โอน')
   if (p.status === 'paid' && p.paidOn! > bangkokToday()) throw new BillingError('วันที่โอนเป็นวันในอนาคต')
+  if (p.pp36 === 'filed' && p.status !== 'paid') throw new BillingError('ยื่น ภ.พ.36 ได้หลังโอนเงินแล้ว')
+  if (p.pp36 === 'filed' && (!p.pp36FiledOn || p.pp36FiledOn > bangkokToday())) throw new BillingError('ใส่วันที่ยื่น ภ.พ.36 ให้ถูกต้อง')
   if (p.id && (await ownRow(scope, p.id)).status === 'cancelled') throw new BillingError('รายการนี้ยกเลิกแล้ว แก้ไม่ได้')
   const row = {
     trip_id: p.tripId, branch_id: p.branchId, category: p.category, payee: p.payee, payee_bank: p.payeeBank, description: p.description,
     currency: p.currency, amount: p.amount, fx_rate: p.fxRate, fee_thb: p.feeThb, status: p.status, due_date: p.dueDate,
     paid_on: p.status === 'paid' ? p.paidOn : null, method: p.method, reference: p.reference, files: p.files, note: p.note,
+    pp36: p.pp36, pp36_filed_on: p.pp36 === 'filed' ? p.pp36FiledOn : null,
     updated_by: scope.adminId, updated_at: new Date().toISOString(),
   }
   const t = vexDb().from('trip_payouts')

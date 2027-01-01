@@ -75,7 +75,7 @@ function TripDetail() {
         <TabsContent variant="line" value="registrations"><TripRegistrations trip={trip} registrations={data.registrations} onChanged={reload} /></TabsContent>
         <TabsContent variant="line" value="summary"><TripSummary trip={trip} registrations={registrations} /></TabsContent>
         <TabsContent variant="line" value="payouts">
-          <TripPayouts trip={trip} received={registrations.reduce((s, r) => s + r.balance.paid, 0)} />
+          <TripPayouts trip={trip} received={data.registrations.filter((r) => !r.is_test).reduce((s, r) => s + r.balance.paid, 0)} />
         </TabsContent>
         <TabsContent variant="line" value="settings"><TripSettingsForm key={trip.updated_at} trip={trip} onSaved={() => reload()} /></TabsContent>
       </Tabs>

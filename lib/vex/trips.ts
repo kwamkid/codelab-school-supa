@@ -1,6 +1,6 @@
 // lib/vex/trips.ts
 // Server data layer for VEX overseas trips (vex.trips + children). Service role only.
-//   Admin: listTrips / getTripAdmin / createTrip / updateTrip / deleteTrip / reviewPayment / addRefund / pendingSlipCount
+//   Admin: listTrips / getTripAdmin / createTrip / updateTrip / deleteTrip / reviewPayment / pendingSlipCount
 //   LIFF : getTripForParent / saveTripRegistration / cancelTripRegistration / addTripSlip (actor = parent LINE id or admin test mode)
 //   Test : clearTripTestData — test rows are is_test, out of listTrips counts + the pending-slip badge
 // Money rules live in lib/vex/trip-pricing.ts — never re-derive totals here.
@@ -187,7 +187,7 @@ function tripRow(body: any) {
     coach_fee_per_kid: num(body.coach_fee_per_kid),
     currency: typeof body.currency === 'string' && /^[A-Z]{3}$/.test(body.currency) ? body.currency : 'THB',
     fx_rate: num(body.fx_rate) > 0 ? num(body.fx_rate) : 1,
-    vat_mode: body.vat_mode === 'inclusive' ? 'inclusive' : 'none',
+    vat_mode: ['none', 'inclusive'].includes(body.vat_mode) ? body.vat_mode : 'exclusive',
     markup_percent: Math.max(0, num(body.markup_percent)),
     markup_per_family: Math.max(0, num(body.markup_per_family)),
     venue_name: txt(body.venue_name, 200),
@@ -332,15 +332,6 @@ export async function reviewPayment(
     reviewed_at: status === 'pending' ? null : new Date().toISOString(),
   }).eq('id', paymentId))
   return { document: null }
-}
-
-/** Admin records a refund it has already transferred back (confirmed at once). */
-export async function addRefund(registrationId: string, amount: number, adminName: string, note?: string | null) {
-  if (!(amount > 0)) throw new Error('ยอดคืนต้องมากกว่า 0')
-  check(await vexDb().from('trip_payments').insert({
-    registration_id: registrationId, kind: 'refund', amount, status: 'confirmed',
-    note: txt(note), created_by_name: adminName, reviewed_by: adminName, reviewed_at: new Date().toISOString(),
-  }))
 }
 
 // ---- branch money -----------------------------------------------------------

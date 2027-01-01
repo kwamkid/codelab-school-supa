@@ -44,6 +44,8 @@ export interface DocumentData {
     label: string;
     number: string;
     date: string;
+    /** label + amount, one line */
+    values?: [string, number][];
   };
 
   // Customer info
@@ -275,6 +277,7 @@ function generatePageHTML(raw: DocumentData, copyType: 'original' | 'copy'): str
     html += `<div class="reference-box">
       <p class="font-semibold">${data.reference.label}</p>
       <p>เลขที่: ${data.reference.number} &nbsp;&nbsp; ลงวันที่: ${data.reference.date}</p>
+      ${data.reference.values ? `<p>${data.reference.values.map(([label, amount]) => `${label}: ${money(amount)}`).join(' &nbsp;&nbsp; ')}</p>` : ''}
     </div>`;
   }
 

@@ -84,7 +84,7 @@ function TripSettingsFields({ trip, onSaved, onReset }: { trip: TripConfig; onSa
     // owner 9 Dec 2026: every price is entered and shown in baht (no foreign currency)
     currency: 'THB',
     fx_rate: 1,
-    vat_mode: trip.vat_mode || 'none',
+    vat_mode: trip.vat_mode || 'exclusive',
     markup_percent: trip.markup_percent || 0,
     markup_per_family: trip.markup_per_family || 0,
     venue_name: trip.venue_name || '',
@@ -235,11 +235,15 @@ function TripSettingsFields({ trip, onSaved, onReset }: { trip: TripConfig; onSa
           <Field label="ค่าครูผู้ดูแล (ต่อเด็ก 1 คน)"><NumberInput value={f.coach_fee_per_kid} onValueChange={(v) => set({ coach_fee_per_kid: v || 0 })} suffix="฿" /></Field>
           <Field label="ค่าดำเนินการ %" hint="0 = ไม่คิด"><NumberInput value={f.markup_percent} onValueChange={(v) => set({ markup_percent: v || 0 })} decimals={2} suffix="%" /></Field>
           <Field label="ค่าดำเนินการต่อครอบครัว" hint="0 = ไม่คิด"><NumberInput value={f.markup_per_family} onValueChange={(v) => set({ markup_per_family: v || 0 })} suffix="฿" /></Field>
-          <Field label="เอกสารที่ออกให้ผู้ปกครอง" hint="ถามฝ่ายบัญชีก่อนเลือก">
+          <Field label="VAT 7%" hint="บริษัทจด VAT แล้ว ใช้แบบบวกเพิ่มหรือรวมแล้ว">
             <FormSelect
               value={f.vat_mode}
               onValueChange={(v) => set({ vat_mode: v as typeof f.vat_mode })}
-              options={[{ value: 'none', label: 'ใบเสร็จ (ไม่มี VAT)' }, { value: 'inclusive', label: 'ใบกำกับภาษี (ราคารวม VAT)' }]}
+              options={[
+                { value: 'exclusive', label: 'บวก VAT เพิ่มจากราคาที่กรอก' },
+                { value: 'inclusive', label: 'ราคาที่กรอกรวม VAT แล้ว' },
+                { value: 'none', label: 'ไม่มี VAT (ออกใบเสร็จ)' },
+              ]}
             />
           </Field>
         </div>

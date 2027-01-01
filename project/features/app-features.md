@@ -114,4 +114,7 @@ Limits: leave only up to the day before · the 3D builder is for children in a V
 - The issuing company is chosen on every form; staff see the companies of the branches they have rights to.
 - Deposits get their own paper (deposit receipt, with tax invoice when VAT applies).
 - Competition trips: a confirmed slip issues the family's receipt; the trip page and `/billing/payouts` record transfers to organisers and hotels abroad (currency, rate, fee, proof file) and what is left of the trip money.
-- Limits: transfers are recorded, not sent; no e-mail sending; no recurring bills (copy instead); no refund paper for trips.
+- Refunds and cancelling (2027-01-01): one dialog for bills, courses and trips: all, half or any amount, with or without closing the bill/course/trip. Money taken with a tax invoice gets a credit note (VAT returned), money taken with a receipt gets a refund note. A refund entered by mistake can be undone; more than was received is refused.
+- Trips: VAT 7% on top by default, shown as its own line to families. Overseas transfers carry a ภ.พ.36 state (to decide, needed, not needed, filed + date) and the page totals the VAT still to file.
+- A red notice appears where the bank account customers see is not in the issuing company's name.
+- Limits: transfers are recorded, not sent; no e-mail sending; no recurring bills (copy instead).

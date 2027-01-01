@@ -86,6 +86,10 @@ export function creditNoteDocument(r: any, logoSvg?: string): DocumentData {
   const isRefund = n.document_type === 'refund-note'
   const total = Number(n.refund_amount) || 0
   const vat = Number(n.vat_amount) || 0
+  // a credit note must say the value on the original paper, the correct value and the difference (before VAT)
+  const value = !isRefund && n.items?.[0]?.before != null ? n.items[0] : null
+  // an earlier credit note on the same paper: its own line, or the three numbers would not add up
+  const earlier = value ? Math.round((Number(value.before) - Number(value.after) - (total - vat)) * 100) / 100 : 0
   const showBilling = !isRefund && (n.billing_tax_id || n.billing_type === 'company')
   return {
     documentType: isRefund ? 'refund-note' : vat > 0 ? 'credit-note-tax' : 'credit-note',
@@ -97,6 +101,11 @@ export function creditNoteDocument(r: any, logoSvg?: string): DocumentData {
     reference: originalInvoice ? {
       label: isRefund ? 'ใบเสร็จอ้างอิง / Reference Receipt' : 'เอกสารอ้างอิง / Reference Document',
       number: originalInvoice.invoice_number, date: formatDate(originalInvoice.issued_at, 'long'),
+      values: value ? [
+        ['มูลค่าตามใบกำกับเดิม', Number(value.before)],
+        ...(earlier > 0 ? [['ลดหนี้ไปแล้ว', earlier] as [string, number]] : []),
+        ['มูลค่าที่ถูกต้อง', Number(value.after)], ['ผลต่าง', total - vat],
+      ] : undefined,
     } : undefined,
     customer: person(n, 'customer'),
     billing: showBilling ? { ...person(n, 'billing'), branch: n.billing_company_branch || undefined } : undefined,

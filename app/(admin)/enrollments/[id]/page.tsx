@@ -4,7 +4,7 @@ import { allergyText } from '@/lib/allergy';
 import { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { Enrollment, Class, Student, Parent, Branch, Subject, Teacher } from '@/types/models';
-import { getEnrollment, cancelEnrollment, updateEnrollment, deleteEnrollment } from '@/lib/services/enrollments';
+import { getEnrollment, cancelEnrollment, deleteEnrollment } from '@/lib/services/enrollments';
 import { getClass } from '@/lib/services/classes';
 import { getParent, getStudent } from '@/lib/services/parents';
 import { getBranch } from '@/lib/services/branches';
@@ -53,8 +53,6 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { Textarea } from '@/components/ui/textarea';
-import { NumberInput } from '@/components/ui/number-input';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -63,18 +61,12 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { getMakeupClassesByStudent } from '@/lib/services/makeup';
-import { getPaymentSummary, createPaymentTransaction } from '@/lib/services/payment-transactions';
+import { getPaymentSummary } from '@/lib/services/payment-transactions';
 import { PaymentTransaction } from '@/types/models';
 import PaymentSummaryCard from '@/components/enrollments/payment/payment-summary-card';
 import { ReceivePaymentDialog, paymentSavedToast } from '@/components/billing/receive-payment-dialog';
+import { RefundDialog, refundSavedToast, type RefundTarget } from '@/components/billing/refund-dialog';
 import { ReasonDialog, type ReasonRequest } from '@/components/billing/reason-dialog';
 import { cancelPayment, cancelledText } from '@/lib/billing/api';
 import { PAYMENT_METHOD_LABELS } from '@/lib/billing/labels';
@@ -152,10 +144,7 @@ export default function EnrollmentDetailPage() {
   const [subject, setSubject] = useState<Subject | null>(null);
   const [teacher, setTeacher] = useState<Teacher | null>(null);
   const [loading, setLoading] = useState(true);
-  const [cancelReason, setCancelReason] = useState('');
-  const [cancelling, setCancelling] = useState(false);
-  const [cancelRefundType, setCancelRefundType] = useState<'none' | 'full' | 'partial'>('full');
-  const [cancelRefundAmount, setCancelRefundAmount] = useState('');
+  const [refundTarget, setRefundTarget] = useState<RefundTarget | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [makeupClasses, setMakeupClasses] = useState<any[]>([]);
 
@@ -182,9 +171,8 @@ export default function EnrollmentDetailPage() {
   const [showRequestTaxInvoiceDialog, setShowRequestTaxInvoiceDialog] = useState(false);
   const [selectedInvoiceForTax, setSelectedInvoiceForTax] = useState<any>(null);
 
-  // Compute total refundable: max of payment_transactions total and invoices paid total
-  const invoiceTotalPaid = invoices.reduce((sum: number, inv: any) => sum + (inv.paid_amount || 0), 0);
-  const refundableAmount = Math.max(paymentTotalPaid, invoiceTotalPaid);
+  // money we hold: payment rows, or the saved amount of courses older than payment rows
+  const refundableAmount = Math.max(0, paymentTransactions.length ? paymentTotalPaid : enrollment?.payment.paidAmount ?? 0);
 
   useEffect(() => {
     if (adminUser) {
@@ -297,127 +285,10 @@ export default function EnrollmentDetailPage() {
 
   usePageRefresh(loadEnrollmentDetails);
 
-  const handleCancelEnrollment = async () => {
-    if (!cancelReason.trim()) {
-      toast.error('กรุณาระบุเหตุผลในการยกเลิก');
-      return;
-    }
-
-    setCancelling(true);
-    try {
-      await cancelEnrollment(enrollmentId, cancelReason);
-      toast.success('ยกเลิกการลงทะเบียนเรียบร้อยแล้ว');
-
-      // Create refund payment transaction if refund is selected
-      if (cancelRefundType !== 'none' && refundableAmount > 0) {
-        const refundAmt = cancelRefundType === 'full'
-          ? refundableAmount
-          : Math.min(Number(cancelRefundAmount) || 0, refundableAmount);
-
-        if (refundAmt > 0) {
-          try {
-            // Create negative payment transaction as refund
-            await createPaymentTransaction({
-              enrollmentId,
-              amount: -refundAmt,
-              method: 'cash',
-              transactionDate: new Date(),
-              note: `คืนเงิน${cancelRefundType === 'partial' ? 'บางส่วน' : 'เต็มจำนวน'} - ยกเลิกการลงทะเบียน: ${cancelReason}`,
-              recordedBy: adminUser?.id,
-            });
-            toast.success(`คืนเงิน ${formatCurrency(refundAmt)} เรียบร้อย`);
-          } catch (refundError) {
-            console.error('Error creating refund transaction:', refundError);
-            toast.error('ยกเลิกสำเร็จ แต่ไม่สามารถบันทึกการคืนเงินได้');
-          }
-
-          // Create refund document
-          const isVat = invoiceCompany?.isVatRegistered || false;
-          if (isVat) {
-            // VAT: create credit note linked to tax invoice
-            const taxInvs = invoices.filter((d: any) => d.documentType === 'tax-invoice' || d.documentType === 'tax-invoice-receipt');
-            if (taxInvs.length > 0) {
-              try {
-                const { createCreditNote } = await import('@/lib/services/credit-notes');
-                const inv = taxInvs[0];
-                const vatAmount = Math.round((refundAmt - refundAmt / 1.07) * 100) / 100;
-                const docNumber = inv.tax_invoice_number || inv.invoice_number;
-                const cnId = await createCreditNote({
-                  invoiceCompanyId: inv.invoice_company_id,
-                  taxInvoiceId: inv.id,
-                  enrollmentId,
-                  branchId: enrollment!.branchId,
-                  customerName: inv.customer_name,
-                  customerPhone: inv.customer_phone,
-                  customerEmail: inv.customer_email,
-                  billingType: inv.billing_type,
-                  billingName: inv.billing_name,
-                  billingAddress: inv.billing_address,
-                  billingTaxId: inv.billing_tax_id,
-                  billingCompanyBranch: inv.billing_company_branch,
-                  items: [{
-                    description: `คืนเงิน${cancelRefundType === 'partial' ? 'บางส่วน' : ''} - ${docNumber}`,
-                    amount: refundAmt,
-                  }],
-                  refundAmount: refundAmt,
-                  vatAmount,
-                  reason: cancelReason,
-                  refundType: cancelRefundType === 'full' ? 'full' : 'partial',
-                  createdBy: adminUser?.id,
-                });
-                print.printCreditNote(cnId);
-                toast.success('สร้างใบลดหนี้เรียบร้อย');
-              } catch (cnError) {
-                console.error('Error creating credit note:', cnError);
-              }
-            }
-          } else {
-            // Non-VAT: create refund note linked to receipt
-            const receipts = invoices.filter((d: any) => d.documentType === 'receipt');
-            if (receipts.length > 0) {
-              try {
-                const { createRefundNote } = await import('@/lib/services/credit-notes');
-                const inv = receipts[0];
-                const docNumber = inv.receipt_number || inv.invoice_number;
-                const rnId = await createRefundNote({
-                  invoiceCompanyId: inv.invoice_company_id,
-                  receiptId: inv.id,
-                  enrollmentId,
-                  branchId: enrollment!.branchId,
-                  customerName: inv.customer_name,
-                  customerPhone: inv.customer_phone,
-                  customerEmail: inv.customer_email,
-                  customerAddress: inv.customer_address,
-                  items: [{
-                    description: `คืนเงิน${cancelRefundType === 'partial' ? 'บางส่วน' : ''} - ${docNumber}`,
-                    amount: refundAmt,
-                  }],
-                  refundAmount: refundAmt,
-                  reason: cancelReason,
-                  refundType: cancelRefundType === 'full' ? 'full' : 'partial',
-                  createdBy: adminUser?.id,
-                });
-                print.printRefundNote(rnId);
-                toast.success('สร้างใบบันทึกคืนเงินเรียบร้อย');
-              } catch (rnError) {
-                console.error('Error creating refund note:', rnError);
-              }
-            }
-          }
-        }
-      }
-
-      loadEnrollmentDetails();
-    } catch (error) {
-      console.error('Error cancelling enrollment:', error);
-      toast.error('ไม่สามารถยกเลิกการลงทะเบียนได้');
-    } finally {
-      setCancelling(false);
-      setCancelReason('');
-      setCancelRefundType('full');
-      setCancelRefundAmount('');
-    }
-  };
+  const askCancelEnrollment = () => setRefundTarget({
+    source: 'enrollment', id: enrollmentId, branchId: enrollment!.branchId, held: refundableAmount, title: `${student?.nickname || student?.name} · ${subject?.name || classData?.name || ''}`,
+    closeText: 'ยกเลิกการลงทะเบียน', close: 'always', afterClose: (reason) => cancelEnrollment(enrollmentId, reason),
+  });
 
   const handleDeleteEnrollment = async () => {
     setDeleting(true);
@@ -593,88 +464,10 @@ export default function EnrollmentDetailPage() {
                       </DropdownMenuItem>
                     </Link>
 
-                    <AlertDialog>
-                      <AlertDialogTrigger asChild>
-                        <DropdownMenuItem
-                          className="text-orange-600"
-                          onSelect={(e) => e.preventDefault()}
-                        >
-                          <XCircle className="h-4 w-4 mr-2" />
-                          ยกเลิกการลงทะเบียน
-                        </DropdownMenuItem>
-                      </AlertDialogTrigger>
-                      <AlertDialogContent>
-                        <AlertDialogHeader>
-                          <AlertDialogTitle>ยืนยันการยกเลิก</AlertDialogTitle>
-                          <AlertDialogDescription>
-                            คุณแน่ใจหรือไม่ที่จะยกเลิกการลงทะเบียนของ {student.nickname} ({student.name})?
-                          </AlertDialogDescription>
-                        </AlertDialogHeader>
-                        <div className="my-4 space-y-4">
-                          <div>
-                            <label className="font-medium">เหตุผลในการยกเลิก</label>
-                            <Textarea
-                              placeholder="กรุณาระบุเหตุผล..."
-                              value={cancelReason}
-                              onChange={(e) => setCancelReason(e.target.value)}
-                              className="mt-2"
-                            />
-                          </div>
-
-                          {/* Refund options - show if has payment */}
-                          {refundableAmount > 0 && (
-                            <div>
-                              <label className="font-medium">การคืนเงิน</label>
-                              <Select value={cancelRefundType} onValueChange={(v) => setCancelRefundType(v as any)}>
-                                <SelectTrigger className="mt-2">
-                                  <SelectValue />
-                                </SelectTrigger>
-                                <SelectContent>
-                                  <SelectItem value="full">
-                                    คืนเต็มจำนวน ({formatCurrency(refundableAmount)})
-                                  </SelectItem>
-                                  <SelectItem value="partial">คืนบางส่วน</SelectItem>
-                                  <SelectItem value="none">ไม่คืนเงิน</SelectItem>
-                                </SelectContent>
-                              </Select>
-
-                              {cancelRefundType === 'partial' && (
-                                <div className="mt-2">
-                                  <label className="text-sm text-gray-500">
-                                    จำนวนเงินคืน (สูงสุด {formatCurrency(refundableAmount)})
-                                  </label>
-                                  <NumberInput
-                                    min={0}
-                                    max={refundableAmount}
-                                    value={cancelRefundAmount === '' ? null : Number(cancelRefundAmount)}
-                                    onValueChange={(n) => setCancelRefundAmount(n == null ? '' : String(n))}
-                                    placeholder="0"
-                                    className="mt-1"
-                                    decimals={2}
-                                  />
-                                </div>
-                              )}
-
-                              {cancelRefundType !== 'none' && (
-                                <p className="text-sm text-orange-600 mt-2">
-                                  * ระบบจะบันทึกรายการคืนเงินอัตโนมัติ{invoices.length > 0 ? ' และออกใบลดหนี้' : ''}
-                                </p>
-                              )}
-                            </div>
-                          )}
-                        </div>
-                        <AlertDialogFooter>
-                          <AlertDialogCancel>ไม่ยกเลิก</AlertDialogCancel>
-                          <AlertDialogAction
-                            onClick={handleCancelEnrollment}
-                            className="bg-red-500 hover:bg-red-600"
-                            disabled={cancelling || !cancelReason.trim()}
-                          >
-                            {cancelling ? 'กำลังยกเลิก...' : 'ยืนยันการยกเลิก'}
-                          </AlertDialogAction>
-                        </AlertDialogFooter>
-                      </AlertDialogContent>
-                    </AlertDialog>
+                    <DropdownMenuItem className="text-orange-600" onClick={askCancelEnrollment}>
+                      <XCircle className="h-4 w-4 mr-2" />
+                      ยกเลิกการลงทะเบียน
+                    </DropdownMenuItem>
                   </PermissionGuard>
                 )}
 
@@ -1161,6 +954,7 @@ export default function EnrollmentDetailPage() {
         onClose={() => setShowAddPaymentDialog(false)}
         onDone={(r) => { paymentSavedToast(r, print.printPapers); loadEnrollmentDetails(); }}
       />
+      <RefundDialog target={refundTarget} onClose={() => setRefundTarget(null)} onDone={(d) => { refundSavedToast(d, print.printPapers); loadEnrollmentDetails(); }} />
       <ReasonDialog request={cancelPaymentRequest} onClose={() => setCancelPaymentRequest(null)} />
 
       {/* Print Dialogs (shared) */}

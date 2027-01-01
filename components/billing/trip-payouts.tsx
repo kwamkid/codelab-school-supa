@@ -3,7 +3,7 @@
 // Money we send abroad for overseas trips. Same block in two places: a tab of one trip, and /billing/payouts (all trips).
 
 import { useRef, useState } from 'react'
-import { FileText, HandCoins, Paperclip, Plus, Send, Wallet, X } from 'lucide-react'
+import { FileClock, FileText, HandCoins, Paperclip, Plus, Send, Wallet, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { CompanyFields, startCompany, type CompanyPick } from '@/components/billing/company-fields'
 import { CompanyFilter } from '@/components/billing/company-filter'
@@ -18,6 +18,7 @@ import { Field, FieldGrid } from '@/components/ui/form-layout'
 import { FormSelect } from '@/components/ui/form-select'
 import { Input } from '@/components/ui/input'
 import { KpiCard } from '@/components/ui/kpi-card'
+import { Notice } from '@/components/ui/notice'
 import { NumberInput } from '@/components/ui/number-input'
 import { Pill } from '@/components/ui/pill'
 import { RowAction, RowActions } from '@/components/ui/row-actions'
@@ -26,9 +27,10 @@ import { useBranch } from '@/contexts/BranchContext'
 import { useAdminJson } from '@/hooks/useAdminJson'
 import { useBillingCompany } from '@/hooks/useBillingCompany'
 import { cancelPayout, savePayout, uploadPayoutFile } from '@/lib/billing/api'
-import { COUNTRY_CURRENCY, PAYOUT_CATEGORIES, PAYOUT_METHODS, PAYOUT_STATES } from '@/lib/billing/labels'
+import { VAT_RATE, COUNTRY_CURRENCY, PAYOUT_CATEGORIES, PAYOUT_METHODS, PAYOUT_STATES, PP36_STATES, pp36Vat } from '@/lib/billing/labels'
 import { money, round2 } from '@/lib/billing/totals'
-import type { CompanyOptions, Payout, PayoutInput, PayoutTrip } from '@/lib/billing/types'
+import type { CompanyOptions, Payout, PayoutInput, PayoutTrip, Pp36 } from '@/lib/billing/types'
+import type { TripConfig } from '@/lib/vex/trip-types'
 import { CURRENCIES, bangkokToday, formatMoney, thaiDateLabel } from '@/lib/format'
 
 const sum = (rows: Payout[], status: Payout['status']) => rows.filter((r) => r.status === status).reduce((s, r) => s + r.totalThb, 0)
@@ -59,6 +61,15 @@ const payoutColumns = (allTrips: boolean, edit: (r: Payout) => void, cancel: (r:
   },
   { key: 'status', label: 'สถานะ', defaultWidth: 100, sortValue: (r) => r.status, render: (r) => <Pill tone={PAYOUT_STATES[r.status].tone}>{PAYOUT_STATES[r.status].label}</Pill> },
   {
+    key: 'pp36', label: 'ภ.พ.36', defaultWidth: 130, sortValue: (r) => r.pp36,
+    render: (r) => r.status === 'cancelled' ? <span className="text-gray-400">—</span> : (
+      <div>
+        <Pill tone={PP36_STATES[r.pp36].tone}>{PP36_STATES[r.pp36].label}</Pill>
+        {(r.pp36 === 'needed' || r.pp36 === 'filed') && <div className="num text-gray-500">{money(pp36Vat(r))}</div>}
+      </div>
+    ),
+  },
+  {
     key: 'reference', label: 'หลักฐาน', defaultWidth: 160, sortable: false, stopPropagation: true,
     render: (r) => (
       <div className="space-y-1">
@@ -86,7 +97,7 @@ function FileLink({ file }: { file: Payout['files'][number] }) {
 
 export function TripPayouts({ trip, received }: {
   /** inside one trip; left out = every trip */
-  trip?: { id: string }
+  trip?: { id: string; vat_mode: TripConfig['vat_mode'] }
   /** confirmed money from families of that trip, in baht */
   received?: number
 }) {
@@ -103,6 +114,11 @@ export function TripPayouts({ trip, received }: {
   const rows = (data?.rows ?? []).filter((r) => !!trip || company.inCompany(r))
   const paid = sum(rows, 'paid')
   const planned = sum(rows, 'planned')
+  const toFile = rows.filter((r) => r.status === 'paid' && r.pp36 === 'needed')
+  const undecided = rows.filter((r) => r.status === 'paid' && r.pp36 === 'undecided')
+  // VAT inside the families' money is not ours to spend
+  const vat = received != null && trip?.vat_mode !== 'none' ? round2(received - received / (1 + VAT_RATE / 100)) : 0
+  const left = (received ?? 0) - vat - paid - planned
   const askCancel = (r: Payout) => setReason({
     title: `ยกเลิกรายการโอนให้ ${r.payee}?`, description: 'รายการยังอยู่ให้ดูย้อนหลัง แต่ไม่ถูกนับในยอด', confirmText: 'ยกเลิกรายการ',
     onConfirm: async (why) => { await cancelPayout(r.id, why); toast.success('ยกเลิกรายการแล้ว'); await reload() },
@@ -111,11 +127,18 @@ export function TripPayouts({ trip, received }: {
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {received != null && <KpiCard icon={HandCoins} label="รับจากผู้ปกครอง" value={money(received)} gradient="emerald" />}
+        {received != null && <KpiCard icon={HandCoins} label="รับจากผู้ปกครอง" value={money(received)} sub={vat > 0 ? `VAT ${money(vat)}` : undefined} gradient="emerald" />}
         <KpiCard icon={Send} label="โอนออกแล้ว" value={money(paid)} gradient="blue" />
         <KpiCard icon={FileText} label="รอโอน" value={money(planned)} gradient="amber" />
-        {received != null && <KpiCard icon={Wallet} label="เหลือหลังโอนครบ" value={money(received - paid - planned)} gradient={received < paid + planned ? 'rose' : 'indigo'} />}
+        {received != null && <KpiCard icon={Wallet} label="เหลือหลังโอนครบ" value={money(left)} sub={vat > 0 ? 'หัก VAT แล้ว' : undefined} gradient={left < 0 ? 'rose' : 'indigo'} />}
       </div>
+      {(toFile.length > 0 || undecided.length > 0) && (
+        <Notice tone="amber" icon={FileClock} title={toFile.length > 0
+          ? <>รอยื่น ภ.พ.36 {toFile.length} รายการ รวม VAT <span className="num">{money(toFile.reduce((s, r) => s + pp36Vat(r), 0))}</span> บาท</>
+          : 'มีรายการที่ยังไม่ได้ระบุเรื่อง ภ.พ.36'}>
+          {undecided.length > 0 ? `โอนแล้วแต่ยังไม่ได้ระบุว่าต้องยื่นไหม ${undecided.length} รายการ ให้ฝ่ายบัญชีดู` : 'ยื่นภายในวันที่ 7 ของเดือนถัดจากเดือนที่โอน'}
+        </Notice>
+      )}
       <div className="flex flex-wrap items-center justify-between gap-3">
         {trip ? <p className="text-gray-500">เงินที่เราโอนให้ผู้จัด โรงแรม หรือผู้ให้บริการในต่างประเทศ</p> : <CompanyFilter company={company} />}
         <Button onClick={() => setEditing('new')} disabled={!data || !companies}><Plus className="h-5 w-5" /> เพิ่มรายการโอน</Button>
@@ -172,7 +195,7 @@ function PayoutForm({ row, trips, tripId, companies, start, onClose, onSaved }: 
     const firstTrip = tripId ?? (trips.length === 1 ? trips[0].id : '')
     return {
       tripId: firstTrip, branchId: start.branchId, category: 'entry_fee', payee: '', payeeBank: '', description: '', ...moneyOf(firstTrip), amount: 0, feeThb: 0,
-      status: 'planned', dueDate: null, paidOn: null, method: 'swift', reference: '', files: [], note: '',
+      status: 'planned', dueDate: null, paidOn: null, method: 'swift', reference: '', files: [], note: '', pp36: 'undecided', pp36FiledOn: null,
     }
   })
   const [pick, setPick] = useState<CompanyPick>(() => row
@@ -190,6 +213,7 @@ function PayoutForm({ row, trips, tripId, companies, start, onClose, onSaved }: 
     amount: !(form.amount > 0) ? 'ใส่ยอดเงิน' : undefined,
     rate: !(form.fxRate > 0) ? 'ใส่เรตแลกเงิน' : undefined,
     paidOn: paid && !form.paidOn ? 'ใส่วันที่โอน' : undefined,
+    filedOn: form.pp36 === 'filed' && !form.pp36FiledOn ? 'ใส่วันที่ยื่น ภ.พ.36' : undefined,
   }
   const shown = (e?: string) => (tried ? e : undefined)
 
@@ -210,7 +234,7 @@ function PayoutForm({ row, trips, tripId, companies, start, onClose, onSaved }: 
   const submit = async () => {
     if (busy || uploading) return
     setTried(true)
-    const first = errors.trip || (!pick.branchId ? 'เลือกบริษัทที่จ่าย' : undefined) || errors.payee || errors.amount || errors.rate || errors.paidOn
+    const first = errors.trip || (!pick.branchId ? 'เลือกบริษัทที่จ่าย' : undefined) || errors.payee || errors.amount || errors.rate || errors.paidOn || errors.filedOn
     if (first) { toast.error(first); return }
     setBusy(true)
     try {
@@ -264,7 +288,8 @@ function PayoutForm({ row, trips, tripId, companies, start, onClose, onSaved }: 
           <span>รวมเป็นเงินไทย</span><span className="num">{money(baht + form.feeThb)}</span>
         </div>
         <label className="flex min-h-11 cursor-pointer items-center gap-3">
-          <Checkbox checked={paid} onCheckedChange={(v) => set(v === true ? { status: 'paid', paidOn: form.paidOn ?? bangkokToday() } : { status: 'planned', paidOn: null })} />
+          <Checkbox checked={paid} onCheckedChange={(v) => set(v === true ? { status: 'paid', paidOn: form.paidOn ?? bangkokToday() } 
+            : { status: 'planned', paidOn: null, ...(form.pp36 === 'filed' ? { pp36: 'needed' as const, pp36FiledOn: null } : {}) })} />
           <span>โอนแล้ว</span>
         </label>
         <FieldGrid>
@@ -277,6 +302,15 @@ function PayoutForm({ row, trips, tripId, companies, start, onClose, onSaved }: 
             </>
           ) : (
             <Field label="ต้องโอนภายใน"><DateRangePicker mode="single" value={form.dueDate ?? undefined} onChange={(d) => set({ dueDate: d ?? null })} placeholder="ไม่กำหนด" /></Field>
+          )}
+          <Field label="ภ.พ.36" hint={form.pp36 === 'needed' || form.pp36 === 'filed' ? `VAT ที่นำส่ง ${money(pp36Vat(form))} บาท (7% ของยอดโอน)` : 'VAT ของค่าบริการที่ซื้อจากต่างประเทศ'}>
+            <FormSelect value={form.pp36} onValueChange={(v) => set({ pp36: v as Pp36, pp36FiledOn: v === 'filed' ? form.pp36FiledOn ?? bangkokToday() : null })}
+              options={Object.entries(PP36_STATES).filter(([k]) => paid || k !== 'filed').map(([value, s]) => ({ value, label: s.label }))} />
+          </Field>
+          {form.pp36 === 'filed' && (
+            <Field label="วันที่ยื่น" required error={shown(errors.filedOn)}>
+              <DateRangePicker mode="single" value={form.pp36FiledOn ?? undefined} onChange={(d) => set({ pp36FiledOn: d ?? null })} maxDate={new Date()} />
+            </Field>
           )}
           <Field label="ใบแจ้งหนี้และหลักฐานการโอน" span="full" hint="รูปหรือ PDF ไม่เกิน 10 MB ต่อไฟล์">
             <div className="space-y-2">

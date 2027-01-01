@@ -1,5 +1,8 @@
 'use client';
 
+import { AccountHolderNotice } from '@/components/billing/account-holder-notice';
+import { useAdminJson } from '@/hooks/useAdminJson';
+import type { CompanyOptions } from '@/lib/billing/types';
 import { useState, useEffect, useCallback } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -130,6 +133,9 @@ export default function PaymentSettingsComponent() {
     }
   };
 
+  const { data: companies } = useAdminJson<CompanyOptions>('/api/admin/billing/companies');
+  const companyId = companies?.branches.find((b) => b.id === activeBranchId)?.companyId;
+  const companyName = companies?.companies.find((c) => c.id === companyId)?.name;
   const currentSettings = settingsCache[activeBranchId] || DEFAULT_SETTINGS;
 
   const updateSettings = useCallback((updates: Partial<BranchSettings>) => {
@@ -328,6 +334,7 @@ export default function PaymentSettingsComponent() {
                         {/* Bank Transfer details */}
                         {method.value === 'bank_transfer' && (
                           <div className="pt-4 space-y-4">
+                            <AccountHolderNotice companyName={companyName} accounts={currentSettings.bankAccounts} />
                             {currentSettings.bankAccounts.map((account, index) => (
                               <div key={index} className="p-4 bg-gray-50 rounded-lg space-y-3">
                                 <div className="flex justify-between items-center">

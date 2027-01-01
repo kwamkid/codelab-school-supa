@@ -858,6 +858,7 @@ export const PARENT_WORDS: Record<string, readonly [string, string]> = {
   'ต่อครอบครัว {0}': ['per family {0}', '每个家庭 {0}'],
   'ค่าดำเนินการ': ['Service fee', '服务费'],
   'ค่าดำเนินการต่อครอบครัว': ['Service fee per family', '每个家庭服务费'],
+  'ภาษีมูลค่าเพิ่ม (VAT)': ['VAT', '增值税'],
   'ปรับยอดโดยทีมงาน': ['Changed by the team', '团队调整金额'],
   'ทีมงานบันทึก': ['Entered by the team', '由团队记录'],
   'ยังไม่โอน': ['Not paid', '未转账'],

@@ -50,6 +50,7 @@ export interface Bill extends BillInput {
   vatAmount: number
   totalAmount: number
   paidAmount: number
+  refundedAmount: number
   status: BillStatus
   voidReason: string | null
   revision: number
@@ -79,6 +80,7 @@ export type PaidKind = Extract<FormKind, 'tax-invoice' | 'receipt' | 'deposit'>
 
 export interface BillPayment {
   id: string
+  kind: 'payment' | 'refund'
   amount: number
   whtAmount: number
   method: string
@@ -88,7 +90,7 @@ export interface BillPayment {
   cancelReason: string | null
   isDeposit: boolean
   document: { kind: DocumentKind; id: string; number: string } | null
-  creditNote: { id: string; number: string } | null
+  creditNote: { kind: DocumentKind; id: string; number: string } | null
 }
 
 export interface BillHistoryRow { id: number; action: string; detail: Record<string, any>; actor: string | null; at: string }
@@ -162,6 +164,8 @@ export interface DocumentRow {
 
 // ── Money sent abroad for a trip ────────────────────────────────────────────
 export type PayoutStatus = 'planned' | 'paid' | 'cancelled'
+/** VAT we file ourselves for a service bought from abroad */
+export type Pp36 = 'undecided' | 'needed' | 'filed' | 'not_needed'
 export interface PayoutFile { path: string; name: string; url?: string | null }
 export interface PayoutInput {
   tripId: string
@@ -181,6 +185,8 @@ export interface PayoutInput {
   reference: string
   files: PayoutFile[]
   note: string
+  pp36: Pp36
+  pp36FiledOn: string | null
 }
 export interface Payout extends Omit<PayoutInput, 'status'> {
   id: string

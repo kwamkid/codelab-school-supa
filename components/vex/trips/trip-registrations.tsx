@@ -7,15 +7,15 @@
 import { useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import Link from 'next/link'
-import { Check, X, Undo2, AlertTriangle, Users, BadgeCheck, HandCoins, Pencil, Printer, RotateCcw } from 'lucide-react'
+import { Ban, Check, X, Undo2, AlertTriangle, Users, BadgeCheck, HandCoins, Pencil, Printer, RotateCcw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { ReasonDialog, type ReasonRequest } from '@/components/billing/reason-dialog'
 import { ReceivePaymentDialog, paymentSavedToast, type ReceiveTarget } from '@/components/billing/receive-payment-dialog'
+import { RefundDialog, refundSavedToast, type RefundTarget } from '@/components/billing/refund-dialog'
 import PrintDialogs from '@/components/shared/print-dialogs'
 import { useDocumentPrint } from '@/hooks/useDocumentPrint'
 import { cancelPayment, cancelledText } from '@/lib/billing/api'
 import { Pill, type PillTone } from '@/components/ui/pill'
-import { NumberInput } from '@/components/ui/number-input'
 import { StatusFilterTabs, type StatusFilterTab } from '@/components/ui/status-filter-tabs'
 import { DataTable, type DataTableColumn } from '@/components/ui/data-table'
 import { useConfirm } from '@/components/ui/confirm-dialog'
@@ -54,7 +54,7 @@ export function TripRegistrations({ trip, registrations, onChanged }: { trip: Tr
   const [target, setTarget] = useState<ReceiveTarget | null>(null)
   const [reason, setReason] = useState<ReasonRequest | null>(null)
   const print = useDocumentPrint()
-  const [refund, setRefund] = useState<Record<string, number | null>>({})
+  const [refund, setRefund] = useState<RefundTarget | null>(null)
   const [busy, setBusy] = useState(false)
 
   const real = registrations.filter((r) => !r.is_test)
@@ -86,13 +86,19 @@ export function TripRegistrations({ trip, registrations, onChanged }: { trip: Tr
     return r.balance.state === filter
   })
 
-  const call = async (method: 'PATCH' | 'POST', body: any, ok: string) => {
+  const askRefund = (r: AdminRegistration, close: RefundTarget['close']) => setRefund({
+    source: 'trip', id: r.id, branchId: r.branch_id || '', title: `${r.familyName} · ${trip.name}`, held: r.balance.paid,
+    amount: r.balance.due < 0 ? Math.min(-r.balance.due, r.balance.paid) : undefined,
+    closeText: close === 'always' ? 'ยกเลิกทริปของครอบครัวนี้' : r.status === 'cancelled' ? 'จบเรื่องเงิน ไม่ต้องคืนเพิ่ม' : 'ยกเลิกทริปของครอบครัวนี้ด้วย', close,
+  })
+
+  const call = async (method: 'PATCH', body: any, ok: string) => {
     setBusy(true)
     try {
       const res = await authFetch(`/api/admin/vex/trips/${trip.id}/payments`, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
       const json = await res.json()
       if (!res.ok) throw new Error(json.error)
-      if (json.document?.id && method === 'PATCH' && body.status === 'confirmed') paymentSavedToast(json, print.printPapers)
+      if (json.document?.id && body.status === 'confirmed') paymentSavedToast(json, print.printPapers)
       else toast.success(ok)
       onChanged()
     } catch (e: any) {
@@ -208,13 +214,26 @@ export function TripRegistrations({ trip, registrations, onChanged }: { trip: Tr
               <div className="flex-1 space-y-1">
                 <div className="flex items-center gap-2 flex-wrap">
                   <b className="num">{p.kind === 'refund' ? '−' : ''}{formatBaht(p.amount)}</b>
-                  {p.kind === 'refund' ? <Pill tone="violet">คืนเงินแล้ว</Pill>
+                  {p.kind === 'refund' ? (p.status === 'rejected' ? <Pill tone="gray">ยกเลิกแล้ว</Pill> : <Pill tone="violet">คืนเงินแล้ว</Pill>)
                     : p.status === 'confirmed' ? <Pill tone="green">ยืนยันแล้ว</Pill>
                       : p.status === 'rejected' ? <Pill tone="red">ไม่ผ่าน</Pill>
                         : <Pill tone="amber">รอตรวจ</Pill>}
                 </div>
                 <p className="text-gray-500">{p.transferred_at ? `โอน ${thaiNaiveDateTimeLabel(p.transferred_at)} · ` : ''}แจ้ง {thaiDateTimeLabel(p.created_at)} {p.created_by_name ? `โดย ${p.created_by_name}` : ''}</p>
                 {p.note && <p className="text-gray-600">{p.note}</p>}
+                {p.kind === 'refund' && p.status === 'confirmed' && (
+                  <div className="flex flex-wrap gap-2 pt-1">
+                    {p.credit_note_id && (
+                      <Button size="sm" variant="outline" onClick={() => print.printCreditNote(p.credit_note_id!)}><Printer className="h-4 w-4" />พิมพ์เอกสารคืนเงิน</Button>
+                    )}
+                    {r.status === 'submitted' && (
+                      <Button size="sm" variant="outline" disabled={busy} onClick={() => setReason({
+                        title: `ยกเลิกรายการคืนเงิน ${formatBaht(p.amount)}?`, confirmText: 'ยกเลิกรายการคืนเงิน', description: 'ใช้เมื่อลงรายการผิด เอกสารคืนเงินใบนี้จะถูกยกเลิกด้วย',
+                        onConfirm: async (why) => { await cancelPayment('trip', p.id, why); toast.success('ยกเลิกรายการคืนเงินแล้ว'); onChanged() },
+                      })}><X className="h-4 w-4" />ยกเลิกรายการ</Button>
+                    )}
+                  </div>
+                )}
                 {p.status === 'confirmed' && (p.tax_invoice_id || p.receipt_id) && (
                   <Button size="sm" variant="outline" onClick={() => print.printPapers(p.tax_invoice_id ? 'tax-invoice' : 'receipt', [(p.tax_invoice_id || p.receipt_id)!])}>
                     <Printer className="h-4 w-4" />พิมพ์เอกสาร
@@ -256,14 +275,14 @@ export function TripRegistrations({ trip, registrations, onChanged }: { trip: Tr
               <HandCoins className="h-5 w-5" />รับเงิน
             </Button>
           )}
-          {r.balance.due < 0 && (
-            <div className="flex gap-2 items-center rounded-lg bg-violet-50 p-3">
-              <NumberInput value={refund[r.id] ?? -r.balance.due} onValueChange={(v) => setRefund((m) => ({ ...m, [r.id]: v }))} suffix="฿" className="w-40" />
-              <Button disabled={busy} onClick={() => call('POST', { registrationId: r.id, amount: refund[r.id] ?? -r.balance.due }, 'บันทึกการคืนเงินแล้ว')}>
-                <Undo2 className="h-5 w-5 mr-1" />บันทึกว่าโอนคืนแล้ว
-              </Button>
-            </div>
-          )}
+          <div className="flex flex-wrap gap-2">
+            {r.balance.paid > 0 && (
+              <Button variant={r.balance.due < 0 ? 'default' : 'outline'} disabled={busy} onClick={() => askRefund(r, r.status === 'cancelled' ? 'on' : 'off')}><Undo2 className="h-5 w-5" />คืนเงิน</Button>
+            )}
+            {r.status === 'submitted' && (
+              <Button variant="outline" disabled={busy} onClick={() => askRefund(r, 'always')}><Ban className="h-5 w-5" />ยกเลิกทริป</Button>
+            )}
+          </div>
         </div>
       </div>
       </div>
@@ -332,6 +351,7 @@ export function TripRegistrations({ trip, registrations, onChanged }: { trip: Tr
         emptyDescription="ส่งลิงก์ฟอร์มเข้าไลน์กรุ๊ป แล้วรายชื่อจะเด้งเข้ามาที่นี่"
       />
       <ReceivePaymentDialog target={target} onClose={() => setTarget(null)} onDone={(r) => { paymentSavedToast(r, print.printPapers); onChanged() }} />
+      <RefundDialog target={refund} onClose={() => setRefund(null)} onDone={(d) => { refundSavedToast(d, print.printPapers); onChanged() }} />
       <ReasonDialog request={reason} onClose={() => setReason(null)} />
       <PrintDialogs print={print} />
     </div>

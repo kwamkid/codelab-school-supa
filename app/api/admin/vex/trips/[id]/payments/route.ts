@@ -1,10 +1,10 @@
 // app/api/admin/vex/trips/[id]/payments/route.ts
 // PATCH → { paymentId, status: confirmed|rejected|pending, note? }  review a parent's slip (confirm issues its paper)
-// POST  → { registrationId, amount, note? }                        record a refund already transferred back
+// Refunds: POST /api/admin/billing/refunds
 
 import { NextResponse } from 'next/server'
 import { requireAdmin } from '@/lib/vex/api'
-import { addRefund, reviewPayment } from '@/lib/vex/trips'
+import { reviewPayment } from '@/lib/vex/trips'
 
 export const dynamic = 'force-dynamic'
 
@@ -19,17 +19,5 @@ export async function PATCH(request: Request) {
     return NextResponse.json(await reviewPayment(body.paymentId, body.status, { id: admin.adminId!, name: admin.name || 'แอดมิน' }, body.note ?? null))
   } catch (e: any) {
     return NextResponse.json({ error: e?.message || 'Server error' }, { status: e?.status || 500 })
-  }
-}
-
-export async function POST(request: Request) {
-  const admin = await requireAdmin(request)
-  if (!admin.ok) return NextResponse.json({ error: admin.error }, { status: admin.status })
-  try {
-    const body = await request.json()
-    await addRefund(body.registrationId, Number(body.amount), admin.name || 'แอดมิน', body.note ?? null)
-    return NextResponse.json({ ok: true })
-  } catch (e: any) {
-    return NextResponse.json({ error: e?.message || 'Server error' }, { status: 400 })
   }
 }
