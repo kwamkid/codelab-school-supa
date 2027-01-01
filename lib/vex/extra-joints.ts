@@ -126,8 +126,14 @@ const cylinder = (fork: number, shoulder: number): Row[] => [
   [2, shoulder, 0, 0, -1, 0, 0, 2.04, 0, 20],
 ]
 
+/** IQ plate: big holes every 12.7 mm, smaller ones between them, all the way through */
+const plate = (long: number, wide: number): Row[] =>
+  [[long, wide], [long - 1, wide - 1]].flatMap(([a, b]) => steps(a).flatMap((x) => steps(b).flatMap((y) => [2.3, -2.3].map((z) => [0, x, y, z, 0, 0, Math.sign(z), 2.09, 0, 0]))))
+
 /** Used instead of what the scan found: for parts where it took inner walls for holes. */
 export const OWN_JOINTS: Record<string, Row[]> = {
+  // 4x16 plate: the scan missed a third of the holes and took others for square ones, so a shaft was stuck in them
+  'iq_228-2500-046': plate(16, 4),
   // Air cylinders: the fork at the far end, and the threaded rod (the scan took it for a hole)
   'v5_276-8642': cylinder(51.38, -36.13),
   'v5_276-8644': cylinder(63.87, -48.63),
@@ -144,3 +150,12 @@ export const OWN_JOINTS: Record<string, Row[]> = {
     ...[-39.12, 37.08].flatMap((x) => [-19.05, 19.05].map((y) => [0, x, y, -15.75, 0, 0, -1, 2.1, 0, 6.5])),
   ],
 }
+
+/** All joints of a part: what the scan found, put right. */
+export function jointRows(id: string, scanned: Row[] | undefined, plain: boolean): Row[] {
+  const rows = [...(OWN_JOINTS[id] ?? scanned ?? []), ...(EXTRA_JOINTS[id] ?? [])]
+  // no plain IQ beam or plate has a square hole: the scan saw some of the small round ones so
+  return plain ? rows.map((r) => (r[0] === 1 ? [0, ...r.slice(1, 7), 2.09, ...r.slice(8)] : r)) : rows
+}
+/** IQ or GO beam or plate that turns freely on a shaft */
+export const isPlain = (p: { s: string; c: string; name: string }) => p.s !== 'v5' && /^(beam|plate)$/.test(p.c) && !/Lock/.test(p.name)

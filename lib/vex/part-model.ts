@@ -4,7 +4,7 @@ import { BufferGeometry, Color, DoubleSide, CylinderGeometry, Float32BufferAttri
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
-import { EXTRA_JOINTS, OWN_JOINTS } from './extra-joints'
+import { isPlain, jointRows } from './extra-joints'
 import { cachedFile } from './file-cache'
 import { partFileUrl } from './part-files'
 import { partTint, type VexPart } from './parts'
@@ -114,7 +114,7 @@ export function loadPartModel(part: VexPart): Promise<PartModel> {
     return {
       part,
       scene,
-      joints: parseJoints([...(OWN_JOINTS[part.id] ?? snap ?? []), ...(EXTRA_JOINTS[part.id] ?? [])], familyOf(part.s)),
+      joints: parseJoints(jointRows(part.id, snap, isPlain(part)), familyOf(part.s)),
       size: size ?? [part.dim[0], part.dim[1], part.dim[2]],
     }
   })()
