@@ -23,10 +23,13 @@ Racing first, with a base, ups and downs, bends, rough ground; one map at a time
 Points [x, z, height, width], grounds, banks, humps, bridges, coins, items. New map = one object; new ground = one row per wheel kind.
 
 ## Rooms (proposal)
-Create room → 4-digit code + link; link = the way into the same room. Friend picks a robot, presses ready; the host starts; 3-2-1 at the same server time. Empty seats can be filled by the computer. Each device drives its own robot and sends its place a few times a second (Supabase Realtime); robots pass through each other. Result checked by the server; stats worked out again there. Lost connection = that robot goes on as the computer.
+Create room → 4-digit code + link; link = the way into the same room. Friend picks a robot, presses ready; the host starts; 3-2-1 at the same server time. Empty seats can be filled by the computer. Each device drives its own robot and sends its place a few times a second (Supabase Realtime). **Robots bump each other** (owner 1 Jan 2027), the heavier one gives way less: `bump()` in `sim.ts`. Online, each device works out its own bumps against the last known place of the others and a strong hit is sent as an event, so a slow line is felt as little as possible: try this first with two real devices. Result checked by the server; stats worked out again there. Lost connection = that robot goes on as the computer.
 
 ## Order
 1. Map 1 alone with the student's own robot (from `vex.builds`), inside `/3d`. 2. Rooms of 4. 3. Map 2.
 
 ## Open for the owner
-Look and length of map 1 · who may enter a room (proposal: only kids signed in to `/3d`, nicknames only, no chat) · crash into each other or pass through.
+Look and length of map 1.
+
+## Decided
+- 1 Jan 2027: robots bump · only people signed in may enter a room (a link opened without sign-in goes to sign-in first, then into the room). Nicknames only, no chat = proposal, not objected to.
