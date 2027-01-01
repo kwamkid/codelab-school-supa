@@ -14,17 +14,17 @@
 - [x] `20270102_billing_accounting.sql` live 2027-01-01; draft bill + quotation tried end to end and removed; merged to main acdc56b, not pushed
 - [x] Owner's answers 2027-01-01: trip money carries VAT, added on top · some overseas payments need ภ.พ.36 · no back-dated tax invoices for the 12 payments since 1 Jun 2026 · the 78 old courses were fully paid · Muangthong must receive into a บีน่าโรโบติกส์ account · refunds and cancelling are needed
 - [x] Code for those answers on branch `billing`: one refund dialog (bill, course, trip) with credit note / refund note, trip VAT, ภ.พ.36 per transfer, warning when the account holder is not the issuing company. Typecheck, production build and a rolled-back rehearsal of both SQL files pass
-- [ ] รอคุณแอม: run `supabase/migrations/20270103_billing_refunds.sql` and `20270103_data_old_courses_paid.sql` on the live database, then `notify pgrst, 'reload schema'`, check function privileges and the 78 courses, merge `billing` into main
+- [x] `20270103_billing_refunds.sql` + `20270103_data_old_courses_paid.sql` live 2027-01-01 (78 of 78 fixed, no billing function open to the browser); `billing` merged into main (c51adac), not pushed
+- [ ] Look at the course page and the trip families page on a real screen: refund dialog there was only checked by typecheck/build and the SQL rehearsal
 - [ ] รอคุณแอม: enter the บีน่าโรโบติกส์ bank account for Muangthong at /settings/payment (no account number in the system; Claude must not type it)
 - [ ] Bill and quotation prefixes (`invoice_companies.bill_prefix` INV, `quotation_prefix` QT) have no field in company settings yet
 - [ ] Update `.claude/rules/design-system.md` (git-ignored, main checkout only): motion tokens, `.login-*`, `.bill-*`, `GoogleIcon`
 - [ ] UI leftovers: small text in calendars/quiz/LIFF/charts; 5 hand-made lists (enrollments, reports/enrollment, reports/trial, notification-logs, facebook-ads-settings) → DataTable
 
 ## Resume note
-Resume at: running the two `20270103_*.sql` files (ask first), then merge.
+Resume at: looking at the refund dialog on a real course and trip page.
 ### Gotchas
-- Never merge `billing` into main before `20270103_billing_refunds.sql` is live: the pages read `refunded_amount`, `kind`, `pp36`, and trips save `vat_mode = 'exclusive'`
-- The data file stops by itself unless it finds exactly 78 courses; old values stay in `backup_enrollments_paid_20270101`
+- Old paid amounts of the 78 courses stay in `backup_enrollments_paid_20270101`
 - The migration switches the 2 existing trips to VAT on top: families see prices 7% higher
 - A second credit note on one tax invoice prints a "ลดหนี้ไปแล้ว" value so the numbers add up
 - A direct tax invoice/receipt/deposit also creates a paid bill (INV) behind it: `billing_create_paid`, one transaction
