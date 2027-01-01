@@ -39,6 +39,12 @@ const nextConfig = {
             key: "X-Frame-Options",
             value: "SAMEORIGIN",
           },
+        ],
+      },
+      {
+        // the ticket route answers VEX Builder only and sets this header itself: twice = browsers refuse it
+        source: "/((?!api/student/ticket$).*)",
+        headers: [
           {
             key: "Access-Control-Allow-Origin",
             value: "*",

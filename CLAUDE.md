@@ -294,6 +294,7 @@ types/
 - **LIFF id ต้องมาจาก `lib/line/liff-id.ts`** (env `NEXT_PUBLIC_LIFF_ID` ไม่ได้ตั้งทั้ง local/Vercel — fallback hardcode `2007575627-GmKBZJdo`) — สร้าง URL จาก env ตรง ๆ เคยได้ลิงก์เชิญพัง `liff.line.me/?...` มาแล้ว.
 
 ## Auth / Login
+- **No middleware / `proxy.ts`** (removed 1 Jan 2027, ran on every request and ate the Vercel Active CPU quota): the login lives in localStorage, never in cookies, so there is no session to refresh there. Guards = admin layout + each API route. Do not add one back for auth.
 - **Google-only login.** Email/password form is hidden behind `SHOW_PASSWORD_LOGIN = false` in `app/(public)/login/page.tsx` (flip to re-enable). To fully disable, also turn off Email provider in Supabase Auth.
 - `useSupabaseAuth`: `signInWithGoogle` (PKCE, redirectTo `/login`), membership guard `enforceAccess` signs out + bounces non-members/inactive. Invite flow at `/invite/[token]`.
 - `admin_users.teacher_id` links a login → `teachers` profile; exposed as `adminUser.teacherId`.
