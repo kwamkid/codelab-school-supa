@@ -7,6 +7,7 @@
 
 import { createServiceClient } from '@/lib/supabase/server'
 import type { FormTestActor } from '@/lib/server/form-test'
+import { billingRpc } from '@/lib/server/billing'
 import { vexDb } from '@/lib/vex/supabase'
 import { getViewerContext } from '@/lib/supabase/services/liff-data'
 import { nightDates, priceTrip, tripBalance } from '@/lib/vex/trip-pricing'
@@ -186,6 +187,7 @@ function tripRow(body: any) {
     coach_fee_per_kid: num(body.coach_fee_per_kid),
     currency: typeof body.currency === 'string' && /^[A-Z]{3}$/.test(body.currency) ? body.currency : 'THB',
     fx_rate: num(body.fx_rate) > 0 ? num(body.fx_rate) : 1,
+    vat_mode: body.vat_mode === 'inclusive' ? 'inclusive' : 'none',
     markup_percent: Math.max(0, num(body.markup_percent)),
     markup_per_family: Math.max(0, num(body.markup_per_family)),
     venue_name: txt(body.venue_name, 200),
@@ -211,7 +213,9 @@ export async function updateTrip(tripId: string, body: any) {
 }
 
 export async function deleteTrip(tripId: string) {
-  check(await vexDb().from('trips').delete().eq('id', tripId))
+  const { error } = await vexDb().from('trips').delete().eq('id', tripId)
+  if (error?.code === '23503') throw new Error('ทริปนี้มีเอกสารหรือรายการโอนเงินแล้ว ลบไม่ได้ ให้ปิดรับฟอร์มแทน')
+  if (error) throw new Error(error.message)
 }
 
 /**
@@ -298,13 +302,36 @@ async function saveTripItems(tripId: string, body: any) {
   if (drop.length) check(await db.from('trip_items').delete().in('id', drop))
 }
 
-export async function reviewPayment(paymentId: string, status: 'confirmed' | 'rejected' | 'pending', adminName: string, note?: string | null) {
+/**
+ * Review a slip. Real families go through the billing engine: confirm = the paper (deposit paper / receipt / tax
+ * invoice) is issued with it, reject after confirm = that paper is cancelled. Test rows only change status.
+ */
+export async function reviewPayment(
+  paymentId: string, status: 'confirmed' | 'rejected' | 'pending', admin: { id: string; name: string }, note?: string | null,
+): Promise<{ document: { kind: string; id?: string; number: string } | null }> {
+  const pay = check(await vexDb().from('trip_payments').select('registration_id, status, transferred_at, trip_registrations(is_test)').eq('id', paymentId).maybeSingle()) as any
+  if (!pay) throw new Error('ไม่พบสลิปนี้')
+  const adminName = admin.name
+  if (!pay.trip_registrations?.is_test) {
+    if (status === 'confirmed') {
+      const day = ymd(String(pay.transferred_at || '').slice(0, 10))
+      return billingRpc('billing_receive_trip', {
+        p_registration: pay.registration_id, p_payment: paymentId, p_amount: null, p_method: 'bank_transfer', p_paid_on: day && day <= bangkokToday() ? day : bangkokToday(),
+        p_note: null, p_admin: admin.id, p_admin_name: adminName,
+      })
+    }
+    if (status === 'pending' && pay.status === 'confirmed') throw new Error('สลิปนี้ออกเอกสารแล้ว ถ้ายอดผิดให้กด "ไม่ผ่าน"')
+    if (status === 'rejected') {
+      return { document: await billingRpc('billing_cancel_trip_payment', { p_payment: paymentId, p_reason: note || 'สลิปไม่ผ่าน', p_admin: admin.id, p_admin_name: adminName }) }
+    }
+  }
   check(await vexDb().from('trip_payments').update({
     status,
     note: note ?? undefined,
     reviewed_by: status === 'pending' ? null : adminName,
     reviewed_at: status === 'pending' ? null : new Date().toISOString(),
   }).eq('id', paymentId))
+  return { document: null }
 }
 
 /** Admin records a refund it has already transferred back (confirmed at once). */

@@ -246,6 +246,8 @@ export async function PUT(
         invoice_company_id: original.invoice_company_id,
         enrollment_id: original.enrollment_id,
         bill_id: original.bill_id,
+        trip_registration_id: original.trip_registration_id,
+        is_deposit: original.is_deposit,
         branch_id: original.branch_id,
         receipt_id: null,
         billing_type: billingType || 'personal',

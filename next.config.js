@@ -65,14 +65,15 @@ const nextConfig = {
     ];
   },
 
-  // old accounting pages → one documents page (1 Jan 2027)
+  // old accounting pages → billing papers (1 Jan 2027)
   async redirects() {
     return [
       ["receipts", "receipt"],
       ["invoices", "tax-invoice"],
       ["credit-notes", "credit-note"],
       ["refund-notes", "refund-note"],
-    ].map(([page, kind]) => ({ source: `/accounting/${page}`, destination: `/billing/documents?kind=${kind}`, permanent: false }));
+    ].map(([page, kind]) => ({ source: `/accounting/${page}`, destination: `/billing/documents/${kind}`, permanent: false }))
+      .concat({ source: "/billing/documents", destination: "/billing/documents/tax-invoice", permanent: false });
   },
 
   reactStrictMode: true,

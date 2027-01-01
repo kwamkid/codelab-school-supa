@@ -7,8 +7,8 @@ import { useParams, useRouter } from 'next/navigation'
 import { Ban, Copy, FileX, HandCoins, History, MoreHorizontal, Pencil, Printer, Send } from 'lucide-react'
 import { toast } from 'sonner'
 import { RoleGate } from '@/components/auth/role-gate'
+import { BillContent } from '@/components/billing/bill-content'
 import { BillStatePill } from '@/components/billing/bill-state-pill'
-import { BillTotalsList } from '@/components/billing/bill-totals-list'
 import { ReasonDialog, type ReasonRequest } from '@/components/billing/reason-dialog'
 import { ReceivePaymentDialog, paymentSavedToast, type ReceiveTarget } from '@/components/billing/receive-payment-dialog'
 import PrintDialogs from '@/components/shared/print-dialogs'
@@ -21,13 +21,14 @@ import { EmptyState } from '@/components/ui/empty-state'
 import { PageLoading } from '@/components/ui/loading'
 import { Notice } from '@/components/ui/notice'
 import { PageHeader } from '@/components/ui/page-header'
+import { Pill } from '@/components/ui/pill'
 import { RowAction, RowActions } from '@/components/ui/row-actions'
 import { useAdminJson } from '@/hooks/useAdminJson'
 import { useDocumentPrint } from '@/hooks/useDocumentPrint'
 import { usePageRefresh } from '@/hooks/usePageRefresh'
 import { cancelPayment, cancelledText, issueBill, voidBill } from '@/lib/billing/api'
 import { DOCUMENT_KINDS, PAYMENT_METHOD_LABELS } from '@/lib/billing/labels'
-import { billTotals, lineTotal, money } from '@/lib/billing/totals'
+import { money } from '@/lib/billing/totals'
 import type { BillDetail, BillHistoryRow, BillPayment } from '@/lib/billing/types'
 import { thaiDateLabel, thaiDateTimeLabel } from '@/lib/format'
 
@@ -116,37 +117,14 @@ function BillPage() {
       {bill.status === 'void' && <Notice tone="red" title="บิลนี้ยกเลิกแล้ว">{bill.voidReason}</Notice>}
 
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
-        <DetailPanel>
-          <DetailSection title="ลูกค้า">
-            <div className="text-lg font-semibold">{bill.customer.name}</div>
-            <div className="space-y-1 text-gray-600 dark:text-gray-300">
-              {bill.customer.address && <p>{bill.customer.address}</p>}
-              {bill.customer.taxId && <p>เลขผู้เสียภาษี <span className="num">{bill.customer.taxId}</span> {bill.customer.branchLabel}</p>}
-              {(bill.customer.contactName || bill.customer.phone) && <p>{[bill.customer.contactName, bill.customer.phone].filter(Boolean).join(' · ')}</p>}
-            </div>
-          </DetailSection>
-          <DetailSection title="รายการ">
-            <div className="divide-y">
-              {bill.items.map((i, n) => (
-                <div key={n} className="flex items-start justify-between gap-4 py-3 first:pt-0">
-                  <div className="min-w-0">
-                    <div className="font-medium">{i.description}</div>
-                    <div className="num text-gray-500">{i.qty.toLocaleString('th-TH')} {i.unit} × {money(i.unitPrice)}</div>
-                  </div>
-                  <span className="num shrink-0 font-medium">{money(lineTotal(i))}</span>
-                </div>
-              ))}
-            </div>
-            <BillTotalsList totals={billTotals(bill)} priceMode={bill.priceMode} whtRate={bill.whtRate} />
-          </DetailSection>
-          {bill.note && <DetailSection title="หมายเหตุ"><p className="whitespace-pre-line">{bill.note}</p></DetailSection>}
-        </DetailPanel>
+        <BillContent paper={bill} companyName={data.company.name} />
 
         <DetailPanel>
           <DetailSection title="การรับเงิน">
             <div className="space-y-1">
               <div className="flex justify-between"><span className="text-gray-500">วันที่บิล</span><span>{thaiDateLabel(bill.billDate)}</span></div>
               {bill.dueDate && <div className="flex justify-between"><span className="text-gray-500">ครบกำหนด</span><span>{thaiDateLabel(bill.dueDate)}</span></div>}
+              {bill.reference && <div className="flex justify-between gap-4"><span className="text-gray-500">อ้างอิง</span><span className="num">{bill.reference}</span></div>}
               {bill.depositAmount > 0 && <div className="flex justify-between"><span className="text-gray-500">มัดจำ</span><span className="num">{money(bill.depositAmount)}</span></div>}
               <div className="flex justify-between"><span className="text-gray-500">รับแล้ว</span><span className="num">{money(bill.paidAmount)}</span></div>
               <div className="flex justify-between text-lg font-semibold"><span>คงเหลือ</span><span className="num">{money(left)}</span></div>
@@ -168,7 +146,7 @@ function BillPage() {
                       </RowActions>
                     }
                   >
-                    <div className="num font-semibold">{money(p.amount)}</div>
+                    <div className="flex items-center gap-2"><span className="num font-semibold">{money(p.amount)}</span>{p.isDeposit && <Pill tone={DOCUMENT_KINDS.deposit.tone} size="sm">มัดจำ</Pill>}</div>
                     <div className="text-gray-500">
                       <p>{thaiDateLabel(p.paidOn)} · {PAYMENT_METHOD_LABELS[p.method] ?? p.method}</p>
                       {p.document && <p className="num">{p.document.number}</p>}

@@ -6,6 +6,7 @@ import { useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { FileText, HandCoins, Plus } from 'lucide-react'
 import { RoleGate } from '@/components/auth/role-gate'
+import { CompanyFilter } from '@/components/billing/company-filter'
 import { BillStatePill } from '@/components/billing/bill-state-pill'
 import { ReceivePaymentDialog, paymentSavedToast, type ReceiveTarget } from '@/components/billing/receive-payment-dialog'
 import PrintDialogs from '@/components/shared/print-dialogs'
@@ -20,9 +21,10 @@ import { SearchInput } from '@/components/ui/search-input'
 import { StatusFilterTabs, type StatusFilterTab } from '@/components/ui/status-filter-tabs'
 import { useBranch } from '@/contexts/BranchContext'
 import { useAdminJson } from '@/hooks/useAdminJson'
+import { useBillingCompany } from '@/hooks/useBillingCompany'
 import { useDocumentPrint } from '@/hooks/useDocumentPrint'
 import { usePageRefresh } from '@/hooks/usePageRefresh'
-import { SOURCE_LINKS, billState, type BillState } from '@/lib/billing/labels'
+import { SOURCE_LINKS, SOURCE_PILLS, billState, type BillState } from '@/lib/billing/labels'
 import { money } from '@/lib/billing/totals'
 import type { BoardRow } from '@/lib/billing/types'
 import { thaiDateLabel } from '@/lib/format'
@@ -45,7 +47,7 @@ const sumLeft = (rows: BoardRow[]) => rows.reduce((s, r) => s + left(r), 0)
 const boardColumns = (receive: (r: BoardRow) => void): DataTableColumn<BoardRow>[] => [
   {
     key: 'number', label: 'เลขที่', alwaysVisible: true, defaultWidth: 180, sortValue: (r) => r.number ?? '',
-    render: (r) => r.source === 'enrollment' ? <Pill tone="violet">ค่าเรียน</Pill> : r.number ? <span className="num whitespace-nowrap font-medium">{r.number}</span> : <span className="text-gray-400">ยังไม่มีเลข</span>,
+    render: (r) => SOURCE_PILLS[r.source] ? <Pill tone={SOURCE_PILLS[r.source]!.tone}>{SOURCE_PILLS[r.source]!.label}</Pill> : r.number ? <span className="num whitespace-nowrap font-medium">{r.number}</span> : <span className="text-gray-400">ยังไม่มีเลข</span>,
   },
   {
     key: 'customer', label: 'ลูกค้า', alwaysVisible: true, grow: true, defaultWidth: 240, sortValue: (r) => r.customer,
@@ -62,7 +64,7 @@ const boardColumns = (receive: (r: BoardRow) => void): DataTableColumn<BoardRow>
     render: (r) => (
       <RowActions>
         {COLLECT.includes(billState(r)) && <RowAction icon={HandCoins} label="รับเงิน" tone="success" onClick={() => receive(r)} />}
-        <RowAction kind="view" href={SOURCE_LINKS[r.source](r.id)} />
+        <RowAction kind="view" href={SOURCE_LINKS[r.source](r)} />
       </RowActions>
     ),
   },
@@ -72,17 +74,16 @@ function BillingBoard() {
   const router = useRouter()
   const { selectedBranchId } = useBranch()
   const print = useDocumentPrint()
+  const company = useBillingCompany()
   const [view, setView] = useState('collect')
   const [search, setSearch] = useState('')
   const [target, setTarget] = useState<ReceiveTarget | null>(null)
   usePageRefresh()
   const { data, loading, reload } = useAdminJson<{ rows: BoardRow[] }>(`/api/admin/billing${selectedBranchId ? `?branchId=${selectedBranchId}` : ''}`)
 
-  const found = useMemo(() => {
-    const q = search.trim().toLowerCase()
-    const rows = data?.rows ?? []
-    return q ? rows.filter((r) => [r.number, r.customer, r.phone, r.detail].some((v) => v?.toLowerCase().includes(q))) : rows
-  }, [data, search])
+  const q = search.trim().toLowerCase()
+  const rows = (data?.rows ?? []).filter(company.inCompany)
+  const found = q ? rows.filter((r) => [r.number, r.customer, r.phone, r.detail].some((v) => v?.toLowerCase().includes(q))) : rows
 
   const inView = (v: View) => (v.states ? found.filter((r) => v.states!.includes(billState(r))) : found)
   const tabs: StatusFilterTab[] = VIEWS.map((v) => {
@@ -101,12 +102,15 @@ function BillingBoard() {
     <div className="space-y-4">
       <PageHeader
         title="บิลและรับเงิน"
-        description="บิลที่เปิดให้โรงเรียนหรือบริษัท และค่าเรียนที่ยังค้างชำระ"
+        description="บิลที่เปิดให้โรงเรียนหรือบริษัท ค่าเรียน และค่าทริปแข่งที่ยังค้างชำระ"
         className="mb-0"
         action={<Button onClick={() => router.push('/billing/new')}><Plus className="h-5 w-5" /> เปิดบิล</Button>}
       />
       <StatusFilterTabs tabs={tabs} value={view} onChange={setView} />
-      <SearchInput value={search} onChange={setSearch} placeholder="ค้นหาชื่อ เบอร์โทร หรือเลขที่บิล" className="max-w-md" />
+      <div className="flex flex-col gap-3 sm:flex-row">
+        <CompanyFilter company={company} />
+        <SearchInput value={search} onChange={setSearch} placeholder="ค้นหาชื่อ เบอร์โทร หรือเลขที่บิล" className="sm:max-w-md sm:flex-1" />
+      </div>
       <DataTable
         storageKey="billing-board"
         columns={columns}
@@ -114,7 +118,7 @@ function BillingBoard() {
         getRowId={(r) => `${r.source}:${r.id}`}
         refreshing={loading}
         pageSize={20}
-        onRowClick={(r) => router.push(SOURCE_LINKS[r.source](r.id))}
+        onRowClick={(r) => router.push(SOURCE_LINKS[r.source](r))}
         emptyIcon={FileText}
         emptyMessage={view === 'collect' ? 'ไม่มียอดค้างเก็บ' : 'ไม่มีรายการ'}
       />

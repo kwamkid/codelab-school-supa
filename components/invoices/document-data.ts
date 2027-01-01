@@ -6,7 +6,7 @@ import { thaiDateLabel } from '@/lib/format'
 import { authFetch } from '@/lib/auth-fetch'
 import { PAYMENT_METHOD_LABELS } from '@/lib/billing/labels'
 import { lineTotal } from '@/lib/billing/totals'
-import type { BillDetail, DocumentKind } from '@/lib/billing/types'
+import type { BillDetail, BillInput, DocumentKind, QuotationDetail } from '@/lib/billing/types'
 import { formatAddress, generateDocumentHTML, openPrintWindow, type DocumentData } from './document-template'
 
 const sumItems = (items: DocumentData['items']) => items.reduce((s, i) => s + (Number(i.amount) || 0), 0)
@@ -33,6 +33,8 @@ const PAPER_TITLES: Record<string, string> = {
   receipt: 'ใบเสร็จรับเงิน / Receipt',
 }
 
+const DEPOSIT_TITLES = { taxed: 'ใบรับเงินมัดจำ/ใบกำกับภาษี', plain: 'ใบรับเงินมัดจำ / Deposit Receipt' }
+
 /** receipt · tax invoice · tax invoice/receipt — rows of /api/admin/invoices */
 export function receiptDocument(r: any, logoSvg?: string): DocumentData {
   const { invoice, company, branch, enrollment, paymentSnapshot, referenceInvoice } = r
@@ -46,7 +48,7 @@ export function receiptDocument(r: any, logoSvg?: string): DocumentData {
   }))
   return {
     documentType: type as DocumentData['documentType'],
-    documentTitle: PAPER_TITLES[type] || PAPER_TITLES.receipt,
+    documentTitle: invoice.is_deposit ? DEPOSIT_TITLES[isTax ? 'taxed' : 'plain'] : PAPER_TITLES[type] || PAPER_TITLES.receipt,
     voided: invoice.status === 'void',
     company: companyBlock(company, branch?.name, logoSvg),
     documentNumber: invoice.invoice_number,
@@ -110,37 +112,49 @@ export function creditNoteDocument(r: any, logoSvg?: string): DocumentData {
   }
 }
 
+/** what a bill and a quotation print the same way */
+function tradeDocument(
+  paper: BillInput & { subtotal: number; netAmount: number; vatAmount: number; totalAmount: number }, company: any, logoSvg?: string,
+): Omit<DocumentData, 'documentType' | 'documentTitle' | 'documentNumber' | 'signatures'> {
+  const c = paper.customer
+  return {
+    company: companyBlock(company, company.branch_label, logoSvg),
+    documentDate: thaiDateLabel(paper.billDate),
+    subject: paper.title || undefined,
+    customer: {
+      name: c.name, address: c.address || undefined, taxId: c.taxId || undefined, phone: [c.contactName, c.phone].filter(Boolean).join(' · ') || undefined,
+    },
+    billing: { name: c.name, branch: c.branchLabel || undefined },
+    items: paper.items.map((i) => ({ description: i.description, qty: i.qty, unit: i.unit, unitPrice: i.unitPrice, amount: lineTotal(i) })),
+    summary: {
+      subtotal: paper.subtotal,
+      discount: paper.discountAmount > 0 ? { label: 'ส่วนลด / Discount', amount: paper.discountAmount } : undefined,
+      vatBreakdown: paper.priceMode !== 'none' ? { priceBeforeVat: paper.netAmount, vatAmount: paper.vatAmount } : undefined,
+      total: paper.totalAmount,
+      totalLabel: 'ยอดรวมทั้งสิ้น / Total',
+    },
+    note: paper.note || undefined,
+  }
+}
+
+const infoRows = (rows: [label: string, value: string | null | undefined][]) => rows.flatMap(([label, value]) => (value ? [{ label, value }] : []))
+
 /** the bill we send to a school or company */
 export function billDocument({ bill, company, banks }: BillDetail, logoSvg?: string): DocumentData {
   const wht = Math.round(bill.netAmount * bill.whtRate) / 100
-  const left = bill.totalAmount - bill.paidAmount
+  const base = tradeDocument(bill, company, logoSvg)
   return {
+    ...base,
     documentType: 'bill',
     documentTitle: 'ใบแจ้งหนี้/ใบวางบิล',
     draft: bill.status === 'draft',
     voided: bill.status === 'void',
-    company: companyBlock(company, company.branch_label, logoSvg),
     documentNumber: bill.billNumber || 'ร่าง',
-    documentDate: thaiDateLabel(bill.billDate),
-    infoRows: [
-      ...(bill.dueDate ? [{ label: 'ครบกำหนด', value: thaiDateLabel(bill.dueDate) }] : []),
-      ...(bill.reference ? [{ label: 'อ้างอิง', value: bill.reference }] : []),
-    ],
-    subject: bill.title || undefined,
-    customer: {
-      name: bill.customer.name, address: bill.customer.address || undefined, taxId: bill.customer.taxId || undefined,
-      phone: [bill.customer.contactName, bill.customer.phone].filter(Boolean).join(' · ') || undefined,
-    },
-    billing: { name: bill.customer.name, branch: bill.customer.branchLabel || undefined },
-    items: bill.items.map((i) => ({ description: i.description, qty: i.qty, unit: i.unit, unitPrice: i.unitPrice, amount: lineTotal(i) })),
+    infoRows: infoRows([['ครบกำหนด', bill.dueDate && thaiDateLabel(bill.dueDate)], ['อ้างอิง', bill.reference]]),
     summary: {
-      subtotal: bill.subtotal,
-      discount: bill.discountAmount > 0 ? { label: 'ส่วนลด / Discount', amount: bill.discountAmount } : undefined,
-      vatBreakdown: bill.priceMode !== 'none' ? { priceBeforeVat: bill.netAmount, vatAmount: bill.vatAmount } : undefined,
-      total: bill.totalAmount,
-      totalLabel: 'ยอดรวมทั้งสิ้น / Total',
+      ...base.summary,
       after: [
-        ...(bill.paidAmount > 0 ? [{ label: 'ชำระแล้ว', amount: bill.paidAmount }, { label: 'คงเหลือ', amount: left }]
+        ...(bill.paidAmount > 0 ? [{ label: 'ชำระแล้ว', amount: bill.paidAmount }, { label: 'คงเหลือ', amount: bill.totalAmount - bill.paidAmount }]
           : bill.depositAmount > 0 ? [{ label: 'มัดจำที่ต้องชำระก่อน', amount: bill.depositAmount }] : []),
         ...(wht > 0 && bill.paidAmount === 0 ? [
           { label: `หัก ณ ที่จ่าย ${bill.whtRate}%`, amount: wht }, { label: 'ยอดโอนสุทธิ', amount: bill.totalAmount - wht },
@@ -148,8 +162,21 @@ export function billDocument({ bill, company, banks }: BillDetail, logoSvg?: str
       ],
     },
     banks,
-    note: bill.note || undefined,
     signatures: { left: { label: 'ผู้วางบิล / Issued by' }, right: { label: 'ผู้รับวางบิล / Received by' } },
+  }
+}
+
+export function quotationDocument({ quotation: q, company }: QuotationDetail, logoSvg?: string): DocumentData {
+  const base = tradeDocument(q, company, logoSvg)
+  return {
+    ...base,
+    documentType: 'quotation',
+    documentTitle: 'ใบเสนอราคา / Quotation',
+    voided: q.status === 'void',
+    documentNumber: q.number,
+    infoRows: infoRows([['ใช้ได้ถึง', q.dueDate && thaiDateLabel(q.dueDate)], ['อ้างอิง', q.reference]]),
+    summary: { ...base.summary, after: q.depositAmount > 0 ? [{ label: 'มัดจำก่อนเริ่มงาน', amount: q.depositAmount }] : [] },
+    signatures: { left: { label: 'ผู้เสนอราคา / Quoted by' }, right: { label: 'ผู้อนุมัติสั่งซื้อ / Approved by' } },
   }
 }
 
@@ -171,7 +198,7 @@ interface PaperSource { path: string; map: (row: any, logo?: string) => Document
 const RECEIPTS: PaperSource = { path: '/api/admin/invoices', map: receiptDocument }
 const CREDIT_NOTES: PaperSource = { path: '/api/admin/credit-notes', map: creditNoteDocument }
 const PAPER_SOURCES: Record<DocumentKind, PaperSource> = {
-  receipt: RECEIPTS, 'tax-invoice': RECEIPTS, 'credit-note': CREDIT_NOTES, 'refund-note': CREDIT_NOTES,
+  receipt: RECEIPTS, 'tax-invoice': RECEIPTS, deposit: RECEIPTS, 'credit-note': CREDIT_NOTES, 'refund-note': CREDIT_NOTES,
 }
 
 /** server limit per request */
@@ -196,7 +223,9 @@ export async function printDocuments(kind: DocumentKind, ids: string[]) {
     docs.map(generateDocumentHTML).join(''))
 }
 
-export async function printBill(detail: BillDetail) {
-  const doc = billDocument(detail, await loadLogo())
+async function printOne(make: (logo?: string) => DocumentData) {
+  const doc = make(await loadLogo())
   openPrintWindow(`${doc.documentTitle} ${doc.documentNumber}`, generateDocumentHTML(doc))
 }
+export const printBill = (detail: BillDetail) => printOne((logo) => billDocument(detail, logo))
+export const printQuotation = (detail: QuotationDetail) => printOne((logo) => quotationDocument(detail, logo))

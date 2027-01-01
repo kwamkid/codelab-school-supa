@@ -15,7 +15,7 @@ function escaped<T>(v: T, key?: string): T {
 
 export interface DocumentData {
   // Document type
-  documentType: 'receipt' | 'tax-invoice-receipt' | 'credit-note' | 'credit-note-tax' | 'refund-note' | 'tax-invoice' | 'bill';
+  documentType: 'receipt' | 'tax-invoice-receipt' | 'credit-note' | 'credit-note-tax' | 'refund-note' | 'tax-invoice' | 'bill' | 'quotation';
   /** printed across the page */
   draft?: boolean;
   voided?: boolean;
@@ -118,6 +118,7 @@ const THEME_COLORS: Record<string, string> = {
   'credit-note-tax': '#dc2626',
   'refund-note': '#ea580c',
   'bill': '#c2410c',
+  'quotation': '#4f46e5',
 };
 
 export function generatePrintStyles(): string {
@@ -156,6 +157,7 @@ export function generatePrintStyles(): string {
     .header-left p { margin-top: 1px; font-size: 10px; color: #6b7280; }
 
     .header-right { width: 230px; flex-shrink: 0; text-align: right; position: relative; z-index: 1; }
+    .header-right .doc-title span { white-space: nowrap; }
     .header-right .doc-title { font-size: 20px; font-weight: 700; color: var(--theme-color, #15803d); margin-bottom: 0; }
 
     /* Info box — table with horizontal lines only */
@@ -252,7 +254,7 @@ function generatePageHTML(raw: DocumentData, copyType: 'original' | 'copy'): str
       ${data.company.phone ? `<p>โทร: ${data.company.phone}</p>` : ''}
     </div>
     <div class="header-right">
-      <div class="doc-title">${data.documentTitle}</div>
+      <div class="doc-title">${titleHTML(data.documentTitle)}</div>
       <div class="copy-label ${copyClass}">${copyLabel}</div>
       <table class="info-box">
         <tr>
@@ -287,7 +289,7 @@ function generatePageHTML(raw: DocumentData, copyType: 'original' | 'copy'): str
     ${displayAddress ? `<p class="customer-detail">${displayAddress}</p>` : ''}
     ${displayTaxId ? `<p class="customer-detail">เลขประจำตัวผู้เสียภาษี: ${displayTaxId}</p>` : ''}
     ${data.billing?.branch ? `<p class="customer-detail">สาขา: ${data.billing.branch}</p>` : ''}
-    ${data.documentType === 'bill' && data.customer.phone ? `<p class="customer-detail">ติดต่อ: ${data.customer.phone}</p>` : ''}
+    ${(data.documentType === 'bill' || data.documentType === 'quotation') && data.customer.phone ? `<p class="customer-detail">ติดต่อ: ${data.customer.phone}</p>` : ''}
     ${data.subject ? `<p class="customer-detail" style="margin-top:6px"><strong>เรื่อง:</strong> ${data.subject}</p>` : ''}
   </div>`;
 
@@ -505,6 +507,9 @@ export function openPrintWindow(title: string, contentHTML: string) {
 }
 
 // Helper: format address object to string
+/** a long title breaks only at the slash, never inside a Thai word */
+const titleHTML = (title: string) => title.split(/\s*\/\s*/).map((part, i, all) => `<span>${part}${i < all.length - 1 ? ' /' : ''}</span>`).join(' ');
+
 export function formatAddress(addr: any): string {
   if (!addr) return '';
   const parts = [

@@ -254,7 +254,9 @@ types/
 - Daily alert `AllergyTodayList` (`components/dashboard/allergy-today-card.tsx`) = a tab of `CareTabs` on the dashboard (branch, selected date) and `/teacher` (that teacher's sessions) ← `/api/admin/students/allergy-today` → RPC `get_allergy_students_on(p_date, p_branch_ids, p_teacher_id)` (regular sessions minus leave + scheduled makeups; migration `20261209_allergy_today`). Trial kids are not covered (no students row).
 
 ## Billing (1 Jan 2027)
-- `/billing` = bills to schools/companies + courses with a balance; `/billing/documents` = every issued paper. Money in/out of a bill or course goes only through `lib/server/billing.ts` (`PAYMENT_SOURCES` adapters → SQL functions: payment + document + balance in one transaction), never an insert into `payment_transactions` from the browser. Totals: `lib/billing/totals.ts` only. UI: `ReceivePaymentDialog` for both sources.
+- `/billing` = bills to schools/companies + courses with a balance; `/billing/documents/[kind]` = every issued paper, `/billing/quotations`, `/billing/payouts` (overseas transfers, `vex.trip_payouts`, `lib/server/payouts.ts`, records only). Money in/out of a bill or course goes only through `lib/server/billing.ts` (`PAYMENT_SOURCES` adapters → SQL functions: payment + document + balance in one transaction), never an insert into `payment_transactions` from the browser. Totals: `lib/billing/totals.ts` only. UI: `ReceivePaymentDialog` for all sources (bill, enrolment, trip: a confirmed trip slip also goes through billing).
+- One form for every kind: `components/billing/bill-form.tsx` + `FORM_KINDS` (`lib/billing/labels.ts`); tax invoice/receipt/deposit = `billing_create_paid` (bill + money + paper in one transaction). Company ↔ branch: `CompanyFields`/`CompanyFilter`/`useBillingCompany`, scoped on the server by `companyOptions()`.
+- Accounting has its own sidebar: a group with `ownSidebar: true` in `app-menu.ts` takes over the sidebar on its pages ("เมนูหลัก" goes back).
 - Printing: map in `components/invoices/document-data.ts`, one template `document-template.ts`, `useDocumentPrint()` + `<PrintDialogs>`.
 
 ## Teacher Home Page (`/teacher`)

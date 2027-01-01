@@ -7,8 +7,13 @@
 import { useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import Link from 'next/link'
-import { Check, X, Undo2, AlertTriangle, Users, BadgeCheck, Pencil, RotateCcw } from 'lucide-react'
+import { Check, X, Undo2, AlertTriangle, Users, BadgeCheck, HandCoins, Pencil, Printer, RotateCcw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { ReasonDialog, type ReasonRequest } from '@/components/billing/reason-dialog'
+import { ReceivePaymentDialog, paymentSavedToast, type ReceiveTarget } from '@/components/billing/receive-payment-dialog'
+import PrintDialogs from '@/components/shared/print-dialogs'
+import { useDocumentPrint } from '@/hooks/useDocumentPrint'
+import { cancelPayment, cancelledText } from '@/lib/billing/api'
 import { Pill, type PillTone } from '@/components/ui/pill'
 import { NumberInput } from '@/components/ui/number-input'
 import { StatusFilterTabs, type StatusFilterTab } from '@/components/ui/status-filter-tabs'
@@ -46,6 +51,9 @@ export function TripRegistrations({ trip, registrations, onChanged }: { trip: Tr
   const { room, hotel, transfer } = useTripLookups(trip)
   const [filter, setFilter] = useState('all')
   const [open, setOpen] = useState<string | null>(null)
+  const [target, setTarget] = useState<ReceiveTarget | null>(null)
+  const [reason, setReason] = useState<ReasonRequest | null>(null)
+  const print = useDocumentPrint()
   const [refund, setRefund] = useState<Record<string, number | null>>({})
   const [busy, setBusy] = useState(false)
 
@@ -84,7 +92,8 @@ export function TripRegistrations({ trip, registrations, onChanged }: { trip: Tr
       const res = await authFetch(`/api/admin/vex/trips/${trip.id}/payments`, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
       const json = await res.json()
       if (!res.ok) throw new Error(json.error)
-      toast.success(ok)
+      if (json.document?.id && method === 'PATCH' && body.status === 'confirmed') paymentSavedToast(json, print.printPapers)
+      else toast.success(ok)
       onChanged()
     } catch (e: any) {
       toast.error(e?.message || 'ไม่สำเร็จ')
@@ -206,6 +215,11 @@ export function TripRegistrations({ trip, registrations, onChanged }: { trip: Tr
                 </div>
                 <p className="text-gray-500">{p.transferred_at ? `โอน ${thaiNaiveDateTimeLabel(p.transferred_at)} · ` : ''}แจ้ง {thaiDateTimeLabel(p.created_at)} {p.created_by_name ? `โดย ${p.created_by_name}` : ''}</p>
                 {p.note && <p className="text-gray-600">{p.note}</p>}
+                {p.status === 'confirmed' && (p.tax_invoice_id || p.receipt_id) && (
+                  <Button size="sm" variant="outline" onClick={() => print.printPapers(p.tax_invoice_id ? 'tax-invoice' : 'receipt', [(p.tax_invoice_id || p.receipt_id)!])}>
+                    <Printer className="h-4 w-4" />พิมพ์เอกสาร
+                  </Button>
+                )}
                 {p.kind === 'payment' && (
                   <div className="flex gap-2 pt-1">
                     {p.status !== 'confirmed' && (
@@ -215,6 +229,14 @@ export function TripRegistrations({ trip, registrations, onChanged }: { trip: Tr
                     )}
                     {p.status !== 'rejected' && (
                       <Button size="sm" variant="outline" disabled={busy} onClick={async () => {
+                        if (p.status === 'confirmed' && !r.is_test) {
+                          setReason({
+                            title: `ยกเลิกรับเงิน ${formatBaht(p.amount)}?`, confirmText: 'ยกเลิกรับเงิน',
+                            description: 'ยอดนี้จะไม่ถูกนับ เอกสารที่ออกไว้จะถูกยกเลิก หรือออกใบลดหนี้ให้ถ้าออกไว้เดือนก่อน',
+                            onConfirm: async (why) => { const d = await cancelPayment('trip', p.id, why); toast.success(cancelledText(d.document)); onChanged() },
+                          })
+                          return
+                        }
                         if (await confirm({ title: 'สลิปนี้ไม่ผ่าน?', description: 'ยอดนี้จะไม่ถูกนับ ผู้ปกครองจะเห็นว่ายังค้างชำระ', destructive: true })) {
                           call('PATCH', { paymentId: p.id, status: 'rejected' }, 'บันทึกว่าไม่ผ่าน')
                         }
@@ -227,6 +249,13 @@ export function TripRegistrations({ trip, registrations, onChanged }: { trip: Tr
               </div>
             </div>
           ))}
+          {r.approved_at && r.status === 'submitted' && !r.is_test && r.balance.due > 0 && r.balance.pending === 0 && (
+            <Button disabled={busy} onClick={() => setTarget({
+              source: 'trip', id: r.id, branchId: r.branch_id || '', total: r.total_amount, paid: r.balance.paid, title: `${r.familyName} · ${trip.name}`,
+            })}>
+              <HandCoins className="h-5 w-5" />รับเงิน
+            </Button>
+          )}
           {r.balance.due < 0 && (
             <div className="flex gap-2 items-center rounded-lg bg-violet-50 p-3">
               <NumberInput value={refund[r.id] ?? -r.balance.due} onValueChange={(v) => setRefund((m) => ({ ...m, [r.id]: v }))} suffix="฿" className="w-40" />
@@ -302,6 +331,9 @@ export function TripRegistrations({ trip, registrations, onChanged }: { trip: Tr
         emptyMessage="ยังไม่มีรายการ"
         emptyDescription="ส่งลิงก์ฟอร์มเข้าไลน์กรุ๊ป แล้วรายชื่อจะเด้งเข้ามาที่นี่"
       />
+      <ReceivePaymentDialog target={target} onClose={() => setTarget(null)} onDone={(r) => { paymentSavedToast(r, print.printPapers); onChanged() }} />
+      <ReasonDialog request={reason} onClose={() => setReason(null)} />
+      <PrintDialogs print={print} />
     </div>
   )
 }

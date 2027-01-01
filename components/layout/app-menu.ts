@@ -15,11 +15,14 @@ import {
   CalendarHeart,
   ClipboardCheck,
   Crown,
+  FileMinus,
+  FileSignature,
   FileText,
   FileWarning,
   GraduationCap,
   Headset,
   Home,
+  Landmark,
   Layers,
   Lightbulb,
   Megaphone,
@@ -31,13 +34,16 @@ import {
   Receipt,
   Repeat,
   School,
+  Send,
   Settings,
   Target,
   TestTube,
   Trophy,
+  Undo2,
   UserCheck,
   UserCog,
   Users,
+  Wallet,
   type LucideIcon,
   Blocks,
   Shapes,
@@ -56,6 +62,10 @@ export interface NavigationItem {
   subItems?: NavigationItem[];
   requiredRole?: StaffRole[];
   requiredPermission?: 'canManageSettings';
+  /** opens as its own sidebar (the whole menu is swapped while on one of its pages) */
+  ownSidebar?: boolean;
+  /** inside an ownSidebar set: title above this group of pages */
+  section?: string;
   isDivider?: boolean;
   sectionLabel?: string;
   /** divider only: group title on the /menu page (sidebar shows just the line) */
@@ -456,23 +466,21 @@ export function buildNavigation(counts: MenuCounts): NavigationItem[] {
       ]
     },
     {
-      name: 'บิลและบัญชี',
-      icon: Receipt,
+      name: 'บัญชี',
+      icon: Landmark,
       iconColor: 'text-emerald-600',
       requiredRole: ['super_admin', 'branch_admin'],
+      ownSidebar: true,
       subItems: [
-        {
-          name: 'บิลและรับเงิน',
-          href: '/billing',
-          icon: HandCoins,
-          iconColor: 'text-emerald-500'
-        },
-        {
-          name: 'เอกสารที่ออกแล้ว',
-          href: '/billing/documents',
-          icon: FileText,
-          iconColor: 'text-blue-500'
-        },
+        { name: 'บิลและรับเงิน', href: '/billing', icon: HandCoins, iconColor: 'text-emerald-500', section: 'ขายและเก็บเงิน' },
+        { name: 'ใบเสนอราคา', href: '/billing/quotations', icon: FileSignature, iconColor: 'text-indigo-500', section: 'ขายและเก็บเงิน' },
+        { name: 'ใบกำกับภาษี', href: '/billing/documents/tax-invoice', icon: FileText, iconColor: 'text-blue-500', section: 'เอกสารรับเงิน' },
+        { name: 'ใบเสร็จรับเงิน', href: '/billing/documents/receipt', icon: Receipt, iconColor: 'text-green-500', section: 'เอกสารรับเงิน' },
+        { name: 'ใบมัดจำ', href: '/billing/documents/deposit', icon: Wallet, iconColor: 'text-amber-500', section: 'เอกสารรับเงิน' },
+        { name: 'ใบลดหนี้', href: '/billing/documents/credit-note', icon: FileMinus, iconColor: 'text-red-500', section: 'เอกสารรับเงิน' },
+        { name: 'ใบบันทึกคืนเงิน', href: '/billing/documents/refund-note', icon: Undo2, iconColor: 'text-orange-500', section: 'เอกสารรับเงิน' },
+        { name: 'โอนเงินต่างประเทศ', href: '/billing/payouts', icon: Send, iconColor: 'text-sky-500', section: 'เงินออก' },
+        { name: 'บริษัทที่ออกเอกสาร', href: '/settings/invoice-company', icon: Building, iconColor: 'text-gray-500', section: 'ตั้งค่าบัญชี', requiredPermission: 'canManageSettings' },
       ]
     },
     {
@@ -485,7 +493,6 @@ export function buildNavigation(counts: MenuCounts): NavigationItem[] {
         { name: 'ทั่วไป', href: '/settings/general' },
         { name: 'ลาและชดเชย', href: '/settings/makeup' },
         { name: 'การชำระเงิน', href: '/settings/payment' },
-        { name: 'บริษัท (ออกบิล)', href: '/settings/invoice-company' },
         { name: 'เชื่อมแชท', href: '/settings/chat' },
         { name: 'Facebook Ads', href: '/settings/facebook' },
         { name: 'จัดการโรงเรียน', href: '/settings/schools' },
@@ -616,4 +623,18 @@ export function groupMenu(items: NavigationItem[]): MenuGroup[] {
     else add(label, item);
   }
   return Array.from(groups, ([name, tiles]) => ({ label: name, tiles }));
+}
+
+/** Desktop sidebar while inside a set: its pages, a line with a title before each group. */
+export function sidebarOfSet(set: NavigationItem): NavigationItem[] {
+  const out: NavigationItem[] = [];
+  let section: string | undefined;
+  for (const item of set.subItems ?? []) {
+    if (item.section !== section) {
+      section = item.section;
+      out.push({ name: `section:${section}`, isDivider: true, sectionLabel: section });
+    }
+    out.push(item);
+  }
+  return out;
 }

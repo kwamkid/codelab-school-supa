@@ -3,7 +3,7 @@
 export type PriceMode = 'exclusive' | 'inclusive' | 'none'
 export type BillStatus = 'draft' | 'issued' | 'void'
 /** where money is owed from: one adapter each in lib/server/billing.ts */
-export type BillSource = 'bill' | 'enrollment'
+export type BillSource = 'bill' | 'enrollment' | 'trip'
 
 export interface BillItem { description: string; qty: number; unit: string; unitPrice: number }
 
@@ -55,6 +55,28 @@ export interface Bill extends BillInput {
   revision: number
 }
 
+/** open = waiting for the customer's answer; "expired" is worked out from dueDate (= valid until) */
+export type QuotationStatus = 'open' | 'accepted' | 'rejected' | 'void'
+
+/** same content as a bill: billDate = quotation date · dueDate = valid until */
+export interface Quotation extends BillInput {
+  id: string
+  number: string
+  subtotal: number
+  netAmount: number
+  vatAmount: number
+  totalAmount: number
+  status: QuotationStatus
+  statusReason: string | null
+  billId: string | null
+  billNumber: string | null
+  revision: number
+}
+
+/** what a form can make: bill and quotation are papers to send; the other three take money and issue the paper at once */
+export type FormKind = 'bill' | 'quotation' | 'tax-invoice' | 'receipt' | 'deposit'
+export type PaidKind = Extract<FormKind, 'tax-invoice' | 'receipt' | 'deposit'>
+
 export interface BillPayment {
   id: string
   amount: number
@@ -64,11 +86,15 @@ export interface BillPayment {
   note: string | null
   status: 'active' | 'cancelled'
   cancelReason: string | null
+  isDeposit: boolean
   document: { kind: DocumentKind; id: string; number: string } | null
   creditNote: { id: string; number: string } | null
 }
 
 export interface BillHistoryRow { id: number; action: string; detail: Record<string, any>; actor: string | null; at: string }
+
+/** companies of the branches this person looks after */
+export interface CompanyOptions { companies: BillCompany[]; branches: { id: string; name: string; companyId: string | null }[] }
 
 export interface BillCompany { id: string; name: string; taxId: string | null; vat: boolean }
 export interface BillBank { bankName: string; accountName: string; accountNumber: string }
@@ -78,6 +104,13 @@ export interface BillDetail {
   payments: BillPayment[]
   history: BillHistoryRow[]
   /** raw invoice_companies row, for the print template */
+  company: Record<string, any>
+  banks: BillBank[]
+}
+
+export interface QuotationDetail {
+  quotation: Quotation
+  history: BillHistoryRow[]
   company: Record<string, any>
   banks: BillBank[]
 }
@@ -99,9 +132,12 @@ export interface BoardRow {
   depositAmount: number
   netAmount: number
   whtRate: number
+  /** trips only: the page to open */
+  tripId: string | null
 }
 
-export type DocumentKind = 'tax-invoice' | 'receipt' | 'credit-note' | 'refund-note'
+/** 'deposit' = tax invoices + receipts issued for a deposit */
+export type DocumentKind = 'tax-invoice' | 'receipt' | 'deposit' | 'credit-note' | 'refund-note'
 
 export interface DocumentRow {
   id: string
@@ -120,4 +156,37 @@ export interface DocumentRow {
   note: string | null
   replacedBy: string | null
   creditNotes: string | null
+  isDeposit: boolean
+  tripId: string | null
 }
+
+// ── Money sent abroad for a trip ────────────────────────────────────────────
+export type PayoutStatus = 'planned' | 'paid' | 'cancelled'
+export interface PayoutFile { path: string; name: string; url?: string | null }
+export interface PayoutInput {
+  tripId: string
+  branchId: string
+  category: string
+  payee: string
+  payeeBank: string
+  description: string
+  currency: string
+  amount: number
+  fxRate: number
+  feeThb: number
+  status: Exclude<PayoutStatus, 'cancelled'>
+  dueDate: string | null
+  paidOn: string | null
+  method: string
+  reference: string
+  files: PayoutFile[]
+  note: string
+}
+export interface Payout extends Omit<PayoutInput, 'status'> {
+  id: string
+  tripName: string
+  totalThb: number
+  status: PayoutStatus
+  cancelReason: string | null
+}
+export interface PayoutTrip { id: string; name: string; country_code: string | null; currency: string; fx_rate: number }

@@ -1,23 +1,23 @@
 'use client'
 
-// รับเงิน — ONE dialog for bills and courses. Saves payment + document + balance in one request.
+// รับเงิน — ONE dialog for bills, courses and trips. Saves payment + document + balance in one request.
 
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { toast } from 'sonner'
 import { successCheck } from '@kwamkid/ui/motion'
 import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
 import { CurrencyInput } from '@/components/ui/currency-input'
 import { DateRangePicker } from '@/components/ui/date-range-picker'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Field, FieldGrid } from '@/components/ui/form-layout'
 import { Input } from '@/components/ui/input'
 import PaymentMethodSelector from '@/components/enrollments/payment/payment-method-selector'
-import { getBranchPaymentSettings, getDefaultBranchPaymentSettings } from '@/lib/services/branch-payment-settings'
+import { usePaymentMethods } from '@/hooks/usePaymentMethods'
 import { bangkokToday } from '@/lib/format'
 import { receivePayment, type ReceivedPayment } from '@/lib/billing/api'
 import { money, round2, whtOnPayment } from '@/lib/billing/totals'
 import type { BillSource } from '@/lib/billing/types'
-import type { BranchPaymentSettings, PaymentMethod } from '@/types/models'
 
 export interface ReceiveTarget {
   source: BillSource
@@ -51,35 +51,26 @@ function ReceiveForm({ target, onClose, onDone }: { target: ReceiveTarget; onClo
 
   const [amount, setAmountOnly] = useState<number | null>(deposit || left)
   const [wht, setWht] = useState<number | null>(whtOf(deposit || left))
-  const [settings, setSettings] = useState<BranchPaymentSettings>(() => getDefaultBranchPaymentSettings(target.branchId))
-  const [method, setMethod] = useState<PaymentMethod>('bank_transfer')
+  const { settings, method, setMethod } = usePaymentMethods(target.branchId, target.source === 'bill')
   const [paidOn, setPaidOn] = useState(bangkokToday())
   const [note, setNote] = useState('')
+  const [asDeposit, setAsDeposit] = useState(target.paid === 0)
   const [busy, setBusy] = useState(false)
-
-  useEffect(() => {
-    let live = true
-    getBranchPaymentSettings(target.branchId).then((s) => {
-      if (!live) return
-      // schools may pay by cheque
-      const enabledMethods: PaymentMethod[] = target.source === 'bill' ? [...s.enabledMethods, 'cheque'] : s.enabledMethods
-      setSettings({ ...s, enabledMethods })
-      setMethod((m) => (enabledMethods.includes(m) ? m : enabledMethods[0] ?? 'cash'))
-    }).catch(() => {})
-    return () => { live = false }
-  }, [target.branchId, target.source])
 
   const setAmount = (n: number | null) => { setAmountOnly(n); setWht(whtOf(n ?? 0)) }
   const a = amount ?? 0
   const w = wht ?? 0
   const tooMuch = a > left
   const valid = a > 0 && !tooMuch && w < a
+  // the whole balance is never a deposit
+  const part = a > 0 && a < left
+  const isDeposit = part && asDeposit
 
   const submit = async () => {
     if (!valid || busy) return
     setBusy(true)
     try {
-      const result = await receivePayment({ source: target.source, id: target.id, amount: a, whtAmount: w, method, paidOn, note })
+      const result = await receivePayment({ source: target.source, id: target.id, amount: a, whtAmount: w, method, paidOn, note, deposit: isDeposit })
       successCheck()
       onClose()
       onDone(result)
@@ -113,6 +104,13 @@ function ReceiveForm({ target, onClose, onDone }: { target: ReceiveTarget; onClo
           </div>
         </Field>
 
+        {part && (
+          <label className="flex cursor-pointer items-center gap-3">
+            <Checkbox checked={asDeposit} onCheckedChange={(v) => setAsDeposit(v === true)} />
+            <span>รับเป็นมัดจำ และออกใบรับเงินมัดจำ</span>
+          </label>
+        )}
+
         {target.source === 'bill' && (target.whtRate ?? 0) > 0 && (
           <Field label={`หัก ณ ที่จ่าย ${target.whtRate}%`} hint={`เงินเข้าบัญชีจริง ${money(a - w)} บาท`} error={a > 0 && w >= a ? 'ต้องน้อยกว่ายอดที่รับ' : undefined}>
             <CurrencyInput value={wht} onValueChange={setWht} decimals={2} />
@@ -138,7 +136,7 @@ function ReceiveForm({ target, onClose, onDone }: { target: ReceiveTarget; onClo
 
       <DialogFooter>
         <Button variant="outline" onClick={onClose} disabled={busy}>ปิด</Button>
-        <Button onClick={submit} disabled={!valid || busy}>{busy ? 'กำลังบันทึก...' : 'รับเงินและออกเอกสาร'}</Button>
+        <Button onClick={submit} disabled={!valid || busy}>{busy ? 'กำลังบันทึก...' : isDeposit ? 'รับมัดจำและออกใบมัดจำ' : 'รับเงินและออกเอกสาร'}</Button>
       </DialogFooter>
     </>
   )

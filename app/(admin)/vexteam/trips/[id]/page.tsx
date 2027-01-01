@@ -2,11 +2,11 @@
 
 // VEX Team → ทริปต่างประเทศ → ทริปเดียว
 // line tabs (owner 10 Dec 2026: old names were confusing): ผู้สมัคร (who picked what + slips/refunds)
-// · สรุปส่งผู้จัด (counts to send the organiser) · ตั้งค่าทริป
+// · สรุปส่งผู้จัด (counts to send the organiser) · โอนเงินต่างประเทศ (money we send abroad) · ตั้งค่าทริป
 
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
-import { ClipboardList, FlaskConical, Plane, Settings2, Trash2, Users } from 'lucide-react'
+import { ClipboardList, FlaskConical, Plane, Send, Settings2, Trash2, Users } from 'lucide-react'
 import { PageHeader } from '@/components/ui/page-header'
 import { Button } from '@/components/ui/button'
 import { Pill } from '@/components/ui/pill'
@@ -20,6 +20,7 @@ import { thaiDateTimeLabel } from '@/lib/format'
 import { TripLinkButton } from '@/components/vex/trips/trip-link-button'
 import { TripSettingsForm } from '@/components/vex/trips/trip-settings-form'
 import { TripRegistrations, type AdminRegistration } from '@/components/vex/trips/trip-registrations'
+import { TripPayouts } from '@/components/billing/trip-payouts'
 import { TripSummary } from '@/components/vex/trips/trip-summary'
 import { useDeleteTrip } from '@/components/vex/trips/trip-row-actions'
 import type { TripConfig } from '@/lib/vex/trip-types'
@@ -68,10 +69,14 @@ function TripDetail() {
             {pending > 0 && <Pill tone="amber" size="sm">สลิปรอตรวจ {pending}</Pill>}
           </TabsTrigger>
           <TabsTrigger value="summary"><ClipboardList />สรุปส่งผู้จัด</TabsTrigger>
+          <TabsTrigger value="payouts"><Send />โอนเงินต่างประเทศ</TabsTrigger>
           <TabsTrigger value="settings"><Settings2 />ตั้งค่าทริป</TabsTrigger>
         </TabsList>
         <TabsContent variant="line" value="registrations"><TripRegistrations trip={trip} registrations={data.registrations} onChanged={reload} /></TabsContent>
         <TabsContent variant="line" value="summary"><TripSummary trip={trip} registrations={registrations} /></TabsContent>
+        <TabsContent variant="line" value="payouts">
+          <TripPayouts trip={trip} received={registrations.reduce((s, r) => s + r.balance.paid, 0)} />
+        </TabsContent>
         <TabsContent variant="line" value="settings"><TripSettingsForm key={trip.updated_at} trip={trip} onSaved={() => reload()} /></TabsContent>
       </Tabs>
     </div>

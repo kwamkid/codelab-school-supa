@@ -1,34 +1,39 @@
 'use client'
 
-// เอกสารที่ออกแล้ว — receipts, tax invoices, credit notes and refund notes in one page (?kind=…)
+// One list per kind of issued paper: /billing/documents/tax-invoice · receipt · deposit · credit-note · refund-note
 
-import { Suspense, useMemo, useState } from 'react'
-import { useRouter, useSearchParams } from 'next/navigation'
-import { FileText, Printer, UserPen } from 'lucide-react'
+import { useMemo, useState } from 'react'
+import { notFound, useParams, useRouter } from 'next/navigation'
+import { FileText, Plus, Printer, UserPen } from 'lucide-react'
 import { RoleGate } from '@/components/auth/role-gate'
+import { CompanyFilter } from '@/components/billing/company-filter'
 import AddBillingInfoDialog from '@/components/invoices/add-billing-info-dialog'
 import PrintDialogs from '@/components/shared/print-dialogs'
 import { BranchBadge } from '@/components/ui/branch-badge'
 import { Button } from '@/components/ui/button'
 import { DataTable, type DataTableColumn } from '@/components/ui/data-table'
 import { DateRangePicker } from '@/components/ui/date-range-picker'
-import { PageLoading } from '@/components/ui/loading'
 import { PageHeader } from '@/components/ui/page-header'
 import { Pill } from '@/components/ui/pill'
 import { RowAction, RowActions } from '@/components/ui/row-actions'
 import { SearchInput } from '@/components/ui/search-input'
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useBranch } from '@/contexts/BranchContext'
 import { useAdminJson } from '@/hooks/useAdminJson'
+import { useBillingCompany } from '@/hooks/useBillingCompany'
 import { useDocumentPrint } from '@/hooks/useDocumentPrint'
 import { usePageRefresh } from '@/hooks/usePageRefresh'
-import { DOCUMENT_KINDS, SOURCE_LINKS } from '@/lib/billing/labels'
+import { DOCUMENT_KINDS, FORM_KINDS, SOURCE_LINKS } from '@/lib/billing/labels'
 import { money } from '@/lib/billing/totals'
-import type { DocumentKind, DocumentRow } from '@/lib/billing/types'
+import type { DocumentKind, DocumentRow, FormKind } from '@/lib/billing/types'
 import { bangkokParts, bangkokToday, thaiDateLabel } from '@/lib/format'
 
-const KINDS = Object.keys(DOCUMENT_KINDS) as DocumentKind[]
-const sourceOf = (r: DocumentRow) => (r.billId ? SOURCE_LINKS.bill(r.billId) : r.enrollmentId ? SOURCE_LINKS.enrollment(r.enrollmentId) : null)
+/** papers made from an earlier one: where to start, since there is no "new" button */
+const MADE_FROM: Partial<Record<DocumentKind, string>> = {
+  'credit-note': 'ใบลดหนี้ออกจากเอกสารเดิมเท่านั้น เปิดบิลหรือการลงทะเบียนนั้น แล้วยกเลิกรับเงินหรือออกใบลดหนี้',
+  'refund-note': 'ใบบันทึกคืนเงินออกจากใบเสร็จเดิมเท่านั้น เปิดการลงทะเบียนนั้นแล้วกดคืนเงิน',
+}
+const sourceOf = (r: DocumentRow) => r.billId ? SOURCE_LINKS.bill({ id: r.billId })
+  : r.enrollmentId ? SOURCE_LINKS.enrollment({ id: r.enrollmentId }) : r.tripId ? SOURCE_LINKS.trip(r) : null
 
 const documentColumns = (kind: DocumentKind, print: (ids: string[]) => void, addTaxInfo: (r: DocumentRow) => void): DataTableColumn<DocumentRow>[] => [
   { key: 'number', label: 'เลขที่', alwaysVisible: true, defaultWidth: 160, sortValue: (r) => r.number, render: (r) => <span className="num font-medium">{r.number}</span> },
@@ -51,6 +56,7 @@ const documentColumns = (kind: DocumentKind, print: (ids: string[]) => void, add
     render: (r) => (
       <div className="flex flex-wrap items-center gap-1">
         {r.status === 'void' ? <Pill tone="gray">ยกเลิก</Pill> : <Pill tone="green">ใช้งาน</Pill>}
+        {r.isDeposit && kind !== 'deposit' && <Pill tone={DOCUMENT_KINDS.deposit.tone}>มัดจำ</Pill>}
         {r.replacedBy && <span className="text-gray-500">แทนด้วย <span className="num">{r.replacedBy}</span></span>}
         {r.creditNotes && <Pill tone="red">ลดหนี้ <span className="num">{r.creditNotes}</span></Pill>}
       </div>
@@ -72,10 +78,10 @@ const documentColumns = (kind: DocumentKind, print: (ids: string[]) => void, add
   },
 ]
 
-function Documents() {
+function Documents({ kind }: { kind: DocumentKind }) {
   const router = useRouter()
-  const wanted = useSearchParams().get('kind') as DocumentKind | null
-  const kind = wanted && KINDS.includes(wanted) ? wanted : 'tax-invoice'
+  const company = useBillingCompany()
+  const { inCompany } = company
   const { selectedBranchId } = useBranch()
   const print = useDocumentPrint()
   const { printPapers } = print
@@ -89,11 +95,9 @@ function Documents() {
   if (selectedBranchId) qs.set('branchId', selectedBranchId)
   const { data, loading, reload } = useAdminJson<{ rows: DocumentRow[] }>(`/api/admin/billing/documents?${qs}`)
 
-  const rows = useMemo(() => {
-    const q = search.trim().toLowerCase()
-    const all = data?.rows ?? []
-    return q ? all.filter((r) => [r.number, r.customer, r.phone, r.taxId].some((v) => v?.toLowerCase().includes(q))) : all
-  }, [data, search])
+  const q = search.trim().toLowerCase()
+  const all = (data?.rows ?? []).filter(inCompany)
+  const rows = q ? all.filter((r) => [r.number, r.customer, r.phone, r.taxId].some((v) => v?.toLowerCase().includes(q))) : all
   const columns = useMemo(() => documentColumns(kind, (ids) => printPapers(kind, ids), setTaxFor), [kind, printPapers])
   // only papers still in the list: filters may have changed since they were ticked
   const printable = rows.filter((r) => picked.has(r.id)).map((r) => r.id)
@@ -101,19 +105,22 @@ function Documents() {
   return (
     <div className="space-y-4">
       <PageHeader
-        title="เอกสารที่ออกแล้ว"
+        title={DOCUMENT_KINDS[kind].label}
+        description={MADE_FROM[kind]}
         className="mb-0"
-        action={printable.length > 0 && <Button onClick={() => printPapers(kind, printable)}><Printer className="h-4 w-4" /> พิมพ์ที่เลือก ({printable.length})</Button>}
+        action={
+          <>
+            {printable.length > 0 && <Button variant="outline" onClick={() => printPapers(kind, printable)}><Printer className="h-4 w-4" /> พิมพ์ที่เลือก ({printable.length})</Button>}
+            {!MADE_FROM[kind] && <Button onClick={() => router.push(`/billing/documents/${kind}/new`)}><Plus className="h-5 w-5" /> {FORM_KINDS[kind as FormKind].title}</Button>}
+          </>
+        }
       />
-      <Tabs value={kind} onValueChange={(k) => { setPicked(new Set()); router.replace(`/billing/documents?kind=${k}`) }}>
-        <TabsList variant="line">{KINDS.map((k) => <TabsTrigger key={k} value={k}>{DOCUMENT_KINDS[k].label}</TabsTrigger>)}</TabsList>
-      </Tabs>
-      <div className="flex flex-col gap-3 sm:flex-row">
+      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+        <CompanyFilter company={company} />
         <DateRangePicker value={range} onChange={(r) => { if (r) setRange(r) }} className="sm:w-72" />
         <SearchInput value={search} onChange={setSearch} placeholder="ค้นหาเลขที่ ชื่อ เบอร์โทร หรือเลขผู้เสียภาษี" className="sm:max-w-md sm:flex-1" />
       </div>
       <DataTable
-        key={kind}
         storageKey={`billing-documents-${kind}`}
         columns={columns}
         data={rows}
@@ -142,9 +149,7 @@ function Documents() {
 }
 
 export default function Page() {
-  return (
-    <RoleGate roles={['super_admin', 'branch_admin']}>
-      <Suspense fallback={<PageLoading />}><Documents /></Suspense>
-    </RoleGate>
-  )
+  const { kind } = useParams<{ kind: string }>()
+  if (!Object.hasOwn(DOCUMENT_KINDS, kind)) notFound()
+  return <RoleGate roles={['super_admin', 'branch_admin']}><Documents key={kind} kind={kind as DocumentKind} /></RoleGate>
 }

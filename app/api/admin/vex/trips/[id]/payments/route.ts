@@ -1,5 +1,5 @@
 // app/api/admin/vex/trips/[id]/payments/route.ts
-// PATCH → { paymentId, status: confirmed|rejected|pending, note? }  review a parent's slip
+// PATCH → { paymentId, status: confirmed|rejected|pending, note? }  review a parent's slip (confirm issues its paper)
 // POST  → { registrationId, amount, note? }                        record a refund already transferred back
 
 import { NextResponse } from 'next/server'
@@ -16,10 +16,9 @@ export async function PATCH(request: Request) {
     if (!body.paymentId || !['confirmed', 'rejected', 'pending'].includes(body.status)) {
       return NextResponse.json({ error: 'ข้อมูลไม่ถูกต้อง' }, { status: 400 })
     }
-    await reviewPayment(body.paymentId, body.status, admin.name || 'แอดมิน', body.note ?? null)
-    return NextResponse.json({ ok: true })
+    return NextResponse.json(await reviewPayment(body.paymentId, body.status, { id: admin.adminId!, name: admin.name || 'แอดมิน' }, body.note ?? null))
   } catch (e: any) {
-    return NextResponse.json({ error: e?.message || 'Server error' }, { status: 500 })
+    return NextResponse.json({ error: e?.message || 'Server error' }, { status: e?.status || 500 })
   }
 }
 

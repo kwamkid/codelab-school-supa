@@ -144,6 +144,8 @@ export const formatNumber = (v: number | string | null | undefined) => thaiNumbe
 export const formatBaht = (v: number | string | null | undefined) => `฿${formatNumber(v)}`
 
 const CURRENCY_SIGN: Record<string, string> = { THB: '฿', USD: '$', CNY: '¥', JPY: '¥', EUR: '€', SGD: 'S$', HKD: 'HK$', TWD: 'NT$', KRW: '₩', MYR: 'RM', GBP: '£', AUD: 'A$' }
+/** every currency the app offers in a form */
+export const CURRENCIES = Object.keys(CURRENCY_SIGN)
 /** Money in any currency: (130,'USD') → '$130' · (12.5,'USD') → '$12.50' · unknown code → 'XYZ 130' */
 export function formatMoney(v: number | string | null | undefined, currency = 'THB'): string {
   const n = Number(v) || 0

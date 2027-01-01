@@ -1,6 +1,7 @@
 'use client'
 
-// Open / edit a bill. One screen: who pays → lines → totals. Same form for new, copy and edit.
+// The one form of the accounting pages: bill, quotation, and papers that take the money at once (FORM_KINDS).
+// One screen: which company → who pays → lines → totals. Same form for new, copy and edit.
 
 import { useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
@@ -18,17 +19,21 @@ import { NumberInput } from '@/components/ui/number-input'
 import { PageHeader } from '@/components/ui/page-header'
 import { Textarea } from '@/components/ui/textarea'
 import { BillTotalsList } from '@/components/billing/bill-totals-list'
+import { CompanyFields, startCompany, type CompanyPick } from '@/components/billing/company-fields'
+import { paymentSavedToast } from '@/components/billing/receive-payment-dialog'
+import PaymentMethodSelector from '@/components/enrollments/payment/payment-method-selector'
+import { useDocumentPrint } from '@/hooks/useDocumentPrint'
+import { usePaymentMethods } from '@/hooks/usePaymentMethods'
 import { addDaysYmd, bangkokToday } from '@/lib/format'
-import { createBill, saveContact, updateBill } from '@/lib/billing/api'
-import { PRICE_MODE_LABELS, WHT_OPTIONS } from '@/lib/billing/labels'
+import { createBill, createPaid, createQuotation, saveContact, updateBill, updateQuotation } from '@/lib/billing/api'
+import { FORM_KINDS, PRICE_MODE_LABELS, WHT_OPTIONS } from '@/lib/billing/labels'
 import { billTotals, lineTotal, money, round2 } from '@/lib/billing/totals'
-import type { Bill, BillCompany, BillCustomer, BillInput, BillItem, BillingContact, PriceMode } from '@/lib/billing/types'
+import type { BillCustomer, BillInput, BillItem, BillingContact, CompanyOptions, FormKind, PaidKind, PriceMode } from '@/lib/billing/types'
 
-export interface BillFormOptions {
-  contacts: BillingContact[]
-  companies: BillCompany[]
-  branches: { id: string; name: string; companyId: string | null }[]
-}
+export interface BillFormOptions extends CompanyOptions { contacts: BillingContact[] }
+
+/** the saved paper being edited */
+export type FormDoc = BillInput & { id: string; revision: number; number: string | null; paidAmount?: number }
 
 const NEW_CONTACT = 'new'
 const EMPTY_CUSTOMER: BillCustomer = { name: '', taxId: '', branchLabel: 'สำนักงานใหญ่', address: '', contactName: '', phone: '', email: '' }
@@ -40,35 +45,54 @@ const onlyCustomer = (c: BillCustomer): BillCustomer => ({
   name: c.name, taxId: c.taxId || '', branchLabel: c.branchLabel || '', address: c.address || '', contactName: c.contactName || '', phone: c.phone || '', email: c.email || '',
 })
 
-function startValues(from: Bill | null, copy: boolean, options: BillFormOptions, branchId: string | null): BillInput {
+/** VAT choice that fits the company and the kind of paper */
+function fitPriceMode(mode: PriceMode, vatCompany: boolean | undefined, kind: FormKind): PriceMode {
+  const rule = FORM_KINDS[kind].vat
+  if (!vatCompany || rule === 'never') return 'none'
+  return rule === 'needed' && mode === 'none' ? 'inclusive' : mode
+}
+
+function startValues(kind: FormKind, from: BillInput | null, copy: boolean, options: CompanyOptions, branchId: string | null, companyId: string): BillInput {
   const today = bangkokToday()
+  const due = FORM_KINDS[kind].dueLabel ? addDaysYmd(today, 30) : null
   if (from) {
-    const { invoiceCompanyId, contactId, title, reference, billDate, dueDate, items, priceMode, discountAmount, whtRate, depositAmount, note } = from
-    const keep = { invoiceCompanyId, branchId: from.branchId, contactId, customer: onlyCustomer(from.customer), title, items, priceMode, discountAmount, whtRate, depositAmount, note }
-    return copy ? { ...keep, reference: '', billDate: today, dueDate: addDaysYmd(today, 30) } : { ...keep, reference, billDate, dueDate }
+    const { contactId, title, reference, billDate, dueDate, items, priceMode, discountAmount, whtRate, depositAmount, note } = from
+    const keep = {
+      invoiceCompanyId: from.invoiceCompanyId, branchId: from.branchId, contactId, customer: onlyCustomer(from.customer), title, items, priceMode,
+      discountAmount, whtRate, depositAmount, note,
+    }
+    return copy ? { ...keep, reference: '', billDate: today, dueDate: due } : { ...keep, reference, billDate, dueDate }
   }
-  const branch = options.branches.find((b) => b.id === branchId) ?? options.branches[0]
-  const company = options.companies.find((c) => c.id === branch?.companyId) ?? options.companies[0]
+  const start = startCompany(options, branchId, companyId)
+  const vat = options.companies.find((c) => c.id === start.companyId)?.vat
   return {
-    invoiceCompanyId: company?.id ?? '', branchId: branch?.id ?? '', contactId: null, customer: EMPTY_CUSTOMER, title: '', reference: '', billDate: today,
-    dueDate: addDaysYmd(today, 30), items: [EMPTY_ITEM], priceMode: company?.vat ? 'exclusive' : 'none', discountAmount: 0, whtRate: 0, depositAmount: 0, note: '',
+    invoiceCompanyId: start.companyId, branchId: start.branchId, contactId: null, customer: EMPTY_CUSTOMER, title: '', reference: '', billDate: today,
+    dueDate: due, items: [EMPTY_ITEM], priceMode: fitPriceMode('exclusive', vat, kind), discountAmount: 0, whtRate: 0, depositAmount: 0, note: '',
   }
 }
 
-export function BillForm({ options, bill, copyFrom, branchId }: {
+export function BillForm({ kind = 'bill', options: all, doc, issued = false, copyFrom, branchId, companyId = '' }: {
+  kind?: FormKind
   options: BillFormOptions
   /** editing this one */
-  bill?: Bill
-  /** new bill with this one's content */
-  copyFrom?: Bill
+  doc?: FormDoc
+  /** has a number: the company can no longer change */
+  issued?: boolean
+  /** new one with this content */
+  copyFrom?: BillInput
   branchId: string | null
+  /** company chosen on the lists */
+  companyId?: string
 }) {
+  const k = FORM_KINDS[kind]
+  const options = useMemo(() => (k.vat === 'needed' ? { ...all, companies: all.companies.filter((c) => c.vat) } : all), [all, k.vat])
+  const print = useDocumentPrint()
   const router = useRouter()
   const nextKey = useRef(0)
-  const [form, setForm] = useState<BillInput>(() => startValues(bill ?? copyFrom ?? null, !bill, options, branchId))
+  const [form, setForm] = useState<BillInput>(() => startValues(kind, doc ?? copyFrom ?? null, !doc, options, branchId, companyId))
   const [lines, setLines] = useState<Line[]>(() => form.items.map((i) => ({ ...i, key: nextKey.current++ })))
   const [contactKey, setContactKey] = useState(form.contactId ?? NEW_CONTACT)
-  const [remember, setRemember] = useState(!bill)
+  const [remember, setRemember] = useState(!doc)
   const [busy, setBusy] = useState(false)
   const [tried, setTried] = useState(false)
 
@@ -76,50 +100,55 @@ export function BillForm({ options, bill, copyFrom, branchId }: {
   const setCustomer = (patch: Partial<BillCustomer>) => setForm((f) => ({ ...f, customer: { ...f.customer, ...patch } }))
   const setLine = (key: number, patch: Partial<BillItem>) => setLines((ls) => ls.map((l) => (l.key === key ? { ...l, ...patch } : l)))
 
-  const issued = bill?.status === 'issued'
-  const paid = (bill?.paidAmount ?? 0) > 0
+  const pay = usePaymentMethods(form.branchId, true)
+  const received = doc?.paidAmount ?? 0
+  const paid = received > 0
   const company = options.companies.find((c) => c.id === form.invoiceCompanyId)
   const totals = useMemo(() => billTotals({ ...form, items: lines }), [form, lines])
 
-  const pickCompany = (id: string) => {
-    const vat = options.companies.find((c) => c.id === id)?.vat
-    set({ invoiceCompanyId: id, priceMode: !vat ? 'none' : form.priceMode === 'none' ? 'exclusive' : form.priceMode })
-  }
-  const pickBranch = (id: string) => {
-    const own = options.branches.find((b) => b.id === id)?.companyId
-    set({ branchId: id })
-    if (own && !issued) pickCompany(own)
+  const setCompany = (v: CompanyPick) => {
+    const next = options.companies.find((c) => c.id === v.companyId)
+    // leaving a company without VAT: offer VAT again
+    const mode = next?.vat && !company?.vat && form.priceMode === 'none'
+      ? options.contacts.find((c) => c.id === form.contactId)?.priceMode ?? 'exclusive' : form.priceMode
+    set({ invoiceCompanyId: v.companyId, branchId: v.branchId, priceMode: fitPriceMode(mode, next?.vat, kind) })
   }
   const pickContact = (id: string) => {
     setContactKey(id)
     const c = options.contacts.find((x) => x.id === id)
     if (!c) { set({ contactId: null, customer: EMPTY_CUSTOMER }); return }
     set({
-      contactId: c.id, customer: onlyCustomer(c), whtRate: c.whtRate, dueDate: addDaysYmd(form.billDate, c.creditDays),
-      priceMode: company?.vat ? c.priceMode : 'none',
+      contactId: c.id, customer: onlyCustomer(c), whtRate: c.whtRate,
+      ...(kind === 'bill' ? { dueDate: addDaysYmd(form.billDate, c.creditDays) } : {}),
+      priceMode: fitPriceMode(c.priceMode, company?.vat, kind),
     })
   }
 
   const errors = {
+    company: !form.invoiceCompanyId ? 'เลือกบริษัทที่ออกเอกสาร' : !form.branchId ? 'เลือกสาขา' : undefined,
+    date: k.pays && form.billDate > bangkokToday() ? 'เป็นวันในอนาคต' : undefined,
     name: !form.customer.name.trim() ? 'ใส่ชื่อลูกค้า' : undefined,
     taxId: form.customer.taxId && !/^\d{13}$/.test(form.customer.taxId) ? 'ต้องมี 13 หลัก' : undefined,
-    due: form.dueDate && form.dueDate < form.billDate ? 'อยู่ก่อนวันที่บิล' : undefined,
+    due: form.dueDate && form.dueDate < form.billDate ? `อยู่ก่อน${k.dateLabel}` : undefined,
     lines: lines.some((l) => !l.description.trim() || !(l.qty > 0)) ? 'ใส่ชื่อรายการและจำนวนให้ครบทุกบรรทัด' : undefined,
-    total: totals.total <= 0 ? 'ยอดบิลต้องมากกว่า 0' : paid && totals.total < bill!.paidAmount ? `ยอดใหม่ต่ำกว่าเงินที่รับมาแล้ว (${money(bill!.paidAmount)})` : undefined,
-    deposit: form.depositAmount > totals.total ? 'มัดจำมากกว่ายอดบิล' : undefined,
+    total: totals.total <= 0 ? 'ยอดรวมต้องมากกว่า 0' : totals.total < received ? `ยอดใหม่ต่ำกว่าเงินที่รับมาแล้ว (${money(received)})` : undefined,
+    deposit: k.pays === 'deposit' && !(form.depositAmount > 0 && form.depositAmount < totals.total) ? 'ใส่ยอดมัดจำที่น้อยกว่ายอดรวม'
+      : form.depositAmount > totals.total ? 'มัดจำมากกว่ายอดรวม' : undefined,
   }
   const shown = (e?: string) => (tried ? e : undefined)
 
   const save = async (issue: boolean) => {
     if (busy) return
     setTried(true)
-    const first = errors.name || errors.taxId || errors.due || errors.lines || errors.deposit || (issue || issued ? errors.total : undefined)
+    const first = errors.company || errors.name || errors.taxId || errors.date || errors.due || errors.lines || (issue || issued ? errors.total : undefined) || errors.deposit
     if (first) { toast.error(first); return }
     setBusy(true)
     try {
       let contactId = form.contactId
       if (remember && !paid) {
-        const creditDays = form.dueDate ? Math.round((Date.parse(form.dueDate) - Date.parse(form.billDate)) / 86_400_000) : 30
+        const known = options.contacts.find((c) => c.id === contactId)
+        // only a bill says how long this customer may take to pay
+        const creditDays = kind !== 'bill' ? known?.creditDays ?? 30 : form.dueDate ? Math.round((Date.parse(form.dueDate) - Date.parse(form.billDate)) / 86_400_000) : 30
         contactId = (await saveContact({
           ...form.customer, id: contactId ?? undefined, creditDays: Math.min(365, Math.max(0, creditDays)), priceMode: form.priceMode, whtRate: form.whtRate,
         })).id
@@ -128,9 +157,19 @@ export function BillForm({ options, bill, copyFrom, branchId }: {
       const payload: BillInput = {
         ...form, contactId, items: lines.map(({ description, qty, unit, unitPrice }) => ({ description: description.trim(), qty, unit, unitPrice })),
       }
-      const saved = bill ? await updateBill(bill.id, bill.revision, payload, issue) : await createBill(payload, issue)
-      toast.success(issue ? 'ออกบิลแล้ว' : issued ? 'บันทึกการแก้ไขแล้ว' : 'บันทึกร่างแล้ว')
-      router.replace(`/billing/${saved.id}`)
+      if (k.pays) {
+        const made = await createPaid(payload, { kind: kind as PaidKind, method: pay.method })
+        paymentSavedToast(made, print.printPapers)
+        router.replace(`/billing/${made.id}`)
+      } else if (kind === 'quotation') {
+        const saved = doc ? await updateQuotation(doc.id, doc.revision, payload) : await createQuotation(payload)
+        toast.success(`บันทึกใบเสนอราคา ${saved.number} แล้ว`)
+        router.replace(`/billing/quotations/${saved.id}`)
+      } else {
+        const saved = doc ? await updateBill(doc.id, doc.revision, payload, issue) : await createBill(payload, issue)
+        toast.success(issue ? 'ออกบิลแล้ว' : issued ? 'บันทึกการแก้ไขแล้ว' : 'บันทึกร่างแล้ว')
+        router.replace(`/billing/${saved.id}`)
+      }
     } catch (e) {
       toast.error(e instanceof Error ? e.message : 'บันทึกไม่สำเร็จ')
       setBusy(false)
@@ -139,15 +178,26 @@ export function BillForm({ options, bill, copyFrom, branchId }: {
 
   return (
     <div className="mx-auto max-w-5xl space-y-4">
-      <PageHeader title={bill ? `แก้ไขบิล ${bill.billNumber ?? '(ร่าง)'}` : 'เปิดบิล'} backHref={bill ? `/billing/${bill.id}` : '/billing'} className="mb-0" />
+      <PageHeader title={doc ? `แก้ไข${k.noun} ${doc.number ?? '(ร่าง)'}` : k.title} backHref={doc ? `${k.back}/${doc.id}` : k.back} className="mb-0" />
 
       {paid && (
-        <Notice tone="amber" title={`บิลนี้รับเงินมาแล้ว ${money(bill!.paidAmount)} บาท`}>
+        <Notice tone="amber" title={`บิลนี้รับเงินมาแล้ว ${money(received)} บาท`}>
           แก้รายการและยอดได้ แต่เปลี่ยนลูกค้า สาขา หรือแบบ VAT ไม่ได้ เพราะออกใบกำกับหรือใบเสร็จไปแล้ว
         </Notice>
       )}
 
+      {k.vat === 'needed' && !options.companies.length && (
+        <Notice tone="amber" title="ยังไม่มีบริษัทที่จด VAT">บริษัทที่ไม่ได้จด VAT ออกใบกำกับภาษีไม่ได้ ให้ออกใบเสร็จรับเงินแทน</Notice>
+      )}
+
       <FormSheet>
+        <FormSection title="บริษัทที่ออกเอกสาร">
+          <FieldGrid>
+            <CompanyFields options={options} value={{ companyId: form.invoiceCompanyId, branchId: form.branchId }} onChange={setCompany} label="ออกในนาม"
+              companyLocked={issued || paid} branchLocked={paid} tried={tried} />
+          </FieldGrid>
+        </FormSection>
+
         <FormSection title="ลูกค้า">
           <FieldGrid>
             <Field label="เลือกลูกค้า" span="full">
@@ -161,7 +211,7 @@ export function BillForm({ options, bill, copyFrom, branchId }: {
                 ]}
               />
             </Field>
-            <Field label="ชื่อบนบิล" required error={shown(errors.name)} span="full">
+            <Field label="ชื่อบนเอกสาร" required error={shown(errors.name)} span="full">
               <Input value={form.customer.name} onChange={(e) => setCustomer({ name: e.target.value })} disabled={paid} placeholder="ชื่อโรงเรียน บริษัท หรือบุคคล" />
             </Field>
             <Field label="เลขประจำตัวผู้เสียภาษี" error={errors.taxId && (tried || (form.customer.taxId?.length ?? 0) >= 13) ? errors.taxId : undefined}>
@@ -189,24 +239,20 @@ export function BillForm({ options, bill, copyFrom, branchId }: {
           )}
         </FormSection>
 
-        <FormSection title="ข้อมูลบิล">
+        <FormSection title="ข้อมูลเอกสาร">
           <FieldGrid>
-            <Field label="สาขา" required>
-              <FormSelect value={form.branchId} onValueChange={pickBranch} disabled={paid} options={options.branches.map((b) => ({ value: b.id, label: b.name }))} />
-            </Field>
-            <Field label="ออกในนาม" required hint={company ? (company.vat ? 'จดทะเบียน VAT' : 'ไม่ได้จด VAT') : undefined}>
-              <FormSelect value={form.invoiceCompanyId} onValueChange={pickCompany} disabled={issued} options={options.companies.map((c) => ({ value: c.id, label: c.name }))} />
-            </Field>
-            <Field label="วันที่บิล" required>
+            <Field label={k.dateLabel} required error={errors.date}>
               <DateRangePicker mode="single" value={form.billDate} onChange={(d) => d && set({ billDate: d })} />
             </Field>
-            <Field label="ครบกำหนดชำระ" error={errors.due}>
-              <DateRangePicker mode="single" value={form.dueDate ?? undefined} onChange={(d) => set({ dueDate: d ?? null })} placeholder="ไม่กำหนด" />
-            </Field>
+            {k.dueLabel && (
+              <Field label={k.dueLabel} error={errors.due}>
+                <DateRangePicker mode="single" value={form.dueDate ?? undefined} onChange={(d) => set({ dueDate: d ?? null })} placeholder="ไม่กำหนด" />
+              </Field>
+            )}
             <Field label="เรื่อง" hint="เช่น ค่าสอน Robotics เดือนมกราคม">
               <Input value={form.title} onChange={(e) => set({ title: e.target.value })} maxLength={200} />
             </Field>
-            <Field label="เลขอ้างอิงของลูกค้า" hint="เลขใบสั่งซื้อหรือใบเสนอราคา ถ้ามี">
+            <Field label="เลขอ้างอิงของลูกค้า" hint="เลขใบสั่งซื้อหรือเลขอ้างอิงอื่น ถ้ามี">
               <Input value={form.reference} onChange={(e) => set({ reference: e.target.value })} maxLength={100} />
             </Field>
           </FieldGrid>
@@ -240,8 +286,8 @@ export function BillForm({ options, bill, copyFrom, branchId }: {
           <div className="grid gap-6 lg:grid-cols-2">
             <FieldGrid>
               <Field label="VAT">
-                <FormSelect value={form.priceMode} onValueChange={(v) => set({ priceMode: v as PriceMode })} disabled={paid || !company?.vat}
-                  options={(Object.keys(PRICE_MODE_LABELS) as PriceMode[]).map((v) => ({ value: v, label: PRICE_MODE_LABELS[v] }))} />
+                <FormSelect value={form.priceMode} onValueChange={(v) => set({ priceMode: v as PriceMode })} disabled={paid || !company?.vat || k.vat === 'never'}
+                  options={(Object.keys(PRICE_MODE_LABELS) as PriceMode[]).filter((v) => k.vat !== 'needed' || v !== 'none').map((v) => ({ value: v, label: PRICE_MODE_LABELS[v] }))} />
               </Field>
               <Field label="ส่วนลด">
                 <CurrencyInput value={form.discountAmount || null} onValueChange={(n) => set({ discountAmount: n ?? 0 })} decimals={2} min={0} placeholder="0" />
@@ -249,32 +295,42 @@ export function BillForm({ options, bill, copyFrom, branchId }: {
               <Field label="ลูกค้าหัก ณ ที่จ่าย">
                 <FormSelect value={String(form.whtRate)} onValueChange={(v) => set({ whtRate: Number(v) })} options={WHT_OPTIONS} />
               </Field>
-              <Field label="มัดจำก่อนเริ่มงาน" error={errors.deposit}>
-                <CurrencyInput value={form.depositAmount || null} onValueChange={(n) => set({ depositAmount: n ?? 0 })} decimals={2} min={0} placeholder="ไม่มี" />
-                {totals.total > 0 && (
-                  <div className="flex gap-2 pt-1">
-                    {[30, 50].map((p) => (
-                      <Button key={p} type="button" variant="outline" size="sm" onClick={() => set({ depositAmount: round2((totals.total * p) / 100) })}>{p}%</Button>
-                    ))}
-                  </div>
-                )}
-              </Field>
-              <Field label="หมายเหตุบนบิล" span="full">
+              {k.depositLabel && (
+                <Field label={k.depositLabel} required={k.pays === 'deposit'} error={k.pays === 'deposit' && !form.depositAmount ? shown(errors.deposit) : errors.deposit}>
+                  <CurrencyInput value={form.depositAmount || null} onValueChange={(n) => set({ depositAmount: n ?? 0 })} decimals={2} min={0} placeholder={k.pays ? '0' : 'ไม่มี'} />
+                  {totals.total > 0 && (
+                    <div className="flex gap-2 pt-1">
+                      {[30, 50].map((p) => (
+                        <Button key={p} type="button" variant="outline" size="sm" onClick={() => set({ depositAmount: round2((totals.total * p) / 100) })}>{p}%</Button>
+                      ))}
+                    </div>
+                  )}
+                </Field>
+              )}
+              <Field label="หมายเหตุบนเอกสาร" span="full">
                 <Textarea value={form.note} onChange={(e) => set({ note: e.target.value })} rows={3} maxLength={2000} />
               </Field>
             </FieldGrid>
             <BillTotalsList totals={totals} priceMode={form.priceMode} whtRate={form.whtRate} error={shown(errors.total)} />
           </div>
         </FormSection>
+
+        {k.pays && (
+          <FormSection title="การรับเงิน" description={`รับเงิน ${money(k.pays === 'deposit' ? form.depositAmount : totals.total)} บาท แล้วออกเอกสารทันที`}>
+            <PaymentMethodSelector selectedMethod={pay.method} onMethodChange={pay.setMethod} paymentSettings={pay.settings} />
+          </FormSection>
+        )}
       </FormSheet>
 
       <FormActions>
-        {issued ? (
+        {k.pays || kind === 'quotation' ? (
+          <Button onClick={() => save(true)} disabled={busy}>{busy ? 'กำลังบันทึก...' : k.submit}</Button>
+        ) : issued ? (
           <Button onClick={() => save(false)} disabled={busy}>บันทึกการแก้ไข</Button>
         ) : (
           <>
             <Button variant="outline" onClick={() => save(false)} disabled={busy}>บันทึกร่าง</Button>
-            <Button onClick={() => save(true)} disabled={busy}>{busy ? 'กำลังบันทึก...' : 'ออกบิล'}</Button>
+            <Button onClick={() => save(true)} disabled={busy}>{busy ? 'กำลังบันทึก...' : k.submit}</Button>
           </>
         )}
       </FormActions>

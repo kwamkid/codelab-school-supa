@@ -26,7 +26,7 @@
 ### jobs/doing/
 | File | KB | Sections | About |
 |---|---|---|---|
-| [billing.md](jobs/doing/billing.md) | 2 | 2 | - [x] Login page + motion/central UI pass: 267c9a2 on main, not pushed |
+| [billing.md](jobs/doing/billing.md) | 3 | 2 | - [x] Login page + motion/central UI pass: 267c9a2 on main, not pushed |
 | [childrens-day-2570.md](jobs/doing/childrens-day-2570.md) | 3 | 2 | Page https://app.codelabthailand.com/marketing/plans/childrens-day-2570 (data `lib/marketing/plans.ts`). Decis |
 | [loopbook.md](jobs/doing/loopbook.md) | 8 | 3 | Repo `~/Projects/codelab/loopbook` → github codelabthailand/loopbook-codelab → loopbook.codelabthailand.com. D |
 | [vex-iq-national-pages.md](jobs/doing/vex-iq-national-pages.md) | 2 | 2 | Static pages in `public/` (no login needed) for the 2999Z / VEX IQ class before Thailand VEX IQ National (23–2 |

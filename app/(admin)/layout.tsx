@@ -49,7 +49,7 @@ import { NavCountsProvider } from '@/contexts/NavCountsContext';
 import { AppMenuProvider } from '@/contexts/AppMenuContext';
 import { AppHead } from '@/components/layout/app-head';
 import { PageSlide } from '@/components/layout/page-slide';
-import { buildNavigation, filterNavigation, menuHrefs, type NavigationItem } from '@/components/layout/app-menu';
+import { buildNavigation, filterNavigation, menuHrefs, sidebarOfSet, type NavigationItem } from '@/components/layout/app-menu';
 import { AppTabBar } from '@/components/layout/app-tab-bar';
 import { PullToRefresh } from '@/components/layout/pull-to-refresh';
 import { useAppBack } from '@/hooks/useAppBack';
@@ -65,10 +65,12 @@ interface MenuLinkProps {
   children: ReactNode;
   className?: string;
   onClick?: () => void;
+  /** runs instead of going to href */
+  stay?: () => void;
 }
 
 // Custom Link component with loading
-const MenuLink = ({ href, children, className, onClick }: MenuLinkProps) => {
+const MenuLink = ({ href, children, className, onClick, stay }: MenuLinkProps) => {
   const [isLoading, setIsLoading] = useState(false);
   const router = useRouter();
   const pathname = usePathname();
@@ -78,6 +80,7 @@ const MenuLink = ({ href, children, className, onClick }: MenuLinkProps) => {
     if (e.ctrlKey || e.metaKey || e.button === 1) return;
 
     e.preventDefault();
+    if (stay) { stay(); return; }
 
     // ถ้ากำลังอยู่ที่หน้าเดิมอยู่แล้ว ไม่ต้องทำอะไร
     if (pathname === href) {
@@ -142,6 +145,8 @@ function AdminLayoutContent({ children }: { children: ReactNode }) {
   const sidebarCollapsed = wantsWidth ? !railOpened : railSaved;
   const setSidebarCollapsed = (collapsed: boolean) => (wantsWidth ? setRailOpened(!collapsed) : setRailSaved(collapsed));
   const [expandedItems, setExpandedItems] = useState<string[]>([]);
+  // on a page of an ownSidebar set the sidebar shows that set; "เมนูหลัก" goes back to the full menu until the next page
+  const [wholeMenuAt, setWholeMenuAt] = useState<string | null>(null);
   const [navigating, setNavigating] = useState(false);
   
   // Makeup badge state
@@ -426,7 +431,7 @@ function AdminLayoutContent({ children }: { children: ReactNode }) {
   useEffect(() => {
     const expandedMenus = filteredNavigation
       .filter(item => 
-        item.subItems?.some(sub => sub.href && pathname.startsWith(sub.href))
+        !item.ownSidebar && item.subItems?.some(sub => sub.href && pathname.startsWith(sub.href))
       )
       .map(item => item.name);
     setExpandedItems(expandedMenus);
@@ -532,6 +537,13 @@ function AdminLayoutContent({ children }: { children: ReactNode }) {
     return item.subItems?.some((sub) => sub.href && isActive(sub.href));
   };
 
+  const currentSet = filteredNavigation.find((item) => item.ownSidebar && isSubItemActive(item));
+  const openSet = wholeMenuAt === pathname ? undefined : currentSet;
+  // in the full menu a set is one plain row that opens its first page
+  const sidebarItems = openSet
+    ? sidebarOfSet(openSet)
+    : filteredNavigation.map((item) => (item.ownSidebar ? { ...item, href: item.subItems?.[0]?.href, subItems: undefined } : item));
+  const isItemActive = (item: NavigationItem) => (item.ownSidebar ? item.name === currentSet?.name : !!item.href && isActive(item.href));
 
   return (
     <div className="app-shell overflow-hidden bg-background" data-tabbar={isTopLevel} data-look={phoneTitle ? 'app' : undefined}>
@@ -597,7 +609,15 @@ function AdminLayoutContent({ children }: { children: ReactNode }) {
 
             {/* Navigation */}
             <nav className="flex-1 overflow-y-auto px-4 py-6">
-              {filteredNavigation.map((item) => {
+              {openSet && (
+                <Tooltip label={sidebarCollapsed ? 'เมนูหลัก' : ''} side="right">
+                  <Button variant="bare" onClick={() => setWholeMenuAt(pathname)} className={cn('w-full justify-start px-3 text-[#6b5f5a] hover:text-foreground dark:text-foreground/80', sidebarCollapsed && 'justify-center')}>
+                    <ArrowLeft className="h-5 w-5" />
+                    <span className={cn(sidebarCollapsed && 'hidden')}>เมนูหลัก</span>
+                  </Button>
+                </Tooltip>
+              )}
+              {sidebarItems.map((item) => {
                 const ItemIcon = item.icon;
 
                 return (
@@ -688,10 +708,11 @@ function AdminLayoutContent({ children }: { children: ReactNode }) {
                         className={cn(
                           'relative flex items-center rounded-lg px-3 py-2 text-[15px] font-medium transition-colors',
                           sidebarCollapsed && 'lg:justify-center',
-                          isActive(item.href)
+                          isItemActive(item)
                             ? 'bg-[#ef443a] text-white font-semibold'
                             : 'text-[#6b5f5a] hover:bg-[#f3ede9] dark:text-foreground/80 dark:hover:bg-muted'
                         )}
+                        stay={item.ownSidebar && item.name === currentSet?.name ? () => setWholeMenuAt(null) : undefined}
                         onClick={() => {
                           setNavigating(true);
                         }}
@@ -701,7 +722,7 @@ function AdminLayoutContent({ children }: { children: ReactNode }) {
                             {ItemIcon && (
                               <ItemIcon
                                 className={cn('mr-3 h-5 w-5', sidebarCollapsed && 'lg:mr-0',
-                                  isActive(item.href) ? 'text-white' : (item.iconColor || 'text-[#6b5f5a] dark:text-muted-foreground'))}
+                                  isItemActive(item) ? 'text-white' : (item.iconColor || 'text-[#6b5f5a] dark:text-muted-foreground'))}
                               />
                             )}
                             <span className={cn(sidebarCollapsed && 'lg:hidden')}>{item.name}</span>
@@ -709,7 +730,7 @@ function AdminLayoutContent({ children }: { children: ReactNode }) {
                           {item.badge && (
                             <span
                               className={cn('ml-auto inline-flex items-center justify-center h-5 min-w-[20px] px-1.5 text-xs font-bold rounded-full', sidebarCollapsed && 'lg:hidden',
-                                isActive(item.href) ? 'text-[#ef443a] bg-white' : 'text-white bg-[#ef443a]')}
+                                isItemActive(item) ? 'text-[#ef443a] bg-white' : 'text-white bg-[#ef443a]')}
                             >
                               {item.badge}
                             </span>

@@ -4,8 +4,8 @@
 
 import { useCallback, useState } from 'react'
 import { toast } from 'sonner'
-import { printBill, printDocuments } from '@/components/invoices/document-data'
-import type { BillDetail, DocumentKind } from '@/lib/billing/types'
+import { printBill, printDocuments, printQuotation } from '@/components/invoices/document-data'
+import type { BillDetail, DocumentKind, QuotationDetail } from '@/lib/billing/types'
 
 export function useDocumentPrint() {
   const [printing, setPrinting] = useState(false)
@@ -23,6 +23,7 @@ export function useDocumentPrint() {
     printing,
     printPapers,
     printBill: useCallback((detail: BillDetail) => run(() => printBill(detail)), [run]),
+    printQuotation: useCallback((detail: QuotationDetail) => run(() => printQuotation(detail)), [run]),
     printReceipt: useCallback((id: string) => printPapers('receipt', [id]), [printPapers]),
     printCreditNote: useCallback((id: string) => printPapers('credit-note', [id]), [printPapers]),
     printRefundNote: useCallback((id: string) => printPapers('refund-note', [id]), [printPapers]),

@@ -15,7 +15,7 @@ function EditBill() {
   const { data: detail, loading: b } = useAdminJson<BillDetail>(`/api/admin/billing/bills/${id}`)
   if ((a && !options) || (b && !detail)) return <PageLoading />
   if (!options || !detail || detail.bill.status === 'void') return <EmptyState icon={FileX} title="แก้บิลนี้ไม่ได้" description="บิลถูกยกเลิกแล้วหรือไม่พบข้อมูล" />
-  return <BillForm options={options} bill={detail.bill} branchId={detail.bill.branchId} />
+  return <BillForm options={options} doc={{ ...detail.bill, number: detail.bill.billNumber }} issued={detail.bill.status === 'issued'} branchId={detail.bill.branchId} />
 }
 
 export default function Page() {

@@ -108,5 +108,10 @@ Limits: leave only up to the day before · the 3D builder is for children in a V
 
 ## Bills and receiving money `/billing` — 2027-01-01
 - One list of everything to collect: bills to schools/companies + courses with a balance. Open a bill (customer remembered, lines, discount, VAT on top/included/none, tax withheld 1-5%, deposit), save as draft or issue, edit, copy last month's, cancel with a reason, print bill. Receive money (deposit, half, all) saves the payment and issues its tax invoice/receipt in one step; cancelling voids the paper in the same month, later months get a credit note. Full history per bill. Super admin + branch admin (own branches).
-- `/billing/documents` replaces the 4 accounting pages (old addresses redirect): tax invoices, receipts, credit notes, refund notes, print many at once.
-- Limits: no quotation, no e-mail sending, no recurring bills (copy instead).
+- Accounting has its own side menu: bills, quotations, one page per paper (`/billing/documents/<kind>`: tax invoice, receipt, deposit, credit note, refund note; print many at once), overseas transfers, issuing companies. Old addresses redirect.
+- Quotations `/billing/quotations`: create, edit, print, mark accepted or rejected, turn into a bill in one press.
+- "New" button on tax invoice, receipt and deposit pages: takes the money and issues the paper at once. Credit and refund notes are made from an existing paper only.
+- The issuing company is chosen on every form; staff see the companies of the branches they have rights to.
+- Deposits get their own paper (deposit receipt, with tax invoice when VAT applies).
+- Competition trips: a confirmed slip issues the family's receipt; the trip page and `/billing/payouts` record transfers to organisers and hotels abroad (currency, rate, fee, proof file) and what is left of the trip money.
+- Limits: transfers are recorded, not sent; no e-mail sending; no recurring bills (copy instead); no refund paper for trips.
