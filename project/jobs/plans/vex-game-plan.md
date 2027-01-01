@@ -1,5 +1,7 @@
 # VEX robot game: the whole plan (1 Jan 2027, owner OK 1 Jan 2027: "do it about like this")
 
+> **Moved 1 Jan 2027**: the builder and the game now live in their own repo `~/Projects/codelab/vex-builder` (owner: vexbuilder.codelabthailand.com, separate data, Google sign-in, admins first, Cloudflare for rooms). The plan goes on there in `project/game-plan.md` + `project/move.md`; this file is history. `/3d` and `/vexteam/builder` stay untouched here until the move is finished.
+
 Stats and formulas: [vex-robot-stats-game.md](vex-robot-stats-game.md). Map 1: [vex-game-1-race.md](vex-game-1-race.md). Rules for the code as it stands: `.claude/rules/vex-parts.md`.
 
 ## Owner's words (1 Jan 2027)
