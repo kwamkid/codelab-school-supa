@@ -141,7 +141,7 @@ export default function SubjectMaterialsPage() {
           {filteredMaterials.map((material) => (
             <Card
               key={material.id}
-              className="hover:shadow-md transition-all duration-200 cursor-pointer"
+              className="hover:shadow-md transition cursor-pointer"
               onClick={() => router.push(`/teaching/slides/${subjectId}/${material.id}`)}
             >
               <CardContent className="p-4">
@@ -180,12 +180,12 @@ export default function SubjectMaterialsPage() {
                         {material.tags && material.tags.length > 0 && (
                           <div className="flex gap-1">
                             {material.tags.slice(0, 2).map(tag => (
-                              <Badge key={tag} variant="outline" className="text-xs">
+                              <Badge key={tag} variant="outline" className="text-sm">
                                 {tag}
                               </Badge>
                             ))}
                             {material.tags.length > 2 && (
-                              <span className="text-xs text-gray-400">
+                              <span className="text-sm text-gray-400">
                                 +{material.tags.length - 2}
                               </span>
                             )}

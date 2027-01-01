@@ -4,6 +4,7 @@
 // gradient: 'indigo' | 'blue' | 'violet' | 'cyan' | 'amber' | 'emerald' | 'rose'
 
 import type { LucideIcon } from 'lucide-react'
+import { CountUp } from '@kwamkid/ui/motion'
 import { cn } from '@/lib/utils'
 
 const GRADIENTS = {
@@ -34,7 +35,7 @@ export function KpiCard({ icon: Icon, label, value, sub, gradient = 'indigo', cl
         <Icon className="h-4 w-4 shrink-0" />
         <span className="truncate">{label}</span>
       </div>
-      <div className="num text-2xl xl:text-3xl font-bold mt-1 whitespace-nowrap truncate">{value}</div>
+      <div className="num text-2xl xl:text-3xl font-bold mt-1 whitespace-nowrap truncate"><CountUp value={value} /></div>
       {sub != null && <div className="num text-white/85 mt-1 truncate">{sub}</div>}
     </div>
   )

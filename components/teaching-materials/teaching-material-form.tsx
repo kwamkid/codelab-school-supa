@@ -13,6 +13,7 @@ import {
 import { isValidSlideUrl } from '@/lib/utils/canva';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { NumberInput } from '@/components/ui/number-input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -342,14 +343,14 @@ export default function TeachingMaterialForm({
                             <div className="flex items-start gap-2">
                               <Badge
                                 variant={mat.sessionNumber === formData.sessionNumber && mat.id !== material?.id ? "outline" : "secondary"}
-                                className={mat.sessionNumber === formData.sessionNumber && mat.id !== material?.id ? "text-amber-600 border-amber-600" : "text-xs shrink-0"}
+                                className={mat.sessionNumber === formData.sessionNumber && mat.id !== material?.id ? "text-amber-600 border-amber-600" : "text-sm shrink-0"}
                               >
                                 {mat.sessionNumber}
                               </Badge>
                               <div className="flex-1 min-w-0">
                                 <p className="font-medium truncate">{mat.title}</p>
                                 {mat.id === material?.id && (
-                                  <p className="text-xs text-blue-600">กำลังแก้ไข</p>
+                                  <p className="text-sm text-blue-600">กำลังแก้ไข</p>
                                 )}
                               </div>
                             </div>
@@ -368,14 +369,13 @@ export default function TeachingMaterialForm({
                 <Label htmlFor="sessionNumber">ครั้งที่ *</Label>
                 <div className="space-y-1">
                   <div className="relative">
-                    <Input
+                    <NumberInput
                       id="sessionNumber"
-                      type="number"
-                      min="1"
+                      min={1}
                       value={formData.sessionNumber}
-                      onChange={(e) => setFormData({ 
+                      onValueChange={(n) => setFormData({ 
                         ...formData, 
-                        sessionNumber: parseInt(e.target.value) || 1 
+                        sessionNumber: n || 1 
                       })}
                       required
                       className={`w-full ${duplicateCheck.isDuplicate ? 'border-red-500 pr-8' : ''}`}
@@ -393,7 +393,7 @@ export default function TeachingMaterialForm({
                   </div>
                   {duplicateCheck.isDuplicate && (
                     <div className="bg-red-50 border border-red-200 rounded px-2 py-1">
-                      <p className="text-xs text-red-600">
+                      <p className="text-sm text-red-600">
                         ครั้งที่ {formData.sessionNumber} มีอยู่แล้ว: 
                         <span className="font-medium ml-1">{duplicateCheck.duplicateTitle}</span>
                       </p>
@@ -416,7 +416,7 @@ export default function TeachingMaterialForm({
                   className={errors.title ? 'border-red-500 focus-visible:ring-red-500' : ''}
                 />
                 {errors.title && (
-                  <p className="text-xs text-red-600">{errors.title}</p>
+                  <p className="text-sm text-red-600">{errors.title}</p>
                 )}
               </div>
             </div>
@@ -470,9 +470,9 @@ export default function TeachingMaterialForm({
                 </Button>
               </div>
               {errors.canvaUrl && (
-                <p className="text-xs text-red-600">{errors.canvaUrl}</p>
+                <p className="text-sm text-red-600">{errors.canvaUrl}</p>
               )}
-              <div className="text-xs text-gray-500 space-y-1">
+              <div className="text-sm text-gray-500 space-y-1">
                 <p>รองรับ: Canva (ลิงก์เต็มหรือ canva.link), Google Slides, PowerPoint Online</p>
                 <p>วิธีการ: เปิดสไลด์ → คลิก Share → Copy link (ต้องตั้งเป็น "Anyone with the link")</p>
               </div>
@@ -516,9 +516,9 @@ export default function TeachingMaterialForm({
                 </div>
               ))}
               {errors.objectives ? (
-                <p className="text-xs text-red-600">{errors.objectives}</p>
+                <p className="text-sm text-red-600">{errors.objectives}</p>
               ) : (
-                <p className="text-xs text-gray-500">กด Enter เพื่อเพิ่มรายการใหม่</p>
+                <p className="text-sm text-gray-500">กด Enter เพื่อเพิ่มรายการใหม่</p>
               )}
             </CardContent>
           </Card>
@@ -552,7 +552,7 @@ export default function TeachingMaterialForm({
                   )}
                 </div>
               ))}
-              <p className="text-xs text-gray-500">กด Enter เพื่อเพิ่มรายการใหม่</p>
+              <p className="text-sm text-gray-500">กด Enter เพื่อเพิ่มรายการใหม่</p>
             </CardContent>
           </Card>
         </div>
@@ -588,7 +588,7 @@ export default function TeachingMaterialForm({
                   )}
                 </div>
               ))}
-              <p className="text-xs text-gray-500">กด Enter เพื่อเพิ่มรายการใหม่</p>
+              <p className="text-sm text-gray-500">กด Enter เพื่อเพิ่มรายการใหม่</p>
             </CardContent>
           </Card>
 
@@ -627,7 +627,7 @@ export default function TeachingMaterialForm({
                     className="text-sm font-normal cursor-pointer"
                   >
                     {tag.label}
-                    <span className="text-xs text-gray-500 ml-1">({tag.tooltip})</span>
+                    <span className="text-sm text-gray-500 ml-1">({tag.tooltip})</span>
                   </Label>
                 </div></Tooltip>
               ))}

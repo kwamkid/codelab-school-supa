@@ -300,7 +300,7 @@ export default function StudentReportPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-xl sm:text-3xl font-bold flex items-center gap-2">
+          <h1 className="page-header-title flex items-center gap-2">
             <Users className="w-8 h-8" />
             รายงานนักเรียน
           </h1>
@@ -348,7 +348,7 @@ export default function StudentReportPage() {
               </CardHeader>
               <CardContent>
                 <div className="text-2xl font-bold text-green-600">{stats.active.toLocaleString()}</div>
-                <p className="text-xs text-muted-foreground mt-1">
+                <p className="text-sm text-muted-foreground mt-1">
                   {stats.total > 0 ? `${Math.round((stats.active / stats.total) * 100)}%` : '0%'}
                 </p>
               </CardContent>
@@ -360,7 +360,7 @@ export default function StudentReportPage() {
               </CardHeader>
               <CardContent>
                 <div className="text-2xl font-bold text-blue-600">{stats.byGender.male.toLocaleString()}</div>
-                <p className="text-xs text-muted-foreground mt-1">
+                <p className="text-sm text-muted-foreground mt-1">
                   {stats.total > 0 ? `${Math.round((stats.byGender.male / stats.total) * 100)}%` : '0%'}
                 </p>
               </CardContent>
@@ -372,7 +372,7 @@ export default function StudentReportPage() {
               </CardHeader>
               <CardContent>
                 <div className="text-2xl font-bold text-pink-600">{stats.byGender.female.toLocaleString()}</div>
-                <p className="text-xs text-muted-foreground mt-1">
+                <p className="text-sm text-muted-foreground mt-1">
                   {stats.total > 0 ? `${Math.round((stats.byGender.female / stats.total) * 100)}%` : '0%'}
                 </p>
               </CardContent>
@@ -401,7 +401,7 @@ export default function StudentReportPage() {
                           </span></Tooltip>
                           <div className="flex-1 bg-gray-100 rounded-full h-5 overflow-hidden">
                             <div
-                              className="bg-purple-500 h-full rounded-full transition-all"
+                              className="bg-purple-500 h-full rounded-full transition-[width]"
                               style={{ width: `${(branch.count / maxCount) * 100}%` }}
                             />
                           </div>
@@ -439,7 +439,7 @@ export default function StudentReportPage() {
                         return (
                           <div key={grade.gradeLevel}>
                             {showCategory && (
-                              <div className="text-xs font-medium text-muted-foreground mt-3 mb-1 first:mt-0">
+                              <div className="text-sm font-medium text-muted-foreground mt-3 mb-1 first:mt-0">
                                 {grade.category}
                               </div>
                             )}
@@ -447,7 +447,7 @@ export default function StudentReportPage() {
                               <span className="text-sm w-20 shrink-0">{grade.gradeLevel}</span>
                               <div className="flex-1 bg-gray-100 rounded-full h-5 overflow-hidden">
                                 <div
-                                  className="bg-blue-500 h-full rounded-full transition-all"
+                                  className="bg-blue-500 h-full rounded-full transition-[width]"
                                   style={{ width: `${(grade.count / maxCount) * 100}%` }}
                                 />
                               </div>
@@ -488,7 +488,7 @@ export default function StudentReportPage() {
                           </span></Tooltip>
                           <div className="w-24 bg-gray-100 rounded-full h-5 overflow-hidden shrink-0">
                             <div
-                              className="bg-green-500 h-full rounded-full transition-all"
+                              className="bg-green-500 h-full rounded-full transition-[width]"
                               style={{ width: `${(school.count / maxCount) * 100}%` }}
                             />
                           </div>
@@ -579,7 +579,7 @@ export default function StudentReportPage() {
             <div className="flex items-center justify-between p-3 bg-yellow-50 border border-yellow-200 rounded-lg">
               <div className="text-sm max-lg:text-base">
                 <p className="font-medium">Normalize ข้อมูลทั้งหมด</p>
-                <p className="text-muted-foreground text-xs max-lg:text-sm">ตัดคำนำหน้า โรงเรียน/รร. อัตโนมัติ</p>
+                <p className="text-muted-foreground text-sm max-lg:text-sm">ตัดคำนำหน้า โรงเรียน/รร. อัตโนมัติ</p>
               </div>
               <Button
                 variant="outline"
@@ -616,7 +616,7 @@ export default function StudentReportPage() {
                     onCheckedChange={() => toggleSchoolSelection(school.name)}
                   />
                   <span className="flex-1 text-sm max-lg:text-base">{school.name}</span>
-                  <Badge variant="secondary" className="text-xs max-lg:text-sm">{school.count}</Badge>
+                  <Badge variant="secondary" className="text-sm max-lg:text-sm">{school.count}</Badge>
                 </label>
               ))}
               {filteredMergeSchools.length === 0 && (
@@ -630,7 +630,7 @@ export default function StudentReportPage() {
 
             {/* Selected count */}
             {selectedSchools.size > 0 && (
-              <p className="text-xs text-muted-foreground max-lg:text-sm">
+              <p className="text-sm text-muted-foreground max-lg:text-sm">
                 เลือกแล้ว {selectedSchools.size} รายการ
               </p>
             )}

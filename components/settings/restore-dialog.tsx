@@ -457,7 +457,7 @@ export default function RestoreDialog({
                   className="h-2"
                 />
                 {currentTable && (
-                  <p className="text-xs text-gray-500">
+                  <p className="text-sm text-gray-500">
                     {TABLE_DISPLAY_NAMES[currentTable] || currentTable}
                   </p>
                 )}
@@ -469,7 +469,7 @@ export default function RestoreDialog({
 
               <Alert>
                 <Info className="h-4 w-4" />
-                <AlertDescription className="text-xs">
+                <AlertDescription className="text-sm">
                   ห้ามปิดหน้าต่างนี้ระหว่างกำลัง Restore
                 </AlertDescription>
               </Alert>
@@ -544,7 +544,7 @@ export default function RestoreDialog({
                   <h4 className="text-sm font-medium text-red-600">Errors:</h4>
                   <div className="bg-red-50 rounded p-2 max-h-32 overflow-y-auto">
                     {result.errors.map((err, i) => (
-                      <p key={i} className="text-xs text-red-700">{err}</p>
+                      <p key={i} className="text-sm text-red-700">{err}</p>
                     ))}
                   </div>
                 </div>

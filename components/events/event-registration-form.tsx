@@ -767,7 +767,7 @@ export function EventRegistrationForm({ eventId, submit }: EventRegistrationForm
                         href={mapUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 text-xs bg-orange-50 text-orange-600 px-2 py-0.5 rounded-full hover:bg-orange-100 transition"
+                        className="inline-flex items-center gap-1 text-sm bg-orange-50 text-orange-600 px-2 py-0.5 rounded-full hover:bg-orange-100 transition"
                       >
                         <MapPin className="h-3 w-3" />
                         {tr('ดูแผนที่')}
@@ -841,15 +841,15 @@ export function EventRegistrationForm({ eventId, submit }: EventRegistrationForm
                       >
                         <div className="flex items-center justify-between w-full gap-2">
                           <div className="flex items-center gap-2 min-w-0">
-                            <span className={`inline-flex items-center px-2 py-0.5 rounded-md text-xs font-bold whitespace-nowrap ${dayClass}`}>
+                            <span className={`inline-flex items-center px-2 py-0.5 rounded-md text-sm font-bold whitespace-nowrap ${dayClass}`}>
                               {dayName}
                             </span>
                             <span className="truncate">{rest}</span>
-                            <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-gray-100 text-gray-700 text-xs font-medium whitespace-nowrap">
+                            <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-gray-100 text-gray-700 text-sm font-medium whitespace-nowrap">
                               {schedule.startTime?.substring(0, 5)}-{schedule.endTime?.substring(0, 5)}
                             </span>
                           </div>
-                          <span className={`text-xs whitespace-nowrap ${available <= 2 && available > 0 ? 'text-red-600 font-semibold' : 'text-gray-500'}`}>
+                          <span className={`text-sm whitespace-nowrap ${available <= 2 && available > 0 ? 'text-red-600 font-semibold' : 'text-gray-500'}`}>
                             {available <= 0 ? tr('(เต็ม)') : tr('(เหลือ {0} ที่)', available)}
                           </span>
                         </div>
@@ -859,7 +859,7 @@ export function EventRegistrationForm({ eventId, submit }: EventRegistrationForm
                 </SelectContent>
               </Select>
               {selectedScheduleData && availableSeats <= 2 && availableSeats > 0 && (
-                <div className="flex items-center gap-1.5 text-xs text-red-600 bg-red-50 px-3 py-1.5 rounded-lg">
+                <div className="flex items-center gap-1.5 text-sm text-red-600 bg-red-50 px-3 py-1.5 rounded-lg">
                   <AlertCircle className="h-3 w-3" />
                   {tr('เหลือที่ว่างน้อย รีบจองด่วน!')}
                 </div>
@@ -876,7 +876,7 @@ export function EventRegistrationForm({ eventId, submit }: EventRegistrationForm
               </h3>
               {lineProfile && parentData && (
                 <div className="flex gap-1.5">
-                  <Button type="button" variant="outline" size="sm" onClick={handleUseMyData} className="text-xs h-8">
+                  <Button type="button" variant="outline" size="sm" onClick={handleUseMyData} className="text-sm h-8">
                     <UserCheck className="h-3.5 w-3.5 mr-1" />
                     {tr('ใช้ข้อมูลของฉัน')}
                   </Button>
@@ -965,7 +965,7 @@ export function EventRegistrationForm({ eventId, submit }: EventRegistrationForm
               <h3 className="font-semibold text-gray-900 flex items-center gap-2">
                 <div className="w-6 h-6 rounded-full bg-orange-500 text-white text-xs font-bold flex items-center justify-center">3</div>
                 {tr('ข้อมูลนักเรียน')}
-                <Badge variant="secondary" className="ml-auto text-xs">{tr('{0} คน', studentForms.filter(s => s.selected).length)}</Badge>
+                <Badge variant="secondary" className="ml-auto text-sm">{tr('{0} คน', studentForms.filter(s => s.selected).length)}</Badge>
               </h3>
 
               {studentForms.map((student, index) => (
@@ -974,7 +974,7 @@ export function EventRegistrationForm({ eventId, submit }: EventRegistrationForm
                   {index > 0 && (
                     <div className="flex items-center gap-3 py-2 mb-4">
                       <div className="flex-1 border-t border-dashed border-gray-300" />
-                      <span className="text-xs text-gray-400 font-medium">{tr('นักเรียนคนที่ {0}', index + 1)}</span>
+                      <span className="text-sm text-gray-400 font-medium">{tr('นักเรียนคนที่ {0}', index + 1)}</span>
                       <div className="flex-1 border-t border-dashed border-gray-300" />
                     </div>
                   )}
@@ -1002,7 +1002,7 @@ export function EventRegistrationForm({ eventId, submit }: EventRegistrationForm
                             variant="ghost"
                             size="sm"
                             onClick={() => handleRemoveStudent(index)}
-                            className="text-red-500 hover:text-red-600 text-xs h-7"
+                            className="text-red-500 hover:text-red-600 text-sm h-7"
                           >
                             <Trash2 className="h-3 w-3 mr-1" />
                             {tr('ลบ')}
@@ -1081,7 +1081,7 @@ export function EventRegistrationForm({ eventId, submit }: EventRegistrationForm
               <h3 className="font-semibold text-gray-900 flex items-center gap-2">
                 <div className="w-6 h-6 rounded-full bg-orange-500 text-white text-xs font-bold flex items-center justify-center">3</div>
                 {tr('ผู้ร่วมงานเพิ่มเติม')}
-                <Badge variant="secondary" className="ml-auto text-xs">{tr('{0} คน', parentForms.filter(p => p.name && p.phone).length)}</Badge>
+                <Badge variant="secondary" className="ml-auto text-sm">{tr('{0} คน', parentForms.filter(p => p.name && p.phone).length)}</Badge>
               </h3>
               <p className="text-sm text-gray-500">{tr('เพิ่มผู้ร่วมงานอื่นๆ นอกจากผู้ร่วมงานหลัก')}</p>
 
@@ -1090,13 +1090,13 @@ export function EventRegistrationForm({ eventId, submit }: EventRegistrationForm
                   {index > 0 && (
                     <div className="flex items-center gap-3 py-2 mb-4">
                       <div className="flex-1 border-t border-dashed border-gray-300" />
-                      <span className="text-xs text-gray-400 font-medium">{tr('คนที่ {0}', index + 2)}</span>
+                      <span className="text-sm text-gray-400 font-medium">{tr('คนที่ {0}', index + 2)}</span>
                       <div className="flex-1 border-t border-dashed border-gray-300" />
                     </div>
                   )}
                   <div className="space-y-3">
                     <div className="flex justify-end">
-                      <Button type="button" variant="ghost" size="sm" onClick={() => handleRemoveParent(index + 1)} className="text-red-500 text-xs h-7">
+                      <Button type="button" variant="ghost" size="sm" onClick={() => handleRemoveParent(index + 1)} className="text-red-500 text-sm h-7">
                         <Trash2 className="h-3 w-3 mr-1" />{' '}{tr('ลบ')}
                       </Button>
                     </div>
@@ -1182,7 +1182,7 @@ export function EventRegistrationForm({ eventId, submit }: EventRegistrationForm
                 <AlertCircle className="h-4 w-4" />
                 {tr('เงื่อนไขการลงทะเบียน')}
               </h3>
-              <ul className="text-xs text-amber-700 space-y-1 list-disc list-inside">
+              <ul className="text-sm text-amber-700 space-y-1 list-disc list-inside">
                 <li>{tr('การลงทะเบียนจะสมบูรณ์เมื่อได้รับการยืนยันจากเจ้าหน้าที่')}</li>
                 <li>{tr('กรุณามาถึงสถานที่จัดงานก่อนเวลา 15 นาที')}</li>
                 <li>{tr('หากไม่สามารถเข้าร่วมได้ กรุณาแจ้งล่วงหน้าอย่างน้อย 24 ชั่วโมง')}</li>
@@ -1223,7 +1223,7 @@ export function EventRegistrationForm({ eventId, submit }: EventRegistrationForm
             </>
           )}
         </Button>
-        <div className="mt-2 text-center text-xs text-gray-500">
+        <div className="mt-2 text-center text-sm text-gray-500">
           {event.countingMethod === 'students' && (
             <span>{tr('นักเรียน {0} คน', studentForms.filter(s => s.selected).length)}</span>
           )}

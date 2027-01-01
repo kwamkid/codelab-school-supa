@@ -286,7 +286,7 @@ export default function StudentQuizPage() {
                 <span className="text-white/60">{lang === 'en' ? 'Question' : 'ข้อ'} {idx + 1}/{total}</span>
                 <span className={`flex items-center gap-1 font-mono font-bold ${timerColor(remaining)}`}><Clock className="h-4 w-4" /> {formatTime(remaining)}</span>
               </div>
-              <div className="h-2 bg-white/15 rounded-full overflow-hidden"><div className="h-full bg-[#ff7a3c] transition-all" style={{ width: `${(idx / total) * 100}%` }} /></div>
+              <div className="h-2 bg-white/15 rounded-full overflow-hidden"><div className="h-full bg-[#ff7a3c] transition-[width]" style={{ width: `${(idx / total) * 100}%` }} /></div>
 
               <p className="text-lg font-semibold">{qText(current, lang)}</p>
               {current.image_url && (

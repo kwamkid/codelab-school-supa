@@ -70,7 +70,7 @@ export default function QuizBrowsePage() {
               const diff = DIFF[q.difficulty];
               return (
                 <Link key={q.id} href={`/quiz/${q.id}`} className="block group">
-                  <div className="rounded-2xl p-4 border border-white/15 bg-white/10 backdrop-blur-xl hover:bg-white/15 hover:-translate-y-0.5 transition-all flex items-center gap-4">
+                  <div className="rounded-2xl p-4 border border-white/15 bg-white/10 backdrop-blur-xl hover:bg-white/15 hover:-translate-y-0.5 transition flex items-center gap-4">
                     <span className="w-14 h-14 rounded-2xl bg-gradient-to-br from-[#ef443a] to-[#ff7a3c] text-white flex items-center justify-center shrink-0 shadow-inner">
                       <QuizIcon name={q.icon} className="h-7 w-7" />
                     </span>
@@ -86,7 +86,7 @@ export default function QuizBrowsePage() {
                         )}
                       </div>
                     </div>
-                    <ChevronRight className="h-5 w-5 text-white/40 group-hover:text-white group-hover:translate-x-0.5 transition-all" />
+                    <ChevronRight className="h-5 w-5 text-white/40 group-hover:text-white group-hover:translate-x-0.5 transition" />
                   </div>
                 </Link>
               );

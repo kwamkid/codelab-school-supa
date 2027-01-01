@@ -436,7 +436,7 @@ function RosterContent() {
                 {visibleEvents.map((ev) => (
                   <th key={ev.id} className="px-2 py-2 text-center align-bottom min-w-[110px] max-w-[150px] border-b border-l">
                     <div className="font-semibold text-gray-800 leading-tight whitespace-normal">{ev.name}</div>
-                    <div className="text-xs font-normal text-gray-500 mt-0.5">
+                    <div className="text-sm font-normal text-gray-500 mt-0.5">
                       {thaiDateRange(ev.dateStart, ev.dateEnd) || 'ยังไม่กำหนดวัน'}
                     </div>
                   </th>
@@ -462,7 +462,7 @@ function RosterContent() {
                       return (
                         <td key={ev.id} className="px-2 py-1.5 text-center border-l">
                           {applicable ? (
-                            <span className={cn('text-xs font-medium', go > 0 ? 'text-green-700' : 'text-gray-400')}>
+                            <span className={cn('text-sm font-medium', go > 0 ? 'text-green-700' : 'text-gray-400')}>
                               ไป {go}/{t.kids.length}
                             </span>
                           ) : (
@@ -495,7 +495,7 @@ function RosterContent() {
                       <span className={cn('font-semibold', c.go > 0 ? 'text-green-700' : 'text-gray-400')}>
                         {c.go}
                       </span>
-                      <span className="text-xs text-gray-400"> /{c.go + c.no + c.pend}</span>
+                      <span className="text-sm text-gray-400"> /{c.go + c.no + c.pend}</span>
                     </td>
                   )
                 })}

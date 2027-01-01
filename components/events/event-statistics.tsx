@@ -194,7 +194,7 @@ export default function EventStatistics({
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{statistics.totalCapacity}</div>
-            <p className="text-xs text-gray-500 mt-1">
+            <p className="text-sm text-gray-500 mt-1">
               {schedules.length} รอบ
             </p>
           </CardContent>
@@ -211,7 +211,7 @@ export default function EventStatistics({
             <div className="text-2xl font-bold text-green-600">
               {statistics.totalRegistered}
             </div>
-            <p className="text-xs text-gray-500 mt-1">
+            <p className="text-sm text-gray-500 mt-1">
               {((statistics.totalRegistered / statistics.totalCapacity) * 100).toFixed(0)}% ของความจุ
             </p>
           </CardContent>
@@ -228,7 +228,7 @@ export default function EventStatistics({
             <div className="text-2xl font-bold text-blue-600">
               {statistics.attendanceRate.toFixed(1)}%
             </div>
-            <p className="text-xs text-gray-500 mt-1">
+            <p className="text-sm text-gray-500 mt-1">
               {statistics.totalAttended} จาก {statistics.totalRegistered}
             </p>
           </CardContent>
@@ -245,7 +245,7 @@ export default function EventStatistics({
             <div className="text-2xl font-bold text-red-600">
               {statistics.totalCancelled}
             </div>
-            <p className="text-xs text-gray-500 mt-1">
+            <p className="text-sm text-gray-500 mt-1">
               {registrations.length > 0 
                 ? ((statistics.totalCancelled / registrations.length) * 100).toFixed(0)
                 : 0}% ของทั้งหมด
@@ -549,7 +549,7 @@ export default function EventStatistics({
                           }}
                         />
                       </div>
-                      <p className="text-xs text-gray-500 mt-1">
+                      <p className="text-sm text-gray-500 mt-1">
                         {((schedule.registered / schedule.maxAttendees) * 100).toFixed(0)}% ของความจุ
                       </p>
                     </div>

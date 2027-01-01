@@ -203,7 +203,7 @@ function WeekPicker({
         <ChevronRight className="h-4 w-4" />
       </Button>
       {!isCurrentWeek && (
-        <Button variant="outline" size="sm" onClick={goToday} className="h-8 text-xs">
+        <Button variant="outline" size="sm" onClick={goToday} className="h-8 text-sm">
           สัปดาห์นี้
         </Button>
       )}
@@ -258,7 +258,7 @@ function ClassCell({
       : { bg: 'bg-orange-50', badge: 'bg-orange-100 text-orange-700', label: 'ทดลองเรียน', tag: 'T' }
 
     return (
-      <div className={`rounded-lg p-2 mb-1 last:mb-0 text-xs ${styles.bg}`}>
+      <div className={`rounded-lg p-2 mb-1 last:mb-0 text-sm ${styles.bg}`}>
         <div className="flex items-center gap-1">
           <span className={`${styles.badge} rounded px-1 text-[10px] font-bold leading-tight`}>
             {styles.tag}
@@ -282,7 +282,7 @@ function ClassCell({
 
   return (
     <div
-      className="rounded-lg p-2 mb-1 last:mb-0 text-xs"
+      className="rounded-lg p-2 mb-1 last:mb-0 text-sm"
       style={{ backgroundColor: `${teacherColor}15` }}
     >
       <div className="font-bold" style={{ color: teacherColor }}>
@@ -369,7 +369,7 @@ export default function ScheduleReportPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold flex items-center gap-2">
+          <h1 className="page-header-title flex items-center gap-2">
             <CalendarDays className="h-6 w-6 text-orange-500" />
             ตารางสอน
           </h1>
@@ -420,7 +420,7 @@ export default function ScheduleReportPage() {
                         >
                           <div>{DAY_LABELS[day]}</div>
                           {weekDates[day] && (
-                            <div className="text-xs font-normal text-gray-400">
+                            <div className="text-sm font-normal text-gray-400">
                               {formatThaiDate(weekDates[day])}
                             </div>
                           )}

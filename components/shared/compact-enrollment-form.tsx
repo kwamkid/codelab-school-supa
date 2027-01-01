@@ -4,6 +4,7 @@ import { useState, useEffect, useMemo, useRef } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { NumberInput } from '@/components/ui/number-input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { ParentInfo } from '@/components/ui/person-info';
@@ -735,13 +736,13 @@ export function CompactEnrollmentForm({ context, prefill, onSuccess, onCancel }:
                     {s.name}
                   </span>
                   {s.schoolName && (
-                    <span className="flex items-center gap-1 text-xs text-gray-500 dark:text-gray-400 ml-auto">
+                    <span className="flex items-center gap-1 text-sm text-gray-500 dark:text-gray-400 ml-auto">
                       <School className="h-3 w-3 shrink-0" />
                       {s.schoolName}
                     </span>
                   )}
                   {s.gradeLevel && (
-                    <span className="flex items-center gap-1 text-xs text-gray-500 dark:text-gray-400">
+                    <span className="flex items-center gap-1 text-sm text-gray-500 dark:text-gray-400">
                       <GraduationCap className="h-3 w-3 shrink-0" />
                       {s.gradeLevel}
                     </span>
@@ -874,7 +875,7 @@ export function CompactEnrollmentForm({ context, prefill, onSuccess, onCancel }:
                           <SubjectBadge name={subject.name} color={subject.color} size="xs" />
                         )}
                       </div>
-                      <div className="flex items-center gap-3 mt-1 text-xs text-gray-500 dark:text-gray-400">
+                      <div className="flex items-center gap-3 mt-1 text-sm text-gray-500 dark:text-gray-400">
                         {teacher && <span>{teacher.nickname || teacher.name}</span>}
                         <span className="flex items-center gap-1">
                           <Clock className="h-3 w-3" />
@@ -887,7 +888,7 @@ export function CompactEnrollmentForm({ context, prefill, onSuccess, onCancel }:
                         </span>
                       </div>
                       {/* Date range */}
-                      <div className="flex items-center gap-3 mt-1 text-xs text-gray-500 dark:text-gray-400">
+                      <div className="flex items-center gap-3 mt-1 text-sm text-gray-500 dark:text-gray-400">
                         <span className="flex items-center gap-1">
                           <Calendar className="h-3 w-3" />
                           {formatDateCompact(cls.startDate)} - {formatDateCompact(cls.endDate)}
@@ -1036,14 +1037,14 @@ export function CompactEnrollmentForm({ context, prefill, onSuccess, onCancel }:
       <div className={cn('flex items-center justify-between gap-2', rowText)}>
         <span className="text-gray-500 dark:text-gray-400 shrink-0">ส่วนลด</span>
         <div className="flex items-center gap-0 w-40">
-          <Input
-            type="number"
-            value={discount || ''}
-            onChange={(e) => setDiscount(Number(e.target.value) || 0)}
+          <NumberInput
+            value={Number(discount) || null}
+            onValueChange={(n) => setDiscount(n || 0)}
             placeholder="0"
             min={0}
             max={discountType === 'percent' ? 100 : undefined}
             className={cn('h-8 text-right rounded-r-none border-r-0', isAdmin && 'max-lg:h-11')}
+            decimals={2}
           />
           <div className={cn('inline-flex h-8 shrink-0 rounded-r-md border border-gray-300 dark:border-slate-600 overflow-hidden', isAdmin && 'max-lg:h-11')}>
             <button
@@ -1118,7 +1119,7 @@ export function CompactEnrollmentForm({ context, prefill, onSuccess, onCancel }:
               type="button"
               onClick={() => setPaymentType(t.value)}
               className={cn(
-                'flex items-center gap-1.5 rounded-lg border-2 py-2 px-4 text-sm font-medium transition-all',
+                'flex items-center gap-1.5 rounded-lg border-2 py-2 px-4 text-sm font-medium transition',
                 isAdmin && 'max-lg:h-12 max-lg:flex-1 max-lg:justify-center max-lg:text-base',
                 paymentType === t.value
                   ? 'border-blue-500 bg-blue-50 text-blue-700 dark:bg-blue-950 dark:text-blue-300 dark:border-blue-400'
@@ -1135,13 +1136,12 @@ export function CompactEnrollmentForm({ context, prefill, onSuccess, onCancel }:
       {paymentType === 'deposit' && (
         <div className={cn('space-y-1.5 max-w-xs', isAdmin && 'max-lg:max-w-none')}>
           <Label className="text-sm">จำนวนเงินมัดจำ (บาท)</Label>
-          <Input
-            type="number"
-            inputMode="decimal"
-            value={depositInput}
-            onChange={(e) => setDepositInput(e.target.value)}
+          <NumberInput
+            value={depositInput === '' ? null : Number(depositInput)}
+            onValueChange={(n) => setDepositInput(n == null ? '' : String(n))}
             placeholder="0"
             min={0}
+            decimals={2}
           />
         </div>
       )}
@@ -1412,7 +1412,7 @@ export function CompactEnrollmentForm({ context, prefill, onSuccess, onCancel }:
       <div className="enroll-body space-y-4 lg:max-w-4xl lg:space-y-5">
         {/* Page header */}
         <div className="mb-2">
-          <h1 className="text-xl sm:text-3xl font-bold text-gray-900">ลงทะเบียนเรียน</h1>
+          <h1 className="page-header-title">ลงทะเบียนเรียน</h1>
           {isFromTrial && trialParentName && (
             <div className="flex items-center gap-2 mt-2">
               <Badge className="bg-cyan-100 text-cyan-700 gap-1">
@@ -1552,13 +1552,13 @@ export function CompactEnrollmentForm({ context, prefill, onSuccess, onCancel }:
                         <span className="font-semibold text-base min-w-[60px]">{s.nickname || '-'}</span>
                         <span className="text-sm text-gray-500">{s.name}</span>
                         {s.schoolName && (
-                          <span className="flex items-center gap-1 text-xs text-gray-500 ml-auto">
+                          <span className="flex items-center gap-1 text-sm text-gray-500 ml-auto">
                             <School className="h-3 w-3 shrink-0" />
                             {s.schoolName}
                           </span>
                         )}
                         {s.gradeLevel && (
-                          <span className="flex items-center gap-1 text-xs text-gray-500">
+                          <span className="flex items-center gap-1 text-sm text-gray-500">
                             <GraduationCap className="h-3 w-3 shrink-0" />
                             {s.gradeLevel}
                           </span>
@@ -1743,7 +1743,7 @@ export function CompactEnrollmentForm({ context, prefill, onSuccess, onCancel }:
                                     <SubjectBadge name={subject.name} color={subject.color} size="xs" />
                                   )}
                                 </div>
-                                <div className="flex items-center gap-3 mt-1 text-xs text-gray-500">
+                                <div className="flex items-center gap-3 mt-1 text-sm text-gray-500">
                                   {teacher && <span>{teacher.nickname || teacher.name}</span>}
                                   <span className="flex items-center gap-1">
                                     <Clock className="h-3 w-3" />
@@ -1755,7 +1755,7 @@ export function CompactEnrollmentForm({ context, prefill, onSuccess, onCancel }:
                                     {isFull && <span className="text-red-500 font-medium">(เต็ม)</span>}
                                   </span>
                                 </div>
-                                <div className="flex items-center gap-3 mt-1 text-xs text-gray-500">
+                                <div className="flex items-center gap-3 mt-1 text-sm text-gray-500">
                                   <span className="flex items-center gap-1">
                                     <Calendar className="h-3 w-3" />
                                     {formatDateCompact(cls.startDate)} - {formatDateCompact(cls.endDate)}

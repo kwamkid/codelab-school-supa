@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -259,24 +260,13 @@ export default function PaymentSettingsComponent() {
     <div className="space-y-6">
       {/* Branch Tabs */}
       {branches.length > 1 && (
-        <div className="border-b">
-          <div className="flex gap-0 overflow-x-auto">
+        <Tabs value={activeBranchId} onValueChange={setActiveBranchId}>
+          <TabsList variant="line">
             {branches.map(branch => (
-              <button
-                key={branch.id}
-                onClick={() => setActiveBranchId(branch.id)}
-                className={cn(
-                  'px-5 py-3 text-base font-medium whitespace-nowrap border-b-2 transition-colors',
-                  activeBranchId === branch.id
-                    ? 'border-red-500 text-red-600'
-                    : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
-                )}
-              >
-                {branch.name}
-              </button>
+              <TabsTrigger key={branch.id} value={branch.id}>{branch.name}</TabsTrigger>
             ))}
-          </div>
-        </div>
+          </TabsList>
+        </Tabs>
       )}
 
       {/* Settings content */}
@@ -293,7 +283,7 @@ export default function PaymentSettingsComponent() {
 
               return (
                 <Card key={method.value} className={cn(
-                  'transition-all',
+                  'transition',
                   isEnabled ? 'border-gray-200' : 'border-gray-100 bg-gray-50/50'
                 )}>
                   <CardContent className="p-0">

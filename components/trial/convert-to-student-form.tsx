@@ -5,6 +5,7 @@
 import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { NumberInput } from '@/components/ui/number-input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { FormSelect } from '@/components/ui/form-select';
@@ -790,7 +791,7 @@ export default function ConvertToStudentForm({
               <CardHeader>
                 <CardTitle className="text-lg">ข้อมูลนักเรียนใหม่</CardTitle>
                 {bookingStudent?.birthdate && (
-                  <CardDescription className="text-xs">
+                  <CardDescription className="text-sm">
                     <Baby className="inline h-3 w-3 mr-1" />
                     วันเกิดดึงมาจากข้อมูลการจอง (สามารถแก้ไขได้)
                   </CardDescription>
@@ -863,7 +864,7 @@ export default function ConvertToStudentForm({
                       <p className="text-sm text-red-500">{errors.studentBirthdate}</p>
                     )}
                     {formData.studentBirthdate && (
-                      <p className="text-xs text-gray-500">
+                      <p className="text-sm text-gray-500">
                         อายุ: {calculateAge(new Date(formData.studentBirthdate))} ปี
                       </p>
                     )}
@@ -983,7 +984,7 @@ export default function ConvertToStudentForm({
           <Card>
             <CardHeader className="px-4 sm:px-6">
               <CardTitle className="text-base sm:text-lg">เลือกคลาสที่จะลงทะเบียน</CardTitle>
-              <CardDescription className="text-xs sm:text-sm">
+              <CardDescription className="text-sm sm:text-sm">
                 แสดงคลาสทั้งหมดในสาขา {currentBranch?.name} ({classes.length} คลาส)
               </CardDescription>
             </CardHeader>
@@ -1045,7 +1046,7 @@ export default function ConvertToStudentForm({
                         key={cls.id}
                         onClick={() => !isDisabled && setFormData(prev => ({ ...prev, selectedClass: cls.id }))}
                         className={`
-                          p-3 sm:p-4 rounded-lg border transition-all
+                          p-3 sm:p-4 rounded-lg border transition
                           ${isDisabled 
                             ? 'bg-gray-50 border-gray-200 cursor-not-allowed opacity-60' 
                             : 'cursor-pointer hover:border-gray-300'
@@ -1064,21 +1065,21 @@ export default function ConvertToStudentForm({
                                 <SubjectBadge name={classSubject.name} color={classSubject.color} size="xs" className="shrink-0" />
                               )}
                               {isTrialSubject && (
-                                <Badge className="text-xs bg-blue-100 text-blue-700 shrink-0">
+                                <Badge className="text-sm bg-blue-100 text-blue-700 shrink-0">
                                   วิชาที่ทดลอง
                                 </Badge>
                               )}
                               {isEnrolled && (
-                                <Badge className="text-xs bg-green-100 text-green-700 shrink-0">
+                                <Badge className="text-sm bg-green-100 text-green-700 shrink-0">
                                   <CheckCircle className="h-3 w-3 mr-1" />
                                   เรียนอยู่แล้ว
                                 </Badge>
                               )}
                             </div>
-                            <p className="text-xs sm:text-sm text-gray-600 mt-1">
+                            <p className="text-sm sm:text-sm text-gray-600 mt-1">
                               {cls.code} • {cls.totalSessions} ครั้ง
                             </p>
-                            <div className="flex flex-wrap items-center gap-2 sm:gap-3 mt-2 text-xs sm:text-sm">
+                            <div className="flex flex-wrap items-center gap-2 sm:gap-3 mt-2 text-sm sm:text-sm">
                               <span className="flex items-center gap-1 shrink-0">
                                 <Calendar className="h-3 w-3" />
                                 {cls.daysOfWeek.map(d => ['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส'][d]).join(', ')}
@@ -1090,14 +1091,14 @@ export default function ConvertToStudentForm({
                             <p className="font-medium text-sm sm:text-base">{formatCurrency(cls.pricing.totalPrice)}</p>
                             <Badge 
                               variant={availableSeats <= 0 ? 'destructive' : availableSeats <= 3 ? 'destructive' : 'outline'}
-                              className="mt-1 text-xs"
+                              className="mt-1 text-sm"
                             >
                               {availableSeats <= 0 ? 'เต็ม' : `เหลือ ${availableSeats} ที่`}
                             </Badge>
                           </div>
                         </div>
                         {isSelected && !isDisabled && (
-                          <Badge className="mt-3 bg-red-100 text-red-700 text-xs">
+                          <Badge className="mt-3 bg-red-100 text-red-700 text-sm">
                             เลือกแล้ว
                           </Badge>
                         )}
@@ -1137,12 +1138,12 @@ export default function ConvertToStudentForm({
                   <div className="space-y-2">
                     <Label>ส่วนลด</Label>
                     <div className="relative">
-                      <Input
-                        type="number"
+                      <NumberInput
                         value={formData.discount}
-                        onChange={(e) => setFormData(prev => ({ ...prev, discount: Number(e.target.value) }))}
+                        onValueChange={(n) => setFormData(prev => ({ ...prev, discount: n ?? 0 }))}
                         min={0}
                         max={formData.discountType === 'percentage' ? 100 : pricing.originalPrice}
+                        decimals={2}
                       />
                       <span className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-500">
                         {formData.discountType === 'percentage' ? '%' : 'บาท'}
@@ -1190,7 +1191,7 @@ export default function ConvertToStudentForm({
       {/* Info Alert */}
       <Alert>
         <Info className="h-4 w-4 shrink-0" />
-        <AlertDescription className="text-xs sm:text-sm">
+        <AlertDescription className="text-sm sm:text-sm">
           {existingParent ? (
             <>
               ระบบจะ{formData.studentSelection === 'existing' ? 'ลงทะเบียน' : 'เพิ่ม'}นักเรียน

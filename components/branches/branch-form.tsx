@@ -151,7 +151,7 @@ export default function BranchForm({ branch, isEdit = false }: BranchFormProps) 
                     maxLength={10}
                     required
                   />
-                  <p className="text-xs text-gray-500">ใช้ตัวอักษรภาษาอังกฤษและตัวเลข</p>
+                  <p className="text-sm text-gray-500">ใช้ตัวอักษรภาษาอังกฤษและตัวเลข</p>
                 </div>
               </div>
 
@@ -275,7 +275,7 @@ export default function BranchForm({ branch, isEdit = false }: BranchFormProps) 
                       ))}
                     </SelectContent>
                   </Select>
-                  <p className="text-xs text-gray-500">
+                  <p className="text-sm text-gray-500">
                     เลือกบริษัทที่จะออกใบเสร็จสำหรับสาขานี้ (ตั้งค่าได้ที่ ตั้งค่า → บริษัท)
                   </p>
                 </div>

@@ -21,6 +21,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { SectionLoading } from '@/components/ui/loading';
 import { Button } from "@/components/ui/button";
 import { DateRangePicker } from '@/components/ui/date-range-picker';
 import {
@@ -482,7 +483,7 @@ export default function AvailabilityReportPage() {
       {/* Header */}
       <div className="max-lg:hidden">
         <div className="flex items-center gap-2">
-          <h1 className="text-xl sm:text-3xl font-bold">รายงานห้องและครูว่าง</h1>
+          <h1 className="page-header-title">รายงานห้องและครูว่าง</h1>
           {!isAllBranches && (
             <span className="text-sm text-red-600 font-medium">(เฉพาะสาขาที่เลือก)</span>
           )}
@@ -675,12 +676,7 @@ export default function AvailabilityReportPage() {
 
       {/* Loading State */}
       {loading && (
-        <div className="flex items-center justify-center py-12">
-          <div className="text-center">
-            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-red-500 mx-auto"></div>
-            <p className="mt-4 text-gray-600">กำลังโหลดข้อมูล...</p>
-          </div>
-        </div>
+        <SectionLoading text="กำลังโหลดข้อมูล..." />
       )}
 
       {/* Empty State */}

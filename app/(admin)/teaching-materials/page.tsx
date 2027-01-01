@@ -208,8 +208,7 @@ export default function TeachingMaterialsPage() {
                   return (
                     <Card
                       key={subject.id}
-                      className="hover:shadow-md transition-all duration-200 cursor-pointer border-l-4"
-                      style={{ borderLeftColor: subject.color }}
+                      className="hover:shadow-md transition cursor-pointer"
                       onClick={() => router.push(`/teaching-materials/${subject.id}`)}
                     >
                       <CardContent className="p-4">
@@ -225,7 +224,7 @@ export default function TeachingMaterialsPage() {
                             <div className="text-xl sm:text-3xl font-bold">
                               {materialCount}
                             </div>
-                            <div className="text-xs mt-1">
+                            <div className="text-sm mt-1">
                               บทเรียน
                             </div>
                           </div>

@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { NumberInput } from '@/components/ui/number-input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -179,7 +180,7 @@ export default function QuizEditor({ quizId }: { quizId?: string }) {
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <Link href="/quizzes"><Button variant="ghost" size="icon"><ArrowLeft className="h-5 w-5" /></Button></Link>
-          <h1 className="text-xl sm:text-2xl font-bold">{isEdit ? 'แก้ไขข้อสอบ' : 'สร้างข้อสอบ'}</h1>
+          <h1 className="page-header-title">{isEdit ? 'แก้ไขข้อสอบ' : 'สร้างข้อสอบ'}</h1>
         </div>
         <div className="flex gap-2">
           <Button variant="outline" onClick={() => setShowImport(true)}><Upload className="h-4 w-4 mr-2" />นำเข้า Excel</Button>
@@ -213,7 +214,13 @@ export default function QuizEditor({ quizId }: { quizId?: string }) {
           </div>
           <div className="space-y-1">
             <Label>จำนวนข้อที่สุ่มมาให้ทำ</Label>
-            <Input type="number" min={1} value={questionCount} onChange={(e) => setQuestionCount(e.target.value)} placeholder="เว้นว่าง = ทำทุกข้อ" className="w-48" />
+            <NumberInput
+              min={1}
+              value={questionCount === '' ? null : Number(questionCount)}
+              onValueChange={(n) => setQuestionCount(n == null ? '' : String(n))}
+              placeholder="เว้นว่าง = ทำทุกข้อ"
+              className="w-48"
+            />
             <p className="text-xs text-gray-500">ใส่ตัวเลขเพื่อสุ่มเลือกข้อจากคลังทั้งหมด (กันเด็กลอก/ท่อง) — เว้นว่างคือทำครบทุกข้อ · ลำดับข้อและตัวเลือกจะสลับทุกครั้งอยู่แล้ว</p>
           </div>
           <div className="flex items-center justify-between rounded-lg border p-3">
@@ -280,7 +287,12 @@ export default function QuizEditor({ quizId }: { quizId?: string }) {
             <div className="flex flex-wrap items-center gap-3">
               <div className="flex items-center gap-2">
                 <Label className="text-xs">คะแนน</Label>
-                <Input type="number" min={1} value={q.points} onChange={(e) => updateQ(qi, { points: parseInt(e.target.value) || 1 })} className="w-20" />
+                <NumberInput
+                  min={1}
+                  value={q.points}
+                  onValueChange={(n) => updateQ(qi, { points: n || 1 })}
+                  className="w-20"
+                />
               </div>
               <div className="flex items-center gap-2 flex-1 min-w-[180px]">
                 <Label className="text-xs whitespace-nowrap">ตัวชี้วัด</Label>

@@ -63,7 +63,7 @@ function RateCell({ value, total, color }: { value: number; total: number; color
       <div className="flex items-baseline gap-1 tabular-nums">
         <span className="font-semibold">{value}</span>
         <span className="text-gray-400">/ {total}</span>
-        <span className="ml-auto text-xs text-gray-500">{total > 0 ? `${p}%` : '—'}</span>
+        <span className="ml-auto text-sm text-gray-500">{total > 0 ? `${p}%` : '—'}</span>
       </div>
       <div className="h-1.5 mt-1 rounded-full bg-gray-100 overflow-hidden">
         <div className="h-full rounded-full" style={{ width: `${p}%`, backgroundColor: color }} />
@@ -87,7 +87,7 @@ function SessionsBadge({ list, text, cls }: { list: SessionRef[]; text: string; 
         </span>
       }
     >
-      <span className={cn('inline-block mt-1 rounded px-1.5 py-0.5 text-xs cursor-default', cls)}>
+      <span className={cn('inline-block mt-1 rounded px-1.5 py-0.5 text-sm cursor-default', cls)}>
         {text}
       </span>
     </Tooltip>

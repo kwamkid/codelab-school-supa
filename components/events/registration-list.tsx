@@ -802,7 +802,7 @@ export default function RegistrationList({
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{getCount(filteredRegistrations)}</div>
-            <p className="text-xs text-gray-500">{countLabel}</p>
+            <p className="text-sm text-gray-500">{countLabel}</p>
           </CardContent>
         </Card>
 
@@ -1101,7 +1101,7 @@ export default function RegistrationList({
                         <p className="font-medium">
                           {parent.name} 
                           {parent.isMainContact && (
-                            <Badge variant="outline" className="ml-2 text-xs">ผู้ติดต่อหลัก</Badge>
+                            <Badge variant="outline" className="ml-2 text-sm">ผู้ติดต่อหลัก</Badge>
                           )}
                         </p>
                         <p className="text-gray-500">
@@ -1233,7 +1233,7 @@ export default function RegistrationList({
             return (
               <div className="space-y-4 py-2">
                 <div className="text-sm bg-gray-50 rounded-lg p-3 space-y-1">
-                  <p className="text-gray-500 text-xs">ปัจจุบัน</p>
+                  <p className="text-gray-500 text-sm">ปัจจุบัน</p>
                   <p className="font-medium">
                     {getScheduleDisplay(editingRegistration.scheduleId)}
                   </p>

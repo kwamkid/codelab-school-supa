@@ -103,7 +103,7 @@ export default function VexTeamReportPage() {
       )}
       <div className={cn('space-y-6', loading && data && 'pointer-events-none')}>
       <div>
-        <h1 className="text-xl sm:text-3xl font-bold text-gray-900 flex items-center gap-3">
+        <h1 className="page-header-title flex items-center gap-3">
           <Trophy className="h-8 w-8 text-amber-500" />
           รายงาน VEX Team
         </h1>

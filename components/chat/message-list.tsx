@@ -326,7 +326,7 @@ export function MessageList({
       {showScrollDown && (
         <button
           onClick={() => scrollToBottom('smooth')}
-          className="absolute bottom-4 left-1/2 -translate-x-1/2 z-10 px-4 py-2 rounded-full bg-white dark:bg-slate-700 shadow-lg border border-gray-200 dark:border-slate-600 flex items-center gap-1.5 hover:bg-gray-50 dark:hover:bg-slate-600 transition-all"
+          className="absolute bottom-4 left-1/2 -translate-x-1/2 z-10 px-4 py-2 rounded-full bg-white dark:bg-slate-700 shadow-lg border border-gray-200 dark:border-slate-600 flex items-center gap-1.5 hover:bg-gray-50 dark:hover:bg-slate-600 transition"
         >
           <ChevronDown className="w-4 h-4 text-gray-600 dark:text-gray-300" />
           <span className="text-sm text-gray-600 dark:text-gray-300">ข้อความล่าสุด</span>

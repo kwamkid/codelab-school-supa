@@ -66,7 +66,7 @@ export function SubjectSelector({
                 key={subject.id}
                 onClick={() => onToggle(subject.id)}
                 className={`
-                  p-3 rounded-lg border cursor-pointer transition-all
+                  p-3 rounded-lg border cursor-pointer transition
                   ${isSelected
                     ? 'border-green-500 bg-green-50 dark:bg-green-900/20 dark:border-green-600'
                     : 'border-gray-200 dark:border-slate-600 hover:border-gray-300 hover:bg-gray-50 dark:hover:bg-slate-700'
@@ -76,11 +76,11 @@ export function SubjectSelector({
                 <div className="flex items-start justify-between">
                   <div className="flex-1">
                     <div className="font-medium text-sm dark:text-white">{subject.name}</div>
-                    <div className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                    <div className="text-sm text-gray-500 dark:text-gray-400 mt-1">
                       {subject.category} • {subject.level}
                     </div>
                     {subject.ageRange && (
-                      <div className="text-xs text-gray-400 dark:text-gray-500 mt-1">
+                      <div className="text-sm text-gray-400 dark:text-gray-500 mt-1">
                         {tr('อายุ {0}-{1} ปี', subject.ageRange.min, subject.ageRange.max)}
                       </div>
                     )}

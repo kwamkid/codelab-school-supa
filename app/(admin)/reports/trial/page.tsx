@@ -226,7 +226,7 @@ export default function TrialReportPage() {
     <div className="hidden space-y-6 p-6 lg:block">
       {/* Header */}
       <div>
-        <h1 className="text-xl sm:text-3xl font-bold flex items-center gap-2">
+        <h1 className="page-header-title flex items-center gap-2">
           <Users className="w-8 h-8" />
           รายงานทดลองเรียน (Free Trial)
         </h1>
@@ -268,7 +268,7 @@ export default function TrialReportPage() {
             </CardHeader>
             <CardContent>
               <div className="text-xl sm:text-3xl font-bold">{stats.total}</div>
-              <p className="text-xs text-muted-foreground mt-1">คน</p>
+              <p className="text-sm text-muted-foreground mt-1">คน</p>
             </CardContent>
           </Card>
 
@@ -281,7 +281,7 @@ export default function TrialReportPage() {
             </CardHeader>
             <CardContent>
               <div className="text-xl sm:text-3xl font-bold text-blue-600">{stats.attended}</div>
-              <p className="text-xs text-muted-foreground mt-1">
+              <p className="text-sm text-muted-foreground mt-1">
                 {stats.attendedRate}% ของทั้งหมด
               </p>
             </CardContent>
@@ -296,7 +296,7 @@ export default function TrialReportPage() {
             </CardHeader>
             <CardContent>
               <div className="text-xl sm:text-3xl font-bold text-green-600">{stats.converted}</div>
-              <p className="text-xs text-muted-foreground mt-1">
+              <p className="text-sm text-muted-foreground mt-1">
                 {stats.conversionRate}% ของผู้เข้าเรียน
               </p>
             </CardContent>
@@ -311,7 +311,7 @@ export default function TrialReportPage() {
             </CardHeader>
             <CardContent>
               <div className="text-xl sm:text-3xl font-bold text-purple-600">{stats.conversionRate}%</div>
-              <p className="text-xs text-muted-foreground mt-1">
+              <p className="text-sm text-muted-foreground mt-1">
                 {stats.converted} / {stats.attended} คน
               </p>
             </CardContent>

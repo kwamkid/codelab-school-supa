@@ -388,7 +388,7 @@ export default function RescheduleTrialDialog({
                           <span className="font-medium">{trial.studentName}</span>
                           <span className="text-blue-600">ทดลองวิชา</span>
                           <Badge 
-                            className="text-xs"
+                            className="text-sm"
                             style={{ 
                               backgroundColor: trialSubject?.color || '#3B82F6',
                               color: 'white',
@@ -409,7 +409,7 @@ export default function RescheduleTrialDialog({
           {/* Actions */}
           <div className="flex items-center justify-end gap-3 pt-4">
             {hasChanged && selectedDate && startTime && endTime && selectedRoom && (
-              <p className="text-xs mr-auto">
+              <p className="text-sm mr-auto">
                 {checkingAvailability ? (
                   <span className="flex items-center gap-1 text-gray-500">
                     <Loader2 className="h-3 w-3 animate-spin" />

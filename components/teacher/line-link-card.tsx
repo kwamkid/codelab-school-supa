@@ -85,7 +85,7 @@ export function TeacherLineStatus({ returnPath = '/profile' }: { returnPath?: st
   if (!linked) {
     return (
       <div className="flex items-center gap-3">
-        <div className="h-5 w-5 bg-gray-300 rounded flex items-center justify-center text-white text-xs font-bold">
+        <div className="h-5 w-5 bg-gray-300 rounded flex items-center justify-center text-white text-sm font-bold">
           L
         </div>
         <div className="flex-1 min-w-0">
@@ -101,7 +101,7 @@ export function TeacherLineStatus({ returnPath = '/profile' }: { returnPath?: st
 
   return (
     <div className="flex items-center gap-3">
-      <div className="h-5 w-5 bg-green-500 rounded flex items-center justify-center text-white text-xs font-bold">
+      <div className="h-5 w-5 bg-green-500 rounded flex items-center justify-center text-white text-sm font-bold">
         L
       </div>
       <div className="flex-1 min-w-0">

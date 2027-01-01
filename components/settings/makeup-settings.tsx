@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { NumberInput } from '@/components/ui/number-input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -129,15 +129,14 @@ export default function MakeupSettingsComponent() {
                   จำนวนครั้งที่ให้ Makeup ต่อคอร์ส
                 </Label>
                 <div className="flex items-center gap-2">
-                  <Input
+                  <NumberInput
                     id="makeupLimit"
-                    type="number"
-                    min="0"
-                    max="20"
+                    min={0}
+                    max={20}
                     value={settings.makeupLimitPerCourse}
-                    onChange={(e) => setSettings({
+                    onValueChange={(n) => setSettings({
                       ...settings, 
-                      makeupLimitPerCourse: parseInt(e.target.value) || 0
+                      makeupLimitPerCourse: n || 0
                     })}
                     className="w-24"
                   />
@@ -220,15 +219,14 @@ export default function MakeupSettingsComponent() {
                 ระยะเวลาที่ขอ Makeup ได้
               </Label>
               <div className="flex items-center gap-2">
-                <Input
+                <NumberInput
                   id="requestDeadline"
-                  type="number"
-                  min="1"
-                  max="30"
+                  min={1}
+                  max={30}
                   value={settings.makeupRequestDeadlineDays}
-                  onChange={(e) => setSettings({
+                  onValueChange={(n) => setSettings({
                     ...settings, 
-                    makeupRequestDeadlineDays: parseInt(e.target.value) || 7
+                    makeupRequestDeadlineDays: n || 7
                   })}
                   className="w-24"
                 />
@@ -245,15 +243,14 @@ export default function MakeupSettingsComponent() {
                 ระยะเวลาที่ต้องมา Makeup
               </Label>
               <div className="flex items-center gap-2">
-                <Input
+                <NumberInput
                   id="validity"
-                  type="number"
-                  min="7"
-                  max="90"
+                  min={7}
+                  max={90}
                   value={settings.makeupValidityDays}
-                  onChange={(e) => setSettings({
+                  onValueChange={(n) => setSettings({
                     ...settings, 
-                    makeupValidityDays: parseInt(e.target.value) || 30
+                    makeupValidityDays: n || 30
                   })}
                   className="w-24"
                 />

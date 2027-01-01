@@ -235,7 +235,7 @@ export function ResumeClassDialog({
             </Button>
           </div>
 
-          <p className="text-xs max-lg:text-sm text-gray-500">
+          <p className="text-sm max-lg:text-sm text-gray-500">
             เลือกวันเริ่มเรียน แล้วกด “สร้างตารางอัตโนมัติ” — ระบบจะเติมวันให้ตามตารางเดิม
             แก้วัน/เวลา/ห้อง/ครู รายคาบได้ (เตือนถ้าชนแต่ไม่บล็อก) · บันทึกเมื่อกด “ยืนยันกลับมาเรียน”
           </p>
@@ -285,7 +285,7 @@ export function ResumeClassDialog({
           )}
           {rows.length > 0 && !isPhone && (
             <div className="border rounded-md overflow-hidden">
-              <div className="grid grid-cols-[40px_150px_1fr_1fr_1fr_90px_40px] gap-2 bg-gray-50 px-3 py-2 text-xs max-lg:text-sm font-medium text-gray-600">
+              <div className="grid grid-cols-[40px_150px_1fr_1fr_1fr_90px_40px] gap-2 bg-gray-50 px-3 py-2 text-sm max-lg:text-sm font-medium text-gray-600">
                 <div>คาบ</div>
                 <div>วันที่</div>
                 <div>เวลา</div>
@@ -362,11 +362,11 @@ export function ResumeClassDialog({
               <Plus className="h-4 w-4 mr-1" /> เพิ่มคาบ
             </Button>
             <div className="flex items-center gap-2">
-              <Badge variant="secondary" className="text-xs max-lg:text-sm">
+              <Badge variant="secondary" className="text-sm max-lg:text-sm">
                 รวม {rows.length} คาบ
               </Badge>
               {conflictCount > 0 && (
-                <Badge variant="outline" className="text-xs max-lg:text-sm text-red-600 border-red-300">
+                <Badge variant="outline" className="text-sm max-lg:text-sm text-red-600 border-red-300">
                   ชน {conflictCount} คาบ
                 </Badge>
               )}

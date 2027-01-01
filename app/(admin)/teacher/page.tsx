@@ -103,12 +103,12 @@ function ScheduleCard({
               <div className="flex items-center gap-2 flex-wrap">
                 <span className="text-lg font-bold text-gray-900">{item.subject_name}</span>
                 {badge && (
-                  <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${badge.className}`}>
+                  <span className={`rounded-full px-2 py-0.5 text-sm font-medium ${badge.className}`}>
                     {badge.label}
                   </span>
                 )}
                 {item.session_number != null && (
-                  <span className="rounded-full bg-gray-100 px-2 py-0.5 text-xs text-gray-600">
+                  <span className="rounded-full bg-gray-100 px-2 py-0.5 text-sm text-gray-600">
                     ครั้งที่ {item.session_number}
                     {item.total_sessions != null && `/${item.total_sessions}`}
                   </span>
@@ -418,7 +418,7 @@ export default function TeacherHomePage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">
+          <h1 className="page-header-title">
             {isExec
               ? `หน้าครู${teacherLabel ? ` · ครู${teacherLabel}` : ''}`
               : `สวัสดี${teacherLabel ? ` ครู${teacherLabel}` : ''} 👋`}

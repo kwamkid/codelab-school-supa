@@ -378,7 +378,7 @@ export default function ClassDetailDialog({
               />
               <button
                 onClick={() => setShowChangeTeacher(true)}
-                className="ml-auto inline-flex items-center gap-1 text-xs text-blue-600 hover:text-blue-700 hover:underline"
+                className="ml-auto inline-flex items-center gap-1 text-sm text-blue-600 hover:text-blue-700 hover:underline"
               >
                 <Pencil className="h-3 w-3" />
                 เปลี่ยนครู
@@ -399,7 +399,7 @@ export default function ClassDetailDialog({
                   {event.extendedProps.trialDetails && (
                     <div className="mt-2 space-y-1">
                       {event.extendedProps.trialDetails.map((detail, index) => (
-                        <div key={detail.id} className="text-xs text-orange-600 ml-6">
+                        <div key={detail.id} className="text-sm text-orange-600 ml-6">
                           {index + 1}. {detail.studentName} - {detail.subjectName}
                         </div>
                       ))}
@@ -438,9 +438,9 @@ export default function ClassDetailDialog({
                   {event.extendedProps.makeupDetails.map((detail, index) => (
                     <div key={detail.id} className="text-sm text-purple-700 p-2 bg-purple-100 rounded">
                       <p className="font-medium">{index + 1}. {detail.studentNickname} ({detail.studentName})</p>
-                      <p className="text-xs">คลาสเดิม: {detail.originalClassName}</p>
+                      <p className="text-sm">คลาสเดิม: {detail.originalClassName}</p>
                       {detail.attendance && (
-                        <p className="text-xs mt-1">
+                        <p className="text-sm mt-1">
                           สถานะ: {detail.attendance.status === 'present' ? 'เข้าเรียน' : 'ขาดเรียน'}
                         </p>
                       )}
@@ -483,7 +483,7 @@ export default function ClassDetailDialog({
                       <span className="text-sm text-gray-500 w-6">{index + 1}.</span>
                       <div className="flex-1">
                         <p className="text-sm font-medium">{student.nickname}</p>
-                        <p className="text-xs text-gray-500">{student.name}</p>
+                        <p className="text-sm text-gray-500">{student.name}</p>
                       </div>
                     </div>
                   ))}

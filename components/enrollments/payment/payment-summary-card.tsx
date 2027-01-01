@@ -80,7 +80,7 @@ export default function PaymentSummaryCard({
           <div className="pt-2">
             <div className="w-full bg-gray-200 rounded-full h-2">
               <div
-                className={`h-2 rounded-full transition-all ${
+                className={`h-2 rounded-full transition-[width] ${
                   progressPercent >= 100 ? 'bg-green-500' : progressPercent > 0 ? 'bg-orange-400' : 'bg-gray-300'
                 }`}
                 style={{ width: `${progressPercent}%` }}

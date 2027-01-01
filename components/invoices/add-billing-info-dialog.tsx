@@ -113,7 +113,7 @@ export default function AddBillingInfoDialog({
               วันที่รับเงิน {formatDate(paymentDate, 'long')} ·{' '}
               {formatCurrency(invoice.total_amount || invoice.paid_amount || 0)}
             </p>
-            <p className="text-xs text-gray-400 mt-1">วันที่รับเงินจะถูกล็อคไว้ในเอกสารใหม่</p>
+            <p className="text-sm text-gray-400 mt-1">วันที่รับเงินจะถูกล็อคไว้ในเอกสารใหม่</p>
           </div>
 
           {/* Billing type */}

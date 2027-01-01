@@ -615,7 +615,7 @@ export default function MakeupPage() {
                 key={tab.value}
                 onClick={() => setFilterType(filterType === tab.value ? 'all' : tab.value)}
                 className={cn(
-                  'px-4 py-2 rounded-full text-sm font-medium transition-all',
+                  'px-4 py-2 rounded-full text-sm font-medium transition',
                   filterType === tab.value
                     ? 'bg-gray-900 text-white shadow-sm'
                     : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
@@ -638,7 +638,7 @@ export default function MakeupPage() {
               <button
                 onClick={() => setFilterOverdue(!filterOverdue)}
                 className={cn(
-                  'flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium border transition-all shrink-0',
+                  'flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium border transition shrink-0',
                   filterOverdue
                     ? 'bg-red-600 text-white border-red-600'
                     : 'bg-red-50 text-red-700 border-red-200 hover:bg-red-100'
@@ -743,7 +743,7 @@ export default function MakeupPage() {
                   type="button"
                   onClick={() => setAttendanceChoice('present')}
                   className={cn(
-                    'flex flex-col items-center gap-2 p-4 rounded-xl border-2 transition-all',
+                    'flex flex-col items-center gap-2 p-4 rounded-xl border-2 transition',
                     attendanceChoice === 'present'
                       ? 'border-green-500 bg-green-50 text-green-700'
                       : 'border-gray-200 text-gray-500 hover:border-gray-300'
@@ -757,7 +757,7 @@ export default function MakeupPage() {
                   type="button"
                   onClick={() => setAttendanceChoice('absent')}
                   className={cn(
-                    'flex flex-col items-center gap-2 p-4 rounded-xl border-2 transition-all',
+                    'flex flex-col items-center gap-2 p-4 rounded-xl border-2 transition',
                     attendanceChoice === 'absent'
                       ? 'border-orange-500 bg-orange-50 text-orange-700'
                       : 'border-gray-200 text-gray-500 hover:border-gray-300'

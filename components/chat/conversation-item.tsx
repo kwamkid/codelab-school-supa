@@ -77,8 +77,8 @@ export function ConversationItem({ conversation, isActive, onClick, onHover, bra
       className={cn(
         'chat-row press-flat w-full flex items-start gap-3 lg:px-4 lg:py-3 text-left transition-colors',
         'hover:bg-gray-50 dark:hover:bg-slate-700/50',
-        // selected room: clear tint + thick bar so it stands out in a long list
-        isActive ? 'bg-blue-100 hover:bg-blue-100 dark:bg-blue-900/40 dark:hover:bg-blue-900/40 lg:border-l-4 lg:border-blue-600' : 'lg:border-l-4 lg:border-transparent'
+        // selected room: clear full tint so it stands out in a long list
+        isActive ? 'bg-blue-100 hover:bg-blue-100 dark:bg-blue-900/40 dark:hover:bg-blue-900/40' : ''
       )}
     >
       {/* Avatar with channel icon overlay */}

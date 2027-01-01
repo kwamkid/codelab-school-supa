@@ -129,12 +129,12 @@ export const ParentSearchInput = forwardRef<ParentSearchInputRef, ParentSearchIn
                 <span className="text-sm font-medium dark:text-white">
                   {r.parent.displayName || tr('ไม่ระบุชื่อ')}
                 </span>
-                <span className="flex items-center gap-1 text-xs text-gray-500 max-lg:text-sm">
+                <span className="flex items-center gap-1 text-sm text-gray-500 max-lg:text-sm">
                   <Phone className="h-3 w-3" />
                   {r.parent.phone}
                 </span>
                 {r.matchedVia === 'student_name' && (
-                  <Badge variant="outline" className="text-xs ml-auto">{tr('ค้นจากชื่อนักเรียน')}</Badge>
+                  <Badge variant="outline" className="text-sm ml-auto">{tr('ค้นจากชื่อนักเรียน')}</Badge>
                 )}
               </div>
 
@@ -142,7 +142,7 @@ export const ParentSearchInput = forwardRef<ParentSearchInputRef, ParentSearchIn
               {r.students.length > 0 && (
                 <div className="mt-1.5 ml-6 space-y-1">
                   {r.students.map((s) => (
-                    <div key={s.id} className="flex items-center gap-3 text-xs text-gray-500 dark:text-gray-400 max-lg:flex-wrap max-lg:gap-y-0 max-lg:text-sm">
+                    <div key={s.id} className="flex items-center gap-3 text-sm text-gray-500 dark:text-gray-400 max-lg:flex-wrap max-lg:gap-y-0 max-lg:text-sm">
                       <span className="font-medium text-gray-700 dark:text-gray-300 min-w-[80px]">
                         {s.nickname || s.name}
                       </span>

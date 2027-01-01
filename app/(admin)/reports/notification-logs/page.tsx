@@ -253,7 +253,7 @@ export default function NotificationLogsPage() {
     <div className="hidden space-y-6 p-6 lg:block">
       {/* Header */}
       <div>
-        <h1 className="text-xl sm:text-3xl font-bold flex items-center gap-2">
+        <h1 className="page-header-title flex items-center gap-2">
           <Bell className="w-8 h-8" />
           Notification Logs
         </h1>
@@ -280,7 +280,7 @@ export default function NotificationLogsPage() {
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold text-green-600">{stats.success.toLocaleString()}</div>
-              <p className="text-xs text-muted-foreground mt-1">
+              <p className="text-sm text-muted-foreground mt-1">
                 {stats.total > 0 ? `${((stats.success / stats.total) * 100).toFixed(1)}%` : '0%'}
               </p>
             </CardContent>
@@ -292,7 +292,7 @@ export default function NotificationLogsPage() {
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold text-red-600">{stats.failed.toLocaleString()}</div>
-              <p className="text-xs text-muted-foreground mt-1">
+              <p className="text-sm text-muted-foreground mt-1">
                 {stats.total > 0 ? `${((stats.failed / stats.total) * 100).toFixed(1)}%` : '0%'}
               </p>
             </CardContent>

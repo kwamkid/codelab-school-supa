@@ -159,7 +159,7 @@ export function MarkAttendedDialog({
                         {subject && (
                           <SubjectBadge name={subject.name} color={subject.color} size="xs" />
                         )}
-                        <span className="text-xs text-gray-500">
+                        <span className="text-sm text-gray-500">
                           {formatDate(session.scheduledDate)} {session.startTime}-{session.endTime}
                         </span>
                       </div>

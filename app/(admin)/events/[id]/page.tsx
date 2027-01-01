@@ -321,7 +321,7 @@ export default function EventDetailPage() {
           <div className="min-w-0">
             <div className="flex items-start gap-2 mb-2">
               <div className="flex min-w-0 flex-wrap items-center gap-2">
-                <h1 className="text-xl sm:text-2xl font-bold text-gray-900">{event.name}</h1>
+                <h1 className="page-header-title">{event.name}</h1>
                 <Badge variant="outline">{getEventTypeLabel(event.eventType)}</Badge>
               </div>
               {/* Status changer — pinned top-right */}
@@ -460,7 +460,7 @@ export default function EventDetailPage() {
 
                   <div className="mt-2 h-1.5 w-full rounded-full bg-gray-200">
                     <div
-                      className={cn('h-1.5 rounded-full transition-all', b.isFull ? 'bg-red-500' : 'bg-green-500')}
+                      className={cn('h-1.5 rounded-full transition-[width]', b.isFull ? 'bg-red-500' : 'bg-green-500')}
                       style={{ width: `${b.pct}%` }}
                     />
                   </div>
@@ -471,7 +471,7 @@ export default function EventDetailPage() {
                       {b.perSchedule.map(({ schedule, cap, reg }) => {
                         const full = cap > 0 && reg >= cap;
                         return (
-                          <div key={schedule.id} className="flex items-center justify-between text-xs">
+                          <div key={schedule.id} className="flex items-center justify-between text-sm">
                             <span className="truncate text-gray-500">
                               {formatDate(schedule.date, 'short')} {formatTime(schedule.startTime)}
                             </span>
@@ -485,7 +485,7 @@ export default function EventDetailPage() {
                   )}
 
                   {event.status === 'completed' && b.attended > 0 && (
-                    <p className="mt-2 text-xs text-gray-500">
+                    <p className="mt-2 text-sm text-gray-500">
                       มาเข้าร่วม {b.attended} {countUnit}
                     </p>
                   )}
@@ -508,7 +508,7 @@ export default function EventDetailPage() {
             <p className="mt-1 text-base font-semibold leading-snug">
               {eventDateLabel || <span className="text-gray-400">ยังไม่มีรอบ</span>}
             </p>
-            <p className="mt-0.5 text-xs text-gray-500">{schedules.length} รอบเวลา</p>
+            <p className="mt-0.5 text-sm text-gray-500">{schedules.length} รอบเวลา</p>
           </div>
 
           {/* รับลงทะเบียน */}
@@ -520,7 +520,7 @@ export default function EventDetailPage() {
             <p className="mt-1 text-sm font-medium leading-snug">
               {formatDate(event.registrationStartDate, 'short')}
             </p>
-            <p className="text-xs text-gray-500">
+            <p className="text-sm text-gray-500">
               ถึง {formatDate(event.registrationEndDate, 'short')}
             </p>
           </div>
@@ -541,7 +541,7 @@ export default function EventDetailPage() {
                     <span className="px-1 text-base font-normal text-gray-300">→</span>
                     <span className="text-blue-600">{totalRegistered}</span>
                   </p>
-                  <p className="mt-0.5 text-xs text-gray-500">
+                  <p className="mt-0.5 text-sm text-gray-500">
                     {views > 0 ? <>Conversion <span className="font-medium text-green-600">{rate}%</span></> : 'ยังไม่มีการเปิดดู'}
                   </p>
                 </>
@@ -748,7 +748,7 @@ export default function EventDetailPage() {
                   {event.enableReminder ? (
                     <div>
                       <Badge className="bg-green-100 text-green-700">เปิด</Badge>
-                      <p className="text-xs text-gray-500 mt-1">
+                      <p className="text-sm text-gray-500 mt-1">
                         ล่วงหน้า {event.reminderDaysBefore} วัน เวลา {event.reminderTime || '10:00'} น.
                       </p>
                     </div>

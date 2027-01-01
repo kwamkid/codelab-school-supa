@@ -9,6 +9,7 @@ import { createEvent, updateEvent, createEventSchedule, updateEventSchedule, del
 import { getActiveBranches } from '@/lib/services/branches';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { NumberInput } from '@/components/ui/number-input';
 import { TimePicker } from '@/components/ui/time-range-picker';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
@@ -584,7 +585,7 @@ export default function EventForm({ event, isEdit = false }: EventFormProps) {
                 placeholder="รายละเอียดเพิ่มเติม รองรับ Markdown"
                 rows={6}
               />
-              <p className="text-xs text-gray-500">รองรับ Markdown สำหรับจัดรูปแบบข้อความ</p>
+              <p className="text-sm text-gray-500">รองรับ Markdown สำหรับจัดรูปแบบข้อความ</p>
             </div>
             </div>
 
@@ -618,7 +619,7 @@ export default function EventForm({ event, isEdit = false }: EventFormProps) {
       />
       {pendingFile && (
         <div className="absolute top-2 left-2">
-          <Badge className="bg-amber-500 text-white text-xs">ยังไม่ได้บันทึก</Badge>
+          <Badge className="bg-amber-500 text-white text-sm">ยังไม่ได้บันทึก</Badge>
         </div>
       )}
       <div className="absolute top-2 right-2 flex gap-1">
@@ -630,7 +631,7 @@ export default function EventForm({ event, isEdit = false }: EventFormProps) {
           className="h-8 bg-black/60 hover:bg-black/80 text-white border-0 shadow-md"
         >
           <Upload className="h-3.5 w-3.5" />
-          <span className="ml-1 text-xs">เปลี่ยนรูป</span>
+          <span className="ml-1 text-sm">เปลี่ยนรูป</span>
         </Button>
         <Button
           type="button"
@@ -662,7 +663,7 @@ export default function EventForm({ event, isEdit = false }: EventFormProps) {
       <p className="mt-2 text-sm font-medium text-gray-600">
         {uploading ? 'กำลังอัพโหลด...' : 'คลิกเพื่ออัพโหลดรูป'}
       </p>
-      <p className="text-xs text-gray-400 mt-1">JPG, PNG, WebP, GIF (สูงสุด 5MB)</p>
+      <p className="text-sm text-gray-400 mt-1">JPG, PNG, WebP, GIF (สูงสุด 5MB)</p>
     </button>
   )}
 
@@ -735,7 +736,7 @@ export default function EventForm({ event, isEdit = false }: EventFormProps) {
                   ))}
                 </div>
                 {formData.branchIds.length > 0 && (
-                  <p className="text-xs text-gray-500">
+                  <p className="text-sm text-gray-500">
                     สถานที่จะแสดงเป็น: CodeLab {formData.branchIds.map(id => branches.find(b => b.id === id)?.name).filter(Boolean).join(' และ ')}
                   </p>
                 )}
@@ -770,7 +771,7 @@ export default function EventForm({ event, isEdit = false }: EventFormProps) {
 
                 <div className="space-y-2">
                   <Label>สาขาที่รับลงทะเบียน *</Label>
-                  <p className="text-xs text-gray-500">เลือกสาขาที่เปิดรับลงทะเบียนสำหรับ Event นี้ (ใช้แบ่งโควต้า)</p>
+                  <p className="text-sm text-gray-500">เลือกสาขาที่เปิดรับลงทะเบียนสำหรับ Event นี้ (ใช้แบ่งโควต้า)</p>
                   <div className="space-y-2 p-4 border rounded-lg">
                     {branches.map((branch) => (
                       <div key={branch.id} className="flex items-center space-x-2">
@@ -840,7 +841,7 @@ export default function EventForm({ event, isEdit = false }: EventFormProps) {
                   { value: 'parents', label: 'นับจำนวนผู้ปกครอง' },
                 ]}
               />
-              <p className="text-xs text-gray-500">
+              <p className="text-sm text-gray-500">
                 {formData.countingMethod === 'registrations' && 'นับทุกการลงทะเบียนเป็น 1'}
                 {formData.countingMethod === 'students' && 'นับจำนวนนักเรียนที่ลงทะเบียน'}
                 {formData.countingMethod === 'parents' && 'นับจำนวนผู้ปกครองที่ลงทะเบียน'}
@@ -858,7 +859,7 @@ export default function EventForm({ event, isEdit = false }: EventFormProps) {
                       narrower (half-width) column without crowding. */}
                   <div className="space-y-3">
                     <div>
-                      <Label className="text-xs text-gray-500 mb-1 block">วันที่</Label>
+                      <Label className="text-sm text-gray-500 mb-1 block">วันที่</Label>
                       <DateRangePicker
                         mode="single"
                         value={schedule.date}
@@ -869,14 +870,14 @@ export default function EventForm({ event, isEdit = false }: EventFormProps) {
                     </div>
                     <div className="flex items-end gap-3">
                     <div className="w-[110px]">
-                      <Label className="text-xs text-gray-500 mb-1 block">เวลาเริ่ม</Label>
+                      <Label className="text-sm text-gray-500 mb-1 block">เวลาเริ่ม</Label>
                       <TimePicker
                         value={schedule.startTime}
                         onChange={(v) => handleUpdateSchedule(schedule.tempId, 'startTime', v)}
                       />
                     </div>
                     <div className="w-[110px]">
-                      <Label className="text-xs text-gray-500 mb-1 block">เวลาจบ</Label>
+                      <Label className="text-sm text-gray-500 mb-1 block">เวลาจบ</Label>
                       <TimePicker
                         value={schedule.endTime}
                         onChange={(v) => handleUpdateSchedule(schedule.tempId, 'endTime', v)}
@@ -916,7 +917,7 @@ export default function EventForm({ event, isEdit = false }: EventFormProps) {
 
                   {/* Row 2: Per-branch quota */}
                   <div>
-                    <Label className="text-xs text-gray-500 mb-2 block">จำนวนที่รับแต่ละสาขา</Label>
+                    <Label className="text-sm text-gray-500 mb-2 block">จำนวนที่รับแต่ละสาขา</Label>
                     {formData.branchIds.length === 0 ? (
                       <p className="text-sm text-gray-400">กรุณาเลือกสาขาก่อน</p>
                     ) : (
@@ -925,12 +926,11 @@ export default function EventForm({ event, isEdit = false }: EventFormProps) {
                           const branch = branches.find(b => b.id === bid);
                           return (
                             <div key={bid} className="flex flex-col gap-1">
-                              <span className="text-xs font-medium text-gray-600 whitespace-nowrap">{branch?.name || 'สาขา'}</span>
-                              <Input
-                                type="number"
-                                min="0"
-                                value={schedule.maxAttendeesByBranch[bid] || ''}
-                                onChange={(e) => handleUpdateScheduleBranch(schedule.tempId, bid, e.target.value)}
+                              <span className="text-sm font-medium text-gray-600 whitespace-nowrap">{branch?.name || 'สาขา'}</span>
+                              <NumberInput
+                                min={0}
+                                value={Number(schedule.maxAttendeesByBranch[bid]) || null}
+                                onValueChange={(n) => handleUpdateScheduleBranch(schedule.tempId, bid, n == null ? '' : String(n))}
                                 placeholder="0"
                                 className="h-9 w-24"
                               />
@@ -970,7 +970,7 @@ export default function EventForm({ event, isEdit = false }: EventFormProps) {
             </Button>
             
             {/* Helper text */}
-            <p className="text-xs text-gray-500">
+            <p className="text-sm text-gray-500">
               💡 คำแนะนำ: คลิกปุ่ม "คัดลอก" 📋 เพื่อสร้างรอบใหม่ที่มีข้อมูลคล้ายกัน | กรอกข้อมูลให้ครบทุกช่องก่อนบันทึก
             </p>
         </SectionCard>
@@ -1075,13 +1075,12 @@ export default function EventForm({ event, isEdit = false }: EventFormProps) {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 p-4 bg-gray-50 rounded-lg">
                 <div className="space-y-2">
                   <Label htmlFor="reminderDaysBefore">แจ้งเตือนล่วงหน้า (วัน)</Label>
-                  <Input
+                  <NumberInput
                     id="reminderDaysBefore"
-                    type="number"
-                    min="1"
-                    max="7"
+                    min={1}
+                    max={7}
                     value={formData.reminderDaysBefore}
-                    onChange={(e) => setFormData({ ...formData, reminderDaysBefore: parseInt(e.target.value) })}
+                    onValueChange={(n) => setFormData({ ...formData, reminderDaysBefore: n || 1 })}
                   />
                 </div>
                 
@@ -1111,7 +1110,7 @@ export default function EventForm({ event, isEdit = false }: EventFormProps) {
                     opt.value === formData.status
                 )}
               />
-              <p className="text-xs text-gray-500">
+              <p className="text-sm text-gray-500">
                 {formData.status === 'draft' && 'Event จะยังไม่แสดงให้ผู้ใช้เห็น'}
                 {formData.status === 'published' && 'Event จะแสดงและเปิดรับลงทะเบียน'}
                 {formData.status === 'completed' && 'Event จบแล้ว ไม่รับลงทะเบียนใหม่'}

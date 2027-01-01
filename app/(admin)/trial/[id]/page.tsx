@@ -752,7 +752,7 @@ export default function TrialBookingDetailPage() {
                                     <h4 className="font-medium flex items-center gap-2"><Clock className="h-4 w-4" />ประวัติการเลื่อนนัด</h4>
                                     <div className="space-y-3 max-h-64 overflow-y-auto">
                                       {session.rescheduleHistory.map((history, idx) => (
-                                        <div key={idx} className="text-sm border-l-2 border-gray-200 pl-3">
+                                        <div key={idx} className="rounded-lg bg-gray-50 px-3 py-2 text-sm">
                                           <div className="font-medium mb-1">ครั้งที่ {idx + 1}</div>
                                           <div className="text-gray-600 space-y-0.5">
                                             <div><span className="text-gray-500">จาก:</span> {formatDate(toDateValue(history.originalDate))} {history.originalTime}</div>

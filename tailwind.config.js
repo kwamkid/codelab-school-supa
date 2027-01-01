@@ -81,6 +81,22 @@ module.exports = {
         md: "calc(var(--radius) - 2px)",
         sm: "calc(var(--radius) - 4px)",
       },
+      // motion tokens of @kwamkid/ui: every transition-*/duration-*/ease-* in the app follows them
+      transitionDuration: {
+        DEFAULT: "var(--m-fast)",
+        75: "var(--m-instant)",
+        100: "var(--m-instant)",
+        150: "var(--m-fast)",
+        200: "var(--m-base)",
+        300: "var(--m-slow)",
+        500: "var(--m-pop)",
+      },
+      transitionTimingFunction: {
+        DEFAULT: "var(--m-ease-out)",
+        out: "var(--m-ease-out)",
+        in: "var(--m-ease-in)",
+        "in-out": "var(--m-ease-standard)",
+      },
       keyframes: {
         "accordion-down": {
           from: { height: 0 },
@@ -92,8 +108,8 @@ module.exports = {
         },
       },
       animation: {
-        "accordion-down": "accordion-down 0.2s ease-out",
-        "accordion-up": "accordion-up 0.2s ease-out",
+        "accordion-down": "accordion-down var(--m-base) var(--m-ease-out)",
+        "accordion-up": "accordion-up var(--m-fast) var(--m-ease-in)",
       },
     },
   },

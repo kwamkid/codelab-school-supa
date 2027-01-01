@@ -153,7 +153,7 @@ export function ChangeResourceDialog({
               placeholder="เลือกครู"
             />
             {newTeacherId !== classData.teacherId && (
-              <p className="text-xs max-lg:text-sm text-blue-600">
+              <p className="text-sm max-lg:text-sm text-blue-600">
                 เปลี่ยนจาก {currentTeacher.nickname || currentTeacher.name} → {teachers.find(t => t.id === newTeacherId)?.nickname || teachers.find(t => t.id === newTeacherId)?.name}
               </p>
             )}
@@ -169,7 +169,7 @@ export function ChangeResourceDialog({
               placeholder="เลือกห้อง"
             />
             {newRoomId !== classData.roomId && (
-              <p className="text-xs max-lg:text-sm text-blue-600">
+              <p className="text-sm max-lg:text-sm text-blue-600">
                 เปลี่ยนจาก {currentRoom.name} → {rooms.find(r => r.id === newRoomId)?.name}
               </p>
             )}
@@ -187,7 +187,7 @@ export function ChangeResourceDialog({
             />
             {affectedCount > 0 && (
               <div className="flex items-center gap-2">
-                <Badge variant="secondary" className="text-xs max-lg:text-sm">
+                <Badge variant="secondary" className="text-sm max-lg:text-sm">
                   มีผล {affectedCount} คาบที่เหลือ
                 </Badge>
               </div>

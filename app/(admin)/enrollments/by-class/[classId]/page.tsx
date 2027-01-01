@@ -319,7 +319,7 @@ export default function EnrollmentsByClassPage() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{classData.enrolledCount}</div>
-            <p className="text-xs text-gray-500 mt-1">จาก {classData.maxStudents} ที่นั่ง</p>
+            <p className="text-sm text-gray-500 mt-1">จาก {classData.maxStudents} ที่นั่ง</p>
           </CardContent>
         </Card>
         
@@ -331,7 +331,7 @@ export default function EnrollmentsByClassPage() {
             <div className={`text-2xl font-bold ${availableSeats === 0 ? 'text-red-600' : 'text-green-600'}`}>
               {availableSeats}
             </div>
-            <p className="text-xs text-gray-500 mt-1">
+            <p className="text-sm text-gray-500 mt-1">
               {availableSeats === 0 ? 'เต็มแล้ว' : 'ยังรับได้'}
             </p>
           </CardContent>
@@ -343,7 +343,7 @@ export default function EnrollmentsByClassPage() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">-</div>
-            <p className="text-xs text-gray-500 mt-1">จะคำนวณเมื่อเริ่มเรียน</p>
+            <p className="text-sm text-gray-500 mt-1">จะคำนวณเมื่อเริ่มเรียน</p>
           </CardContent>
         </Card>
         
@@ -355,7 +355,7 @@ export default function EnrollmentsByClassPage() {
             <div className="text-2xl font-bold">
               {ageRange}
             </div>
-            <p className="text-xs text-gray-500 mt-1">ปี</p>
+            <p className="text-sm text-gray-500 mt-1">ปี</p>
           </CardContent>
         </Card>
       </div>

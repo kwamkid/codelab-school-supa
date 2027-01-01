@@ -17,7 +17,7 @@ import {
   type StudentAvailabilitySlot,
 } from '@/lib/services/scheduling-assistant';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { NumberInput } from '@/components/ui/number-input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
@@ -192,7 +192,7 @@ function FindClassTab({ subjects, branchId }: { subjects: Subject[]; branchId: s
                       type="button"
                       onClick={() => setSubjectId(s.id)}
                       className={cn(
-                        'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs transition-colors', PRESET,
+                        'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-sm transition-colors', PRESET,
                         subjectId === s.id ? 'border-primary bg-primary/10 text-primary' : 'border-gray-200 text-gray-600 hover:border-primary'
                       )}
                     >
@@ -206,7 +206,12 @@ function FindClassTab({ subjects, branchId }: { subjects: Subject[]; branchId: s
             </div>
             <div className="space-y-2">
               <Label className="max-lg:text-base">อายุเด็ก (ปี)</Label>
-              <Input type="number" min="0" value={age} onChange={(e) => setAge(e.target.value)} placeholder="เช่น 9" />
+              <NumberInput
+                min={0}
+                value={age === '' ? null : Number(age)}
+                onValueChange={(n) => setAge(n == null ? '' : String(n))}
+                placeholder="เช่น 9"
+              />
               <div className="flex flex-wrap gap-1.5 pt-1">
                 {AGE_PRESETS.map((a) => (
                   <button
@@ -214,7 +219,7 @@ function FindClassTab({ subjects, branchId }: { subjects: Subject[]; branchId: s
                     type="button"
                     onClick={() => setAge(String(a))}
                     className={cn(
-                      'rounded-full border px-2.5 py-1 text-xs transition-colors', PRESET,
+                      'rounded-full border px-2.5 py-1 text-sm transition-colors', PRESET,
                       age === String(a) ? 'border-primary bg-primary/10 text-primary' : 'border-gray-200 text-gray-600 hover:border-primary'
                     )}
                   >
@@ -236,7 +241,7 @@ function FindClassTab({ subjects, branchId }: { subjects: Subject[]; branchId: s
                     type="button"
                     onClick={() => { setAvailStart(t.start); setAvailEnd(t.end); }}
                     className={cn(
-                      'rounded-full border px-2.5 py-1 text-xs transition-colors', PRESET,
+                      'rounded-full border px-2.5 py-1 text-sm transition-colors', PRESET,
                       availStart === t.start && availEnd === t.end ? 'border-primary bg-primary/10 text-primary' : 'border-gray-200 text-gray-600 hover:border-primary'
                     )}
                   >
@@ -367,7 +372,7 @@ function ClassMatchList({ title, matches, emptyText }: { title: string; matches:
                       {m.isFull && <Badge className="bg-red-100 text-red-700 text-[10px] shrink-0">เต็ม</Badge>}
                       {!m.isExactSubject && <Badge variant="outline" className="text-violet-600 border-violet-200 text-[10px] shrink-0">ใกล้เคียง</Badge>}
                     </div>
-                    <p className="text-xs text-gray-400 truncate">{m.classCode}</p>
+                    <p className="text-sm text-gray-400 truncate">{m.classCode}</p>
                   </div>
                   <Badge variant={m.makeupCount === 0 ? 'secondary' : 'outline'} className={m.makeupCount === 0 ? 'bg-green-100 text-green-700' : 'text-amber-700'}>
                     {m.makeupCount === 0 ? 'ไม่ต้อง makeup' : `makeup ${m.makeupCount} ครั้ง`}
@@ -392,12 +397,12 @@ function ClassMatchList({ title, matches, emptyText }: { title: string; matches:
                 {/* Enrolled classmates: nickname · age · school */}
                 {m.classmates.length > 0 && (
                   <div className="mt-3 border-t border-gray-100 pt-2">
-                    <p className="text-xs text-gray-400 mb-1">
+                    <p className="text-sm text-gray-400 mb-1">
                       เด็กในคลาส{m.avgClassmateAge != null ? ` (อายุเฉลี่ย ${m.avgClassmateAge} ปี)` : ''}
                     </p>
                     <div className="space-y-0.5">
                       {m.classmates.map((c, i) => (
-                        <div key={i} className="text-xs text-gray-600">
+                        <div key={i} className="text-sm text-gray-600">
                           {c.nickname}
                           {c.age != null && <span className="text-gray-400"> · {c.age} ปี</span>}
                           {c.schoolName && <span className="text-gray-400"> · {c.schoolName}</span>}
@@ -493,7 +498,11 @@ function OpenClassTab({ subjects, rooms, teachers, branchId }: { subjects: Subje
             </div>
             <div className="space-y-2">
               <Label className="max-lg:text-base">จำนวนครั้ง *</Label>
-              <Input type="number" min="1" value={totalSessions} onChange={(e) => setTotalSessions(e.target.value)} />
+              <NumberInput
+                min={1}
+                value={totalSessions === '' ? null : Number(totalSessions)}
+                onValueChange={(n) => setTotalSessions(n == null ? '' : String(n))}
+              />
             </div>
           </div>
           <div className="mt-4 space-y-2">
@@ -598,9 +607,9 @@ function OpenClassResult({ result, totalSessions }: { result: SuggestSlotResult;
                   <span className="font-medium text-gray-800">ครั้งที่ {s.sessionNumber}</span>
                   {s.ok ? <CheckCircle2 className="h-4 w-4 text-green-600" /> : <AlertTriangle className="h-4 w-4 text-red-500" />}
                 </div>
-                <div className="text-xs text-gray-500 mt-0.5">{fmtThai(s.date)}</div>
+                <div className="text-sm text-gray-500 mt-0.5">{fmtThai(s.date)}</div>
                 {s.conflicts.map((c, i) => (
-                  <div key={i} className="text-xs text-red-600 mt-1">{c.message}</div>
+                  <div key={i} className="text-sm text-red-600 mt-1">{c.message}</div>
                 ))}
               </div>
             ))}

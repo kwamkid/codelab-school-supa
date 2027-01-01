@@ -609,7 +609,7 @@ export default function LineSettingsComponent() {
                     <div className="flex items-center justify-between">
                       <span className="text-gray-600">ดูตารางเรียน:</span>
                       <div className="flex items-center gap-2">
-                        <code className="bg-white px-2 py-1 rounded text-xs">
+                        <code className="bg-white px-2 py-1 rounded text-sm">
                           https://liff.line.me/{settings.liffId}/schedule
                         </code>
                         <Button
@@ -624,7 +624,7 @@ export default function LineSettingsComponent() {
                     <div className="flex items-center justify-between">
                       <span className="text-gray-600">จองทดลองเรียน:</span>
                       <div className="flex items-center gap-2">
-                        <code className="bg-white px-2 py-1 rounded text-xs">
+                        <code className="bg-white px-2 py-1 rounded text-sm">
                           https://liff.line.me/{settings.liffId}/trial
                         </code>
                         <Button
@@ -639,7 +639,7 @@ export default function LineSettingsComponent() {
                     <div className="flex items-center justify-between">
                       <span className="text-gray-600">ชำระเงิน:</span>
                       <div className="flex items-center gap-2">
-                        <code className="bg-white px-2 py-1 rounded text-xs">
+                        <code className="bg-white px-2 py-1 rounded text-sm">
                           https://liff.line.me/{settings.liffId}/payment
                         </code>
                         <Button
@@ -654,7 +654,7 @@ export default function LineSettingsComponent() {
                     <div className="flex items-center justify-between">
                       <span className="text-gray-600">โปรไฟล์:</span>
                       <div className="flex items-center gap-2">
-                        <code className="bg-white px-2 py-1 rounded text-xs">
+                        <code className="bg-white px-2 py-1 rounded text-sm">
                           https://liff.line.me/{settings.liffId}/profile
                         </code>
                         <Button
@@ -669,7 +669,7 @@ export default function LineSettingsComponent() {
                     <div className="flex items-center justify-between">
                       <span className="text-gray-600">Makeup Class:</span>
                       <div className="flex items-center gap-2">
-                        <code className="bg-white px-2 py-1 rounded text-xs">
+                        <code className="bg-white px-2 py-1 rounded text-sm">
                           https://liff.line.me/{settings.liffId}/makeup
                         </code>
                         <Button
@@ -920,7 +920,7 @@ export default function LineSettingsComponent() {
                       <p>⏰ เวลา: 16:00 - 17:00</p>
                       <p>📍 สถานที่: สาขาเอกมัย</p>
                       <p>🚪 ห้องเรียน: ห้อง Trial</p>
-                      <p className="text-gray-500 text-xs mt-2">หากต้องการเปลี่ยนแปลง กรุณาติดต่อ 02-123-4567</p>
+                      <p className="text-gray-500 text-sm mt-2">หากต้องการเปลี่ยนแปลง กรุณาติดต่อ 02-123-4567</p>
                     </div>
                   )}
                 </div>

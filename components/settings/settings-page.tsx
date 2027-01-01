@@ -12,7 +12,7 @@ export default function SettingsPage() {
   return (
     <div className="p-6 max-w-7xl mx-auto">
       <div className="mb-6">
-        <h1 className="text-3xl font-bold flex items-center gap-2">
+        <h1 className="page-header-title flex items-center gap-2">
           <Settings className="h-8 w-8 text-red-500" />
           ตั้งค่าระบบ
         </h1>

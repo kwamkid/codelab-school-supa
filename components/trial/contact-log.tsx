@@ -136,7 +136,7 @@ export function ContactLogPanel({ booking, onAdded, autoFocus }: {
       ) : (
         <ol className="space-y-3">
           {logs.map((l) => (
-            <li key={l.id} className="border-l-2 border-orange-300 pl-3 max-lg:border-l-0 max-lg:pl-0">
+            <li key={l.id} className="lg:rounded-lg lg:bg-orange-50 lg:px-3 lg:py-2">
               <div className="text-sm text-muted-foreground">
                 {thaiDateTimeLabel(l.created_at)}{l.created_by_name ? ` · ${l.created_by_name}` : ''}
               </div>
@@ -144,7 +144,7 @@ export function ContactLogPanel({ booking, onAdded, autoFocus }: {
             </li>
           ))}
           {original && (
-            <li className="border-l-2 border-gray-200 pl-3 max-lg:border-l-0 max-lg:pl-0">
+            <li className="lg:rounded-lg lg:bg-gray-50 lg:px-3 lg:py-2">
               <div className="text-sm text-muted-foreground">
                 {originalAt ? `${thaiDateTimeLabel(originalAt)} · ` : ''}ข้อความตอนจอง / บันทึกเดิม
               </div>

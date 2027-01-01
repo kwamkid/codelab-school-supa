@@ -187,7 +187,7 @@ export default function DashboardPage() {
       {/* Header — desktop */}
       <div className="hidden lg:flex justify-between items-center gap-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">ตารางเรียน</h1>
+          <h1 className="page-header-title">ตารางเรียน</h1>
           <p className="text-base text-gray-600 mt-1">
             {formatDateThai(dateObj)}
             {isToday(selectedDate) && <span className="text-orange-600 font-medium ml-1">(วันนี้)</span>}

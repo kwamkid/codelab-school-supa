@@ -537,7 +537,7 @@ export default function FacebookAdsSettingsComponent() {
                   setSettings({ ...settings, fbTestEventCode: e.target.value })
                 }
               />
-              <p className="text-xs text-muted-foreground">
+              <p className="text-sm text-muted-foreground">
                 ใส่ Test Event Code จาก Facebook Events Manager เพื่อทดสอบ ถ้าว่างจะส่งเป็น production
               </p>
             </div>
@@ -587,7 +587,7 @@ export default function FacebookAdsSettingsComponent() {
                 setSettings({ ...settings, adAccountId: e.target.value })
               }
             />
-            <p className="text-xs text-muted-foreground">
+            <p className="text-sm text-muted-foreground">
               ใช้สำหรับสร้าง/ดึง Custom Audiences (หาได้จาก Facebook Ads Manager &gt; Settings &gt; Ad Account ID)
             </p>
           </div>
@@ -697,19 +697,19 @@ export default function FacebookAdsSettingsComponent() {
                     <Plus className="w-4 h-4" />
                   </Button></Tooltip>
                 </div>
-                <p className="text-xs text-muted-foreground">{desc}</p>
+                <p className="text-sm text-muted-foreground">{desc}</p>
               </div>
             ))}
           </div>
 
           {!settings.adAccountId && (
-            <p className="text-xs text-amber-600">
+            <p className="text-sm text-amber-600">
               กรอก Ad Account ID ด้านบนเพื่อเปิดใช้ปุ่มเลือก/สร้าง Audience
             </p>
           )}
 
           {settings.adAccountId && (
-            <div className="flex items-center gap-2 text-xs text-muted-foreground">
+            <div className="flex items-center gap-2 text-sm text-muted-foreground">
               <span>Graph API Query:</span>
               <Tooltip label="คลิกเพื่อคัดลอก"><code
                 className="bg-muted px-2 py-1 rounded cursor-pointer hover:bg-muted/80 select-all"
@@ -730,7 +730,7 @@ export default function FacebookAdsSettingsComponent() {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm font-medium">Sync ข้อมูลเดิม</p>
-                <p className="text-xs text-muted-foreground">
+                <p className="text-sm text-muted-foreground">
                   เพิ่มผู้ปกครองที่มีอยู่แล้วในระบบเข้า Audience (ใช้สำหรับครั้งแรกที่ตั้งค่า)
                 </p>
               </div>
@@ -884,42 +884,42 @@ export default function FacebookAdsSettingsComponent() {
                 >
                   <div className="flex-1 min-w-0 mr-3">
                     <p className="text-sm font-medium">{label}</p>
-                    <p className="text-xs text-muted-foreground">{desc}</p>
+                    <p className="text-sm text-muted-foreground">{desc}</p>
                     {!isConfigured && (
-                      <p className="text-xs text-amber-600">ยังไม่ได้ตั้งค่า Audience ID</p>
+                      <p className="text-sm text-amber-600">ยังไม่ได้ตั้งค่า Audience ID</p>
                     )}
                     {isSyncing && (
-                      <p className="text-xs text-blue-600 mt-1 flex items-center gap-1">
+                      <p className="text-sm text-blue-600 mt-1 flex items-center gap-1">
                         <Loader2 className="w-3 h-3 animate-spin" />
                         กำลัง sync... ห้ามปิดหน้านี้
                       </p>
                     )}
                     {result && (
                       <div className="mt-1 flex gap-2 flex-wrap">
-                        <Badge variant="outline" className="text-xs">
+                        <Badge variant="outline" className="text-sm">
                           ทั้งหมด {result.total}
                         </Badge>
                         {result.synced > 0 && (
-                          <Badge variant="default" className="text-xs">
+                          <Badge variant="default" className="text-sm">
                             <CheckCircle className="w-3 h-3 mr-1" />
                             สำเร็จ {result.synced}
                           </Badge>
                         )}
                         {result.failed > 0 && (
-                          <Badge variant="destructive" className="text-xs">
+                          <Badge variant="destructive" className="text-sm">
                             <XCircle className="w-3 h-3 mr-1" />
                             ล้มเหลว {result.failed}
                           </Badge>
                         )}
                         {result.skipped > 0 && (
-                          <Badge variant="secondary" className="text-xs">
+                          <Badge variant="secondary" className="text-sm">
                             ข้าม {result.skipped}
                           </Badge>
                         )}
                       </div>
                     )}
                     {result && result.errors.length > 0 && (
-                      <p className="text-xs text-red-500 mt-1">
+                      <p className="text-sm text-red-500 mt-1">
                         {result.errors[0]}
                       </p>
                     )}
@@ -996,7 +996,7 @@ export default function FacebookAdsSettingsComponent() {
             <div className="grid grid-cols-3 sm:grid-cols-5 gap-3">
               <div className="bg-blue-50 rounded-lg p-3 text-center">
                 <p className="text-2xl font-bold text-blue-700">{logSummary.total}</p>
-                <p className="text-xs text-blue-600">ทั้งหมด</p>
+                <p className="text-sm text-blue-600">ทั้งหมด</p>
               </div>
               {Object.entries(EVENT_TYPE_LABELS).map(([key, label]) => {
                 const count = logSummary.byEventType[key] || 0
@@ -1004,7 +1004,7 @@ export default function FacebookAdsSettingsComponent() {
                 return (
                   <div key={key} className={`${colors.bg} rounded-lg p-3 text-center`}>
                     <p className={`text-2xl font-bold ${colors.text}`}>{count}</p>
-                    <p className={`text-xs ${colors.subtext}`}>{label}</p>
+                    <p className={`text-sm ${colors.subtext}`}>{label}</p>
                   </div>
                 )
               })}

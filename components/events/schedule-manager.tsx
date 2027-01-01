@@ -9,7 +9,7 @@ import {
 } from '@/lib/services/events';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { NumberInput } from '@/components/ui/number-input';
 import { TimeRangePicker } from '@/components/ui/time-range-picker';
 import { Label } from '@/components/ui/label';
 import { DataTable, type DataTableColumn } from '@/components/ui/data-table';
@@ -395,12 +395,11 @@ export default function ScheduleManager({ eventId, schedules, branches = [], onU
             
             <div className="space-y-2">
               <Label htmlFor="maxAttendees">จำนวนที่รับ *</Label>
-              <Input
+              <NumberInput
                 id="maxAttendees"
-                type="number"
-                min="1"
-                value={formData.maxAttendees}
-                onChange={(e) => setFormData({ ...formData, maxAttendees: e.target.value })}
+                min={1}
+                value={formData.maxAttendees === '' ? null : Number(formData.maxAttendees)}
+                onValueChange={(n) => setFormData({ ...formData, maxAttendees: n == null ? '' : String(n) })}
                 placeholder="50"
               />
             </div>

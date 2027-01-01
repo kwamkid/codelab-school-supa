@@ -246,7 +246,7 @@ export function TeacherAvailability({
                             <PopoverTrigger asChild>
                               <div
                                 className={cn(
-                                  "absolute top-2 bottom-2 rounded-md flex items-center px-2 overflow-hidden shadow-sm hover:shadow-md transition-all cursor-pointer",
+                                  "absolute top-2 bottom-2 rounded-md flex items-center px-2 overflow-hidden shadow-sm hover:shadow-md transition cursor-pointer",
                                   textColor
                                 )}
                                 style={{

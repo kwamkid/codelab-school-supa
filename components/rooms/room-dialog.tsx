@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { NumberInput } from '@/components/ui/number-input';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
 import { FormSelect } from '@/components/ui/form-select';
@@ -219,12 +220,11 @@ export default function RoomDialog({
             <div className="grid grid-cols-2 gap-4">
               <div className="grid gap-2">
                 <Label htmlFor="capacity">ความจุ (คน) *</Label>
-                <Input
+                <NumberInput
                   id="capacity"
-                  type="number"
-                  min="1"
+                  min={1}
                   value={formData.capacity}
-                  onChange={(e) => setFormData({ ...formData, capacity: parseInt(e.target.value) || 1 })}
+                  onValueChange={(n) => setFormData({ ...formData, capacity: n || 1 })}
                   disabled={loading}
                   required
                 />

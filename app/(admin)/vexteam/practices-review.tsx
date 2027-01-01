@@ -353,12 +353,12 @@ export function PracticesReview({
                               <Badge variant="outline" className="text-[10px]">แก้โดยแอดมิน</Badge>
                             )}
                           </div>
-                          {p.note && <div className="text-xs text-gray-500 mt-1 truncate">{p.note}</div>}
+                          {p.note && <div className="text-sm text-gray-500 mt-1 truncate">{p.note}</div>}
                           {submitterLine(p) && (
-                            <div className="text-xs text-gray-400 mt-1">{submitterLine(p)}</div>
+                            <div className="text-sm text-gray-400 mt-1">{submitterLine(p)}</div>
                           )}
                           {p.status === 'rejected' && p.reject_reason && (
-                            <div className="text-xs text-red-500 mt-1">
+                            <div className="text-sm text-red-500 mt-1">
                               เหตุผลที่ไม่อนุมัติ: {p.reject_reason}
                             </div>
                           )}

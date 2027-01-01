@@ -155,7 +155,7 @@ export function AddStudentsDialog({
                 key={s.id}
                 type="button"
                 onClick={() => toggle(s)}
-                className="inline-flex items-center gap-1 rounded-full bg-primary/10 text-primary text-xs px-2 py-1 hover:bg-primary/20"
+                className="inline-flex items-center gap-1 rounded-full bg-primary/10 text-primary text-sm px-2 py-1 hover:bg-primary/20"
               >
                 {s.nickname || s.name} ✕
               </button>
@@ -189,7 +189,7 @@ export function AddStudentsDialog({
                         {s.nickname || s.name}
                         {s.name && s.nickname && <span className="text-gray-400 font-normal"> — {s.name}</span>}
                       </div>
-                      <div className="flex items-center gap-x-3 gap-y-0.5 flex-wrap text-xs text-gray-500 mt-0.5">
+                      <div className="flex items-center gap-x-3 gap-y-0.5 flex-wrap text-sm text-gray-500 mt-0.5">
                         {s.school_name && (
                           <span className="flex items-center gap-1">
                             <School className="h-3 w-3" /> {s.school_name}
@@ -206,7 +206,7 @@ export function AddStudentsDialog({
                       {s.courses && s.courses.length > 0 && (
                         <div className="mt-1 space-y-0.5">
                           {s.courses.map((c, i) => (
-                            <div key={i} className="flex items-center gap-1 text-xs text-primary/80">
+                            <div key={i} className="flex items-center gap-1 text-sm text-primary/80">
                               <BookOpen className="h-3 w-3 shrink-0" /> {c}
                             </div>
                           ))}

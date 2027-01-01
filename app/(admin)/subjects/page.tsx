@@ -189,7 +189,7 @@ export default function SubjectsPage() {
       {/* Category Filter Cards */}
       <div className="grid grid-cols-2 md:grid-cols-5 gap-4 mb-8">
         <Card 
-          className={`cursor-pointer transition-all ${selectedCategory === 'all' ? 'ring-2 ring-red-500' : 'hover:shadow-md'}`}
+          className={`cursor-pointer transition ${selectedCategory === 'all' ? 'ring-2 ring-red-500' : 'hover:shadow-md'}`}
           onClick={() => setSelectedCategory('all')}
         >
           <CardHeader className="pb-3">
@@ -206,7 +206,7 @@ export default function SubjectsPage() {
         {Object.entries(categoryIcons).map(([category, Icon]) => (
           <Card 
             key={category}
-            className={`cursor-pointer transition-all ${selectedCategory === category ? 'ring-2 ring-red-500' : 'hover:shadow-md'}`}
+            className={`cursor-pointer transition ${selectedCategory === category ? 'ring-2 ring-red-500' : 'hover:shadow-md'}`}
             onClick={() => setSelectedCategory(category)}
           >
             <CardHeader className="pb-3">

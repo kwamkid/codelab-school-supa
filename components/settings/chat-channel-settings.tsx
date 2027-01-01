@@ -513,7 +513,7 @@ export default function ChatChannelSettings() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-gray-900">เชื่อมแชท</h1>
+        <h1 className="page-header-title">เชื่อมแชท</h1>
         <p className="text-base text-gray-500 mt-1">ตั้งค่าเชื่อมต่อ LINE, Facebook Messenger, Instagram DM</p>
       </div>
 
@@ -523,7 +523,7 @@ export default function ChatChannelSettings() {
           <TabsTrigger value="fb" className="text-base">
             Facebook / Instagram
             {fbIgChannels.filter((c) => c.type === 'facebook').length > 0 && (
-              <Badge variant="secondary" className="ml-2 text-xs">{fbIgChannels.filter((c) => c.type === 'facebook').length}</Badge>
+              <Badge variant="secondary" className="ml-2 text-sm">{fbIgChannels.filter((c) => c.type === 'facebook').length}</Badge>
             )}
           </TabsTrigger>
         </TabsList>
@@ -677,7 +677,7 @@ export default function ChatChannelSettings() {
                         <div key={liff.path} className="flex items-center justify-between text-sm">
                           <span className="text-gray-600">{liff.label}:</span>
                           <div className="flex items-center gap-1">
-                            <code className="bg-white px-2 py-1 rounded text-xs">https://liff.line.me/{lineSettings.liffId}{liff.path}</code>
+                            <code className="bg-white px-2 py-1 rounded text-sm">https://liff.line.me/{lineSettings.liffId}{liff.path}</code>
                             <Button size="sm" variant="ghost" onClick={() => copyToClipboard(`https://liff.line.me/${lineSettings.liffId}${liff.path}`)}><Copy className="h-3 w-3" /></Button>
                           </div>
                         </div>
@@ -896,7 +896,7 @@ function ChannelCard({ channel, onEdit, onTest, onToggle, onDelete, testing }: {
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2">
             <p className="text-base font-medium truncate">{channel.name}</p>
-            <Badge variant={channel.isActive ? 'default' : 'secondary'} className="text-xs">{channel.isActive ? 'เปิดใช้งาน' : 'ปิดใช้งาน'}</Badge>
+            <Badge variant={channel.isActive ? 'default' : 'secondary'} className="text-sm">{channel.isActive ? 'เปิดใช้งาน' : 'ปิดใช้งาน'}</Badge>
           </div>
           <p className="text-sm text-gray-500 truncate">Channel Secret: {channel.credentials?.channelSecret ? '••••••••' : '-'}</p>
         </div>
@@ -925,7 +925,7 @@ function FbIgChannelCard({ fbChannel, igChannel, onTest, onToggle, onDelete, tes
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2">
             <p className="text-base font-medium truncate">{fbChannel.name}</p>
-            <Badge variant={fbChannel.isActive ? 'default' : 'secondary'} className="text-xs">{fbChannel.isActive ? 'เปิดใช้งาน' : 'ปิดใช้งาน'}</Badge>
+            <Badge variant={fbChannel.isActive ? 'default' : 'secondary'} className="text-sm">{fbChannel.isActive ? 'เปิดใช้งาน' : 'ปิดใช้งาน'}</Badge>
           </div>
           <div className="flex items-center gap-3 text-sm text-gray-500">
             <span>FB: {fbChannel.credentials?.pageName || fbChannel.platformName || '-'}</span>

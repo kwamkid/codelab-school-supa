@@ -455,7 +455,7 @@ export default function UsersPage() {
               <stat.Icon className="h-5 w-5 text-white/80" />
             </div>
             <div className="text-3xl font-bold mt-2">{stat.value}</div>
-            <p className="text-xs text-white/80 mt-0.5">{stat.sub}</p>
+            <p className="text-sm text-white/80 mt-0.5">{stat.sub}</p>
           </div>
         ))}
       </div>

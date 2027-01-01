@@ -236,7 +236,7 @@ export default function EnrollmentReportPage() {
     <div className="hidden space-y-6 p-6 lg:block">
       {/* Header */}
       <div>
-        <h1 className="text-xl sm:text-3xl font-bold flex items-center gap-2">
+        <h1 className="page-header-title flex items-center gap-2">
           <UserPlus className="w-8 h-8" />
           รายงานการสมัครเรียน (Enrollment)
         </h1>
@@ -278,7 +278,7 @@ export default function EnrollmentReportPage() {
             </CardHeader>
             <CardContent>
               <div className="text-xl sm:text-3xl font-bold">{stats.total}</div>
-              <p className="text-xs text-muted-foreground mt-1">คน</p>
+              <p className="text-sm text-muted-foreground mt-1">คน</p>
             </CardContent>
           </Card>
 
@@ -291,7 +291,7 @@ export default function EnrollmentReportPage() {
             </CardHeader>
             <CardContent>
               <div className="text-xl sm:text-3xl font-bold text-cyan-600">{stats.fromTrial}</div>
-              <p className="text-xs text-muted-foreground mt-1">
+              <p className="text-sm text-muted-foreground mt-1">
                 {stats.total > 0 ? Math.round((stats.fromTrial / stats.total) * 100) : 0}% ของทั้งหมด
               </p>
             </CardContent>
@@ -306,7 +306,7 @@ export default function EnrollmentReportPage() {
             </CardHeader>
             <CardContent>
               <div className="text-xl sm:text-3xl font-bold text-orange-600">{stats.walkIn}</div>
-              <p className="text-xs text-muted-foreground mt-1">
+              <p className="text-sm text-muted-foreground mt-1">
                 {stats.total > 0 ? Math.round((stats.walkIn / stats.total) * 100) : 0}% ของทั้งหมด
               </p>
             </CardContent>
@@ -321,7 +321,7 @@ export default function EnrollmentReportPage() {
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold text-green-600">{formatCurrency(stats.totalRevenue)}</div>
-              <p className="text-xs text-muted-foreground mt-1">
+              <p className="text-sm text-muted-foreground mt-1">
                 ชำระแล้ว {formatCurrency(stats.paidRevenue)}
               </p>
             </CardContent>
@@ -402,13 +402,13 @@ export default function EnrollmentReportPage() {
                     <div key={branch.branchId} className="flex items-center justify-between">
                       <div>
                         <BranchBadge branchId={branch.branchId} name={branch.branchName} />
-                        <div className="text-xs text-muted-foreground">
+                        <div className="text-sm text-muted-foreground">
                           {branch.fromTrial} จาก Trial
                         </div>
                       </div>
                       <div className="text-right">
                         <div className="font-medium">{branch.total} คน</div>
-                        <div className="text-xs text-green-600">{formatCurrency(branch.revenue)}</div>
+                        <div className="text-sm text-green-600">{formatCurrency(branch.revenue)}</div>
                       </div>
                     </div>
                   ))}
@@ -495,7 +495,7 @@ export default function EnrollmentReportPage() {
                       {/* Progress bar */}
                       <div className="w-full h-1.5 bg-white/30 rounded-full mb-3">
                         <div
-                          className="h-full bg-white rounded-full transition-all duration-500"
+                          className="h-full bg-white rounded-full transition-[width] duration-300"
                           style={{ width: `${progressPercent}%` }}
                         />
                       </div>
@@ -503,11 +503,11 @@ export default function EnrollmentReportPage() {
                       <div className="flex justify-between items-end">
                         <div>
                           <div className="text-xl sm:text-3xl font-bold">{subject.total}</div>
-                          <div className="text-xs opacity-80">คน</div>
+                          <div className="text-sm opacity-80">คน</div>
                         </div>
                         <div className="text-right">
                           <div className="text-xl font-bold">{formatCurrency(subject.revenue)}</div>
-                          <div className="text-xs opacity-80">รายได้</div>
+                          <div className="text-sm opacity-80">รายได้</div>
                         </div>
                       </div>
                     </div>

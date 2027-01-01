@@ -277,7 +277,7 @@ export default function MakeupClassDialog({
                 { value: 'scheduled', label: 'ขอล่วงหน้า (Scheduled)' },
               ]}
             />
-            <p className="text-xs text-gray-500">
+            <p className="text-sm text-gray-500">
               {formData.type === 'ad-hoc' 
                 ? 'สำหรับกรณีขาดเรียนแบบกะทันหัน ไม่ได้แจ้งล่วงหน้า'
                 : 'สำหรับกรณีที่รู้ล่วงหน้าว่าจะขาดเรียน'}

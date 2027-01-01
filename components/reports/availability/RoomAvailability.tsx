@@ -363,7 +363,7 @@ export function RoomAvailability({ roomAvailability, subjects = [] }: RoomAvaila
                             ? `ว่าง: ${segment.startTime} - ${segment.endTime}` 
                             : `${displayName}: ${segment.startTime} - ${segment.endTime}`} key={`${room.id}-segment-${idx}-${segment.startTime}`}><div
                           className={cn(
-                            "absolute top-1 bottom-1 rounded border transition-all hover:z-10 hover:shadow-md",
+                            "absolute top-1 bottom-1 rounded border transition hover:z-10 hover:shadow-md",
                             colors.useCustomColor ? '' : colors.bg,
                             colors.useCustomColor ? '' : colors.border
                           )}

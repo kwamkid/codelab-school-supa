@@ -25,7 +25,8 @@ import { TimeRangePicker } from '@/components/ui/time-range-picker';
 import { Textarea } from "@/components/ui/textarea";
 import {
   Save, X, User, AlertCircle, CalendarPlus, CheckCircle, Clock,
-  Info, AlertTriangle, Users, CheckCircle2, ChevronLeft, Phone
+  Info, AlertTriangle, Users, CheckCircle2, ChevronLeft, Phone,
+  Loader2,
 } from 'lucide-react';
 import { formatDate } from '@/lib/utils';
 import { toast } from 'sonner';
@@ -590,7 +591,7 @@ export default function CreateMakeupForm({ mode, makeupId }: CreateMakeupFormPro
         </Link>
       </div>
       <div className="mb-4 lg:mb-6">
-        <h1 className="text-xl sm:text-3xl font-bold text-gray-900">
+        <h1 className="page-header-title">
           {mode === 'create' ? 'สร้าง Makeup Request' : 'รายละเอียด Makeup'}
         </h1>
         <p className="text-gray-600 mt-1 text-base">
@@ -941,7 +942,7 @@ export default function CreateMakeupForm({ mode, makeupId }: CreateMakeupFormPro
             {/* Availability Status */}
             {checkingAvailability ? (
               <Alert>
-                <AlertCircle className="h-4 w-4 animate-spin" />
+                <Loader2 className="h-4 w-4 animate-spin" />
                 <AlertDescription>กำลังตรวจสอบตารางเวลา...</AlertDescription>
               </Alert>
             ) : availabilityIssues.length > 0 && availabilityIssues.some(issue => issue.type === 'holiday') ? (

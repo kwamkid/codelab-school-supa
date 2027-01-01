@@ -126,7 +126,7 @@ export default function TeachingSlidesPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-xl sm:text-3xl font-bold">Slides & เนื้อหาการสอน</h1>
+        <h1 className="page-header-title">Slides & เนื้อหาการสอน</h1>
         <p className="text-gray-600 mt-1">เลือกวิชาที่ต้องการสอน</p>
       </div>
 
@@ -191,8 +191,7 @@ export default function TeachingSlidesPage() {
                   return (
                     <Card
                       key={subject.id}
-                      className="hover:shadow-md transition-all duration-200 cursor-pointer border-l-4"
-                      style={{ borderLeftColor: subject.color }}
+                      className="hover:shadow-md transition cursor-pointer"
                       onClick={() => router.push(`/teaching/slides/${subject.id}`)}
                     >
                       <CardContent className="p-3">
@@ -205,7 +204,7 @@ export default function TeachingSlidesPage() {
                           </div>
                           <Badge 
                             variant="secondary" 
-                            className="text-xs"
+                            className="text-sm"
                             style={{ 
                               backgroundColor: subject.color + '20',
                               color: subject.color 
@@ -218,7 +217,7 @@ export default function TeachingSlidesPage() {
                         <h3 className="font-medium text-sm line-clamp-2 mb-1">
                           {subject.name}
                         </h3>
-                        <p className="text-xs text-gray-500">
+                        <p className="text-sm text-gray-500">
                           {subject.code} • {subject.ageRange.min}-{subject.ageRange.max} ปี
                         </p>
                       </CardContent>

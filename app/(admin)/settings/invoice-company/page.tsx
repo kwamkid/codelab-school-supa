@@ -242,9 +242,6 @@ export default function InvoiceCompanySettingsPage() {
                         โทร: {company.phone}
                       </p>
                     )}
-                    <p className="text-base text-gray-400">
-                      เลขบิลถัดไป: {company.invoicePrefix}-{company.nextInvoiceNumber.toString().padStart(6, '0')}
-                    </p>
                   </div>
                   <div className="flex items-center gap-3">
                     <Switch

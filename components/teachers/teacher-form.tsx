@@ -218,7 +218,7 @@ export default function TeacherForm({ teacher, isEdit = false }: TeacherFormProp
                   required
                 />
                 {isEdit && (
-                  <p className="text-xs text-gray-500">
+                  <p className="text-sm text-gray-500">
                     หากเปลี่ยน email ครูจะต้องใช้ email ใหม่ในการ login
                   </p>
                 )}
@@ -261,7 +261,7 @@ export default function TeacherForm({ teacher, isEdit = false }: TeacherFormProp
                     )}
                   </button>
                 </div>
-                <p className="text-xs text-gray-500">
+                <p className="text-sm text-gray-500">
                   ครูจะใช้ email และ password นี้ในการ login
                 </p>
               </div>

@@ -12,6 +12,7 @@ import {
 } from "@/components/ui/dialog";
 import { formatDate } from '@/lib/utils';
 import { CalendarDays, ArrowRight } from 'lucide-react';
+import { SectionLoading } from '@/components/ui/loading';
 import { Badge } from '@/components/ui/badge';
 
 interface RescheduleHistoryDialogProps {
@@ -62,10 +63,7 @@ export default function RescheduleHistoryDialog({
 
         <div className="lg:max-h-[400px] lg:overflow-y-auto">
           {loading ? (
-            <div className="text-center py-8">
-              <div className="w-8 h-8 border-2 border-red-500 border-t-transparent rounded-full animate-spin mx-auto"></div>
-              <p className="mt-2 text-sm text-gray-600">กำลังโหลด...</p>
-            </div>
+            <SectionLoading text="กำลังโหลด..." />
           ) : history.length === 0 ? (
             <div className="text-center py-8">
               <CalendarDays className="h-12 w-12 text-gray-300 mx-auto mb-3" />
@@ -81,7 +79,7 @@ export default function RescheduleHistoryDialog({
                       <Badge className="bg-orange-100 text-orange-700">เลื่อนแล้ว</Badge>
                     </div>
                     {schedule.rescheduledAt && (
-                      <p className="text-xs max-lg:text-sm text-gray-500">
+                      <p className="text-sm max-lg:text-sm text-gray-500">
                         เลื่อนเมื่อ {formatDate(schedule.rescheduledAt, 'long')}
                       </p>
                     )}

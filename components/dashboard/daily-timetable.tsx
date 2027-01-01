@@ -173,7 +173,7 @@ function EventCard({ event, onClick, hidden, onPickHidden }: {
       <button
         onClick={onClick}
         className={cn(
-          'w-full h-full text-left rounded-lg border p-2 transition-all hover:shadow-md hover:scale-[1.01] cursor-pointer',
+          'w-full h-full text-left rounded-lg border p-2 transition hover:shadow-md hover:scale-[1.01] cursor-pointer',
           getEventBg(event)
         )}
       >

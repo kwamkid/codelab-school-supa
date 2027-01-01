@@ -202,7 +202,7 @@ export default function DataCleaningPage() {
     <div className="space-y-6">
       {/* Header */}
       <div>
-        <h1 className="text-xl sm:text-3xl font-bold text-gray-900 flex items-center gap-3">
+        <h1 className="page-header-title flex items-center gap-3">
           <Database className="h-8 w-8 text-orange-500" />
           Data Cleaning
         </h1>

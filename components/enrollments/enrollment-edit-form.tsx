@@ -8,6 +8,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { ParentInfo, StudentInfo } from '@/components/ui/person-info';
 import { Input } from '@/components/ui/input';
+import { NumberInput } from '@/components/ui/number-input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { 
@@ -23,7 +24,8 @@ import {
   Clock,
   Users,
   ArrowRight,
-  History
+  History,
+  Loader2,
 } from 'lucide-react';
 import { Enrollment, Student, Parent, Class, Branch, Subject, Teacher } from '@/types/models';
 import { 
@@ -438,7 +440,7 @@ export default function EnrollmentEditForm({ enrollment }: EnrollmentEditFormPro
                       return (
                         <div
                           key={cls.id}
-                          className={`border rounded-lg p-4 cursor-pointer transition-all ${
+                          className={`border rounded-lg p-4 cursor-pointer transition ${
                             selectedNewClassId === cls.id 
                               ? 'border-red-500 bg-red-50' 
                               : 'hover:border-gray-300'
@@ -467,7 +469,7 @@ export default function EnrollmentEditForm({ enrollment }: EnrollmentEditFormPro
                                     <Calendar className="h-3 w-3" />
                                     {getDayName(cls.daysOfWeek[0])} {cls.startTime?.slice(0, 5)} - {cls.endTime?.slice(0, 5)}
                                   </span>
-                                  <span className="text-xs max-lg:text-sm">
+                                  <span className="text-sm max-lg:text-sm">
                                     {formatDate(cls.startDate)} - {formatDate(cls.endDate)}
                                   </span>
                                 </div>
@@ -476,10 +478,10 @@ export default function EnrollmentEditForm({ enrollment }: EnrollmentEditFormPro
                                     <Users className="h-3 w-3" />
                                     {cls.enrolledCount}/{cls.maxStudents} คน
                                     {cls.enrolledCount >= cls.maxStudents && (
-                                      <Badge variant="destructive" className="text-xs max-lg:text-sm ml-1">เต็ม</Badge>
+                                      <Badge variant="destructive" className="text-sm max-lg:text-sm ml-1">เต็ม</Badge>
                                     )}
                                   </span>
-                                  <span className="text-xs max-lg:text-sm">
+                                  <span className="text-sm max-lg:text-sm">
                                     ราคา: {formatCurrency(cls.pricing.totalPrice)}
                                   </span>
                                 </div>
@@ -552,14 +554,14 @@ export default function EnrollmentEditForm({ enrollment }: EnrollmentEditFormPro
             <div>
               <Label>ส่วนลดพิเศษ</Label>
               <div className="flex gap-2">
-                <Input
-                  type="number"
-                  value={formData.discount || ''}
-                  onChange={(e) => setFormData(prev => ({ 
+                <NumberInput
+                  value={Number(formData.discount) || null}
+                  onValueChange={(n) => setFormData(prev => ({ 
                     ...prev, 
-                    discount: parseFloat(e.target.value) || 0 
+                    discount: n || 0 
                   }))}
                   placeholder="0"
+                  decimals={2}
                 />
                 <Select 
                   value={formData.discountType}
@@ -660,14 +662,14 @@ export default function EnrollmentEditForm({ enrollment }: EnrollmentEditFormPro
             
             <div>
               <Label>ยอดที่ชำระแล้ว</Label>
-              <Input
-                type="number"
-                value={formData.paidAmount || ''}
-                onChange={(e) => setFormData(prev => ({ 
+              <NumberInput
+                value={Number(formData.paidAmount) || null}
+                onValueChange={(n) => setFormData(prev => ({ 
                   ...prev, 
-                  paidAmount: parseFloat(e.target.value) || 0 
+                  paidAmount: n || 0 
                 }))}
                 placeholder="0"
+                decimals={2}
               />
             </div>
             
@@ -745,7 +747,7 @@ export default function EnrollmentEditForm({ enrollment }: EnrollmentEditFormPro
         >
           {submitting ? (
             <>
-              <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin mr-2" />
+              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
               กำลังบันทึก...
             </>
           ) : (

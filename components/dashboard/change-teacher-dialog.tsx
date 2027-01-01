@@ -174,14 +174,14 @@ export function ChangeTeacherPanel({ event, scheduleId, onCancel, onChanged }: C
                 <RadioGroupItem value="session" className="mt-0.5" />
                 <div>
                   <p className="text-sm font-medium">เฉพาะคาบนี้</p>
-                  <p className="text-xs text-gray-500">ครูแทนเฉพาะวันนี้ คาบอื่นคงเดิม</p>
+                  <p className="text-sm text-gray-500">ครูแทนเฉพาะวันนี้ คาบอื่นคงเดิม</p>
                 </div>
               </label>
               <label className="flex items-start gap-2 rounded-lg border p-3 cursor-pointer hover:bg-gray-50">
                 <RadioGroupItem value="class" className="mt-0.5" />
                 <div>
                   <p className="text-sm font-medium">ทั้งคลาส (ตั้งแต่คาบนี้เป็นต้นไป)</p>
-                  <p className="text-xs text-gray-500">เช่น กรณีครูลาออก — เปลี่ยนครูประจำคลาส + คาบที่เหลือ</p>
+                  <p className="text-sm text-gray-500">เช่น กรณีครูลาออก — เปลี่ยนครูประจำคลาส + คาบที่เหลือ</p>
                 </div>
               </label>
             </RadioGroup>
@@ -190,7 +190,7 @@ export function ChangeTeacherPanel({ event, scheduleId, onCancel, onChanged }: C
 
         {/* Conflict warning (non-blocking) */}
         {checking && (
-          <p className="flex items-center gap-1.5 text-xs text-gray-400">
+          <p className="flex items-center gap-1.5 text-sm text-gray-400">
             <Loader2 className="h-3 w-3 animate-spin" /> กำลังตรวจสอบเวลาครู...
           </p>
         )}
@@ -199,12 +199,12 @@ export function ChangeTeacherPanel({ event, scheduleId, onCancel, onChanged }: C
             <p className="flex items-center gap-1.5 text-sm font-medium text-amber-800">
               <AlertTriangle className="h-4 w-4" /> ครูคนนี้มีคิวชนเวลา
             </p>
-            <ul className="mt-1 ml-5 list-disc text-xs text-amber-700">
+            <ul className="mt-1 ml-5 list-disc text-sm text-amber-700">
               {conflicts.map((c, i) => (
                 <li key={i}>{c}</li>
               ))}
             </ul>
-            <p className="mt-1 text-xs text-amber-600">ยังบันทึกได้ แต่โปรดตรวจสอบก่อน</p>
+            <p className="mt-1 text-sm text-amber-600">ยังบันทึกได้ แต่โปรดตรวจสอบก่อน</p>
           </div>
         )}
       </div>

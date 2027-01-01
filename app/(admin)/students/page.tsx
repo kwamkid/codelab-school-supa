@@ -545,7 +545,7 @@ export default function StudentsPage() {
             ) : (
               <>
                 <div className="text-2xl font-bold mt-1">{stat.value}</div>
-                <p className="text-xs text-white/80 mt-1">{stat.sub}</p>
+                <p className="text-sm text-white/80 mt-1">{stat.sub}</p>
               </>
             )}
           </div>

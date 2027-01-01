@@ -6,6 +6,7 @@ import { Subject } from '@/types/models';
 import { createSubject, updateSubject, checkSubjectCodeExists } from '@/lib/services/subjects';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { NumberInput } from '@/components/ui/number-input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -194,15 +195,14 @@ export default function SubjectForm({ subject, isEdit = false }: SubjectFormProp
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label htmlFor="ageMin">อายุต่ำสุด (ปี) *</Label>
-                  <Input
+                  <NumberInput
                     id="ageMin"
-                    type="number"
-                    min="4"
-                    max="18"
+                    min={4}
+                    max={18}
                     value={formData.ageRange.min}
-                    onChange={(e) => setFormData({ 
+                    onValueChange={(n) => setFormData({ 
                       ...formData, 
-                      ageRange: { ...formData.ageRange, min: parseInt(e.target.value) || 4 }
+                      ageRange: { ...formData.ageRange, min: n || 4 }
                     })}
                     required
                   />
@@ -210,15 +210,14 @@ export default function SubjectForm({ subject, isEdit = false }: SubjectFormProp
                 
                 <div className="space-y-2">
                   <Label htmlFor="ageMax">อายุสูงสุด (ปี) *</Label>
-                  <Input
+                  <NumberInput
                     id="ageMax"
-                    type="number"
-                    min="4"
-                    max="18"
+                    min={4}
+                    max={18}
                     value={formData.ageRange.max}
-                    onChange={(e) => setFormData({ 
+                    onValueChange={(n) => setFormData({ 
                       ...formData, 
-                      ageRange: { ...formData.ageRange, max: parseInt(e.target.value) || 18 }
+                      ageRange: { ...formData.ageRange, max: n || 18 }
                     })}
                     required
                   />
@@ -237,7 +236,7 @@ export default function SubjectForm({ subject, isEdit = false }: SubjectFormProp
                     <button
                       key={color}
                       type="button"
-                      className={`w-10 h-10 rounded-lg border-2 transition-all ${
+                      className={`w-10 h-10 rounded-lg border-2 transition ${
                         formData.color === color ? 'border-gray-900 scale-110' : 'border-gray-200'
                       }`}
                       style={{ backgroundColor: color }}

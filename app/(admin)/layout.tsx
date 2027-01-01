@@ -542,7 +542,7 @@ function AdminLayoutContent({ children }: { children: ReactNode }) {
         {/* Sidebar — desktop only; phones use the bottom tabs + /menu */}
         <div
           className={cn(
-            'hidden lg:block pt-safe bg-[#faf7f5] dark:bg-card shadow-lg transition-all duration-200 ease-in-out',
+            'hidden lg:block pt-safe bg-[#faf7f5] dark:bg-card shadow-lg transition-[width] duration-200 ease-in-out',
             sidebarCollapsed ? 'lg:w-20' : 'lg:w-64'
           )}
         >

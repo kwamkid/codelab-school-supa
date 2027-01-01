@@ -10,6 +10,7 @@ import {
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { NumberInput } from '@/components/ui/number-input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { formatCurrency, formatDate } from '@/lib/utils';
@@ -135,13 +136,13 @@ export default function IssueRefundNoteDialog({
               {refundType === 'partial' && (
                 <div className="space-y-2">
                   <Label>จำนวนเงินคืน (สูงสุด {formatCurrency(maxRefundAmount)})</Label>
-                  <Input
-                    type="number"
+                  <NumberInput
                     min={0}
                     max={maxRefundAmount}
-                    value={refundAmount}
-                    onChange={(e) => setRefundAmount(e.target.value)}
+                    value={refundAmount === '' ? null : Number(refundAmount)}
+                    onValueChange={(n) => setRefundAmount(n == null ? '' : String(n))}
                     placeholder="0"
+                    decimals={2}
                   />
                 </div>
               )}

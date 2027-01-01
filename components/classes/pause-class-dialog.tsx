@@ -133,7 +133,7 @@ export function PauseClassDialog({
               )}
             >
               <div className="font-medium">รู้วันกลับ</div>
-              <div className="text-xs max-lg:text-sm text-gray-500 mt-0.5">เลือกช่วง แล้วเลื่อนเรียนต่อให้อัตโนมัติ</div>
+              <div className="text-sm max-lg:text-sm text-gray-500 mt-0.5">เลือกช่วง แล้วเลื่อนเรียนต่อให้อัตโนมัติ</div>
             </button>
             <button
               type="button"
@@ -144,7 +144,7 @@ export function PauseClassDialog({
               )}
             >
               <div className="font-medium">ยังไม่รู้วันกลับ</div>
-              <div className="text-xs max-lg:text-sm text-gray-500 mt-0.5">พักไว้ก่อน ค่อยกด “กลับมาเรียน” ทีหลัง</div>
+              <div className="text-sm max-lg:text-sm text-gray-500 mt-0.5">พักไว้ก่อน ค่อยกด “กลับมาเรียน” ทีหลัง</div>
             </button>
           </div>
 
@@ -172,11 +172,11 @@ export function PauseClassDialog({
 
           {((mode === 'known' && range.from && range.to) || (mode === 'open' && openFrom)) && (
             <div className="flex flex-wrap items-center gap-2">
-              <Badge variant={affectedCount > 0 ? 'secondary' : 'outline'} className="text-xs max-lg:text-sm">
+              <Badge variant={affectedCount > 0 ? 'secondary' : 'outline'} className="text-sm max-lg:text-sm">
                 จะยกเลิก {affectedCount} คาบ
               </Badge>
               {mode === 'known' && affectedCount > 0 && (
-                <span className="text-xs max-lg:text-sm text-gray-500">แล้วเลื่อนไปต่อท้ายให้อัตโนมัติ</span>
+                <span className="text-sm max-lg:text-sm text-gray-500">แล้วเลื่อนไปต่อท้ายให้อัตโนมัติ</span>
               )}
             </div>
           )}

@@ -132,7 +132,7 @@ export function EditTeamForm({ team, open, onOpenChange, onSaved }: Props) {
             <Label htmlFor="edit_team_number">หมายเลขทีม (VEX code)</Label>
             <Input id="edit_team_number" value={teamNumber} onChange={(e) => setTeamNumber(e.target.value)} />
             {numberChanged && (
-              <p className="text-xs text-amber-600">
+              <p className="text-sm text-amber-600">
                 เปลี่ยนหมายเลขทีมจะทำให้ลิงก์เดิมที่แจกไปแล้วใช้ไม่ได้ ต้องส่งลิงก์ใหม่ให้ผู้ปกครอง
               </p>
             )}

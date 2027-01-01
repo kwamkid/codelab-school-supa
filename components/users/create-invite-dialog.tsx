@@ -165,7 +165,7 @@ export default function CreateInviteDialog({
                   {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
                 </Button>
               </div>
-              <p className="text-xs text-gray-500">
+              <p className="text-sm text-gray-500">
                 ใครก็ตามที่มีลิงก์นี้สามารถใช้สมัครได้ (ใช้ได้ครั้งเดียว) — ส่งให้เฉพาะคนที่ต้องการเท่านั้น
               </p>
             </div>
@@ -268,7 +268,7 @@ export default function CreateInviteDialog({
                   ) : (
                     Object.entries(subjectsByCategory).map(([category, categorySubjects]) => (
                       <div key={category} className="space-y-1.5">
-                        <p className="text-xs font-medium text-gray-500">{category}</p>
+                        <p className="text-sm font-medium text-gray-500">{category}</p>
                         {categorySubjects.map((subject) => (
                           <div key={subject.id} className="flex items-center space-x-2">
                             <Checkbox
@@ -285,7 +285,7 @@ export default function CreateInviteDialog({
               </div>
             )}
 
-            <p className="text-xs text-gray-500">ลิงก์มีอายุ 24 ชั่วโมง · ใช้ได้ครั้งเดียว</p>
+            <p className="text-sm text-gray-500">ลิงก์มีอายุ 24 ชั่วโมง · ใช้ได้ครั้งเดียว</p>
 
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={loading}>

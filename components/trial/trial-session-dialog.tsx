@@ -469,7 +469,7 @@ export default function TrialSessionDialog({
                               <span className={isFull ? 'text-amber-600' : 'text-blue-600'}>{index + 1}.</span>
                               <span className="font-medium">{trial.studentName}</span>
                               <Badge
-                                className="text-xs"
+                                className="text-sm"
                                 style={{
                                   backgroundColor: trialSubject?.color || '#3B82F6',
                                   color: 'white',
@@ -478,7 +478,7 @@ export default function TrialSessionDialog({
                               >
                                 {trialSubject?.name || 'ไม่ระบุวิชา'}
                               </Badge>
-                              <span className="text-xs opacity-70">{trial.startTime?.slice(0, 5)}-{trial.endTime?.slice(0, 5)}</span>
+                              <span className="text-sm opacity-70">{trial.startTime?.slice(0, 5)}-{trial.endTime?.slice(0, 5)}</span>
                             </div>
                           );
                         })}

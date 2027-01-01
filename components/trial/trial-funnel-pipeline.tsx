@@ -69,7 +69,7 @@ export function TrialFunnelPipeline({
               <button
                 onClick={() => onStatusClick(isActive ? 'all' : stage.key)}
                 className={cn(
-                  'flex items-center gap-2.5 px-4 py-2.5 rounded-lg border transition-all cursor-pointer whitespace-nowrap',
+                  'flex items-center gap-2.5 px-4 py-2.5 rounded-lg border transition cursor-pointer whitespace-nowrap',
                   isActive ? colors.bgActive : isAllActive ? colors.bg : 'bg-gray-50 border-gray-200 opacity-60',
                   !isActive && !isAllActive ? 'hover:opacity-80' : '',
                   isActive ? colors.border : 'border-transparent',
@@ -77,7 +77,7 @@ export function TrialFunnelPipeline({
               >
                 <Icon className={cn('h-5 w-5 shrink-0', colors.text)} />
                 <div className={cn('text-xl font-bold leading-none', colors.text)}>{count}</div>
-                <div className={cn('text-xs font-medium leading-none', colors.text)}>
+                <div className={cn('text-sm font-medium leading-none', colors.text)}>
                   {stage.label}
                 </div>
               </button>

@@ -468,7 +468,7 @@ export default function RoomsPage() {
               <div key={cls.id} className="flex items-center gap-3 p-3 border rounded-lg bg-gray-50">
                 <div className="flex-1 min-w-0">
                   <p className="font-medium text-sm truncate">{cls.name}</p>
-                  <p className="text-xs text-gray-500">{cls.code}</p>
+                  <p className="text-sm text-gray-500">{cls.code}</p>
                 </div>
                 <ArrowRight className="h-4 w-4 text-gray-400 flex-shrink-0" />
                 <div className="w-[160px] flex-shrink-0">

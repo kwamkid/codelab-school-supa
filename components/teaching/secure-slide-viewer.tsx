@@ -186,7 +186,7 @@ export default function SecureSlideViewer({
                   <div className="font-medium text-green-300 mb-2">📦 อุปกรณ์ที่ใช้</div>
                   <div className="flex flex-wrap gap-1">
                     {material.materials?.map((item: string, index: number) => (
-                      <span key={index} className="bg-gray-700 px-2 py-1 rounded text-xs">
+                      <span key={index} className="bg-gray-700 px-2 py-1 rounded text-sm">
                         {item}
                       </span>
                     ))}
@@ -196,7 +196,7 @@ export default function SecureSlideViewer({
                 {material.preparation && material.preparation.length > 0 && (
                   <div>
                     <div className="font-medium text-yellow-300 mb-2">✅ เตรียมการ</div>
-                    <ul className="list-disc list-inside space-y-1 text-gray-300 text-xs">
+                    <ul className="list-disc list-inside space-y-1 text-gray-300 text-sm">
                       {material.preparation.map((prep: string, index: number) => (
                         <li key={index}>{prep}</li>
                       ))}
@@ -207,7 +207,7 @@ export default function SecureSlideViewer({
                 {material.teachingNotes && (
                   <div>
                     <div className="font-medium text-orange-300 mb-2">📝 บันทึกสำหรับครู</div>
-                    <p className="text-gray-300 text-xs whitespace-pre-wrap">
+                    <p className="text-gray-300 text-sm whitespace-pre-wrap">
                       {material.teachingNotes}
                     </p>
                   </div>
@@ -219,7 +219,7 @@ export default function SecureSlideViewer({
 
         {/* Footer Controls */}
         {showControls && (
-          <div className="bg-black bg-opacity-70 px-4 py-2 text-xs text-white">
+          <div className="bg-black bg-opacity-70 px-4 py-2 text-sm text-white">
             <div className="flex justify-center gap-6">
               <span>🎯 โหมดการสอน</span>
               <span><kbd className="bg-gray-700 px-1 rounded">H</kbd> ซ่อน/แสดง</span>
@@ -264,7 +264,7 @@ export default function SecureSlideViewer({
             กลับ
           </Button>
           
-          <h1 className="text-2xl font-bold">{material.title}</h1>
+          <h1 className="page-header-title">{material.title}</h1>
           <div className="flex flex-wrap items-center gap-3 text-sm text-gray-600 mt-1">
             <span>ครั้งที่ {material.sessionNumber}</span>
             <span>•</span>
@@ -293,25 +293,25 @@ export default function SecureSlideViewer({
             <PopoverContent className="w-64" align="end">
               <div className="space-y-2">
                 <h4 className="font-medium text-sm mb-2">คีย์ลัด</h4>
-                <div className="space-y-1 text-xs">
+                <div className="space-y-1 text-sm">
                   <div className="flex justify-between">
-                    <span><kbd className="bg-gray-100 px-1.5 py-0.5 rounded text-xs">F</kbd></span>
+                    <span><kbd className="bg-gray-100 px-1.5 py-0.5 rounded text-sm">F</kbd></span>
                     <span className="text-gray-600">เต็มจอ/ออกจากเต็มจอ</span>
                   </div>
                   <div className="flex justify-between">
-                    <span><kbd className="bg-gray-100 px-1.5 py-0.5 rounded text-xs">H</kbd></span>
+                    <span><kbd className="bg-gray-100 px-1.5 py-0.5 rounded text-sm">H</kbd></span>
                     <span className="text-gray-600">ซ่อน/แสดง Controls</span>
                   </div>
                   <div className="flex justify-between">
-                    <span><kbd className="bg-gray-100 px-1.5 py-0.5 rounded text-xs">I</kbd></span>
+                    <span><kbd className="bg-gray-100 px-1.5 py-0.5 rounded text-sm">I</kbd></span>
                     <span className="text-gray-600">แสดงข้อมูล (เต็มจอ)</span>
                   </div>
                   <div className="flex justify-between">
-                    <span><kbd className="bg-gray-100 px-1.5 py-0.5 rounded text-xs">R</kbd></span>
+                    <span><kbd className="bg-gray-100 px-1.5 py-0.5 rounded text-sm">R</kbd></span>
                     <span className="text-gray-600">รีเฟรช Slides</span>
                   </div>
                   <div className="flex justify-between">
-                    <span><kbd className="bg-gray-100 px-1.5 py-0.5 rounded text-xs">Esc</kbd></span>
+                    <span><kbd className="bg-gray-100 px-1.5 py-0.5 rounded text-sm">Esc</kbd></span>
                     <span className="text-gray-600">ออก/กลับ</span>
                   </div>
                 </div>

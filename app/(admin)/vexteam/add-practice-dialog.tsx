@@ -197,7 +197,7 @@ export function AddPracticeDialog({
                   ))}
                   <button
                     type="button"
-                    className="ml-auto text-xs text-gray-500 hover:text-red-600 shrink-0"
+                    className="ml-auto text-sm text-gray-500 hover:text-red-600 shrink-0"
                     onClick={() => setSelected(new Map())}
                   >
                     ล้างทั้งหมด ({selected.size})

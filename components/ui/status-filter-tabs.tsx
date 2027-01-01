@@ -1,5 +1,6 @@
 'use client'
 
+import { CountUp } from '@kwamkid/ui/motion'
 import { cn } from '@/lib/utils'
 import {
   Select,
@@ -103,7 +104,7 @@ export function StatusFilterTabs({ tabs, value, onChange, className }: StatusFil
                 type="button"
                 onClick={() => onChange(tab.value)}
                 className={cn(
-                  'group h-[78px] rounded-2xl transition-all',
+                  'group h-[78px] rounded-2xl transition',
                   'ring-1 ring-inset',
                   hasSubtitle
                     ? 'flex items-center gap-3 pl-4 pr-5 text-left'
@@ -116,24 +117,24 @@ export function StatusFilterTabs({ tabs, value, onChange, className }: StatusFil
                 {hasSubtitle ? (
                   <>
                     <span className={cn('text-[34px] font-bold leading-none tabular-nums', isActive ? 'text-white' : tab.inactiveCount)}>
-                      {tab.count}
+                      <CountUp value={tab.count} />
                     </span>
                     <span className="flex flex-col justify-center gap-0.5">
                       <span className={cn('text-sm font-semibold whitespace-nowrap', isActive ? 'text-white' : tab.inactiveLabel)}>
                         {tab.label}
                       </span>
-                      <span className={cn('text-[11px] leading-tight whitespace-nowrap', isActive ? 'text-white/85' : 'text-gray-500')}>
+                      <span className={cn('text-sm leading-tight whitespace-nowrap', isActive ? 'text-white/85' : 'text-gray-500')}>
                         {tab.subtitle}
                       </span>
                     </span>
                   </>
                 ) : (
                   <>
-                    <span className={cn('text-xs font-semibold whitespace-nowrap', isActive ? 'text-white/90' : tab.inactiveLabel)}>
+                    <span className={cn('text-sm font-semibold whitespace-nowrap', isActive ? 'text-white/90' : tab.inactiveLabel)}>
                       {tab.label}
                     </span>
                     <span className={cn('text-[28px] font-bold leading-none mt-1 tabular-nums', isActive ? 'text-white' : tab.inactiveCount)}>
-                      {tab.count}
+                      <CountUp value={tab.count} />
                     </span>
                   </>
                 )}

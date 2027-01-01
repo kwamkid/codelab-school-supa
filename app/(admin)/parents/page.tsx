@@ -473,7 +473,7 @@ export default function ParentsPage() {
 
   // Expandable panel: children of the parent
   const renderStudents = (parent: ParentWithInfo) => (
-    <div className="bg-orange-50/70 dark:bg-orange-950/20 border-l-4 border-l-primary/60 rounded-md px-4 py-4 md:pl-12">
+    <div className="bg-orange-50/70 dark:bg-orange-950/20 rounded-lg px-4 py-4 md:pl-12">
       <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
         <h4 className="font-medium text-gray-700 flex items-center gap-1.5">
           <CornerDownRight className="h-4 w-4 text-gray-400" />
