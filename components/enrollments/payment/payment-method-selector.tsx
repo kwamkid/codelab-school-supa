@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Banknote, CreditCard, QrCode, Smartphone, Globe } from 'lucide-react';
+import { Banknote, CreditCard, QrCode, Smartphone, Globe, FileText } from 'lucide-react';
 import { Label } from '@/components/ui/label';
 import { PaymentMethod, BranchPaymentSettings } from '@/types/models';
 
@@ -11,6 +11,7 @@ const METHOD_CONFIG: Record<string, { label: string; icon: React.ElementType }> 
   promptpay: { label: 'PromptPay', icon: QrCode },
   credit_card: { label: 'บัตรเครดิต', icon: CreditCard },
   online: { label: 'ออนไลน์', icon: Globe },
+  cheque: { label: 'เช็ค', icon: FileText },
 };
 
 type ColorScheme = 'red' | 'green';
@@ -99,7 +100,7 @@ export default function PaymentMethodSelector({
                 key={m}
                 type="button"
                 onClick={() => onMethodChange(m)}
-                className={`flex flex-col items-center gap-1.5 p-3 rounded-lg border-2 transition-all text-base font-medium ${
+                className={`flex flex-col items-center gap-1.5 p-3 rounded-lg border-2 transition text-base font-medium ${
                   isActive ? colors.activeBtn : colors.hoverBtn
                 }`}
               >
@@ -125,7 +126,7 @@ export default function PaymentMethodSelector({
                 key={i}
                 type="button"
                 onClick={() => { setOwnBankIndex(i); onBankIndexChange?.(i); }}
-                className={`w-full flex items-center gap-3 p-3 rounded-lg text-left transition-all ${
+                className={`w-full flex items-center gap-3 p-3 rounded-lg text-left transition ${
                   isSingle
                     ? colors.infoBg
                     : isSelected

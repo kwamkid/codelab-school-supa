@@ -2,11 +2,23 @@
 // Shared template for all printed documents (Receipt, Tax Invoice, Credit Note)
 // Design based on pdfMake-style layout: ink-saving, no vertical table lines, corner triangle
 
-import { formatCurrency, formatDate } from '@/lib/utils';
+import { money } from '@/lib/billing/totals';
+
+/** every text on a paper comes from people: never let it become HTML (logoSvg is our own file) */
+const escapeHtml = (v: string) => v.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+function escaped<T>(v: T, key?: string): T {
+  if (typeof v === 'string') return (key === 'logoSvg' ? v : escapeHtml(v)) as T;
+  if (Array.isArray(v)) return v.map((x) => escaped(x)) as T;
+  if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, escaped(x, k)])) as T;
+  return v;
+}
 
 export interface DocumentData {
   // Document type
-  documentType: 'receipt' | 'tax-invoice-receipt' | 'credit-note' | 'credit-note-tax' | 'refund-note';
+  documentType: 'receipt' | 'tax-invoice-receipt' | 'credit-note' | 'credit-note-tax' | 'refund-note' | 'tax-invoice' | 'bill';
+  /** printed across the page */
+  draft?: boolean;
+  voided?: boolean;
   documentTitle: string; // e.g. "ใบเสร็จรับเงิน / Receipt"
 
   // Company header
@@ -23,6 +35,9 @@ export interface DocumentData {
   // Document info
   documentNumber: string;
   documentDate: string; // formatted date string
+  /** more lines under number + date (due date, customer's PO) */
+  infoRows?: { label: string; value: string }[];
+  subject?: string;
 
   // Reference (for credit notes)
   reference?: {
@@ -52,6 +67,10 @@ export interface DocumentData {
   items: {
     description: string;
     studentName?: string;
+    /** set on any line = the table shows quantity and unit price */
+    qty?: number;
+    unit?: string;
+    unitPrice?: number;
     amount: number;
   }[];
 
@@ -62,7 +81,13 @@ export interface DocumentData {
     vatBreakdown?: { priceBeforeVat: number; vatAmount: number };
     total: number;
     totalLabel: string;
+    /** lines under the total (paid, left, tax withheld) */
+    after?: { label: string; amount: number }[];
   };
+
+  /** where to transfer (bills) */
+  banks?: { bankName: string; accountName: string; accountNumber: string }[];
+  note?: string;
 
   // Payment info (for receipts)
   payment?: {
@@ -92,6 +117,7 @@ const THEME_COLORS: Record<string, string> = {
   'credit-note': '#dc2626',
   'credit-note-tax': '#dc2626',
   'refund-note': '#ea580c',
+  'bill': '#c2410c',
 };
 
 export function generatePrintStyles(): string {
@@ -137,7 +163,7 @@ export function generatePrintStyles(): string {
     .info-box tr:first-child td { padding-top: 6px; border-top: 0.5px solid #ccc; }
     .info-box tr:last-child td { padding-bottom: 6px; border-bottom: 0.5px solid #ccc; }
     .info-box td { padding: 2px 0; border: none; }
-    .info-box .info-label { width: 50px; font-weight: 600; color: var(--theme-color, #15803d); text-align: left; }
+    .info-box .info-label { width: 64px; font-weight: 600; color: var(--theme-color, #15803d); text-align: left; }
     .info-box .info-value { text-align: left; }
 
     /* Customer / Billing */
@@ -177,6 +203,9 @@ export function generatePrintStyles(): string {
     .summary-discount { display: flex; justify-content: space-between; padding: 2px 0; color: #15803d; }
     .summary-total { display: flex; justify-content: space-between; padding: 6px 0; font-weight: 700; font-size: 13px; margin-top: 4px; color: var(--theme-color, #15803d); }
 
+    .watermark { position: absolute; top: 42%; left: 0; right: 0; text-align: center; font-size: 96px; font-weight: 700; color: #dc2626; opacity: 0.12; transform: rotate(-24deg); }
+    .note-box { font-size: 11px; margin-top: 10px; white-space: pre-line; color: #374151; }
+
     /* Footer: signatures + company line */
     .doc-footer { margin-top: auto; padding: 0 14mm 14mm 14mm; }
     .signatures { display: grid; grid-template-columns: 1fr 1fr; gap: 30px; text-align: center; padding-top: 12px; }
@@ -191,13 +220,17 @@ export function generatePrintStyles(): string {
   `;
 }
 
-function generatePageHTML(data: DocumentData, copyType: 'original' | 'copy'): string {
+function generatePageHTML(raw: DocumentData, copyType: 'original' | 'copy'): string {
+  const data = escaped(raw);
+  const hasQty = data.items.some(item => item.qty != null);
   const hasStudentColumn = data.items.some(item => item.studentName);
   const themeColor = THEME_COLORS[data.documentType] || '#15803d';
   const copyLabel = copyType === 'original' ? '(ต้นฉบับ)' : '(สำเนา)';
   const copyClass = copyType === 'original' ? 'original' : 'duplicate';
 
   let html = `<div class="doc-container"><div class="doc-page" style="--theme-color: ${themeColor}">`;
+
+  if (data.draft || data.voided) html += `<div class="watermark">${data.voided ? 'ยกเลิก' : 'ร่าง'}</div>`;
 
   // Corner triangle SVG
   html += `<div class="corner-triangle">
@@ -230,6 +263,7 @@ function generatePageHTML(data: DocumentData, copyType: 'original' | 'copy'): st
           <td class="info-label">วันที่</td>
           <td class="info-value">${data.documentDate}</td>
         </tr>
+        ${(data.infoRows || []).map((row) => `<tr><td class="info-label">${row.label}</td><td class="info-value">${row.value}</td></tr>`).join('')}
       </table>
     </div>
   </div>`;
@@ -253,6 +287,8 @@ function generatePageHTML(data: DocumentData, copyType: 'original' | 'copy'): st
     ${displayAddress ? `<p class="customer-detail">${displayAddress}</p>` : ''}
     ${displayTaxId ? `<p class="customer-detail">เลขประจำตัวผู้เสียภาษี: ${displayTaxId}</p>` : ''}
     ${data.billing?.branch ? `<p class="customer-detail">สาขา: ${data.billing.branch}</p>` : ''}
+    ${data.documentType === 'bill' && data.customer.phone ? `<p class="customer-detail">ติดต่อ: ${data.customer.phone}</p>` : ''}
+    ${data.subject ? `<p class="customer-detail" style="margin-top:6px"><strong>เรื่อง:</strong> ${data.subject}</p>` : ''}
   </div>`;
 
   // ===== Items Table — no vertical lines =====
@@ -261,6 +297,7 @@ function generatePageHTML(data: DocumentData, copyType: 'original' | 'copy'): st
       <th style="width:32px">#</th>
       <th>รายการ</th>
       ${hasStudentColumn ? '<th>นักเรียน</th>' : ''}
+      ${hasQty ? '<th style="width:90px" class="text-right">จำนวน</th><th style="width:90px" class="text-right">ราคา/หน่วย</th>' : ''}
       <th style="width:100px" class="text-right">จำนวนเงิน</th>
     </tr></thead>
     <tbody>`;
@@ -270,7 +307,8 @@ function generatePageHTML(data: DocumentData, copyType: 'original' | 'copy'): st
       <td>${idx + 1}</td>
       <td>${item.description}</td>
       ${hasStudentColumn ? `<td>${item.studentName || ''}</td>` : ''}
-      <td class="text-right font-semibold">${formatCurrency(item.amount)}</td>
+      ${hasQty ? `<td class="text-right">${item.qty == null ? '' : `${Number(item.qty).toLocaleString('th-TH')} ${item.unit || ''}`}</td><td class="text-right">${item.unitPrice == null ? '' : money(item.unitPrice)}</td>` : ''}
+      <td class="text-right font-semibold">${money(item.amount)}</td>
     </tr>`;
   });
 
@@ -293,28 +331,28 @@ function generatePageHTML(data: DocumentData, copyType: 'original' | 'copy'): st
     if (data.payment.enrollmentTotal && data.payment.remainingAfter != null && data.payment.remainingAfter >= 0) {
       html += `<div class="payment-row" style="margin-top:4px">
         <span>ยอดค่าเรียนทั้งหมด:</span>
-        <span>${formatCurrency(data.payment.enrollmentTotal)}</span>
+        <span>${money(data.payment.enrollmentTotal)}</span>
       </div>`;
       if (data.payment.remainingBefore != null && data.payment.remainingBefore < data.payment.enrollmentTotal) {
         html += `<div class="payment-row">
           <span>ยอดคงเหลือ:</span>
-          <span>${formatCurrency(data.payment.remainingBefore)}</span>
+          <span>${money(data.payment.remainingBefore)}</span>
         </div>`;
       }
       html += `<div class="payment-row">
         <span>ชำระครั้งนี้:</span>
-        <span>${formatCurrency(data.payment.paidAmount)}</span>
+        <span>${money(data.payment.paidAmount)}</span>
       </div>`;
       if (data.payment.remainingAfter > 0) {
         html += `<div class="payment-row text-red" style="font-weight:600">
           <span>เหลือชำระ:</span>
-          <span>${formatCurrency(data.payment.remainingAfter)}</span>
+          <span>${money(data.payment.remainingAfter)}</span>
         </div>`;
       }
     } else {
       html += `<div class="payment-row">
         <span>ชำระแล้ว:</span>
-        <span>${formatCurrency(data.payment.paidAmount)}</span>
+        <span>${money(data.payment.paidAmount)}</span>
       </div>`;
     }
 
@@ -328,6 +366,12 @@ function generatePageHTML(data: DocumentData, copyType: 'original' | 'copy'): st
     </div>`;
   }
 
+  if (data.banks?.length) {
+    html += `<div class="payment-section" style="max-width:320px"><p class="section-label">โอนเงินเข้าบัญชี</p>${data.banks.map((b) => `
+      <p>${b.bankName} <strong>${b.accountNumber}</strong></p><p>${b.accountName}</p>`).join('')}</div>`;
+  }
+  if (data.note) html += `<div class="note-box"><strong>หมายเหตุ</strong>\n${data.note}</div>`;
+
   html += `</div>`;
 
   // Right: Summary
@@ -335,31 +379,34 @@ function generatePageHTML(data: DocumentData, copyType: 'original' | 'copy'): st
 
   html += `<div class="summary-row">
     <span>รวม / Subtotal:</span>
-    <span>${formatCurrency(data.summary.subtotal)}</span>
+    <span>${money(data.summary.subtotal)}</span>
   </div>`;
 
   if (data.summary.discount && data.summary.discount.amount > 0) {
     html += `<div class="summary-discount">
       <span>${data.summary.discount.label}:</span>
-      <span>-${formatCurrency(data.summary.discount.amount)}</span>
+      <span>-${money(data.summary.discount.amount)}</span>
     </div>`;
   }
 
   if (data.summary.vatBreakdown) {
     html += `<div class="summary-row">
       <span>ราคาก่อน VAT:</span>
-      <span>${formatCurrency(Math.round(data.summary.vatBreakdown.priceBeforeVat))}</span>
+      <span>${money(data.summary.vatBreakdown.priceBeforeVat)}</span>
     </div>
     <div class="summary-row">
       <span>VAT 7%:</span>
-      <span>${formatCurrency(Math.round(data.summary.vatBreakdown.vatAmount))}</span>
+      <span>${money(data.summary.vatBreakdown.vatAmount)}</span>
     </div>`;
   }
 
   html += `<div class="summary-total">
     <span>${data.summary.totalLabel}:</span>
-    <span>${formatCurrency(data.summary.total)}</span>
+    <span>${money(data.summary.total)}</span>
   </div>`;
+  (data.summary.after || []).forEach((row) => {
+    html += `<div class="summary-row"><span>${row.label}:</span><span>${money(row.amount)}</span></div>`;
+  });
 
   html += `</div></div>`;
 
@@ -386,7 +433,7 @@ function generatePageHTML(data: DocumentData, copyType: 'original' | 'copy'): st
         </div>
       </div>
       <div class="signature-block">
-        <p class="signature-company">ในนาม ${data.company.name}</p>
+        <p class="signature-company">ในนาม ${displayName}</p>
         <div class="signature-line-row">
           <div>
             <div class="sig-line"></div>
@@ -438,7 +485,7 @@ export function openPrintWindow(title: string, contentHTML: string) {
 <html>
 <head>
   <meta charset="utf-8">
-  <title>${title}</title>
+  <title>${escapeHtml(title)}</title>
   <style>${generatePrintStyles()}</style>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">

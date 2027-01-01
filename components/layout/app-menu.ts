@@ -14,7 +14,6 @@ import {
   CalendarDays,
   CalendarHeart,
   ClipboardCheck,
-  CreditCard,
   Crown,
   FileText,
   FileWarning,
@@ -28,6 +27,7 @@ import {
   PhoneCall,
   Plane,
   Play,
+  HandCoins,
   Receipt,
   Repeat,
   School,
@@ -456,34 +456,22 @@ export function buildNavigation(counts: MenuCounts): NavigationItem[] {
       ]
     },
     {
-      name: 'บัญชี',
-      icon: FileText,
+      name: 'บิลและบัญชี',
+      icon: Receipt,
       iconColor: 'text-emerald-600',
       requiredRole: ['super_admin', 'branch_admin'],
       subItems: [
         {
-          name: 'ใบเสร็จรับเงิน',
-          href: '/accounting/receipts',
-          icon: Receipt,
+          name: 'บิลและรับเงิน',
+          href: '/billing',
+          icon: HandCoins,
           iconColor: 'text-emerald-500'
         },
         {
-          name: 'ใบกำกับภาษี',
-          href: '/accounting/invoices',
+          name: 'เอกสารที่ออกแล้ว',
+          href: '/billing/documents',
           icon: FileText,
           iconColor: 'text-blue-500'
-        },
-        {
-          name: 'ใบลดหนี้',
-          href: '/accounting/credit-notes',
-          icon: CreditCard,
-          iconColor: 'text-red-500'
-        },
-        {
-          name: 'ใบบันทึกคืนเงิน',
-          href: '/accounting/refund-notes',
-          icon: CreditCard,
-          iconColor: 'text-orange-500'
         },
       ]
     },

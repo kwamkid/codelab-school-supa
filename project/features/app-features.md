@@ -2,7 +2,7 @@
 > What the app can do, in customer wording: what it does · what it uses/connects · limits · date.
 
 <!-- toc -->
-**Contents** (21)
+**Contents** (22)
 - Ad source on customers ("มาจากโฆษณา") — 2026-11-20
 - Meta Conversions API match keys — 2026-11-20
 - Summary page `/reports/summary` — 2026-11-20
@@ -24,6 +24,7 @@
 - VEX parts library + 3D builder — 2026-12-31
 - Holidays move booked lessons — 2026-12-31
 - Parent app — 2027-01-01
+- Bills and receiving money `/billing` — 2027-01-01
 <!-- /toc -->
 
 ---
@@ -104,3 +105,8 @@ When a holiday is added after classes are already scheduled, the holidays page s
 Parents open it from LINE: home, schedule, results and "more" tabs, with the family page behind the profile picture. Each course shows progress, end date, balance, branch phone and bank account; renewing, slips and makeup days open a ready-written message in the LINE chat.
 "More" explains VEX 3D, VEX Hub and LoopBook with real screens. VEX 3D has a small robot to turn and assemble, and shows the child's code and PIN. Links for the child open in the phone's own browser.
 Limits: leave only up to the day before · the 3D builder is for children in a VEX class or team.
+
+## Bills and receiving money `/billing` — 2027-01-01
+- One list of everything to collect: bills to schools/companies + courses with a balance. Open a bill (customer remembered, lines, discount, VAT on top/included/none, tax withheld 1-5%, deposit), save as draft or issue, edit, copy last month's, cancel with a reason, print bill. Receive money (deposit, half, all) saves the payment and issues its tax invoice/receipt in one step; cancelling voids the paper in the same month, later months get a credit note. Full history per bill. Super admin + branch admin (own branches).
+- `/billing/documents` replaces the 4 accounting pages (old addresses redirect): tax invoices, receipts, credit notes, refund notes, print many at once.
+- Limits: no quotation, no e-mail sending, no recurring bills (copy instead).

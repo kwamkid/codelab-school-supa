@@ -2,13 +2,14 @@
 > Local `next dev` (Turbopack, port 3012) traps.
 
 <!-- toc -->
-**Contents** (6)
+**Contents** (7)
 - 2026-12-26 — Opening the parent LIFF portal locally without LINE
 - 2026-12-27 — Checking phone width without a phone, and a one-off useContext error
 - 2026-12-30 — Checking exactly what a push will build while other chats edit
 - 2026-12-30 — Testing a save button on real data without saving
 - 2026-12-31 — Build status of a push without Vercel access
 - 2026-12-31 — New SQL function "not found" right after applying it by psql
+- 2027-01-01 — Turbopack build in a worktree fails on a symlinked node_modules
 <!-- /toc -->
 
 ---
@@ -35,3 +36,6 @@
 
 ## 2026-12-31 — New SQL function "not found" right after applying it by psql
 - PostgREST keeps its old schema cache → end the migration with `notify pgrst, 'reload schema';`.
+
+## 2027-01-01 — Turbopack build in a worktree fails on a symlinked node_modules
+- "Could not find the Next.js package": files outside the root are not compiled. Use `cp -Rc node_modules <wt>/node_modules` (APFS clone, seconds, no extra space) instead of the symlink.

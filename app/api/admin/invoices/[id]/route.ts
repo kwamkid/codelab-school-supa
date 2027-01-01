@@ -245,6 +245,7 @@ export async function PUT(
         tax_invoice_number: newNumber,
         invoice_company_id: original.invoice_company_id,
         enrollment_id: original.enrollment_id,
+        bill_id: original.bill_id,
         branch_id: original.branch_id,
         receipt_id: null,
         billing_type: billingType || 'personal',

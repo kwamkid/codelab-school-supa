@@ -1,0 +1,30 @@
+// lib/billing/api.ts — browser calls of the billing pages. Errors come back as Thai text ready for a toast.
+
+import { authFetch } from '@/lib/auth-fetch'
+import type { BillInput, BillSource, BillingContact, DocumentKind } from './types'
+
+const BASE = '/api/admin/billing'
+
+async function call<T>(path: string, method: string, body: unknown): Promise<T> {
+  const res = await authFetch(`${BASE}${path}`, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+  const json = await res.json().catch(() => null)
+  if (!res.ok) throw new Error(json?.error || 'ทำรายการไม่สำเร็จ')
+  return json as T
+}
+
+export interface ReceivedPayment { paymentId: string; document: { kind: DocumentKind; id: string; number: string } | null }
+export type CancelledDocument = { kind: 'void' | 'credit-note'; id?: string; number: string } | null
+
+export const createBill = (bill: BillInput, issue: boolean) => call<{ id: string }>('/bills', 'POST', { ...bill, issue })
+export const updateBill = (id: string, revision: number, bill: BillInput, issue: boolean) => call<{ id: string }>(`/bills/${id}`, 'PUT', { ...bill, revision, issue })
+export const issueBill = (id: string) => call<{ number: string }>(`/bills/${id}`, 'POST', { action: 'issue' })
+export const voidBill = (id: string, reason: string) => call(`/bills/${id}`, 'POST', { action: 'void', reason })
+export const receivePayment = (p: { source: BillSource; id: string; amount: number; whtAmount: number; method: string; paidOn: string; note: string }) =>
+  call<ReceivedPayment>('/payments', 'POST', p)
+export const cancelPayment = (source: BillSource, paymentId: string, reason: string) =>
+  call<{ document: CancelledDocument }>('/payments', 'DELETE', { source, paymentId, reason })
+export const saveContact = (c: Omit<BillingContact, 'id'> & { id?: string }) => call<BillingContact>('/contacts', 'POST', c)
+
+/** what happened to the paper, in words */
+export const cancelledText = (d: CancelledDocument) =>
+  !d ? 'ยกเลิกรายการรับเงินแล้ว' : d.kind === 'void' ? `ยกเลิกรายการรับเงินและเอกสาร ${d.number} แล้ว` : `ยกเลิกรายการรับเงินแล้ว ออกใบลดหนี้ ${d.number} ให้`

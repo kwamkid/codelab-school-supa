@@ -223,7 +223,7 @@ export interface StudentFeedback {
 }
 
 // ===== Payment Types =====
-export type PaymentMethod = 'cash' | 'bank_transfer' | 'promptpay' | 'credit_card' | 'online';
+export type PaymentMethod = 'cash' | 'bank_transfer' | 'promptpay' | 'credit_card' | 'online' | 'cheque';
 export type PaymentType = 'full' | 'deposit' | 'installment';
 export type PaymentStatus = 'pending' | 'partial' | 'paid';
 

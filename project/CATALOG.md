@@ -2,16 +2,6 @@
 
 > Generated with INDEX.md. Every note file and every rule file, for lookup only.
 
-## Rules and shared code (`.claude/rules/`, auto-loaded by `paths:`)
-| Rule file | About |
-|---|---|
-| `design-system.md` | Design system — ของกลางที่ต้องใช้ (เจ้าของสั่ง 9 ต.ค. 69) |
-| `i18n.md` | Languages: Thai · English · Chinese (1 Jan 2027) |
-| `meta-ads-attribution.md` | Meta ads attribution (added 20 Nov 2026) |
-| `server-supabase-client.md` | Server-side Supabase clients |
-| `supabase-security.md` | Supabase security |
-| `vex-parts.md` | VEX parts library + 3D builder (31 Dec 2026) |
-
 ## Files
 
 ### bugs/
@@ -22,7 +12,7 @@
 ### features/
 | File | KB | Sections | About |
 |---|---|---|---|
-| [app-features.md](features/app-features.md) | 15 | 21 | What the app can do, in customer wording: what it does · what it uses/connects · limits · date. |
+| [app-features.md](features/app-features.md) | 16 | 22 | What the app can do, in customer wording: what it does · what it uses/connects · limits · date. |
 | [platforms.md](features/platforms.md) | 1 | 0 | Outside systems the app connects to, with status live / partial / planned / none. |
 
 ### jobs/
@@ -36,6 +26,7 @@
 ### jobs/doing/
 | File | KB | Sections | About |
 |---|---|---|---|
+| [billing.md](jobs/doing/billing.md) | 2 | 2 | - [x] Login page + motion/central UI pass: 267c9a2 on main, not pushed |
 | [childrens-day-2570.md](jobs/doing/childrens-day-2570.md) | 3 | 2 | Page https://app.codelabthailand.com/marketing/plans/childrens-day-2570 (data `lib/marketing/plans.ts`). Decis |
 | [loopbook.md](jobs/doing/loopbook.md) | 8 | 3 | Repo `~/Projects/codelab/loopbook` → github codelabthailand/loopbook-codelab → loopbook.codelabthailand.com. D |
 | [vex-iq-national-pages.md](jobs/doing/vex-iq-national-pages.md) | 2 | 2 | Static pages in `public/` (no login needed) for the 2999Z / VEX IQ class before Thailand VEX IQ National (23–2 |
@@ -60,7 +51,7 @@
 |---|---|---|---|
 | [competitor-ads-research.md](knowledge/learning/competitor-ads-research.md) | 2 | 1 | How to collect competitor ads for CodeLab and where they go. |
 | [customer-source-attribution.md](knowledge/learning/customer-source-attribution.md) | 2 | 2 | How to measure where enrolling families came from, and how to pull year stats quickly. |
-| [dev-server.md](knowledge/learning/dev-server.md) | 4 | 6 | Local `next dev` (Turbopack, port 3012) traps. |
+| [dev-server.md](knowledge/learning/dev-server.md) | 4 | 7 | Local `next dev` (Turbopack, port 3012) traps. |
 | [loopbook.md](knowledge/learning/loopbook.md) | 6 | 2 | Lessons from building the LoopBook prototype (repo `~/Projects/codelab/loopbook`). Spec: `dev-plan/loopbook.md |
 | [pwa-ios.md](knowledge/learning/pwa-ios.md) | 2 | 0 | Installed web app (Add to Home Screen) on iPhone: what broke and why. Full blueprint: aoo-techstack/pwa-push/P |
 | [scripting.md](knowledge/learning/scripting.md) | 3 | 2 | Ad-hoc test scripts against this repo. |

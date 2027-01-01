@@ -54,7 +54,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Textarea } from '@/components/ui/textarea';
-import { Input } from '@/components/ui/input';
+import { NumberInput } from '@/components/ui/number-input';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -71,19 +71,19 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { getMakeupClassesByStudent } from '@/lib/services/makeup';
-import { getPaymentSummary, createPaymentTransaction, deletePaymentTransaction } from '@/lib/services/payment-transactions';
-import { getBranchPaymentSettings } from '@/lib/services/branch-payment-settings';
-import { PaymentTransaction, PaymentMethod, BranchPaymentSettings } from '@/types/models';
+import { getPaymentSummary, createPaymentTransaction } from '@/lib/services/payment-transactions';
+import { PaymentTransaction } from '@/types/models';
 import PaymentSummaryCard from '@/components/enrollments/payment/payment-summary-card';
-import PaymentTransactionList from '@/components/enrollments/payment/payment-transaction-list';
-import AddPaymentDialog from '@/components/enrollments/payment/add-payment-dialog';
+import { ReceivePaymentDialog, paymentSavedToast } from '@/components/billing/receive-payment-dialog';
+import { ReasonDialog, type ReasonRequest } from '@/components/billing/reason-dialog';
+import { cancelPayment, cancelledText } from '@/lib/billing/api';
+import { PAYMENT_METHOD_LABELS } from '@/lib/billing/labels';
+import { RowAction, RowActions } from '@/components/ui/row-actions';
 import { useBranch } from '@/contexts/BranchContext';
 import { useAuth } from '@/hooks/useAuth';
 import { PermissionGuard } from '@/components/auth/permission-guard';
 import { ActionButton } from '@/components/ui/action-button';
 import { Receipt } from '@/types/models';
-import { createReceipt } from '@/lib/services/receipts';
-import { createTaxInvoiceReceipt } from '@/lib/services/tax-invoices';
 import { adminMutation } from '@/lib/admin-mutation';
 import IssueCreditNoteDialog from '@/components/invoices/issue-credit-note-dialog';
 import IssueRefundNoteDialog from '@/components/invoices/issue-refund-note-dialog';
@@ -163,8 +163,8 @@ export default function EnrollmentDetailPage() {
   const [paymentTransactions, setPaymentTransactions] = useState<PaymentTransaction[]>([]);
   const [paymentTotalPaid, setPaymentTotalPaid] = useState(0);
   const [paymentRemaining, setPaymentRemaining] = useState(0);
-  const [paymentSettings, setPaymentSettings] = useState<BranchPaymentSettings>({ id: '', branchId: '', enabledMethods: ['cash', 'bank_transfer'], bankAccounts: [], onlinePaymentEnabled: false });
   const [showAddPaymentDialog, setShowAddPaymentDialog] = useState(false);
+  const [cancelPaymentRequest, setCancelPaymentRequest] = useState<ReasonRequest | null>(null);
 
   // Invoice states
   const [invoices, setInvoices] = useState<any[]>([]);
@@ -253,14 +253,10 @@ export default function EnrollmentDetailPage() {
 
       // Load payment data + invoices
       try {
-        const [paymentSummary, settings] = await Promise.all([
-          getPaymentSummary(enrollmentId),
-          getBranchPaymentSettings(classInfo.branchId),
-        ]);
+        const paymentSummary = await getPaymentSummary(enrollmentId);
         setPaymentTransactions(paymentSummary.transactions);
         setPaymentTotalPaid(paymentSummary.totalPaid);
         setPaymentRemaining(paymentSummary.remaining);
-        setPaymentSettings(settings);
       } catch (error) {
         console.error('Error loading payment data:', error);
       }
@@ -437,113 +433,16 @@ export default function EnrollmentDetailPage() {
     }
   };
 
-  const handleAddPayment = async (data: {
-    amount: number;
-    method: PaymentMethod;
-    note?: string;
-  }) => {
-    try {
-      // 1. Record payment transaction
-      await createPaymentTransaction({
-        enrollmentId,
-        amount: data.amount,
-        method: data.method,
-        transactionDate: new Date(),
-        note: data.note,
-        recordedBy: adminUser?.id,
-      });
-
-      // 2. Auto-create document for this payment
-      if (branch?.invoiceCompanyId && enrollment) {
-        try {
-          const firstDoc = invoices[0];
-          const studentName = student?.nickname || student?.name || '';
-          const className = classData?.name || '';
-          const refLabel = firstDoc
-            ? ` (อ้างอิง ${firstDoc.invoice_number})`
-            : '';
-          const parentDisplayName = parent?.displayName || '';
-
-          const isVat = invoiceCompany?.isVatRegistered || false;
-          const vatAmount = isVat ? Math.round((data.amount - data.amount / 1.07) * 100) / 100 : 0;
-          const netSubtotal = isVat ? Math.round((data.amount / 1.07) * 100) / 100 : data.amount;
-
-          if (isVat) {
-            // VAT company: auto-issue ใบกำกับภาษี/ใบเสร็จรับเงิน
-            await createTaxInvoiceReceipt({
-              invoiceCompanyId: branch.invoiceCompanyId,
-              enrollmentId,
-              branchId: enrollment.branchId,
-              customerName: parentDisplayName,
-              customerPhone: parent?.phone || undefined,
-              customerEmail: parent?.email || undefined,
-              customerAddress: firstDoc?.customer_address || undefined,
-              items: [{
-                description: `ชำระค่าเรียน${refLabel}`,
-                studentName,
-                className,
-                amount: data.amount,
-              }],
-              subtotal: netSubtotal,
-              vatAmount,
-              totalAmount: data.amount,
-              paymentMethod: data.method,
-              paymentType: 'deposit',
-              paidAmount: data.amount,
-              createdBy: adminUser?.id,
-            });
-          } else {
-            // Non-VAT company: auto-issue ใบเสร็จรับเงิน
-            await createReceipt({
-              invoiceCompanyId: branch.invoiceCompanyId,
-              enrollmentId,
-              branchId: enrollment.branchId,
-              customerName: parentDisplayName,
-              customerPhone: parent?.phone || undefined,
-              customerEmail: parent?.email || undefined,
-              customerAddress: firstDoc?.customer_address || undefined,
-              customerTaxId: firstDoc?.customer_tax_id || undefined,
-              items: [{
-                description: `ชำระค่าเรียน${refLabel}`,
-                studentName,
-                className,
-                amount: data.amount,
-              }],
-              subtotal: netSubtotal,
-              vatAmount,
-              totalAmount: data.amount,
-              paymentMethod: data.method,
-              paymentType: 'deposit',
-              paidAmount: data.amount,
-              createdBy: adminUser?.id,
-            });
-          }
-        } catch (invoiceError) {
-          console.error('Error creating document:', invoiceError);
-          toast.error('บันทึกการชำระสำเร็จ แต่ออกเอกสารไม่ได้');
-        }
-      }
-
-      const docLabel = invoiceCompany?.isVatRegistered ? 'ใบกำกับภาษี/ใบเสร็จ' : 'ใบเสร็จ';
-      toast.success(`บันทึกการชำระเงิน + ออก${docLabel}เรียบร้อย`);
+  const askCancelPayment = (tx: PaymentTransaction) => setCancelPaymentRequest({
+    title: `ยกเลิกรับเงิน ${formatCurrency(tx.amount)}?`,
+    description: 'ใบกำกับหรือใบเสร็จของรายการนี้จะถูกยกเลิกถ้าออกในเดือนนี้ ถ้าออกเดือนก่อน ระบบจะออกใบลดหนี้ให้แทน',
+    confirmText: 'ยกเลิกรับเงิน',
+    onConfirm: async (reason) => {
+      const r = await cancelPayment('enrollment', tx.id, reason);
+      toast.success(cancelledText(r.document));
       await loadEnrollmentDetails();
-    } catch (error) {
-      console.error('Error adding payment:', error);
-      toast.error('ไม่สามารถบันทึกการชำระเงินได้');
-      throw error;
-    }
-  };
-
-  const handleDeleteTransaction = async (txId: string) => {
-    try {
-      await deletePaymentTransaction(txId, enrollmentId);
-      toast.success('ลบรายการชำระเงินเรียบร้อย');
-      loadEnrollmentDetails();
-    } catch (error) {
-      console.error('Error deleting transaction:', error);
-      toast.error('ไม่สามารถลบรายการได้');
-    }
-  };
+    },
+  });
 
   const handlePrintReceipt = (invoiceId?: string) => {
     const id = invoiceId || invoices[0]?.id;
@@ -744,14 +643,14 @@ export default function EnrollmentDetailPage() {
                                   <label className="text-sm text-gray-500">
                                     จำนวนเงินคืน (สูงสุด {formatCurrency(refundableAmount)})
                                   </label>
-                                  <Input
-                                    type="number"
+                                  <NumberInput
                                     min={0}
                                     max={refundableAmount}
-                                    value={cancelRefundAmount}
-                                    onChange={(e) => setCancelRefundAmount(e.target.value)}
+                                    value={cancelRefundAmount === '' ? null : Number(cancelRefundAmount)}
+                                    onValueChange={(n) => setCancelRefundAmount(n == null ? '' : String(n))}
                                     placeholder="0"
                                     className="mt-1"
+                                    decimals={2}
                                   />
                                 </div>
                               )}
@@ -1034,6 +933,31 @@ export default function EnrollmentDetailPage() {
             </div>
           </DetailSection>
 
+          {/* Money in, with cancel */}
+          {paymentTransactions.length > 0 && (
+            <DetailSection title="รายการรับเงิน" icon={DollarSign}>
+              <DetailRows>
+                {paymentTransactions.map((tx) => (
+                  <DetailRow
+                    key={tx.id}
+                    dotClassName={tx.amount < 0 ? 'bg-red-500' : 'bg-green-500'}
+                    right={tx.amount > 0 && enrollment.status !== 'dropped' && (
+                      <PermissionGuard requiredRole={['super_admin', 'branch_admin']}>
+                        <RowActions><RowAction kind="cancel" label="ยกเลิกรับเงิน" onClick={() => askCancelPayment(tx)} /></RowActions>
+                      </PermissionGuard>
+                    )}
+                  >
+                    <span className="num font-semibold">{formatCurrency(tx.amount)}</span>
+                    <p className="text-sm text-gray-500">
+                      {formatDate(tx.transactionDate, 'short')} · {PAYMENT_METHOD_LABELS[tx.method] || tx.method}
+                      {tx.note && ` · ${tx.note}`}
+                    </p>
+                  </DetailRow>
+                ))}
+              </DetailRows>
+            </DetailSection>
+          )}
+
           {/* Receipts / tax invoices */}
           {invoices.length > 0 && (
             <DetailSection title="เอกสาร" icon={FileText}>
@@ -1225,15 +1149,19 @@ export default function EnrollmentDetailPage() {
       </div>
       </div>
 
-      {/* Add Payment Dialog */}
-      <AddPaymentDialog
-        open={showAddPaymentDialog}
-        onOpenChange={setShowAddPaymentDialog}
-        enrollmentId={enrollmentId}
-        remaining={paymentRemaining}
-        paymentSettings={paymentSettings}
-        onSubmit={handleAddPayment}
+      <ReceivePaymentDialog
+        target={showAddPaymentDialog ? {
+          source: 'enrollment',
+          id: enrollmentId,
+          title: `${student.nickname || student.name} · ${subject?.name || classData.name}`,
+          branchId: enrollment.branchId,
+          total: enrollment.pricing.finalPrice,
+          paid: enrollment.pricing.finalPrice - paymentRemaining,
+        } : null}
+        onClose={() => setShowAddPaymentDialog(false)}
+        onDone={(r) => { paymentSavedToast(r, print.printPapers); loadEnrollmentDetails(); }}
       />
+      <ReasonDialog request={cancelPaymentRequest} onClose={() => setCancelPaymentRequest(null)} />
 
       {/* Print Dialogs (shared) */}
       <PrintDialogs print={print} />

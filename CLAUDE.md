@@ -253,6 +253,10 @@ types/
 - `students.allergies` is free text; "ไม่มี", "-", "No", "ไม่แพ้…" are NOT allergies → always go through `allergyText()` (`lib/allergy.ts`) in TS and `public.allergy_text()` in SQL (same regex — change both). List page `/students/allergies` (active students, `?q=`).
 - Daily alert `AllergyTodayList` (`components/dashboard/allergy-today-card.tsx`) = a tab of `CareTabs` on the dashboard (branch, selected date) and `/teacher` (that teacher's sessions) ← `/api/admin/students/allergy-today` → RPC `get_allergy_students_on(p_date, p_branch_ids, p_teacher_id)` (regular sessions minus leave + scheduled makeups; migration `20261209_allergy_today`). Trial kids are not covered (no students row).
 
+## Billing (1 Jan 2027)
+- `/billing` = bills to schools/companies + courses with a balance; `/billing/documents` = every issued paper. Money in/out of a bill or course goes only through `lib/server/billing.ts` (`PAYMENT_SOURCES` adapters → SQL functions: payment + document + balance in one transaction), never an insert into `payment_transactions` from the browser. Totals: `lib/billing/totals.ts` only. UI: `ReceivePaymentDialog` for both sources.
+- Printing: map in `components/invoices/document-data.ts`, one template `document-template.ts`, `useDocumentPrint()` + `<PrintDialogs>`.
+
 ## Teacher Home Page (`/teacher`)
 - One-stop page for `role=teacher`: today's classes + makeup + trial, with per-card **check-in button** (opens shared `AttendanceDialog`) and **open-slide button**.
 - Data via RPC `get_teacher_daily_schedule(p_teacher_id, p_date, p_branch_id)` (migration `20260608_teacher_daily_schedule_rpc`). Honors `COALESCE(class_schedules.actual_teacher_id, classes.teacher_id)` so **both teacher-change cases** (per-session substitute + permanent `changeClassResources`) show up on the right teacher's page after refresh.

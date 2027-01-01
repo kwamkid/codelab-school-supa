@@ -1,66 +1,30 @@
-'use client';
+'use client'
 
-import { useState, useCallback } from 'react';
+// Print issued papers from any page: const print = useDocumentPrint() + <PrintDialogs print={print} />
 
-export type PrintDocumentType = 'receipt' | 'tax-invoice' | 'tax-invoice-receipt' | 'credit-note' | 'refund-note';
+import { useCallback, useState } from 'react'
+import { toast } from 'sonner'
+import { printBill, printDocuments } from '@/components/invoices/document-data'
+import type { BillDetail, DocumentKind } from '@/lib/billing/types'
 
-interface UseDocumentPrintReturn {
-  // Receipt / Tax Invoice print
-  printInvoiceId: string | null;
-  showReceiptDialog: boolean;
-  printReceipt: (invoiceId: string) => void;
-  closeReceiptDialog: () => void;
+export function useDocumentPrint() {
+  const [printing, setPrinting] = useState(false)
 
-  // Credit Note / Refund Note print
-  printCNId: string | null;
-  showCNDialog: boolean;
-  printCreditNote: (creditNoteId: string) => void;
-  printRefundNote: (refundNoteId: string) => void;
-  closeCNDialog: () => void;
-}
+  const run = useCallback(async (job: () => Promise<void>) => {
+    setPrinting(true)
+    try { await job() } catch (e) {
+      toast.error(e instanceof Error ? e.message : 'พิมพ์เอกสารไม่สำเร็จ')
+    } finally { setPrinting(false) }
+  }, [])
 
-export function useDocumentPrint(): UseDocumentPrintReturn {
-  const [printInvoiceId, setPrintInvoiceId] = useState<string | null>(null);
-  const [showReceiptDialog, setShowReceiptDialog] = useState(false);
-
-  const [printCNId, setPrintCNId] = useState<string | null>(null);
-  const [showCNDialog, setShowCNDialog] = useState(false);
-
-  const printReceipt = useCallback((invoiceId: string) => {
-    setPrintInvoiceId(invoiceId);
-    setShowReceiptDialog(true);
-  }, []);
-
-  const closeReceiptDialog = useCallback(() => {
-    setShowReceiptDialog(false);
-    setPrintInvoiceId(null);
-  }, []);
-
-  const printCreditNote = useCallback((creditNoteId: string) => {
-    setPrintCNId(creditNoteId);
-    setShowCNDialog(true);
-  }, []);
-
-  const printRefundNote = useCallback((refundNoteId: string) => {
-    setPrintCNId(refundNoteId);
-    setShowCNDialog(true);
-  }, []);
-
-  const closeCNDialog = useCallback(() => {
-    setShowCNDialog(false);
-    setPrintCNId(null);
-  }, []);
+  const printPapers = useCallback((kind: DocumentKind, ids: string[]) => run(() => printDocuments(kind, ids)), [run])
 
   return {
-    printInvoiceId,
-    showReceiptDialog,
-    printReceipt,
-    closeReceiptDialog,
-
-    printCNId,
-    showCNDialog,
-    printCreditNote,
-    printRefundNote,
-    closeCNDialog,
-  };
+    printing,
+    printPapers,
+    printBill: useCallback((detail: BillDetail) => run(() => printBill(detail)), [run]),
+    printReceipt: useCallback((id: string) => printPapers('receipt', [id]), [printPapers]),
+    printCreditNote: useCallback((id: string) => printPapers('credit-note', [id]), [printPapers]),
+    printRefundNote: useCallback((id: string) => printPapers('refund-note', [id]), [printPapers]),
+  }
 }
