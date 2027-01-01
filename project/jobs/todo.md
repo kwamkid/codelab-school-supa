@@ -95,4 +95,4 @@ Content folder `~/Projects/codelab/codelab-content/2027-01/`.
 - [ ] Dark mode on desktop: `CHART_COLORS.ink` line nearly invisible (`lib/chart-theme.ts`), selected `Tabs` bright white
 - [ ] Date picker "x" does nothing on chat-funnel, chat-admins, chat-export
 - [ ] `components/reports/report-phone.tsx` and `components/reports/phone/report-blocks.tsx` overlap: merge into one
-- [ ] `components/classes/makeup-class-dialog.tsx` is not imported anywhere: delete
+- [x] `components/classes/makeup-class-dialog.tsx` is not imported anywhere: deleted 2027-01-01

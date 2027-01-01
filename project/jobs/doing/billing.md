@@ -20,10 +20,10 @@
 - [x] All six number prefixes editable at /settings/invoice-company (`lib/billing/prefixes.ts`: never empty, never two kinds with the same one)
 - [x] `.claude/rules/design-system.md` updated (git-ignored, main checkout only)
 - [x] UI leftovers: small text raised to text-sm, chips/choice cards/password fields/step bars/calendars/sidebar/quiz on central classes, about 110 hand-coloured buttons on `Button` variants. The 5 lists already used DataTable
-- [ ] รอคุณแอม: delete the unused files? `components/dashboard/dashboard-calendar.tsx`, `components/dashboard/check-data.tsx`, `components/admin/link-account-qr.tsx`, `components/trial/trial-funnel-pipeline.tsx` (nothing imports them)
+- [x] 40 source files that no page reaches deleted (owner OK 2027-01-01), old Firebase-era `lib/supabase/services/*` copies included; typecheck + production build pass after it
 
 ## Resume note
-Resume at: the owner's two answers (bank account, unused files).
+Resume at: the owner's bank account entry, nothing else is open.
 ### Gotchas
 - Old paid amounts of the 78 courses stay in `backup_enrollments_paid_20270101`
 - The migration switches the 2 existing trips to VAT on top: families see prices 7% higher

@@ -68,10 +68,8 @@ Use direct PostgREST fetch for server-side API routes. See `app/api/admin/invoic
 | Loading | `components/ui/loading.tsx` | Loading spinner |
 | Sonner | `components/ui/sonner.tsx` | Toast notifications |
 | PageHeader | `components/ui/page-header.tsx` | Page title section |
-| BranchSelector | `components/ui/branch-selector.tsx` | Branch selection dropdown |
+| BranchSelector | `components/layout/branch-selector.tsx` | Branch selection dropdown |
 | BranchBadge | `components/ui/branch-badge.tsx` | **Every visible branch name** (owner 2026-12-09): Pill in the branch's chart colour (BRANCH_COLORS order), `branchId` and/or `name`, one cached branch list (`useBranchList`) — never plain text, never a request per badge |
-| RoleBadge | `components/ui/role-badge.tsx` | Role/permission badge |
-| StatusBadge | `components/ui/status-badge.tsx` | Status indicator |
 | ActionButton | `components/ui/action-button.tsx` | Multi-action button |
 | StudentSearchSelect | `components/ui/student-search-select.tsx` | Student search dropdown |
 | SubjectSearchSelect | `components/ui/subject-search-select.tsx` | Subject search dropdown |
@@ -91,11 +89,8 @@ Use direct PostgREST fetch for server-side API routes. See `app/api/admin/invoic
 | Hook | File | Description |
 |------|------|-------------|
 | useAuth | `hooks/useSupabaseAuth.tsx` | Auth state, login, logout, permissions, role checks |
-| useBranchFilter | `hooks/useBranchFilter.ts` | Filter data by selected branch |
-| useSettings | `hooks/useSettings.ts` | Load app settings with real-time updates |
 | useChatRealtime | `hooks/useChatRealtime.ts` | Chat message/conversation subscriptions |
 | useDocumentPrint | `hooks/useDocumentPrint.ts` | Print/export document utilities |
-| useTokenRefresh | `hooks/useTokenRefresh.ts` | JWT token lifecycle |
 
 ### Context Providers (`contexts/`)
 | Context | File | Description |
@@ -284,7 +279,7 @@ types/
 - **`enqueueLineMessages(lineUserIds, messages)` / `enqueueLineText(ids, text)`** (`lib/supabase/services/line-queue.ts`) = helper กลางสำหรับ sender ที่ประกอบข้อความเอง — insert คิวแถวละผู้รับ + ยิง `processLineQueue()` ทันที (cron รายชั่วโมงเป็นตาข่ายรอง). VEX practice + teacher digest ใช้ตัวนี้ ห้ามเขียน insert คิวเองซ้ำ.
 - **เช็คว่าใครแอด LINE OA แล้ว (18 ส.ค. 26)**: ผูก LINE ≠ ส่งถึง — ถ้าไม่ได้แอด OA (หรือบล็อก/ลบเพื่อน) push เงียบหายโดยไม่มี error ที่มองเห็น. เช็คได้ทางเดียวคือ `GET /v2/bot/profile/{userId}` → 200 = เพื่อน, 404 = ไม่ใช่ (`lib/line/friendship.ts` — คืน `unknown` เมื่อเช็คไม่ได้ **ห้ามตีความว่าไม่เป็นเพื่อน**). แคชผลไว้ที่ `parents.line_friend_state` (migration `20260818_line_friendship_cache`) เพราะหน้ารายชื่อมี 200+ แถว ยิงสดไม่ไหว — อัปเดตโดย cron Part 8 (`scanParentFriendship`, ยิงทีละ 8 กัน rate limit) + ปุ่ม "ตรวจสอบสถานะ LINE" ในหน้า `/parents`. UI: การ์ดสถิติ "ยังไม่แอด LINE OA" + ป้ายแดง "ยังไม่แอด" ใต้ไอคอน LINE ในตาราง (เฉพาะ `not_friend` เท่านั้น — null/unknown ไม่ติดป้าย). ครูใช้กลไกเดียวกันในหน้าบังคับ (`line-gate.tsx` ขั้น 2).
 - **Notification logs view = Reports menu → "Notification Logs" (`/reports/notification-logs`)**, NOT under Settings.
-- LIFF parent "Teacher Feedback" page `/liff/feedback` reads via server route `POST /api/liff/feedback` (service role, avoids LIFF RLS issues), shows feedback text + photos. `lib/services/feedback.ts` was rewritten Firebase→Supabase.
+- LIFF parent "Teacher Feedback" page `/liff/feedback` reads via server route `POST /api/liff/feedback` (service role, avoids LIFF RLS issues), shows feedback text + photos.
 
 ## Multi-recipient LINE Noti (พ่อ+แม่) + Secondary LIFF Accounts (Jul 2026)
 - ตาราง `parent_line_recipients`: ผู้รับ LINE เพิ่มเติมของครอบครัว (invite token → ตอบรับ). `parents.line_user_id` ยังเป็นผู้รับหลัก. RLS service-role only, whitelisted ใน ALLOWED_TABLES.
