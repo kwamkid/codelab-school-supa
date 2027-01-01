@@ -6,15 +6,15 @@
 import { useEffect, useState } from 'react'
 import { authFetch } from '@/lib/auth-fetch'
 import { said, tr } from '@/lib/i18n'
-import { vexApi } from './builder-api'
 import { cachedFile } from './file-cache'
-import { OWN, systemOfPart, type PartSystem, type PartsCatalog, type VexPart } from './parts'
+import { systemOfPart, type PartSystem, type PartsCatalog } from './parts'
 import { baseOf } from './shape-mods'
 
+const API = '/api/admin/vex/parts'
 let catalog: Promise<PartsCatalog> | null = null
 
 export function loadCatalog(): Promise<PartsCatalog> {
-  catalog ??= authFetch(vexApi('/parts'))
+  catalog ??= authFetch(API)
     .then(async (res) => {
       const json = await res.json()
       if (!res.ok) throw new Error(said(json.error) || tr('โหลดคลังชิ้นส่วนไม่สำเร็จ'))
@@ -26,27 +26,6 @@ export function loadCatalog(): Promise<PartsCatalog> {
       throw e
     })
   return catalog
-}
-
-// Parts of our own come and go while the page is open: everyone who shows the catalogue listens.
-const listeners = new Set<(c: PartsCatalog) => void>()
-export function onCatalogChange(fn: (c: PartsCatalog) => void) {
-  listeners.add(fn)
-  return () => void listeners.delete(fn)
-}
-async function change(edit: (parts: VexPart[]) => VexPart[]) {
-  const now = await loadCatalog()
-  const next: PartsCatalog = { ...now, cats: now.cats.some(([k]) => k === OWN) ? now.cats : [...now.cats, [OWN, tr('ชิ้นของเรา')]], parts: edit(now.parts) }
-  catalog = Promise.resolve(next)
-  listeners.forEach((fn) => fn(next))
-}
-export const addToCatalog = (made: VexPart[]) => change((parts) => [...parts, ...made])
-export const updateInCatalog = (id: string, patch: Partial<VexPart>) => change((parts) => parts.map((p) => (p.id === id ? { ...p, ...patch } : p)))
-/** Read it again: a model may use a part somebody added after this page was opened. */
-export async function reloadCatalog() {
-  catalog = null
-  const next = await loadCatalog()
-  listeners.forEach((fn) => fn(next))
 }
 
 const MARGIN_MS = 10 * 60_000
@@ -63,7 +42,7 @@ async function flush() {
     let urls: Record<string, string> = {}
     let ttl = 0
     try {
-      const res = await authFetch(vexApi('/parts'), {
+      const res = await authFetch(API, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ files: batch.map((b) => b.file) }),
@@ -109,7 +88,7 @@ const pictures = new Map<string, string>()
 const packs = new Map<PartSystem, Promise<void>>()
 
 /** Load every picture of a set (once). Fails quietly: usePartThumb then asks for single files. */
-export function loadPictures(system: PartSystem): Promise<void> {
+function loadPictures(system: PartSystem): Promise<void> {
   const known = packs.get(system)
   if (known) return known
   const job = (async () => {
@@ -130,8 +109,6 @@ export function loadPictures(system: PartSystem): Promise<void> {
   packs.set(system, job)
   return job
 }
-
-export const rememberPicture = (id: string, url: string) => void pictures.set(id, url)
 
 /** A cut or bent part shows the picture of the whole one. */
 export function usePartThumb(partId: string): string | null {

@@ -5,11 +5,9 @@
 //   b<at>-<deg>-<turn>      bent at that place of the long axis (same measure, on the uncut part), deg = 180 + angle, turn = axis it turns about
 // Aluminium and steel of V5 may be cut and bent, IQ and GO plastic never; of our own parts only sheets and long profiles (owner 1 Jan 2027: a wheel cannot be cut).
 
-import { Matrix4, Quaternion, ShapeUtils, Vector2, Vector3 } from 'three'
-import type { VexPart } from './parts'
+import { Quaternion, ShapeUtils, Vector2, Vector3 } from 'three'
 import type { Tris } from './shape'
 import type { Joint } from './snap'
-import { tr } from '@/lib/i18n'
 
 type Axis = 0 | 1 | 2
 export interface Bend {
@@ -28,8 +26,6 @@ const MARK = '__'
 export const MAX_BENDS = 4
 /** Folded further than this, the sides of a profile are notched at the fold, as one does with real metal: they would run into each other */
 export const NOTCH_FROM = 30
-/** Smallest piece that can be cut off */
-export const MIN_PIECE = 3
 
 export const baseOf = (id: string) => id.split(MARK)[0]
 export const isChanged = (id: string) => id.includes(MARK)
@@ -44,49 +40,6 @@ export function parseMods(id: string): Mods {
     else if (t[0] === 'b') m.bends.push({ at: a / 10, deg: b - 180, turn: c as Axis })
   }
   return m
-}
-
-export function modsId(base: string, m: Mods): string {
-  const n = (v: number, by: number) => Math.round(v * by)
-  const t: string[] = []
-  if (m.scale.some((s) => n(s, 1000) !== 1000)) t.push(`s${m.scale.map((s) => n(s, 1000)).join('-')}`)
-  for (const a of [0, 1, 2] as Axis[]) if (m.cut[a]) t.push(`c${a}-${n(m.cut[a]![0], 10)}-${n(m.cut[a]![1], 10)}`)
-  for (const b of [...m.bends].sort((x, y) => x.at - y.at)) if (Math.round(b.deg)) t.push(`b${n(b.at, 10)}-${Math.round(b.deg) + 180}-${b.turn}`)
-  return t.length ? `${base}${MARK}${t.join('_')}` : base
-}
-
-export interface Allowed {
-  /** axes it can be cut across, long one first */
-  cut: Axis[]
-  /** most degrees one bend may have, 0 = cannot be bent */
-  bend: number
-  /** 'length' = sold in longer pieces than the model in the library */
-  stretch: 'all' | 'length' | null
-  /** longest it is sold (mm), for 'length' */
-  max?: number
-}
-/** parts that are made, not stock: never sawn or folded, whatever their shape */
-const WHOLE = /wheel|tyre|tire|roller|gear|sprocket|pulley|motor|batter|brain|sensor|radio|cylinder|bearing|washer|spacer|standoff|\bnut\b|screw|collar|claw|hinge|chain|belt|link|ล้อ|เฟือง|มอเตอร์|แบต|น็อต|สกรู/i
-const NOTHING: Allowed = { cut: [], bend: 0, stretch: null }
-/** shafts are sold longer than the one in the library (mm) */
-export const LONGEST: Record<string, number> = { 'Standard Shaft': 304.8, 'High Strength Shaft': 609.6 }
-
-/** What may be done to a part. `size` = its own box, x y z. */
-export function allowedFor(part: VexPart, size: number[]): Allowed {
-  const order = ([0, 1, 2] as Axis[]).sort((a, b) => size[b] - size[a])
-  const thin = size[order[2]] < 4
-  if (part.own) {
-    const [long, next] = order.map((a) => size[a])
-    const sheet = thin && long > 20
-    if (WHOLE.test(part.name) || !(sheet || long >= next * 3)) return { ...NOTHING, stretch: 'all' }
-    return { cut: sheet ? order.slice(0, 2) : [order[0]], bend: sheet ? 135 : 0, stretch: 'all' }
-  }
-  if (part.s !== 'v5') return NOTHING
-  const base = part.name.split(' · ')[0]
-  if (LONGEST[base]) return { cut: [order[0]], bend: 0, stretch: 'length', max: LONGEST[base] }
-  if (part.c === 'gusset' && thin) return { cut: order.slice(0, 2), bend: 135, stretch: null }
-  if (part.c !== 'structure') return NOTHING
-  return { cut: thin ? order.slice(0, 2) : [order[0]], bend: /Slide/.test(part.name) ? 0 : thin ? 135 : 90, stretch: null }
 }
 
 // ── geometry ──
@@ -392,36 +345,3 @@ export function applyMods(meshes: Tris[], joints: Joint[], size: number[], mods:
   }
 }
 
-/** Pose for a changed part so that the material at `s` stays where it is in the model. */
-export function keepPlace(old: { p: Vector3; q: Quaternion }, before: Frame, after: Frame) {
-  const m = (f: Frame) => new Matrix4().compose(f.p, f.q, new Vector3(1, 1, 1))
-  const w = m(old).multiply(m(before)).multiply(m(after).invert())
-  const p = new Vector3(), q = new Quaternion()
-  w.decompose(p, q, new Vector3())
-  return { p, q: q.normalize() }
-}
-
-const mm = (v: number) => `${Math.round(v * 10) / 10}`
-/** "ตัดเหลือ 127 มม. · งอ 90°" */
-export function modsText(part: VexPart, m: Mods): string {
-  const cuts = Object.values(m.cut).map((c) => mm(c![1] - c![0]))
-  const longer = m.scale.find((s) => s !== 1)
-  return [
-    longer && (part.own ? tr('ปรับขนาด {0} มม.', part.dim.map((d, a) => mm(d * m.scale[a])).join('×')) : !cuts.length && tr('ยาว {0} มม.', mm(part.dim[0] * longer))),
-    cuts.length > 0 && tr('ตัดเหลือ {0} มม.', cuts.join('×')),
-    m.bends.length > 0 && tr('งอ {0}', m.bends.map((b) => `${Math.abs(b.deg)}°`).join(', ')),
-  ].filter(Boolean).join(' · ')
-}
-
-/** The catalogue by id, changed parts included: they are made from their base part when asked for. */
-export class PartMap extends Map<string, VexPart> {
-  get(id: string): VexPart | undefined {
-    const hit = super.get(id)
-    if (hit || !isChanged(id)) return hit
-    const base = super.get(baseOf(id))
-    if (!base) return undefined
-    const part: VexPart = { ...base, id, name: `${base.name} · ${modsText(base, parseMods(id))}`, sig: undefined }
-    this.set(id, part)
-    return part
-  }
-}
