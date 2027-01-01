@@ -1,4 +1,4 @@
-# Game 1: robot race — design (owner, 1 Jan 2027), DRAFT, waiting for the owner's OK
+# Game 1: robot race — map 1 (owner, 1 Jan 2027)
 
 <!-- toc -->
 **Contents** (7)
@@ -11,7 +11,9 @@
 - Decided
 <!-- /toc -->
 
-Playable draft (not in the app): `~/Projects/codelab/vex-parts/race-draft/index.html`. Source beside it: `maps.ts` (data), `sim.ts` (pure maths), `main.ts` (drawing), `build.mjs`; `node build.mjs test` drives every map with 3 robots. Own simple robots, no VEX CAD. Formulas and ground table: [vex-robot-stats-game.md](vex-robot-stats-game.md).
+Whole game: [vex-game-plan.md](vex-game-plan.md) (rooms, gear, shooting, coding, outsiders: that file wins where the two differ). Step 1 is built: `lib/vex/game`, `components/vex/game`, button "แข่ง" in the builder.
+
+First draft (not in the app): `~/Projects/codelab/vex-parts/race-draft/index.html`. Source beside it: `maps.ts` (data), `sim.ts` (pure maths), `main.ts` (drawing), `build.mjs`; `node build.mjs test` drives every map with 3 robots. Own simple robots, no VEX CAD. Formulas and ground table: [vex-robot-stats-game.md](vex-robot-stats-game.md).
 
 ## Owner's words
 Racing first, with a base, ups and downs, bends, rough ground; one map at a time, maps can be added; items, coins, score. 4 players at a time. It must teach: a robot with speed but no torque struggles on the ramp.

@@ -32,7 +32,7 @@ function trainText(train: Stage[], ratio: number) {
 }
 
 /** Runs while it is held down: finger, mouse or Space / Enter. */
-function HoldButton({ label, hint, disabled, lit, onHold, children }: { label: string; hint?: string; disabled?: boolean; lit?: boolean; onHold: (down: boolean) => void; children: ReactNode }) {
+export function HoldButton({ label, hint, disabled, lit, look = 'motion-key', onHold, children }: { look?: string; label: string; hint?: string; disabled?: boolean; lit?: boolean; onHold: (down: boolean) => void; children: ReactNode }) {
   const down = useRef(false)
   const set = (now: boolean) => {
     if (down.current === now) return
@@ -45,7 +45,7 @@ function HoldButton({ label, hint, disabled, lit, onHold, children }: { label: s
   return (
     <Tooltip label={hint ?? ''} box="inline-flex">
       <Button
-        variant="outline" className="motion-key" aria-label={label} data-end={disabled} data-lit={lit}
+        variant="outline" className={look} aria-label={label} data-end={disabled} data-lit={lit}
         onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); set(true) }}
         onPointerUp={() => set(false)} onPointerCancel={() => set(false)} onLostPointerCapture={() => set(false)}
         onKeyDown={(e) => { if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); set(true) } }}

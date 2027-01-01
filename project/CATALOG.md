@@ -42,7 +42,8 @@
 | File | KB | Sections | About |
 |---|---|---|---|
 | [central-datatable.md](jobs/plans/central-datatable.md) | 5 | 4 | Owner: "ทุกตารางใช้ตารางกลาง — ตารางของ aoocommerce ดีอยู่แล้ว อยู่ใน tech stack" |
-| [vex-game-1-race.md](jobs/plans/vex-game-1-race.md) | 3 | 7 | Playable draft (not in the app): `~/Projects/codelab/vex-parts/race-draft/index.html`. Source beside it: `maps |
+| [vex-game-1-race.md](jobs/plans/vex-game-1-race.md) | 3 | 7 | Whole game: [vex-game-plan.md](vex-game-plan.md) (rooms, gear, shooting, coding, outsiders: that file wins whe |
+| [vex-game-plan.md](jobs/plans/vex-game-plan.md) | 9 | 14 | **Moved 1 Jan 2027**: the builder and the game now live in their own repo `~/Projects/codelab/vex-builder` (ow |
 | [vex-overseas-trip-form.md](jobs/plans/vex-overseas-trip-form.md) | 3 | 3 | Standalone per-trip registration form for overseas VEX competitions (e.g. China). NOT tied to the existing `ve |
 | [vex-robot-stats-game.md](jobs/plans/vex-robot-stats-game.md) | 6 | 9 | Goal: every robot built in `/vexteam/builder` carries stats worked out from the real parts. Later a game with  |
 | [vex-templates-workspace.md](jobs/plans/vex-templates-workspace.md) | 2 | 3 | Owner's wish: two kinds of models. Central ones made by CodeLab / teachers, which children cannot change and m |
