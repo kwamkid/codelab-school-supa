@@ -71,7 +71,7 @@ const nextConfig = {
     ];
   },
 
-  // old accounting pages → billing papers (1 Jan 2027)
+  // old accounting pages → billing papers (1 Jan 2027) · 3D builder → VEX Builder, a system of its own (2 Jan 2027, address also in lib/vex/builder-link.ts)
   async redirects() {
     return [
       ["receipts", "receipt"],
@@ -79,7 +79,11 @@ const nextConfig = {
       ["credit-notes", "credit-note"],
       ["refund-notes", "refund-note"],
     ].map(([page, kind]) => ({ source: `/accounting/${page}`, destination: `/billing/documents/${kind}`, permanent: false }))
-      .concat({ source: "/billing/documents", destination: "/billing/documents/tax-invoice", permanent: false });
+      .concat({ source: "/billing/documents", destination: "/billing/documents/tax-invoice", permanent: false })
+      .concat(
+        { source: "/3d", destination: "https://vexbuilder.codelabthailand.com", permanent: false },
+        { source: "/vexteam/builder", destination: "https://vexbuilder.codelabthailand.com/?staff=1", permanent: false },
+      );
   },
 
   reactStrictMode: true,

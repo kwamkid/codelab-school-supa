@@ -34,6 +34,7 @@ export const ROUTE_RULES: RouteRule[] = [
   { prefix: '/billing', roles: ['super_admin', 'branch_admin'] },
   // ทริปต่างประเทศ — มีพาสปอร์ต/การเงินของผู้ปกครอง ครูไม่มีธุระ
   { prefix: '/vexteam/trips', roles: ['super_admin', 'branch_admin'] },
+  { prefix: '/vexteam/builder-users', roles: ['super_admin'] },
 ]
 
 /** Rule that governs `pathname` (longest matching prefix), or null when unrestricted. */

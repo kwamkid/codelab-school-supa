@@ -50,11 +50,13 @@ import {
 } from 'lucide-react'
 import type { StaffRole } from '@/lib/auth/route-access'
 import type { NavCounts } from '@/contexts/NavCountsContext'
+import { VEX_BUILDER_STAFF_URL } from '@/lib/vex/builder-link'
 
 export interface NavigationItem {
   name: string;
   /** phone app shell: the page is in the app look — this title + logo replace the plain top bar */
   phoneTitle?: string;
+  /** page of this app, or https://… of another one (opens in a new tab) */
   href?: string;
   icon?: LucideIcon;
   iconColor?: string;
@@ -75,8 +77,6 @@ export interface NavigationItem {
 export interface MenuCounts extends NavCounts {
   vexRequests: number
   tripSlips: number
-  /** students' 3D models waiting for approval */
-  vexModels: number
 }
 
 export function buildNavigation(counts: MenuCounts): NavigationItem[] {
@@ -557,12 +557,19 @@ export function buildNavigation(counts: MenuCounts): NavigationItem[] {
           requiredRole: ['super_admin', 'branch_admin', 'teacher']
         },
         {
-          name: 'ต่อ 3D',
-          href: '/vexteam/builder',
+          // who signed in there and their rights; its button opens the builder
+          name: 'VEX Builder',
+          href: '/vexteam/builder-users',
           icon: Blocks,
           iconColor: 'text-red-500',
-          badge: counts.vexModels || undefined,
-          requiredRole: ['super_admin', 'branch_admin', 'teacher']
+          requiredRole: ['super_admin']
+        },
+        {
+          name: 'VEX Builder',
+          href: VEX_BUILDER_STAFF_URL,
+          icon: Blocks,
+          iconColor: 'text-red-500',
+          requiredRole: ['branch_admin', 'teacher']
         },
       ]
     },
@@ -590,6 +597,9 @@ export function filterNavigation(
   while (allowed.length && allowed[allowed.length - 1].isDivider) allowed.pop();
   return allowed;
 }
+
+/** Another app, not a page of this one */
+export const isOutside = (href: string) => /^https?:/.test(href);
 
 /** Every page the menu links to (= top-level pages of the app) */
 export function menuHrefs(items: NavigationItem[]): string[] {

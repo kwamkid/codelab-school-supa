@@ -347,7 +347,12 @@ Bottom-tab mobile app for parents. Lives in route group `app/liff/(portal)/` (UR
 ## VEX Hub link (1 Jan 2027)
 - VEX Hub (`~/Projects/codelab/vex-scout`) opens on the right teams when the link carries them: always build it with `vexHubLink(teams)` (`lib/vex/hub-link.ts`). Parents: `/liff/apps/vex-hub` with `useFamilyTeams()` (same request as `useHasTeam`); teachers: `VexHubRow` on `/teacher` ← `/api/teacher/vex-teams` (`vex.teams.coach_teacher_id`).
 
-## Students' 3D builder (`/3d`, 1 Jan 2027)
+## VEX Builder is a system of its own (2 Jan 2027)
+- Everybody builds at https://vexbuilder.codelabthailand.com (repo `vex-builder`); `/3d` and `/vexteam/builder` only redirect there (`next.config.js`). Addresses: `lib/vex/builder-link.ts`. Nothing was saved by students here before the move.
+- Menu "VEX Builder": super_admin → `/vexteam/builder-users` = who signed in there + their right (ซูเปอร์แอดมิน `admin` · ครู `coach` · คนทั่วไป `player` · นักเรียน = came in by PIN, never staff). Rules and data live in that system; our server asks with a note signed by `STUDENT_TICKET_SECRET` (`lib/server/vex-builder.ts`, also the student ticket). Staff first sign in once at `/?staff=1` there (Google is hidden for everybody else).
+- The old builder's code below (`app/3d`, `app/api/student/vex`, `app/api/admin/vex/builds`, `components/vex/builder`) is unreachable and waits to be deleted; `lib/server/student-session.ts` `signInStudent` and `vex.students_with_builder` stay in use.
+
+## Students' 3D builder (`/3d`, 1 Jan 2027, replaced: see above)
 - Sign-in = `students.student_code` (the real one, "442" = "CL0442") + PIN **we generate** (owner 1 Jan 2027: 6 characters, letters + digits, no 0 O 1 I L, `lib/vex/pin.ts`). Made the first time the parent opens the app (`hooks/useBuilderKids.ts`, shown by `components/liff/builder-code.tsx` on `/liff/apps/vex-3d`, `/api/liff/vex-builder`, SQL `vex.student_pins`); stored readable (`vex.student_logins.pin`, service role only) so parents can always look it up; parents can only ask for a new one. `pin_hash` + `student_pin_set` are left over from the first version, drop later.
 - Allowed: active kids with a subject named "VEX" in a class that runs, starts later or ended ≤30 days ago, or in a team of this season → SQL `vex.students_with_builder(ids)`, the only definition. Checked on every request (`readStudent` in `lib/server/student-session.ts`); a new PIN ends old sign-ins.
 - Codes run in sequence, so wrong tries are counted in SQL BEFORE the check: 5 per child → 15 min lock, 40 per address per 15 min.

@@ -49,7 +49,7 @@ import { NavCountsProvider } from '@/contexts/NavCountsContext';
 import { AppMenuProvider } from '@/contexts/AppMenuContext';
 import { AppHead } from '@/components/layout/app-head';
 import { PageSlide } from '@/components/layout/page-slide';
-import { buildNavigation, filterNavigation, menuHrefs, sidebarOfSet, type NavigationItem } from '@/components/layout/app-menu';
+import { buildNavigation, filterNavigation, isOutside, menuHrefs, sidebarOfSet, type NavigationItem } from '@/components/layout/app-menu';
 import { AppTabBar } from '@/components/layout/app-tab-bar';
 import { PullToRefresh } from '@/components/layout/pull-to-refresh';
 import { useAppBack } from '@/hooks/useAppBack';
@@ -106,6 +106,7 @@ const MenuLink = ({ href, children, className, onClick, stay, current }: MenuLin
     }
   };
 
+  if (isOutside(href)) return <a href={href} target="_blank" rel="noreferrer" className={className}>{children}</a>;
   return (
     <Link href={href} onClick={handleClick} className={className} data-state={current ? 'current' : undefined} aria-current={current ? 'page' : undefined}>
       {isLoading ? (
@@ -121,8 +122,6 @@ const MenuLink = ({ href, children, className, onClick, stay, current }: MenuLin
 };
 
 // Internal Layout Component ที่อยู่ใน BranchProvider
-/** Side menu folds to icons while one of these is open. */
-const WIDE_PAGES = ['/vexteam/builder'];
 
 function AdminLayoutContent({ children }: { children: ReactNode }) {
   useAppShellViewport(); // frame = visible area (iOS keyboard) — hooks/useAppShellViewport.ts
@@ -133,19 +132,13 @@ function AdminLayoutContent({ children }: { children: ReactNode }) {
   // เช็คเฉพาะบัญชีครู — แอดมินไม่ต้องผูก LINE
   const lineStatus = useTeacherLineStatus(adminUser?.role === 'teacher');
   // Desktop: collapse sidebar to an icon rail (persisted)
-  const [railSaved, setRailSaved] = useState<boolean>(() => {
+  const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(() => {
     if (typeof window !== 'undefined') return localStorage.getItem('sidebarCollapsed') === 'true';
     return false;
   });
   useEffect(() => {
-    if (typeof window !== 'undefined') localStorage.setItem('sidebarCollapsed', String(railSaved));
-  }, [railSaved]);
-  // Pages that need the width start with the menu as a rail; opening it there does not change the saved choice
-  const wantsWidth = WIDE_PAGES.some((p) => pathname.startsWith(p));
-  const [railOpened, setRailOpened] = useState(false);
-  useEffect(() => { if (!wantsWidth) setRailOpened(false); }, [wantsWidth]);
-  const sidebarCollapsed = wantsWidth ? !railOpened : railSaved;
-  const setSidebarCollapsed = (collapsed: boolean) => (wantsWidth ? setRailOpened(!collapsed) : setRailSaved(collapsed));
+    if (typeof window !== 'undefined') localStorage.setItem('sidebarCollapsed', String(sidebarCollapsed));
+  }, [sidebarCollapsed]);
   const [expandedItems, setExpandedItems] = useState<string[]>([]);
   // on a page of an ownSidebar set the sidebar shows that set; "เมนูหลัก" goes back to the full menu until the next page
   const [wholeMenuAt, setWholeMenuAt] = useState<string | null>(null);
@@ -163,7 +156,6 @@ function AdminLayoutContent({ children }: { children: ReactNode }) {
   const [vexPendingCount, setVexPendingCount] = useState(0);
   // VEX overseas trips: transfer slips waiting for admin review
   const [tripSlipCount, setTripSlipCount] = useState(0);
-  const [vexModelCount, setVexModelCount] = useState(0);
   // ติดตามลูกค้า: people not contacted yet (all 3 lists, selected branch)
   const [followupCount, setFollowupCount] = useState(0);
 
@@ -293,27 +285,6 @@ function AdminLayoutContent({ children }: { children: ReactNode }) {
   }, [user, adminUser?.role]);
 
 
-  // Students' 3D models waiting for a teacher: badge on "ต่อ 3D"; the builder fires 'vex-models-changed' after a review
-  useEffect(() => {
-    if (!user || !adminUser?.role) return;
-    const load = async () => {
-      try {
-        const { authFetch } = await import('@/lib/auth-fetch');
-        const res = await authFetch('/api/admin/vex/builds?count=pending');
-        if (res.ok) setVexModelCount((await res.json()).pending || 0);
-      } catch {
-        // non-fatal
-      }
-    };
-    load();
-    const interval = setInterval(load, 300000); // every 5 min
-    window.addEventListener('vex-models-changed', load);
-    return () => {
-      clearInterval(interval);
-      window.removeEventListener('vex-models-changed', load);
-    };
-  }, [user, adminUser?.role]);
-
   const navCounts = useMemo(
     () => ({ trial: newTrialCount, makeup: pendingMakeupCount, chat: chatUnreadCount, followups: followupCount }),
     [newTrialCount, pendingMakeupCount, chatUnreadCount, followupCount],
@@ -375,8 +346,8 @@ function AdminLayoutContent({ children }: { children: ReactNode }) {
 
 
   const navigation = useMemo(
-    () => buildNavigation({ ...navCounts, vexRequests: vexPendingCount, tripSlips: tripSlipCount, vexModels: vexModelCount }),
-    [navCounts, vexPendingCount, tripSlipCount, vexModelCount],
+    () => buildNavigation({ ...navCounts, vexRequests: vexPendingCount, tripSlips: tripSlipCount }),
+    [navCounts, vexPendingCount, tripSlipCount],
   );
 
   // สถิติการใช้งานเมนู (/reports/usage) — log 1 แถวต่อการเปิดหน้า ผ่าน /api/admin/track-view

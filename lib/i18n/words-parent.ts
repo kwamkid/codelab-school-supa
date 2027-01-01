@@ -368,7 +368,7 @@ export const PARENT_WORDS: Record<string, readonly [string, string]> = {
   'ตารางเรียน': ['Schedule', '课表'],
   'เพิ่มเติม': ['More', '更多'],
   'เปลี่ยน PIN ของ{0}?': ['Change {0}\'s PIN?', '更换{0}的 PIN？'],
-  'PIN เดิมจะใช้ไม่ได้ เครื่องที่เข้าไว้ต้องเข้าใหม่ โมเดลที่บันทึกไว้ยังอยู่ครบ': ['The old PIN will stop working and devices must sign in again. Saved models stay', '旧 PIN 将失效，已登录的设备需重新登录，已保存的模型不受影响'],
+  'PIN เดิมจะใช้เข้าใหม่ไม่ได้ เครื่องที่เข้าไว้แล้วยังใช้ต่อได้ไม่เกิน 30 วัน โมเดลที่บันทึกไว้ยังอยู่ครบ': ['The old PIN can no longer be used to sign in. Devices already signed in keep working for up to 30 days. Saved models stay', '旧 PIN 将无法再用于登录，已登录的设备最多可继续使用 30 天，已保存的模型不受影响'],
   'เปลี่ยน': ['Change', '更换'],
   'ได้ PIN ใหม่ของ{0}แล้ว': ['{0} has a new PIN', '{0}的新 PIN 已生成'],
   'เปลี่ยน PIN ไม่สำเร็จ': ['Could not change the PIN', '更换 PIN 失败'],

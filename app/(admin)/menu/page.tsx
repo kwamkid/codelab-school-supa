@@ -13,7 +13,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Input } from '@/components/ui/input'
 import { Switch } from '@/components/ui/switch'
-import { groupMenu } from '@/components/layout/app-menu'
+import { groupMenu, isOutside } from '@/components/layout/app-menu'
 import { useAppMenu } from '@/contexts/AppMenuContext'
 import { useBranch } from '@/contexts/BranchContext'
 import { useAuth } from '@/hooks/useAuth'
@@ -83,7 +83,7 @@ export default function MenuPage() {
             {g.tiles.map((t) => {
               const Icon = t.icon ?? FileText
               return (
-                <Link key={t.href} href={t.href} className="menu-tile m-pressable">
+                <Link key={t.href} href={t.href} target={isOutside(t.href) ? '_blank' : undefined} className="menu-tile m-pressable">
                   <span className={cn('menu-tile-icon', t.iconColor)}>
                     <Icon />
                     <CountBadge count={t.badge ?? 0} className="menu-tile-count" />

@@ -3,7 +3,6 @@
 // VEX Team → คลังชิ้นส่วน: every VEX IQ / GO / V5 part with its 3D model (staff only: private bucket `vex-parts`).
 
 import { useEffect, useState } from 'react'
-import Link from 'next/link'
 import { toast } from 'sonner'
 import { Blocks, Shapes } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -16,6 +15,7 @@ import { PartDialog } from '@/components/vex/parts/part-dialog'
 import { loadCatalog } from '@/lib/vex/part-files'
 import type { PartsCatalog, VexPart } from '@/lib/vex/parts'
 import { tr } from '@/lib/i18n'
+import { VEX_BUILDER_STAFF_URL } from '@/lib/vex/builder-link'
 
 export default function VexPartsPage() {
   const [catalog, setCatalog] = useState<PartsCatalog | null>(null)
@@ -34,7 +34,7 @@ export default function VexPartsPage() {
         icon={Shapes}
         iconColor="text-red-500"
         description={tr('โมเดล 3D ของ VEX IQ, GO และ V5 กดที่ชิ้นเพื่อหมุนดูรอบด้าน')}
-        action={<><LanguageSwitcher /><Button asChild><Link href="/vexteam/builder"><Blocks /> {tr('ต่อ 3D')}</Link></Button></>}
+        action={<><LanguageSwitcher /><Button asChild><a href={VEX_BUILDER_STAFF_URL} target="_blank" rel="noreferrer"><Blocks /> {tr('ต่อ 3D')}</a></Button></>}
       />
       <PartBrowser catalog={catalog} onPick={setPart} />
       <p className="text-sm text-muted-foreground">{tr('โมเดล 3D เป็นลิขสิทธิ์ของ VEX Robotics, Inc. ใช้เพื่อการเรียนการสอนภายในเท่านั้น')}</p>

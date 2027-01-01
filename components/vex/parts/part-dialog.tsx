@@ -1,13 +1,13 @@
 'use client'
 
 import dynamic from 'next/dynamic'
-import Link from 'next/link'
 import { Blocks } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { SectionLoading } from '@/components/ui/loading'
 import { PART_SYSTEMS, type PartsCatalog, type VexPart } from '@/lib/vex/parts'
 import { locale, tr } from '@/lib/i18n'
+import { VEX_BUILDER_STAFF_URL } from '@/lib/vex/builder-link'
 
 const PartViewer = dynamic(() => import('./part-viewer'), { ssr: false, loading: () => <div className="part-view"><SectionLoading /></div> })
 
@@ -44,7 +44,7 @@ export function PartDialog({ part, catalog, onClose }: { part: VexPart | null; c
                   ))}
                 </dl>
                 <Button asChild className="w-full">
-                  <Link href={`/vexteam/builder?part=${encodeURIComponent(part.id)}`}><Blocks /> {tr('เอาไปต่อ 3D')}</Link>
+                  <a href={`${VEX_BUILDER_STAFF_URL}&part=${encodeURIComponent(part.id)}`} target="_blank" rel="noreferrer"><Blocks /> {tr('เอาไปต่อ 3D')}</a>
                 </Button>
               </div>
             </div>
