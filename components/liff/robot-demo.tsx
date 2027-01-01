@@ -61,10 +61,8 @@ export function RobotDemo() {
 
   if (state === 'off') return null
   const building = at !== null && at < LAST
-  // its own sideways drag: must not change the picture above
-  const own = (e: React.TouchEvent) => e.stopPropagation()
   return (
-    <section className="robot-demo" onTouchStart={own} onTouchEnd={own}>
+    <section className="robot-demo">
       <p className="robot-demo-text" aria-live="polite">
         {building ? tr('ขั้นที่ {0} จาก {1}: {2}', at + 1, LAST, DEMO_STEPS[at]) : at === LAST ? tr('เสร็จแล้ว ล้อหมุนได้ด้วย') : tr('ลากซ้ายขวา หมุนดูได้เลย')}
       </p>

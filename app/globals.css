@@ -1085,6 +1085,7 @@ button.branch-compact[role='combobox'] { position: relative; width: auto; min-wi
      captions slide sideways. --tour-x = screen number; frame = <DeviceFrame> at --device-scale */
   .app-tour { @apply -mx-4; }
   .app-tour-stage { @apply sticky top-0 flex flex-col items-center gap-4 overflow-hidden py-4; height: calc(var(--app-shell-h, 100dvh) - var(--liff-nav-h, 0px)); touch-action: pan-y; }
+  .app-tour[data-pinned='false'] .app-tour-stage { @apply static h-auto; }
   .app-tour-step { height: 50vh; }
   .app-tour-track { @apply flex; transform: translateX(calc(var(--tour-x, 0) * -100%)); transition: transform var(--m-pop) var(--m-ease-sheet); }
   @media (prefers-reduced-motion: reduce) { .app-tour-track { transition: none; } }
@@ -1092,16 +1093,13 @@ button.branch-compact[role='combobox'] { position: relative; width: auto; min-wi
   .app-tour-arrow svg { @apply size-7; }
   /* computer: right under the caption, arrows at the middle of its screen (panel 668px), half over the edge */
   .app-tour-device { @apply relative flex w-full justify-center; }
-  .app-tour-device[data-device='computer'] { @apply shrink-0; }
   .app-tour-device[data-device='computer'] .app-tour-arrow { top: calc(334px * var(--device-scale, 1)); }
   .app-tour-device[data-device='computer'] .app-tour-arrow.left-1 { left: -0.5rem; }
   .app-tour-device[data-device='computer'] .app-tour-arrow.right-1 { right: -0.5rem; }
-  .app-tour-after { @apply relative px-3 pb-6 pt-4; background: hsl(var(--app-ground)); }
-  .app-tour-after .robot-demo-stage { @apply h-72 flex-none; }
-  /* robot to turn and put together (components/liff/robot-demo.tsx): takes the height that is left */
-  .robot-demo { @apply flex min-h-0 flex-1 flex-col items-center gap-2; }
+  /* robot to turn and put together (components/liff/robot-demo.tsx), under the computer */
+  .robot-demo { @apply flex flex-col items-center gap-2; }
   .robot-demo-text { @apply font-semibold; }
-  .robot-demo-stage { @apply relative min-h-0 w-full flex-1; }
+  .robot-demo-stage { @apply relative h-72 w-full; }
   .robot-demo-canvas { @apply absolute inset-0 cursor-grab active:cursor-grabbing; }
   .robot-demo-canvas canvas { touch-action: pan-y; }
   .app-tour-text { @apply w-full shrink-0 px-6 text-center; }
