@@ -1583,6 +1583,13 @@ button.branch-compact[role='combobox'] { position: relative; width: auto; min-wi
   .part-view canvas { @apply block; }
   .part-facts { @apply grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 text-base; }
   .part-facts dt { @apply text-muted-foreground; }
+  /* language button: round flag + its menu */
+  .lang-flag { @apply size-5 shrink-0 rounded-full object-cover; box-shadow: 0 0 0 1px hsl(var(--border)); }
+  /* the same button on pages without the coloured header (register, trial, events): top right corner */
+  .lang-corner { @apply absolute right-2 top-2 z-20 rounded-full bg-card shadow-sm; }
+  .lang-menu { @apply min-w-40; }
+  .lang-item { @apply gap-2.5 px-3 py-2.5 text-base; }
+  .lang-item[data-on] { @apply bg-primary/10; }
 
   @keyframes shop-shout {
     0% { opacity: 0; transform: translate(-50%, -50%) scale(0.2) rotate(-18deg); }
