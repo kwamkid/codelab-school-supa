@@ -16,8 +16,20 @@ import type { BuilderKid } from '@/lib/supabase/services/liff-vex-builder'
 import { STUDENT_BUILDER_PATH } from '@/lib/vex/builder-api'
 import { said, tr } from '@/lib/i18n/parent'
 
-export function BuilderCode({ kids, onRenew }: { kids: BuilderKid[]; onRenew: (studentId: string) => Promise<void> }) {
+const builderUrl = () => `${window.location.origin}${STUDENT_BUILDER_PATH}`
+
+/** The way into the builder: under the codes and again at the end of the page. */
+export function OpenBuilder() {
   const { liff } = useLiff()
+  return (
+    <div className="space-y-2">
+      <Button size="lg" className="w-full" onClick={() => openOutside(liff, builderUrl())}><ExternalLink />{tr('เปิดหน้าต่อหุ่นยนต์')}</Button>
+      <p className="text-center text-muted-foreground">{tr('คอมพิวเตอร์หรือแท็บเล็ตต่อง่ายกว่ามือถือ')}</p>
+    </div>
+  )
+}
+
+export function BuilderCode({ kids, onRenew }: { kids: BuilderKid[]; onRenew: (studentId: string) => Promise<void> }) {
   const confirm = useConfirm()
   const [renewing, setRenewing] = useState<string | null>(null)
   const busy = useRef(false)
@@ -38,7 +50,7 @@ export function BuilderCode({ kids, onRenew }: { kids: BuilderKid[]; onRenew: (s
     }
   }
 
-  const url = `${window.location.origin}${STUDENT_BUILDER_PATH}`
+  const url = builderUrl()
   return (
     <div className="divide-y divide-border">
       {kids.map((k) => (
@@ -54,10 +66,7 @@ export function BuilderCode({ kids, onRenew }: { kids: BuilderKid[]; onRenew: (s
           </div>
         </div>
       ))}
-      <div className="space-y-2 pt-3.5">
-        <Button size="lg" className="w-full" onClick={() => openOutside(liff, url)}><ExternalLink />{tr('เปิดหน้าต่อหุ่นยนต์')}</Button>
-        <p className="text-center text-muted-foreground">{tr('คอมพิวเตอร์หรือแท็บเล็ตต่อง่ายกว่ามือถือ')}</p>
-      </div>
+      <div className="pt-3.5"><OpenBuilder /></div>
     </div>
   )
 }

@@ -1101,6 +1101,12 @@ button.branch-compact[role='combobox'] { position: relative; width: auto; min-wi
   .robot-demo-stage { @apply relative h-72 w-full; }
   .robot-demo-canvas { @apply absolute inset-0 cursor-grab active:cursor-grabbing; }
   .robot-demo-canvas canvas { touch-action: pan-y; }
+  /* open button under the phone, last screen only: its row opens, the phone refits to what is left */
+  .app-tour-end { @apply -mt-4 grid w-full shrink-0 px-4; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows var(--m-pop) var(--m-ease-sheet), opacity var(--m-pop) var(--m-ease-out); }
+  .app-tour-end[data-on='true'] { grid-template-rows: 1fr; opacity: 1; }
+  .app-tour-end > div { @apply min-h-0 overflow-hidden; }
+  .app-tour-end > div > * { @apply mt-4; }
+  @media (prefers-reduced-motion: reduce) { .app-tour-end { transition: none; } }
   .app-tour-text { @apply w-full shrink-0 px-6 text-center; }
   .app-tour-track img { @apply h-full w-full shrink-0 object-cover object-top; }
   .app-tour-dots { @apply flex shrink-0 gap-1.5; }

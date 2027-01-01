@@ -70,7 +70,7 @@ export function RobotDemo() {
         <div ref={box} className="robot-demo-canvas" role="img" aria-label={tr('หุ่นยนต์ VEX IQ แบบ 3 มิติ')} />
         {state === 'loading' && <Skeleton className="absolute inset-0 rounded-2xl" />}
       </div>
-      <Button onClick={next} disabled={state !== 'ready'} variant={building || at === null ? 'default' : 'secondary'}>
+      <Button onClick={next} disabled={state !== 'ready'} variant="secondary">
         {building ? DEMO_STEPS[at] : at === LAST ? tr('เล่นอีกครั้ง') : tr('ลองประกอบ')}
       </Button>
     </section>

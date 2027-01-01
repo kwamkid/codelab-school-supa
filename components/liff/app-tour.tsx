@@ -23,10 +23,12 @@ const SHOT_SIZE: Record<DeviceKind, { width: number; height: number }> = {
   computer: { width: 1536, height: 960 },
 }
 
-export function AppTour({ name, shots, device = 'phone' }: {
+export function AppTour({ name, shots, device = 'phone', end }: {
   name: string
   shots: AppShot[]
   device?: DeviceKind
+  /** what to do next (the open button): rises under the phone on the last screen, which makes room for it */
+  end?: React.ReactNode
 }) {
   const stage = useRef<HTMLDivElement>(null)
   const room = useRef<HTMLDivElement>(null)
@@ -155,6 +157,7 @@ export function AppTour({ name, shots, device = 'phone' }: {
             {at < last && <button type="button" className="app-tour-arrow right-1" onClick={() => go(at + 1)} aria-label={tr('ภาพถัดไป')}><ChevronRight /></button>}
           </div>
         </div>
+        {end && <div className="app-tour-end" data-on={at === last} inert={at !== last}><div>{end}</div></div>}
       </div>
     </div>
   )
