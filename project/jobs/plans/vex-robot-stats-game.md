@@ -1,5 +1,18 @@
 # VEX robot stats + robot game (owner, 31 Dec 2026) — plan, IQ first
 
+<!-- toc -->
+**Contents** (9)
+- Owner's rules
+- 1. What is stored
+- 2. Formulas
+- 3. Build quality (why a robot runs badly)
+- 4. Ground and wheels
+- 5. Game add-ons
+- 6. Controls
+- 7. Order
+- Open for the owner
+<!-- /toc -->
+
 Goal: every robot built in `/vexteam/builder` carries stats worked out from the real parts. Later a game with stages (race, shooting, missions with lifting) where each player brings their own robot. Nothing is typed in by hand: change the robot, the stats change.
 
 ## Owner's rules

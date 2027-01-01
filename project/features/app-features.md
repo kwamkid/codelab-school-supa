@@ -2,7 +2,7 @@
 > What the app can do, in customer wording: what it does · what it uses/connects · limits · date.
 
 <!-- toc -->
-**Contents** (20)
+**Contents** (21)
 - Ad source on customers ("มาจากโฆษณา") — 2026-11-20
 - Meta Conversions API match keys — 2026-11-20
 - Summary page `/reports/summary` — 2026-11-20
@@ -23,6 +23,7 @@
 - Phone app look — 2026-12-30
 - VEX parts library + 3D builder — 2026-12-31
 - Holidays move booked lessons — 2026-12-31
+- Parent app — 2027-01-01
 <!-- /toc -->
 
 ---
@@ -98,3 +99,8 @@ Limits: staff only (VEX Robotics owns the models) · Fusion .f3d must be exporte
 
 ## Holidays move booked lessons — 2026-12-31
 When a holiday is added after classes are already scheduled, the holidays page shows which lessons fall on it and offers to move them past the closure, extend the course end date and tell the parents on LINE (one short message: the holiday and the next lesson date). Lesson reminders and the teachers' daily summary skip holidays. Limits: parents without LINE linked must be told by phone.
+
+## Parent app — 2027-01-01
+Parents open it from LINE: home, schedule, results and "more" tabs, with the family page behind the profile picture. Each course shows progress, end date, balance, branch phone and bank account; renewing, slips and makeup days open a ready-written message in the LINE chat.
+"More" explains VEX 3D, VEX Hub and LoopBook with real screens. VEX 3D has a small robot to turn and assemble, and shows the child's code and PIN. Links for the child open in the phone's own browser.
+Limits: leave only up to the day before · the 3D builder is for children in a VEX class or team.

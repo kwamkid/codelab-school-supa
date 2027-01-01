@@ -6,6 +6,7 @@
 | Rule file | About |
 |---|---|
 | `design-system.md` | Design system — ของกลางที่ต้องใช้ (เจ้าของสั่ง 9 ต.ค. 69) |
+| `i18n.md` | Languages: Thai · English · Chinese (1 Jan 2027) |
 | `meta-ads-attribution.md` | Meta ads attribution (added 20 Nov 2026) |
 | `server-supabase-client.md` | Server-side Supabase clients |
 | `supabase-security.md` | Supabase security |
@@ -16,12 +17,12 @@
 ### bugs/
 | File | KB | Sections | About |
 |---|---|---|---|
-| [bugs_fixed.md](bugs/bugs_fixed.md) | 5 | 10 | Fixed bugs, newest on top: symptom → root cause → fix → links. |
+| [bugs_fixed.md](bugs/bugs_fixed.md) | 6 | 11 | Fixed bugs, newest on top: symptom → root cause → fix → links. |
 
 ### features/
 | File | KB | Sections | About |
 |---|---|---|---|
-| [app-features.md](features/app-features.md) | 12 | 20 | What the app can do, in customer wording: what it does · what it uses/connects · limits · date. |
+| [app-features.md](features/app-features.md) | 15 | 21 | What the app can do, in customer wording: what it does · what it uses/connects · limits · date. |
 | [platforms.md](features/platforms.md) | 1 | 0 | Outside systems the app connects to, with status live / partial / planned / none. |
 
 ### jobs/
@@ -30,7 +31,7 @@
 | [followups.md](jobs/followups.md) | 2 | 0 | Dated checks: `- [ ] YYYY-MM-DD · <topic> · <check> → <action>` |
 | [ideas.md](jobs/ideas.md) | 1 | 5 | Loose ideas not committed to: `## YYYY-MM-DD — <title>`. |
 | [owner-checks.md](jobs/owner-checks.md) | 5 | 0 | Checks only the owner can do (real device, real shop, money). Never blocks closing a topic. |
-| [todo.md](jobs/todo.md) | 9 | 9 | Work not yet picked up by any chat, grouped by topic. |
+| [todo.md](jobs/todo.md) | 10 | 10 | Work not yet picked up by any chat, grouped by topic. |
 
 ### jobs/doing/
 | File | KB | Sections | About |
@@ -44,12 +45,15 @@
 |---|---|---|---|
 | [2026-11.md](jobs/done/2026-11.md) | 1 | 1 | Finished topics, newest first. |
 | [2026-12.md](jobs/done/2026-12.md) | 27 | 14 | Finished topics, newest first. |
+| [2027-01.md](jobs/done/2027-01.md) | 1 | 1 | Finished topics, newest first. |
 
 ### jobs/plans/
 | File | KB | Sections | About |
 |---|---|---|---|
 | [central-datatable.md](jobs/plans/central-datatable.md) | 5 | 4 | Owner: "ทุกตารางใช้ตารางกลาง — ตารางของ aoocommerce ดีอยู่แล้ว อยู่ใน tech stack" |
 | [vex-overseas-trip-form.md](jobs/plans/vex-overseas-trip-form.md) | 3 | 3 | Standalone per-trip registration form for overseas VEX competitions (e.g. China). NOT tied to the existing `ve |
+| [vex-robot-stats-game.md](jobs/plans/vex-robot-stats-game.md) | 6 | 9 | Goal: every robot built in `/vexteam/builder` carries stats worked out from the real parts. Later a game with  |
+| [vex-templates-workspace.md](jobs/plans/vex-templates-workspace.md) | 2 | 3 | Owner's wish: two kinds of models. Central ones made by CodeLab / teachers, which children cannot change and m |
 
 ### knowledge/learning/
 | File | KB | Sections | About |

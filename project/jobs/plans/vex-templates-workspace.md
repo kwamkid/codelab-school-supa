@@ -1,5 +1,12 @@
 # VEX builder: central templates + own workspace — BUILT 1 Jan 2027 (owner: go, teacher approves first)
 
+<!-- toc -->
+**Contents** (3)
+- Design offered
+- Data
+- As built
+<!-- /toc -->
+
 Owner's wish: two kinds of models. Central ones made by CodeLab / teachers, which children cannot change and must copy into their own workspace; private ones. Anybody can publish their own to the centre. A template is changed only by its owner.
 
 ## Design offered
