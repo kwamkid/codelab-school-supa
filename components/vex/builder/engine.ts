@@ -170,6 +170,8 @@ const GUIDE_MS = 650
 /** sliding the view: 1 = the model stays under the pointer, owner wants it quicker */
 const PAN_SPEED = 2
 const CENTRE_MS = 320
+/** how much of the view a close-up fills: the rest is under the tool bars */
+const CLOSE_FILL = 0.68
 const FRAME = new Set(['beam', 'plate', 'structure'])
 /** The next part of a step starts when the one before is this far */
 const GUIDE_LAG = 0.4
@@ -432,6 +434,7 @@ export class BuilderEngine {
   zoom(by: number) {
     const from = this.camera.position.distanceTo(this.orbit.target)
     const goal = (this.zoomFrame ? this.zoomGoal : from) / by
+    this.heading = null
     this.zoomGoal = Math.min(this.orbit.maxDistance, Math.max(this.orbit.minDistance, goal))
     cancelAnimationFrame(this.zoomFrame)
     const start = performance.now()
@@ -446,7 +449,7 @@ export class BuilderEngine {
     tick()
   }
 
-  /** The selected parts (or the whole model) in the middle of the view, from where the user looks now; turning goes around them from then on. */
+  /** The selected parts (or the whole model) in the middle of the view, from where the user looks now; turning goes around them from then on. Pressed again: close up, until they fill the view; once more: back out. */
   centre() {
     const picked = Array.from(this.selected).flatMap((uid) => this.shown.get(uid) ?? [])
     if (!picked.length) return this.fit()
@@ -457,7 +460,14 @@ export class BuilderEngine {
     const from = { target: target.clone(), at: this.camera.position.clone() }
     const half = Math.atan(Math.tan((this.camera.fov / 2) * (Math.PI / 180)) * Math.min(0.6, this.camera.aspect))
     const far = Math.max(90, (radius / Math.sin(half)) * 1.6)
-    const to = from.at.clone().sub(from.target).setLength(far).add(center)
+    const way = from.at.clone().sub(from.target).normalize()
+    const close = this.closeTo(picked, center, way)
+    // where the view is, or is still flying to when the button is pressed twice quickly
+    const now = this.heading ?? { target: from.target, away: from.at.distanceTo(from.target) }
+    const away = now.target.distanceTo(center) < 0.5 && now.away > close * 1.05 ? close : far
+    const to = way.multiplyScalar(away).add(center)
+    this.heading = { target: center, away }
+    this.zoomGoal = away
     cancelAnimationFrame(this.zoomFrame)
     const start = performance.now()
     const tick = () => {
@@ -468,8 +478,28 @@ export class BuilderEngine {
       this.orbit.update()
       this.draw()
       this.zoomFrame = k < 1 && !this.dead ? requestAnimationFrame(tick) : 0
+      if (k === 1) this.heading = null
     }
     tick()
+  }
+  private heading: { target: T.Vector3; away: number } | null = null
+
+  /** The shortest distance from which these parts are still whole in the view, looking along -way at `center`. */
+  private closeTo(parts: Shown[], center: T.Vector3, way: T.Vector3) {
+    const side = new T.Vector3().setFromMatrixColumn(this.camera.matrixWorld, 0)
+    const up = new T.Vector3().setFromMatrixColumn(this.camera.matrixWorld, 1)
+    const tall = Math.tan((this.camera.fov / 2) * (Math.PI / 180)) * CLOSE_FILL
+    const wide = tall * this.camera.aspect
+    const v = new T.Vector3()
+    let away = this.orbit.minDistance
+    for (const s of parts) {
+      const t = this.meshOf(s.item.id)
+      for (let i = 0; i < t.length; i += 3) {
+        v.fromArray(t, i).applyQuaternion(s.item.q).add(s.item.p).sub(center)
+        away = Math.max(away, v.dot(way) + Math.max(Math.abs(v.dot(side)) / wide, Math.abs(v.dot(up)) / tall))
+      }
+    }
+    return away
   }
 
   /** see setFoot */
@@ -512,6 +542,9 @@ export class BuilderEngine {
 
   /** Camera back to a view of the whole model. `room` = distance factor. */
   fit(room = this.motion ? (this.motion.field ? 1.55 : 1.3) : 1.1, foot = this.foot) {
+    cancelAnimationFrame(this.zoomFrame)
+    this.zoomFrame = 0
+    this.heading = null
     const box = new T.Box3()
     this.shown.forEach((s) => box.expandByObject(s.obj))
     if (box.isEmpty()) box.set(new T.Vector3(-70, 0, -70), new T.Vector3(70, 20, 70))

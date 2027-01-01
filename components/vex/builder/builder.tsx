@@ -623,7 +623,7 @@ export default function Builder({ student, top }: BuilderProps) {
               {!showing && <RailTool tone="green" icon={Gauge} name="สแตท" label="ค่าสแตทหุ่น" on={!!stats} onClick={() => setStats(stats ? null : { of: eng().stats() })} disabled={count < 2 || state?.loading} />}
             </div>
             <div className="builder-tools" aria-label="ซูม">
-              <RailTool tone="magenta" icon={Focus} name="กึ่งกลาง" label={selected ? 'เอาชิ้นที่เลือกมาไว้กลางจอ แล้วหมุนรอบชิ้นนั้น (C)' : 'เอาทั้งโมเดลมาไว้กลางจอ (C)'} onClick={() => eng().centre()} disabled={!count} />
+              <RailTool tone="magenta" icon={Focus} name="กึ่งกลาง" label={selected ? 'เอาชิ้นที่เลือกมาไว้กลางจอ กดอีกทีซูมเข้าใกล้ (C)' : 'เอาทั้งโมเดลมาไว้กลางจอ (C)'} onClick={() => eng().centre()} disabled={!count} />
               <Tool side="left" icon={ZoomIn} label="ซูมเข้า (+) หรือหมุนล้อเมาส์" onClick={() => eng().zoom(ZOOM_BY)} />
               <Tooltip label="ดูทั้งโมเดล (0)" side="left"><button type="button" className="num builder-zoom" aria-label="ดูทั้งโมเดล" onClick={() => eng().fit()}>{state?.zoom ?? 100}%</button></Tooltip>
               <Tool side="left" icon={ZoomOut} label="ซูมออก (-) หรือหมุนล้อเมาส์" onClick={() => eng().zoom(1 / ZOOM_BY)} />
@@ -707,7 +707,7 @@ export default function Builder({ student, top }: BuilderProps) {
                   <Tooltip label="หยิบชิ้นเหมือนกันอีกชิ้นมาวาง (D)" box="inline-flex"><Button variant="ghost" className="px-3" onClick={() => eng().carry(true)}><Copy /> ทำสำเนา</Button></Tooltip>
                   {state?.canLoop && <Button variant="ghost" className="px-3" onClick={() => eng().startLoop(state.canLoop!)}><Cable /> {LOOPS[state.canLoop].kind === 'chain' ? 'คล้องโซ่' : 'คล้องสายพาน'}</Button>}
                   {state?.canShop && <Tooltip label={`${shopLabel(state.canShop)}ชิ้นนี้ (X)`} box="inline-flex"><Button variant="ghost" className="px-3" onClick={() => eng().startShop()}><Scissors /> {shopLabel(state.canShop)}</Button></Tooltip>}
-                  <Tool icon={Focus} label="ดูชิ้นนี้กลางจอ (C)" onClick={() => eng().centre()} />
+                  <Tool icon={Focus} label="ดูชิ้นนี้กลางจอ กดอีกทีซูมเข้า (C)" onClick={() => eng().centre()} />
                   <Tool icon={Link2} label="เลือกทุกชิ้นที่ต่อกันอยู่ (J)" onClick={() => eng().selectJoined()} />
                   <Tool icon={Trash2} label="ลบ (Delete)" danger onClick={() => eng().remove()} />
                   <Tool icon={X} label="เลิกเลือก (Esc)" onClick={() => eng().clearSelection()} />
