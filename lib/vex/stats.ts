@@ -1,17 +1,30 @@
 // lib/vex/stats.ts — what a robot can do, worked out from its real parts. Pure maths, no typing in of numbers.
-// IQ (with GO parts) only so far. Plan + sources: project/jobs/plans/vex-robot-stats-game.md
+// IQ (with GO parts) and V5: what differs between the two sits in SETS. Plan + sources: project/jobs/plans/vex-robot-stats-game.md
 // Units: mm and g for parts, N, m/s, seconds for what comes out.
 
 import { Vector3 } from 'three'
 import type { MotionPart, MotionSim } from './motion'
 import { jointSegment } from './snap'
 
-export const STATS_VERSION = 1
+export const STATS_VERSION = 2
 const G = 9.81
 
 // ── Known numbers ──
-/** IQ Smart Motor: 120 rpm free, 0.414 N·m stall (VEX product page). */
-const MOTOR = { rpm: 120, stall: 0.414 }
+/** What a motor gives, N·m standing still. `hold` = how far up its speed it keeps that (V5 motors are held to a wattage by
+ *  their own electronics: 11 W / 5.5 W), none = it falls in a straight line to nothing at full speed. */
+interface Motor {
+  rpm: number
+  stall: number
+  hold?: number
+}
+/** IQ Smart Motor (VEX product page) */
+const IQ_MOTOR: Motor = { rpm: 120, stall: 0.414 }
+/** V5 Smart Motor by its gear cartridge: 2.1 N·m at 36:1 (VEX KB), the others follow from the ratio. */
+const V5_MOTORS: [RegExp, Motor][] = [
+  [/5\.5W/, { rpm: 200, stall: 0.5, hold: 0.525 }], [/36:1/, { rpm: 100, stall: 2.1, hold: 0.5 }],
+  [/6:1/, { rpm: 600, stall: 0.35, hold: 0.5 }], [/./, { rpm: 200, stall: 1.05, hold: 0.5 }],
+]
+const motorOf = (p: MotionPart) => (p.joints[0]?.f === 'v5' ? V5_MOTORS.find(([re]) => re.test(p.name))![1] : IQ_MOTOR)
 /** Lost in every pair of gears / chain or belt. Guess. */
 const PASS = { gear: 0.95, chain: 0.93, belt: 0.9 } as const
 /** Parts that weigh something else than their plastic, g. `est` = no figure found, worked out from size. */
@@ -21,22 +34,40 @@ const WEIGHT: Record<string, { g: number; est?: boolean }> = {
   'iq_g2-228-6480': { g: 200, est: true },
   'iq_g2-228-7045': { g: 120, est: true },
   'iq_228-2604': { g: 150, est: true },
+  'v5_276-4840': { g: 155 },
+  'v5_276-4840-v2': { g: 155 },
+  'v5_276-4840-v3': { g: 155 },
+  'v5_276-4842': { g: 95, est: true },
+  'v5_276-4810': { g: 285, est: true },
+  'v5_276-4811': { g: 350, est: true },
+  'v5_276-4831': { g: 25, est: true },
 }
 /** Brains whose model already holds the battery. */
 const BATTERY_INSIDE = new Set(['iq_228-2540', 'go_269-6685-000'])
 /** g/cm³ */
-const DENSITY = { plastic: 1.1, rubber: 1.15, steel: 7.85, electronics: 0.9 }
-/** Wh in the pack, W for the brain and for each motor while driving around. Guess. */
+const DENSITY = { plastic: 1.1, rubber: 1.15, steel: 7.85, aluminium: 2.7, acetal: 1.41, electronics: 0.9 }
+/** Wh in the pack */
 const BATTERY_WH = 14
-const WATTS = { brain: 2.5, motor: 1.5 }
 
-export type WheelKind = 'tyre' | 'smooth' | 'omni'
+export type WheelKind = 'tyre' | 'smooth' | 'omni' | 'mecanum'
 /** Grip ahead, grip sideways, rolling loss. All guesses until one is pulled with a spring scale at school. */
-const IQ_FIELD: Record<WheelKind, { mu: number; side: number; roll: number }> = {
+type Field = Record<WheelKind, { mu: number; side: number; roll: number }>
+const IQ_FIELD: Field = {
   tyre: { mu: 0.8, side: 0.6, roll: 0.03 },
   smooth: { mu: 0.4, side: 0.4, roll: 0.02 },
   omni: { mu: 0.7, side: 0.15, roll: 0.035 },
+  mecanum: { mu: 0.6, side: 0.4, roll: 0.05 },
 }
+/** V5 wheels on the foam tiles of the field: same guesses, stickier floor */
+const V5_FIELD: Field = {
+  tyre: { mu: 1, side: 0.8, roll: 0.03 },
+  smooth: { mu: 0.5, side: 0.5, roll: 0.03 },
+  omni: { mu: 0.95, side: 0.12, roll: 0.035 },
+  mecanum: { mu: 0.7, side: 0.45, roll: 0.05 },
+}
+/** mm above the floor from which a wheel hangs, and the part of its share it still carries (guess) */
+const HANGS = 1.5
+const LEANS = 0.2
 /** A part that drags over the floor. */
 const SKID = 0.3
 
@@ -50,7 +81,13 @@ export interface StatsWarning {
   /** part numbers to light up (place in the list given) */
   parts: number[]
 }
+export type StatsSet = 'iq' | 'v5'
 export interface StatsFacts {
+  /** IQ (and GO) or V5: other motors, floor and full marks */
+  set: StatsSet
+  /** drive motor: turns per minute, N·m standing still */
+  rpm: number
+  stall: number
   mass: number
   /** weight of something was estimated */
   massEst: boolean
@@ -89,12 +126,16 @@ export interface RobotStats {
 }
 export interface StatsPart extends MotionPart {
   id: string
+  /** what VEX says it is made of */
+  mat?: string[]
 }
 
-/** Fact that gives 0 and fact that gives 100 points. */
-const SCALE = {
-  speed: [0, 0.9], accel: [0.6, 0.05], push: [0, 12], side: [0, 12], turn: [0, 300], balance: [5, 55], endurance: [0, 150],
-} as const
+type Scale = Record<Exclude<StatKey, 'quality'>, readonly [number, number]>
+/** Per set: floor, W for the brain and for each motor while driving around (guess), and `scale` = fact that gives 0 and fact that gives 100 points. */
+export const SETS: Record<StatsSet, { field: Field; watts: { brain: number; motor: number }; scale: Scale }> = {
+  iq: { field: IQ_FIELD, watts: { brain: 2.5, motor: 1.5 }, scale: { speed: [0, 0.9], accel: [0.6, 0.05], push: [0, 12], side: [0, 12], turn: [0, 300], balance: [5, 55], endurance: [0, 150] } },
+  v5: { field: V5_FIELD, watts: { brain: 3, motor: 4 }, scale: { speed: [0, 2], accel: [1.2, 0.1], push: [0, 60], side: [0, 60], turn: [0, 600], balance: [5, 55], endurance: [0, 60] } },
+}
 /** Points off the build quality, for each part (at most `max`). */
 const COST: Partial<Record<WarningKind, { each: number; max: number }>> = {
   noBrain: { each: 25, max: 25 }, noBattery: { each: 15, max: 15 }, noDrive: { each: 30, max: 30 }, tips: { each: 40, max: 40 }, drags: { each: 10, max: 20 },
@@ -137,13 +178,18 @@ function solidOf(t: Float32Array, size: number[]): Solid {
 function massOf(p: StatsPart): { g: number; c: Vector3; est: boolean } {
   const s = solidOf(p.tris, p.size)
   const known = WEIGHT[p.id]
+  const made = p.mat?.length === 1 ? p.mat[0] : ''
+  const v5 = p.id.startsWith('v5_')
   const stuff = p.c === 'electronics' ? 'electronics'
-    : /Tire|Track Belt|Rubber/.test(p.name) ? 'rubber'
-      : p.c === 'shaft' && /Shaft\b/.test(p.name) && !/Plastic|Collar|Bushing/.test(p.name) ? 'steel' : 'plastic'
+    : /Tire|Track Belt|Rubber|Flex Wheel/.test(p.name) || /Neoprene|Silicone/.test(made) ? 'rubber'
+      : v5 && (/Steel/.test(p.name + made) || p.c === 'screw' && !made) ? 'steel'
+      : v5 && (/Alumin/.test(p.name + made) || p.c === 'structure' || p.c === 'gusset' && !made) ? 'aluminium'
+      : /Acetal/.test(made) ? 'acetal'
+      : !made && p.c === 'shaft' && /Shaft\b/.test(p.name) && !/Plastic|Collar|Bushing/.test(p.name) ? 'steel' : 'plastic'
   return { g: known?.g ?? s.volume * DENSITY[stuff], c: s.c.clone().applyQuaternion(p.q).add(p.p), est: !!known?.est || (!known && p.c === 'electronics') }
 }
 
-export const wheelKind = (name: string): WheelKind => (/omni/i.test(name) ? 'omni' : /Smooth|Low-Friction|Hub/.test(name) ? 'smooth' : 'tyre')
+export const wheelKind = (name: string): WheelKind => (/mecanum/i.test(name) ? 'mecanum' : /omni/i.test(name) ? 'omni' : /Smooth|Low-Friction|Hub/.test(name) ? 'smooth' : 'tyre')
 
 // ── Load on what stands on the floor ──
 interface Foot {
@@ -272,6 +318,9 @@ export function robotStats(parts: StatsPart[], sim: MotionSim): RobotStats {
   const warnings: StatsWarning[] = []
   const warn = (kind: WarningKind, which: number[] = []) => warnings.push({ kind, parts: which })
 
+  const set: StatsSet = parts.some((p) => p.id.startsWith('v5_')) ? 'v5' : 'iq'
+  const { field, watts, scale } = SETS[set]
+
   // Weight
   const com = new Vector3()
   let mass = 0
@@ -303,30 +352,39 @@ export function robotStats(parts: StatsPart[], sim: MotionSim): RobotStats {
   const rolls = (i: number) => wheels.some((w) => sim.together(w.part, i))
   const skids = parts.flatMap((_, i) => (lowest[i].y < floor + 1 && !rolls(i) ? [i] : []))
   const feet: Foot[] = [...wheels.map((w) => ({ x: w.p.x, z: w.p.z })), ...skids.map((i) => ({ x: lowest[i].x, z: lowest[i].z }))]
-  const load = loads(feet, com.x, com.z).map((s) => s * W)
+  const share = loads(feet, com.x, com.z)
+  // a wheel a little above the floor (dropped middle wheels) only carries when the robot leans on it
+  const hangs = wheels.map((w) => w.p.y - w.r > floor + HANGS)
+  const stands = share.reduce((s, x, i) => s + (hangs[i] ? 0 : x), 0)
+  const load = share.map((x, i) => (stands > 0.05 && hangs.includes(true) ? (hangs[i] ? x * LEANS : x * ((1 - LEANS * (1 - stands)) / stands)) : x) * W)
   const dragged = load.slice(wheels.length).reduce((s, n) => s + n, 0)
   const { forward, pivot } = sim.chassis
   const across = new Vector3(0, 1, 0).cross(forward)
 
   // Drive: every group of motors that turn together
-  const ground = wheels.map((w) => IQ_FIELD[wheelKind(parts[w.part].name)])
+  const ground = wheels.map((w) => field[wheelKind(parts[w.part].name)])
   const roll = wheels.map((w) => new Vector3(0, 1, 0).cross(w.n).setY(0).normalize())
   const loss = ground.reduce((s, g, i) => s + g.roll * load[i], 0) + SKID * dragged
-  const free = (MOTOR.rpm / 60) * 2 * Math.PI
   /** Motor groups for one way of going: `reach(i)` = how much of wheel i's roll goes that way (1 = all; mm for turning). */
   const pulls = (reach: (i: number) => number) => sim.driveGroups.flatMap((g) => {
     const mine = g.wheels.map((x) => ({ ...x, way: Math.abs(reach(x.wheel)) })).filter((x) => x.way > 0.2)
     if (!mine.length) return []
     const first = mine.reduce((a, b) => (b.way > a.way ? b : a))
     const r = wheels[first.wheel].r / 1000
+    const motors = g.motors.map((m) => motorOf(parts[m]))
+    const slow = motors.reduce((a, b) => (b.rpm < a.rpm ? b : a)) // it holds the others back
+    const free = (slow.rpm / 60) * 2 * Math.PI
     const eff = first.train.reduce((e, s) => e * PASS[s.kind], 1)
     return [{
-      stall: ((g.motors.length * MOTOR.stall * first.ratio * eff) / r) * first.way,
+      stall: ((motors.reduce((s, m) => s + m.stall, 0) * first.ratio * eff) / r) * first.way,
       grip: mine.reduce((s, x) => s + ground[x.wheel].mu * load[x.wheel] * x.way, 0),
       top: ((free / first.ratio) * r) / first.way,
+      hold: slow.hold,
     }]
   })
-  const forceAt = (list: ReturnType<typeof pulls>, speed: number) => list.reduce((s, g) => s + clamp(g.stall * (1 - speed / g.top), -g.grip, g.grip), 0)
+  /** share of the standing force that is left at a share of full speed */
+  const left = (k: number, hold?: number) => (hold && k <= 1 ? Math.min(1, hold / (k || 1e-9)) : 1 - k)
+  const forceAt = (list: ReturnType<typeof pulls>, speed: number) => list.reduce((s, g) => s + clamp(g.stall * left(speed / g.top, g.hold), -g.grip, g.grip), 0)
   const topOf = (list: ReturnType<typeof pulls>, against: number) => {
     let [lo, hi] = [0, Math.max(0, ...list.map((g) => g.top))]
     if (forceAt(list, 0) <= against) return 0
@@ -347,7 +405,7 @@ export function robotStats(parts: StatsPart[], sim: MotionSim): RobotStats {
   // On the spot: wheels far from the middle are dragged sideways
   const up = new Vector3(0, 1, 0)
   const arm = wheels.map((w) => w.p.clone().sub(pivot).setY(0))
-  const spin = pulls((i) => up.clone().cross(arm[i]).dot(roll[i])).map((g) => ({ stall: g.stall / 1000, grip: g.grip / 1000, top: g.top * 1000 }))
+  const spin = pulls((i) => up.clone().cross(arm[i]).dot(roll[i])).map((g) => ({ ...g, stall: g.stall / 1000, grip: g.grip / 1000, top: g.top * 1000 }))
   // it turns about the spot where the least is dragged: one of the axles
   const scrub = (about: number) => wheels.reduce((s, _, i) => s + (Math.abs(arm[i].dot(roll[i]) - about * forward.dot(roll[i])) / 1000) * ground[i].side * load[i], 0)
   const dragging = Math.min(...arm.map((a) => scrub(a.dot(forward)))) + (loss * Math.max(0, ...arm.map((a) => a.length()))) / 1000
@@ -365,7 +423,7 @@ export function robotStats(parts: StatsPart[], sim: MotionSim): RobotStats {
 
   // Battery
   const driveMotors = sim.driveGroups.reduce((s, g) => s + g.motors.length, 0)
-  const minutes = driveMotors ? (BATTERY_WH / (WATTS.brain + WATTS.motor * driveMotors + loss * speed * 2)) * 60 : 0
+  const minutes = driveMotors ? (BATTERY_WH / (watts.brain + watts.motor * driveMotors + loss * speed * 2)) * 60 : 0
 
   // What is wrong
   const find = (re: RegExp) => parts.flatMap((p, i) => (p.c === 'electronics' && re.test(p.name) ? [i] : []))
@@ -393,7 +451,9 @@ export function robotStats(parts: StatsPart[], sim: MotionSim): RobotStats {
     if (known) known.count++
     else kinds.set(`${kind}${mm}`, { kind, mm, count: 1 })
   })
+  const driver = sim.driveGroups[0] ? motorOf(parts[sim.driveGroups[0].motors[0]]) : set === 'v5' ? V5_MOTORS[3][1] : IQ_MOTOR
   const facts: StatsFacts = {
+    set, rpm: driver.rpm, stall: driver.stall,
     mass: Math.round(mass), massEst, size: [top[0] - low[0], top[1] - low[1], top[2] - low[2]].map((x) => (Number.isFinite(x) ? Math.round(x) : 0)) as [number, number, number], high: Math.round(high),
     motors: find(/Motor/).length, driveMotors, wheels: Array.from(kinds.values()), ratio: sim.driveInfo?.ratio ?? 1,
     speed, accel, push, pushLimit: ahead.some((g) => g.stall > g.grip) ? 'grip' : 'motor', side, turn, turnSpare: spare, tipLong, tipSide, minutes: Math.round(minutes),
@@ -402,8 +462,8 @@ export function robotStats(parts: StatsPart[], sim: MotionSim): RobotStats {
   return {
     v: STATS_VERSION, facts, warnings,
     scores: {
-      speed: points(speed, SCALE.speed), accel: speed ? points(accel, SCALE.accel) : 0, push: points(push, SCALE.push), side: points(side, SCALE.side), turn: Math.round(points(turn, SCALE.turn) * Math.min(1, spare * 2)),
-      balance: points(Math.min(tipLong, tipSide), SCALE.balance), endurance: points(minutes, SCALE.endurance), quality: Math.max(0, 100 - lost),
+      speed: points(speed, scale.speed), accel: speed ? points(accel, scale.accel) : 0, push: points(push, scale.push), side: points(side, scale.side), turn: Math.round(points(turn, scale.turn) * Math.min(1, spare * 2)),
+      balance: points(Math.min(tipLong, tipSide), scale.balance), endurance: points(minutes, scale.endurance), quality: Math.max(0, 100 - lost),
     },
   }
 }
@@ -413,11 +473,12 @@ export function cleanStats(raw: any): RobotStats | null {
   if (raw?.v !== STATS_VERSION || !raw.facts || !raw.scores) return null
   const num = (x: unknown) => (typeof x === 'number' && Number.isFinite(x) ? Math.round(x * 1000) / 1000 : 0)
   const f = raw.facts
-  const wheels = (Array.isArray(f.wheels) ? f.wheels : []).slice(0, 12).flatMap((w: any) => (w?.kind in IQ_FIELD ? [{ kind: w.kind as WheelKind, mm: num(w.mm), count: num(w.count) }] : []))
+  const wheels = (Array.isArray(f.wheels) ? f.wheels : []).slice(0, 12).flatMap((w: any) => (typeof w?.kind === 'string' && w.kind in IQ_FIELD ? [{ kind: w.kind as WheelKind, mm: num(w.mm), count: num(w.count) }] : []))
   const warnings = (Array.isArray(raw.warnings) ? raw.warnings : []).slice(0, 20).flatMap((w: any) => (WARNING_KINDS.includes(w?.kind) ? [{ kind: w.kind as WarningKind, parts: (Array.isArray(w.parts) ? w.parts : []).slice(0, 100).map(num) }] : []))
   return {
     v: STATS_VERSION, warnings,
     facts: {
+      set: f.set === 'v5' ? 'v5' : 'iq', rpm: num(f.rpm), stall: num(f.stall),
       mass: num(f.mass), massEst: !!f.massEst, size: [num(f.size?.[0]), num(f.size?.[1]), num(f.size?.[2])], high: num(f.high), motors: num(f.motors), driveMotors: num(f.driveMotors), wheels, ratio: num(f.ratio),
       speed: num(f.speed), accel: num(f.accel), push: num(f.push), pushLimit: f.pushLimit === 'motor' ? 'motor' : 'grip', side: num(f.side), turn: num(f.turn), turnSpare: num(f.turnSpare), tipLong: num(f.tipLong), tipSide: num(f.tipSide), minutes: num(f.minutes),
     },

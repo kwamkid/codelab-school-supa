@@ -48,7 +48,7 @@ async function read(id: string, columns: string): Promise<any> {
 async function readToEdit(who: Who, id: string, columns = 'id'): Promise<any> {
   const row = await read(id, columns)
   if (!maySee(who, row)) throw missing()
-  if (!mayEdit(who, row)) throw new Refused('แก้ได้เฉพาะโมเดลของตัวเอง กดคัดลอกไปงานของฉันก่อน', 403)
+  if (!mayEdit(who, row)) throw new Refused('แก้ได้เฉพาะโมเดลของตัวเอง กด “ใช้ชิ้นงานนี้” ก่อน', 403)
   return row
 }
 

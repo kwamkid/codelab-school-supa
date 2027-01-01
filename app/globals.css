@@ -1427,6 +1427,8 @@ button.branch-compact[role='combobox'] { position: relative; width: auto; min-wi
 .tone-soft { background: var(--tone-soft); }
 .tone-ink { color: var(--tone-ink); }
 .tone-dot { background: var(--tone); }
+/* a filled button in a tone (<Button className="tone-solid" data-tone="green">, or inside a toned block) */
+.tone-solid { --btn: color-mix(in srgb, var(--tone) 88%, black); --btn-hover: color-mix(in srgb, var(--tone) 76%, black); --btn-active: color-mix(in srgb, var(--tone) 66%, black); }
 
 @layer components {
   .tone-icon { @apply inline-flex size-11 shrink-0 items-center justify-center rounded-xl; background: var(--tone-mid); color: var(--tone-ink); }
@@ -1528,8 +1530,21 @@ button.branch-compact[role='combobox'] { position: relative; width: auto; min-wi
 
   .builder { @apply relative flex h-full min-h-0 flex-col; }
   .builder-head { @apply sticky top-0 z-20 flex h-14 shrink-0 items-center gap-1 border-b border-border bg-card px-2; }
-  .builder-logo { @apply h-4 w-auto sm:h-6; }
+  .builder-logo { @apply h-6 w-auto max-sm:hidden; } /* phone: the room goes to the name */
   .builder-title { @apply flex min-w-0 flex-1 text-base; }
+  /* what the page is for right now: build · try it · step by step. One is always on */
+  .builder-modes { @apply flex shrink-0 rounded-xl bg-muted p-1; }
+  .builder-mode { @apply flex h-10 items-center gap-2 rounded-lg px-2.5 text-base text-foreground transition-colors md:px-4; }
+  .builder-mode > svg { @apply size-5; color: var(--tone); }
+  .builder-mode:disabled { @apply opacity-40; }
+  .builder-mode[aria-pressed='true'] { @apply font-semibold text-white shadow-sm; background: color-mix(in srgb, var(--tone) 88%, black); }
+  .builder-mode[aria-pressed='true'] > svg { @apply text-white; }
+  .builder-mode-name { @apply max-md:sr-only; }
+  .builder-actions { @apply flex min-w-0 items-center justify-end gap-1 md:flex-1; }
+  .builder-menu { @apply w-72 p-2; }
+  .builder-menu [role='menuitem'] { @apply gap-3 rounded-lg px-2 py-2 text-base; }
+  .builder-menu-icon { @apply grid size-9 shrink-0 place-items-center rounded-lg; background: var(--tone-soft); color: var(--tone-ink); }
+  .builder-menu-icon > svg { @apply !size-5; color: var(--tone-ink) !important; }
   .builder-title > * { @apply min-w-0 max-w-full; }
   /* row 1 = category icons, row 2 = parts panel + model */
   .builder-main { @apply grid min-h-0 min-w-0 flex-1 bg-slate-50 dark:bg-slate-900; grid-template: auto minmax(0, 1fr) / auto minmax(0, 1fr); }
@@ -1542,10 +1557,10 @@ button.branch-compact[role='combobox'] { position: relative; width: auto; min-wi
   .builder-cats { grid-area: 1 / 1 / 2 / 3; @apply flex min-w-0 items-stretch gap-1 overflow-x-auto border-b border-border bg-card px-2 py-1.5; scrollbar-width: none; }
   .builder-cats::-webkit-scrollbar { display: none; }
   .builder-cat { @apply flex min-w-[4.75rem] shrink-0 flex-col items-center gap-1 rounded-xl px-1.5 py-1.5 text-base leading-tight text-foreground transition-colors hover:bg-muted; }
-  .builder-cat[aria-pressed='true'] { @apply bg-primary/10 font-semibold text-primary; }
+  .builder-cat[aria-pressed='true'] { @apply font-semibold; background: var(--tone-mid); color: var(--tone-ink); }
   .builder-cat-pic { @apply grid h-9 place-items-center; }
-  .builder-cat-pic svg { @apply size-8 text-slate-600 dark:text-slate-300; }
-  .builder-cat[aria-pressed='true'] svg { @apply text-primary; }
+  .builder-cat-pic svg { @apply size-8; color: color-mix(in srgb, var(--tone) 85%, black); }
+  .dark .builder-cat-pic svg { color: var(--tone); }
   .builder-shelf { @apply mr-1 flex shrink-0 items-center gap-1 rounded-xl bg-muted p-1; }
   .builder-shelf-btn { @apply grid h-full w-20 place-items-center rounded-lg px-2 opacity-60 transition-colors; }
   .builder-shelf-btn[aria-pressed='true'] { @apply bg-white opacity-100 shadow-sm; }
@@ -1565,7 +1580,24 @@ button.branch-compact[role='combobox'] { position: relative; width: auto; min-wi
   .builder-turn { @apply flex items-center rounded-lg bg-muted; }
   .builder-angle { @apply px-2 tabular-nums text-muted-foreground; }
   .builder-angle[aria-pressed='true'] { @apply bg-card font-semibold text-foreground shadow-sm; }
-  .builder-tools { @apply absolute right-3 top-3 z-10 flex flex-col rounded-xl bg-card p-1 shadow-lg; }
+  .builder-side { @apply absolute right-3 top-3 z-10 flex flex-col items-end gap-2; }
+  .builder-tools { @apply flex w-16 flex-col items-center gap-0.5 rounded-2xl bg-card p-1 shadow-lg; }
+  .rail-tool { @apply flex w-14 flex-col items-center gap-0.5 rounded-xl py-1.5 leading-tight text-foreground transition-colors hover:bg-muted; }
+  .rail-tool > svg { @apply size-6; color: color-mix(in srgb, var(--tone) 85%, black); }
+  .dark .rail-tool > svg { color: var(--tone); }
+  .rail-tool:disabled { @apply pointer-events-none opacity-35; }
+  .rail-tool[aria-pressed='true'] { @apply font-semibold; background: var(--tone-mid); color: var(--tone-ink); }
+  .rail-name { @apply text-sm; }
+  .builder-zoom { @apply grid h-8 w-14 place-items-center rounded-lg text-sm font-semibold hover:bg-muted; }
+  /* small stage: pictures only */
+  @media (max-width: 639px), (max-height: 760px) {
+    .builder-tools { @apply w-[3.25rem]; }
+    .rail-tool { @apply size-11 justify-center py-0; }
+    .rail-name { @apply sr-only; }
+    .builder-zoom { @apply w-11; }
+  }
+  /* the one thing to do with a template, floating at the bottom right */
+  .builder-cta { @apply absolute bottom-4 right-4 z-10 flex gap-2; bottom: calc(1rem + env(safe-area-inset-bottom, 0px)); }
   .builder-hint { @apply pointer-events-auto max-w-full rounded-lg bg-card/90 px-3 py-1.5 text-center text-base text-foreground shadow; }
   /* loading a model / getting Preview ready: shows up only when it takes a moment */
   .builder-wait { @apply absolute inset-0 z-20 grid place-items-center bg-background/60 p-6; animation: builder-wait-in 0.2s 0.15s ease-out both; }
@@ -1574,25 +1606,27 @@ button.branch-compact[role='combobox'] { position: relative; width: auto; min-wi
   @keyframes builder-wait-in { from { opacity: 0; } }
   .builder-empty { @apply pointer-events-none absolute inset-0 z-[5] grid place-items-center p-6 text-center text-lg text-muted-foreground; }
   /* take-apart guide */
-  .guide-card { @apply pointer-events-auto relative flex w-full max-w-xl flex-col gap-2 rounded-2xl bg-card p-3 shadow-xl; }
-  .guide-parts { @apply flex min-h-14 flex-wrap items-center justify-center gap-x-5 gap-y-2 px-11; }
-  .guide-close { @apply absolute right-1 top-1; }
-  .guide-row { @apply flex items-center gap-3; }
-  .guide-part { @apply flex min-w-0 items-center gap-3 text-left; }
-  .guide-note { @apply text-center text-base text-muted-foreground; }
-  .guide-progress { @apply h-1.5 w-full appearance-none overflow-hidden rounded-full border-0 bg-muted; }
-  .guide-progress::-webkit-progress-bar { @apply bg-muted; }
-  .guide-progress::-webkit-progress-value { @apply rounded-full bg-primary; }
-  .guide-progress::-moz-progress-bar { @apply rounded-full bg-primary; }
-  .guide-keys { @apply flex flex-wrap items-center justify-center gap-1; }
-  .guide-count { @apply shrink-0 text-right text-base font-semibold; }
+  .guide-card { @apply pointer-events-auto flex w-full max-w-2xl flex-col gap-3 rounded-2xl bg-card p-3 shadow-xl; }
+  .guide-head { @apply flex items-center gap-3; }
+  .guide-step { @apply flex shrink-0 items-center gap-2 rounded-xl px-4 py-3 text-xl font-bold leading-none; background: var(--tone-mid); color: var(--tone-ink); }
+  .guide-parts { @apply flex min-w-0 flex-1 items-center gap-2 overflow-x-auto; scrollbar-width: none; }
+  .guide-part { @apply relative shrink-0; }
+  .guide-times { @apply absolute bottom-0 right-0 rounded-md bg-card/90 px-1 text-base font-bold leading-tight text-foreground; }
+  .guide-note { @apply text-base text-muted-foreground; }
+  .guide-strip { @apply relative flex gap-1 overflow-x-auto py-0.5; scrollbar-width: none; }
+  .guide-strip::-webkit-scrollbar, .guide-parts::-webkit-scrollbar { display: none; }
+  .guide-dot { @apply grid h-9 min-w-9 shrink-0 place-items-center rounded-full bg-muted px-2 text-base text-muted-foreground transition-colors; }
+  .guide-dot:first-child { @apply ml-auto; }
+  .guide-dot:last-child { @apply mr-auto; }
+  .guide-dot[data-done='true'] { background: var(--tone-mid); color: var(--tone-ink); }
+  .guide-dot[aria-current] { @apply font-bold text-white; background: color-mix(in srgb, var(--tone) 88%, black); }
+  .guide-keys { @apply flex items-center justify-between gap-2; }
+  .guide-next { @apply min-w-40; }
   /* motion mode */
   .motion-stage { @apply flex w-full items-end justify-between gap-2 sm:gap-6; }
   .motion-card { @apply ml-auto min-w-0 max-w-md flex-1 gap-1 select-none max-sm:p-2; }
   .motion-title { @apply flex min-h-9 items-center gap-1 pl-1 text-base text-muted-foreground; }
   .motion-title > p { @apply min-w-0 flex-1 leading-snug; }
-  .preview-badge { @apply flex shrink-0 items-center gap-2 rounded-full bg-emerald-100 px-3 py-1 text-base font-semibold text-emerald-800 max-sm:hidden; }
-  .preview-badge > svg { @apply size-4; }
   .motion-rows { @apply flex flex-col gap-2 overflow-y-auto; max-height: 42vh; }
   .motion-row { @apply flex items-center gap-2 px-1 max-sm:flex-col max-sm:items-stretch max-sm:gap-1; }
   .motion-name { @apply text-base font-semibold leading-snug; }
@@ -1622,7 +1656,8 @@ button.branch-compact[role='combobox'] { position: relative; width: auto; min-wi
   /* start page */
   /* Bench: cut, bend or resize one part */
   /* Robot stats: floats next to the tools; icon + name + points, bar, the real figures under it */
-  .stats-pop { @apply absolute right-[4.5rem] top-3 z-10 flex w-[23rem] flex-col gap-3 overflow-y-auto rounded-2xl bg-card p-4 shadow-xl; max-width: calc(100% - 5.25rem); max-height: calc(100% - 1.5rem); }
+  .stats-pop { @apply absolute right-[5.25rem] top-3 z-10 flex w-[23rem] flex-col gap-3 overflow-y-auto rounded-2xl bg-card p-4 shadow-xl; max-width: calc(100% - 6rem); max-height: calc(100% - 1.5rem); }
+  @media (max-width: 639px), (max-height: 760px) { .stats-pop { @apply right-[4.5rem]; max-width: calc(100% - 5.25rem); } }
   @media (max-width: 639px) { .stats-pop { max-height: 58%; @apply p-3; } }
   .stats-pop-head { @apply flex items-start gap-2; }
   .robot-stat { @apply flex w-full items-start gap-3 rounded-xl py-2 text-left; }
@@ -1675,6 +1710,9 @@ button.branch-compact[role='combobox'] { position: relative; width: auto; min-wi
   .set-logo img { @apply max-h-full max-w-full object-contain; }
   .set-note { @apply text-base leading-snug text-muted-foreground; }
   .build-grid { @apply grid gap-4; grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 1fr)); }
+  .home-tab { @apply max-sm:px-2; }
+  .home-tab > svg { @apply max-sm:hidden; color: var(--tone-ink); } /* phone: three tabs fit without sliding */
+  .home-tab-count { @apply rounded-full px-2 text-sm font-semibold; background: var(--tone-soft); color: var(--tone-ink); }
   .build-card { @apply relative overflow-hidden rounded-2xl border border-border bg-card transition-shadow hover:shadow-lg; }
   .build-card-open { @apply flex w-full flex-col text-left; }
   .build-pic { @apply grid aspect-[4/3] w-full place-items-center overflow-hidden bg-white text-slate-300; }

@@ -12,6 +12,8 @@ export interface PartGroup {
 export interface PartCategory {
   key: string
   label: string
+  /** colour of its picture (data-tone) */
+  tone: string
   groups: PartGroup[]
 }
 
@@ -20,6 +22,11 @@ const SHORT: [string, string][] = [
   ['pin', 'หมุด'], ['beam', 'คาน'], ['plate', 'แผ่น'], ['structure', 'โครงโลหะ'], ['gusset', 'แผ่นยึดมุม'], ['screw', 'สกรู'], ['connector', 'ข้อต่อ'], ['standoff', 'เสาค้ำ'],
   ['wheel', 'ล้อ'], ['shaft', 'เพลา'], ['gear', 'เฟือง'], ['electronics', 'ไฟฟ้า'], ['pulley', 'รอก'], ['turntable', 'แท่นหมุน'], ['panel', 'แผง'], ['pneumatic', 'ระบบลม'], ['other', 'อื่น ๆ'], [OWN, 'ชิ้นของเรา'],
 ]
+
+const TONES: Record<string, string> = {
+  [FREQUENT]: 'yellow', pin: 'blue', beam: 'orange', plate: 'aqua', structure: 'blue', gusset: 'aqua', screw: 'violet', connector: 'magenta', standoff: 'green',
+  wheel: 'red', shaft: 'blue', gear: 'orange', electronics: 'green', pulley: 'violet', turntable: 'aqua', panel: 'yellow', pneumatic: 'magenta', [OWN]: 'red', other: 'slate',
+}
 
 /** First rule that matches the name wins; the last one takes the rest. */
 const RULES: Record<string, [string, RegExp][]> = {
@@ -87,7 +94,7 @@ export function partCategories(catalog: PartsCatalog, system: PartSystem): PartC
     parts: ids.flatMap((id) => mine.find((p) => p.pn === `228-2500-${id}` || p.pn === id || p.name === id) ?? []),
   }))
   return [
-    { key: FREQUENT, label: 'ใช้บ่อย', groups: often.filter((g) => g.parts.length) },
-    ...SHORT.map(([key, label]) => ({ key, label, groups: split(key, mine.filter((p) => homeOf(p) === key)) })).filter((c) => c.groups.length),
+    { key: FREQUENT, label: 'ใช้บ่อย', tone: TONES[FREQUENT], groups: often.filter((g) => g.parts.length) },
+    ...SHORT.map(([key, label]) => ({ key, label, tone: TONES[key] ?? 'slate', groups: split(key, mine.filter((p) => homeOf(p) === key)) })).filter((c) => c.groups.length),
   ]
 }

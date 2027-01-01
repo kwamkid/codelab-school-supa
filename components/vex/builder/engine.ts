@@ -8,7 +8,7 @@ import * as T from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { TransformControls } from 'three/examples/jsm/controls/TransformControls.js'
 import { overlaps, type Solid } from '@/lib/vex/collide'
-import { planGuide, type GuideStep } from '@/lib/vex/guide'
+import { planGuide, stagesOf, type GuideMove, type GuideStage } from '@/lib/vex/guide'
 import { fitLoop, LOOPS, wheelAxis, type LoopFit, type LoopWheel } from '@/lib/vex/loops'
 import { MotionSim, type Control, type DriveInfo, type MotionPiston } from '@/lib/vex/motion'
 import { robotStats, type RobotStats, type StatsPart } from '@/lib/vex/stats'
@@ -78,7 +78,9 @@ interface Ghost {
 }
 
 interface Guide {
-  steps: GuideStep[]
+  steps: GuideStage[]
+  /** how far each part floats from its spot: parts that go on later wait further out */
+  far: Map<GuideMove, number>
   /** uid per index used in the steps */
   uids: number[]
   /** steps in place; the parts of steps[at] float beside their spot */
@@ -125,7 +127,9 @@ export interface BuilderState {
   canRedo: boolean
   loading: boolean
   /** a wait worth showing: many parts on their way, or Preview getting ready · share done, 0 … 1 */
-  wait: { for: 'parts' | 'preview'; done: number } | null
+  wait: { for: 'parts' | 'preview' | 'guide'; done: number } | null
+  /** 100 = the whole model fills the view */
+  zoom: number
   /** goes up with every change of the model itself */
   revision: number
   /** take-apart guide: `at` of `total` steps are in place, `parts` = the ones floating */
@@ -161,6 +165,10 @@ export interface LineInfo {
 }
 
 const GUIDE_MS = 650
+const FRAME = new Set(['beam', 'plate', 'structure'])
+/** The next part of a step starts when the one before is this far */
+const GUIDE_LAG = 0.4
+const ZOOM_MS = 180
 /** A plug this close to the pointer is meant, px */
 const PLUG_PX = 26
 /** Driving in motion mode: mm and radians per second */
@@ -370,6 +378,7 @@ export class BuilderEngine {
     if (this.guide) cancelAnimationFrame(this.guide.frame)
     this.guide?.lines.geometry.dispose()
     if (this.motion) cancelAnimationFrame(this.motion.frame)
+    cancelAnimationFrame(this.zoomFrame)
     this.watcher.disconnect()
     this.arrows.detach()
     this.arrows.dispose()
@@ -394,7 +403,36 @@ export class BuilderEngine {
     this.frame = requestAnimationFrame(() => {
       this.frame = 0
       this.renderer.render(this.scene, this.camera)
+      const zoom = Math.round((this.whole / this.camera.position.distanceTo(this.orbit.target)) * 20) * 5
+      if (zoom === this.zoomNow) return
+      this.zoomNow = zoom
+      this.emit()
     })
+  }
+
+  // ── zoom ──
+  /** distance from which the whole model fills the view */
+  private whole = 1
+  private zoomNow = 100
+  private zoomFrame = 0
+  private zoomGoal = 0
+
+  /** Closer (above 1) or further away, towards the middle of the view. */
+  zoom(by: number) {
+    const from = this.camera.position.distanceTo(this.orbit.target)
+    const goal = (this.zoomFrame ? this.zoomGoal : from) / by
+    this.zoomGoal = Math.min(this.orbit.maxDistance, Math.max(this.orbit.minDistance, goal))
+    cancelAnimationFrame(this.zoomFrame)
+    const start = performance.now()
+    const tick = () => {
+      const k = Math.min(1, (performance.now() - start) / ZOOM_MS)
+      const { target } = this.orbit
+      this.camera.position.sub(target).setLength(from + (this.zoomGoal - from) * (1 - (1 - k) ** 2)).add(target)
+      this.orbit.update()
+      this.draw()
+      this.zoomFrame = k < 1 && !this.dead ? requestAnimationFrame(tick) : 0
+    }
+    tick()
   }
 
   /** see setFoot */
@@ -452,6 +490,7 @@ export class BuilderEngine {
       from.copy(forward).negate().applyAxisAngle(new T.Vector3(0, 1, 0), heading + 0.45).setY(0.62)
     }
     this.camera.position.copy(ball.center).add(from.normalize().multiplyScalar(dist))
+    this.whole = dist
     this.orbit.update()
     this.draw()
   }
@@ -461,6 +500,7 @@ export class BuilderEngine {
     if (!this.items.length || !this.box.clientWidth) return null
     const eye = this.camera.position.clone()
     const target = this.orbit.target.clone()
+    const { whole } = this
     const lit = Array.from(this.selected)
     this.select([], true)
     this.setLens(0)
@@ -479,6 +519,7 @@ export class BuilderEngine {
     this.select(lit, true)
     this.camera.position.copy(eye)
     this.orbit.target.copy(target)
+    this.whole = whole
     this.orbit.update()
     this.draw()
     return small.toDataURL('image/jpeg', 0.82)
@@ -752,10 +793,11 @@ export class BuilderEngine {
       placing: g && { ids: g.parts.map((p) => p.id), moving: g.moving.length > 0, joined: g.mode, options: g.options, pick: g.options ? ((g.pick % g.options) + g.options) % g.options : 0, lift: Math.round(g.lift), blocked: g.blocked && (this.catalog.get(g.blocked)?.name ?? g.blocked) },
       canUndo: this.past.length > 0,
       canRedo: this.future.length > 0,
-      loading: this.loading > 0 || this.wait?.for === 'preview',
+      loading: this.loading > 0 || (!!this.wait && this.wait.for !== 'parts'),
       wait: this.wait,
+      zoom: this.zoomNow,
       revision: this.revision,
-      guide: this.guide && { at: this.guide.at, total: this.guide.steps.length, parts: this.floating().map((m) => this.shown.get(this.guide!.uids[m.part])!.item.id) },
+      guide: this.guide && { at: this.guide.at, total: this.guide.steps.length, parts: this.floating().flat().map((m) => this.shown.get(this.guide!.uids[m.part])!.item.id) },
       motion: this.motion && {
         controls: this.motion.sim.controls.map(({ kind, motors, train, ratio, rpm, stroke, group }, i) => ({ kind, motors, train, ratio, rpm, stroke, group: group.length, stuck: this.motion!.stuck.get(i) ?? 0 })),
         drive: this.motion.sim.driveInfo,
@@ -876,7 +918,7 @@ export class BuilderEngine {
 
   /** A mode that only shows the model: nothing can be changed. */
   private get busy() {
-    return !!this.guide || !!this.motion || !!this.bench || this.wait?.for === 'preview'
+    return !!this.guide || !!this.motion || !!this.bench || (!!this.wait && this.wait.for !== 'parts')
   }
 
   // ── selection ──
@@ -1849,7 +1891,7 @@ export class BuilderEngine {
     const place = new Map(solid.map((i, k) => [i.uid, k]))
     const parts: StatsPart[] = solid.map((i) => {
       const part = this.catalog.get(i.id)!
-      return { id: i.id, name: part.name, c: part.c, p: i.p, q: i.q, joints: this.shown.get(i.uid)!.joints, size: this.models.get(i.id)!.size, tris: this.meshOf(i.id), soft: SOFT.test(part.name) }
+      return { id: i.id, name: part.name, c: part.c, p: i.p, q: i.q, joints: this.shown.get(i.uid)!.joints, size: this.models.get(i.id)!.size, tris: this.meshOf(i.id), soft: SOFT.test(part.name), mat: part.mat }
     })
     // a cylinder is two parts here: what it is fixed by, and its rod
     const air = this.airNow()
@@ -1865,11 +1907,11 @@ export class BuilderEngine {
     return { sim, parts, solid, loops, air, pistons }
   }
 
-  /** What the robot can do (IQ and GO parts); `warnings[].parts` are uids here. Worked out once per change. */
+  /** What the robot can do; `warnings[].parts` are uids here. Worked out once per change. */
   stats(): RobotStats | null {
     if (this.known?.at === this.revision) return this.known.stats
     let stats: RobotStats | null = null
-    if (this.items.length > 1 && !this.busy && !this.items.some((i) => i.id.startsWith('v5_'))) {
+    if (this.items.length > 1 && !this.busy) {
       const { sim, parts, solid } = this.motionSim()
       stats = robotStats(parts, sim)
       stats.warnings.forEach((w) => { w.parts = w.parts.map((i) => solid[i].uid) })
@@ -2116,25 +2158,54 @@ export class BuilderEngine {
   }
 
   /** Work out the steps and show the finished model. */
-  startGuide() {
-    if (this.busy || this.items.length < 2) return
+  async startGuide() {
+    if (this.busy || this.loading || this.items.length < 2) return
     this.cancel()
     this.select([])
-    const steps = planGuide(
+    const { items } = this
+    this.wait = { for: 'guide', done: 0 }
+    this.emit()
+    await painted()
+    this.wait = null
+    if (this.dead) return
+    if (this.items === items) this.enterGuide()
+    else this.emit()
+  }
+
+  private enterGuide() {
+    const order = planGuide(
       this.items.map((i) => {
         const s = this.shown.get(i.uid)!
         // a chain has no shape of its own to get stuck with
         if (s.loop) return { id: i.id, p: s.item.p, q: i.q, joints: [], size: [1, 1, 1], tris: new Float32Array(0) }
-        return { id: i.id, p: i.p, q: i.q, joints: s.joints, size: this.models.get(i.id)!.size, tris: this.meshOf(i.id) }
+        return { id: i.id, p: i.p, q: i.q, joints: s.joints, size: this.models.get(i.id)!.size, tris: this.meshOf(i.id), frame: FRAME.has(this.catalog.get(i.id)!.c) }
       }),
     )
     const lines = new T.LineSegments(new T.BufferGeometry(), new T.LineDashedMaterial({ color: this.highlight, dashSize: 4, gapSize: 2.5, depthTest: false, transparent: true }))
     lines.renderOrder = 8
     lines.frustumCulled = false
     this.scene.add(lines)
-    this.guide = { steps, uids: this.items.map((i) => i.uid), at: steps.length, lines, frame: 0, finish: null }
+    const { items } = this
+    const steps = stagesOf(order, (k) => items[k].id)
+    const far = new Map<GuideMove, number>()
+    for (const stage of steps) {
+      const before: GuideMove[] = []
+      for (const step of stage) {
+        step.forEach((m) => {
+          // behind what goes on before it in the same line
+          const inWay = before.filter((b) => {
+            const off = items[b.part].p.clone().sub(items[m.part].p)
+            const reach = Math.max(...[b, m].map((x) => this.shown.get(items[x.part].uid)!.radius))
+            return b.dir.dot(m.dir) > 0.9 && off.addScaledVector(m.dir, -off.dot(m.dir)).length() < reach
+          })
+          far.set(m, m.dist + Math.min(180, Math.max(0, ...inWay.map((b) => far.get(b)!))))
+        })
+        before.push(...step)
+      }
+    }
+    this.guide = { steps, far, uids: items.map((i) => i.uid), at: 0, lines, frame: 0, finish: null }
     this.fit()
-    this.emit()
+    this.showStep(0)
   }
 
   stopGuide() {
@@ -2158,21 +2229,24 @@ export class BuilderEngine {
     return this.guide?.steps[this.guide.at] ?? []
   }
 
-  /** Floating parts at `t` of their way out (0 = in place), with guide lines back to their spot. */
+  /** The parts of this step at `t` of their way out (0 = all in place), one after the other, with guide lines back to their spot. */
   private float(t: number, lit = true) {
     const g = this.guide!
     const points: number[] = []
-    for (const m of this.floating()) {
+    const stage = this.floating()
+    const gone = (1 - t) * (1 + GUIDE_LAG * (stage.length - 1))
+    stage.forEach((step, k) => step.forEach((m) => {
       const s = this.shown.get(g.uids[m.part])
-      if (!s) continue
+      if (!s) return
+      const out = g.far.get(m)! * (1 - T.MathUtils.smootherstep(gone - GUIDE_LAG * k, 0, 1))
       s.obj.visible = true
-      s.obj.position.copy(s.item.p).addScaledVector(m.dir, m.dist * t)
+      s.obj.position.copy(s.item.p).addScaledVector(m.dir, out)
       if (lit !== !!s.obj.userData.lit) {
         this.tint(s.obj, lit ? 'guide' : null)
         s.obj.userData.lit = lit
       }
-      if (t > 0) for (const a of m.anchors) points.push(a.x, a.y, a.z, a.x + m.dir.x * m.dist * t, a.y + m.dir.y * m.dist * t, a.z + m.dir.z * m.dist * t)
-    }
+      if (out > 0.1) for (const a of m.anchors) points.push(a.x, a.y, a.z, a.x + m.dir.x * out, a.y + m.dir.y * out, a.z + m.dir.z * out)
+    }))
     g.lines.geometry.dispose()
     g.lines.geometry = new T.BufferGeometry().setAttribute('position', new T.Float32BufferAttribute(points, 3))
     if (points.length) g.lines.computeLineDistances()
@@ -2190,11 +2264,12 @@ export class BuilderEngine {
     }
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return finish()
     g.finish = finish
+    const ms = GUIDE_MS * (1 + GUIDE_LAG * (this.floating().length - 1))
     const start = performance.now()
     const tick = () => {
-      const k = Math.min(1, (performance.now() - start) / GUIDE_MS)
+      const k = Math.min(1, (performance.now() - start) / ms)
       if (k === 1) return finish()
-      this.float(from + (to - from) * (1 - (1 - k) ** 3))
+      this.float(from + (to - from) * k)
       g.frame = requestAnimationFrame(tick)
     }
     tick()
@@ -2209,7 +2284,7 @@ export class BuilderEngine {
       if (g.at >= g.steps.length) return
       this.animate(1, 0, () => this.showStep(g.at + 1))
     } else {
-      if (g.at <= 1) return
+      if (g.at < 1) return
       this.showStep(g.at - 1, 0)
       this.animate(0, 1, () => {})
     }
@@ -2221,8 +2296,8 @@ export class BuilderEngine {
     if (!g) return
     g.finish?.()
     this.float(0, false)
-    g.at = Math.max(1, Math.min(g.steps.length, at))
-    g.steps.forEach((step, i) => step.forEach((m) => {
+    g.at = Math.max(0, Math.min(g.steps.length, at))
+    g.steps.forEach((stage, i) => stage.flat().forEach((m) => {
       const s = this.shown.get(g.uids[m.part])
       if (s) s.obj.visible = i <= g.at
     }))
@@ -2391,9 +2466,9 @@ export class BuilderEngine {
     if (this.guide) {
       // a tapped part comes off (with everything that was put on after it)
       const part = hit ? this.guide.uids.indexOf(hit.uid) : -1
-      const step = this.guide.steps.findIndex((s) => s.some((m) => m.part === part))
+      const step = this.guide.steps.findIndex((s) => s.flat().some((m) => m.part === part))
       if (step === this.guide.at) this.stepGuide(1)
-      else if (step > 0) {
+      else if (step >= 0) {
         this.showStep(step, 0)
         this.animate(0, 1, () => {})
       }

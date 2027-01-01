@@ -587,7 +587,8 @@ export class MotionSim {
     // Wheels that stand on the floor
     const low = (p: MotionPart) => p.p.y - Math.max(...p.size) / 2
     const floor = Math.min(...parts.map((p) => (p.c === 'wheel' ? low(p) : Infinity)))
-    const upright = parts.filter((p) => p.c === 'wheel' && low(p) < floor + 3)
+    // real drives often have their middle wheels some 3 mm lower: the corner wheels still carry it when it leans
+    const upright = parts.filter((p) => p.c === 'wheel' && low(p) < floor + 4)
     for (const p of upright) {
       const body = this.bodyOf[parts.indexOf(p)]
       const h = this.hinges.find((x) => (x.a === body && x.b === this.base) || (x.b === body && x.a === this.base))

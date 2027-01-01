@@ -3,7 +3,7 @@
 // Start page of the builder: pick a set (GO · IQ · V5), go on with unsaved work, or open a saved model.
 
 import { useState } from 'react'
-import { Blocks, Copy, FileInput, FolderOpen, Share2, Undo2 } from 'lucide-react'
+import { Blocks, ClipboardCheck, FileInput, FolderOpen, LayoutTemplate, Plus, Share2, SquarePlus, Undo2, Users } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
@@ -11,6 +11,7 @@ import { SectionLoading } from '@/components/ui/loading'
 import { Pill } from '@/components/ui/pill'
 import { RowAction } from '@/components/ui/row-actions'
 import { Section } from '@/components/ui/section'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useConfirm } from '@/components/ui/confirm-dialog'
 import { useAdminJson } from '@/hooks/useAdminJson'
 import { authFetch } from '@/lib/auth-fetch'
@@ -91,10 +92,17 @@ interface BuilderHomeProps {
   onDeleted: (id: string) => void
 }
 
+/** Tabs of the start page. The one used last comes back after working on a model. */
+type HomeTab = 'new' | 'templates' | 'mine' | 'pending' | 'others'
+let lastTab: HomeTab = 'new'
+/** A new model or a copy was made: back on the start page it is found under งานของฉัน. */
+export const homeOpensMine = () => { lastTab = 'mine' }
+
 const editedLabel = (at: number | null) => (at ? `แก้ล่าสุด ${thaiDateTimeLabel(new Date(at).toISOString())}` : 'เก็บไว้ในเครื่องนี้')
 
 export function BuilderHome({ top, unfinished, onStart, onImport, onOpen, onCopy, onRenamed, onDiscard, onDeleted }: BuilderHomeProps) {
   const { data, loading, reload } = useAdminJson<BuildLists>(vexApi('/builds'))
+  const [picked, setPicked] = useState<HomeTab>(lastTab)
   const [naming, setNaming] = useState<BuildRow | null>(null)
   const [saving, setSaving] = useState(false)
   const confirm = useConfirm()
@@ -179,11 +187,30 @@ export function BuilderHome({ top, unfinished, onStart, onImport, onOpen, onCopy
       </ModelCard>
     )
   }
+  const { templates = [], pending = [], others = [] } = data ?? {}
+  const tabs: { key: HomeTab; label: string; /** phone */ short?: string; icon: typeof Plus; tone: string; count?: number }[] = [
+    { key: 'new', label: 'ต่อใหม่', icon: SquarePlus, tone: 'orange' },
+    { key: 'templates', label: 'เริ่มจากแม่แบบ', short: 'แม่แบบ', icon: LayoutTemplate, tone: 'violet', count: templates.length },
+    { key: 'mine', label: 'งานของฉัน', icon: FolderOpen, tone: 'blue', count: (builds?.length ?? 0) + loose.length },
+    ...(pending.length ? [{ key: 'pending' as const, label: 'รอตรวจ', icon: ClipboardCheck, tone: 'red', count: pending.length }] : []),
+    ...(others.length ? [{ key: 'others' as const, label: 'งานของทีมงาน', icon: Users, tone: 'green', count: others.length }] : []),
+  ]
+  // the last one waiting was approved: that tab is gone
+  const tab = tabs.some((t) => t.key === picked) || !data ? picked : 'new'
   return (
     <div className="builder-home">
       {top}
       <div className="builder-home-in">
-        <Section title="ต่อโมเดลใหม่ เลือกชุด VEX" action={!student && <Button variant="outline" onClick={onImport}><FileInput /> นำเข้าไฟล์ 3D</Button>}>
+        <Tabs value={tab} onValueChange={(t) => setPicked((lastTab = t as HomeTab))}>
+          <TabsList variant="line">
+            {tabs.map((t) => (
+              <TabsTrigger key={t.key} value={t.key} data-tone={t.tone} className="home-tab">
+                <t.icon /> <span className={t.short && 'max-sm:hidden'}>{t.label}</span>{t.short && <span className="sm:hidden">{t.short}</span>}{!!t.count && <span className="home-tab-count">{formatNumber(t.count)}</span>}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+          <TabsContent variant="line" value="new">
+        <Section title="เลือกชุด VEX ที่จะต่อ" action={!student && <Button variant="outline" onClick={onImport}><FileInput /> นำเข้าไฟล์ 3D</Button>}>
           <div className="set-grid">
             {SETS.map(([s, note]) => (
               <button key={s} type="button" className="press-flat set-card" aria-label={`ต่อโมเดลใหม่ด้วย ${PART_SYSTEMS[s]}`} onClick={() => onStart(s)}>
@@ -193,7 +220,32 @@ export function BuilderHome({ top, unfinished, onStart, onImport, onOpen, onCopy
             ))}
           </div>
         </Section>
-
+          </TabsContent>
+          <TabsContent variant="line" value="templates">
+            {loading && !data ? <SectionLoading /> : !templates.length ? (
+              <EmptyState icon={LayoutTemplate} title="ยังไม่มีแม่แบบ" description="เผยแพร่งานของฉันเข้าส่วนกลางได้จากแท็บงานของฉัน" />
+            ) : (
+          <Section description="กดดูและลองขยับได้ อยากแก้ให้กด “ใช้ชิ้นงานนี้” จะได้เป็นงานของฉัน">
+            <div className="build-grid">
+              {templates.map((b) => (
+                <ModelCard
+                  key={b.id} name={b.name} system={b.system} thumb={b.thumb} onOpen={() => onOpen(b.id)} time={`อัปเดต ${thaiDateTimeLabel(b.updated_at)}`}
+                  actions={(
+                    <>
+                      <RowAction icon={Plus} label="ใช้ชิ้นงานนี้" tone="primary" onClick={() => onCopy(b.id)} />
+                      {b.canEdit && <RowAction kind="edit" label="แก้แม่แบบ" onClick={() => onOpen(b.id, true)} />}
+                      {(b.canEdit || b.mine) && <RowAction kind="delete" label="เอาออกจากส่วนกลาง" onClick={() => withdraw([b.id])} confirm={{ title: `เอา “${b.name}” ออกจากส่วนกลาง?`, description: 'ลบแม่แบบนี้แล้วกู้คืนไม่ได้ ของที่คนอื่นคัดลอกไปแล้วยังอยู่', destructive: true, confirmText: 'เอาออก' }} />}
+                    </>
+                  )}
+                >
+                  {formatNumber(b.part_count)} ชิ้น · {b.created_by_name ?? 'ทีมงาน'}
+                </ModelCard>
+              ))}
+            </div>
+          </Section>
+            )}
+          </TabsContent>
+          <TabsContent variant="line" value="mine" className="space-y-8">
         {loose.length > 0 && (
           <Section title="ทำต่อ" description="เก็บให้เองในเครื่องนี้ กดบันทึกเมื่ออยากเก็บถาวร">
             <div className="build-grid">
@@ -213,49 +265,27 @@ export function BuilderHome({ top, unfinished, onStart, onImport, onOpen, onCopy
             </div>
           </Section>
         )}
-
-        {!!data?.pending.length && (
-          <Section title="เด็กส่งมาให้ตรวจ" count={data.pending.length} description="เปิดดู ลองขยับ แล้วกดอนุมัติหรือส่งกลับ">
+        <Section title={loose.length ? "บันทึกแล้ว" : undefined}>
+          {loading && !data ? <SectionLoading /> : !builds?.length ? (
+            <EmptyState icon={FolderOpen} title="ยังไม่มีงานของฉัน" description="ต่อโมเดลใหม่ หรือเริ่มจากแม่แบบ" />
+          ) : <div className="build-grid">{builds.map(own)}</div>}
+        </Section>
+          </TabsContent>
+          <TabsContent variant="line" value="pending">
+          <Section description="เปิดดู ลองขยับ แล้วกดอนุมัติหรือส่งกลับ">
             <div className="build-grid">
-              {data.pending.map((b) => (
+              {pending.map((b) => (
                 <ModelCard key={b.id} name={b.name} system={b.system} thumb={b.thumb} onOpen={() => onOpen(b.id)} time={`ส่งเมื่อ ${thaiDateTimeLabel(b.updated_at)}`}>
                   {formatNumber(b.part_count)} ชิ้น · {b.created_by_name} <Pill tone="amber" size="sm">รออนุมัติ</Pill>
                 </ModelCard>
               ))}
             </div>
           </Section>
-        )}
-
-        <Section title="งานของฉัน" count={builds?.length}>
-          {loading && !data ? <SectionLoading /> : !builds?.length ? (
-            <EmptyState icon={FolderOpen} title="ยังไม่มีงานของฉัน" description="ต่อโมเดลใหม่ หรือคัดลอกจากแม่แบบด้านล่าง" />
-          ) : <div className="build-grid">{builds.map(own)}</div>}
-        </Section>
-
-        {!!data?.templates.length && (
-          <Section title="แม่แบบส่วนกลาง" count={data.templates.length} description="กดดูและลองขยับได้ อยากแก้ให้คัดลอกไปงานของฉันก่อน">
-            <div className="build-grid">
-              {data.templates.map((b) => (
-                <ModelCard
-                  key={b.id} name={b.name} system={b.system} thumb={b.thumb} onOpen={() => onOpen(b.id)} time={`อัปเดต ${thaiDateTimeLabel(b.updated_at)}`}
-                  actions={(
-                    <>
-                      <RowAction icon={Copy} label="คัดลอกไปงานของฉัน" tone="primary" onClick={() => onCopy(b.id)} />
-                      {b.canEdit && <RowAction kind="edit" label="แก้แม่แบบ" onClick={() => onOpen(b.id, true)} />}
-                      {(b.canEdit || b.mine) && <RowAction kind="delete" label="เอาออกจากส่วนกลาง" onClick={() => withdraw([b.id])} confirm={{ title: `เอา “${b.name}” ออกจากส่วนกลาง?`, description: 'ลบแม่แบบนี้แล้วกู้คืนไม่ได้ ของที่คนอื่นคัดลอกไปแล้วยังอยู่', destructive: true, confirmText: 'เอาออก' }} />}
-                    </>
-                  )}
-                >
-                  {formatNumber(b.part_count)} ชิ้น · {b.created_by_name ?? 'ทีมงาน'}
-                </ModelCard>
-              ))}
-            </div>
-          </Section>
-        )}
-
-        {!!data?.others.length && (
-          <Section title="งานของทีมงานคนอื่น" count={data.others.length} description="เห็นเฉพาะแอดมิน"><div className="build-grid">{data.others.map(own)}</div></Section>
-        )}
+          </TabsContent>
+          <TabsContent variant="line" value="others">
+            <Section description="เห็นเฉพาะแอดมิน"><div className="build-grid">{others.map(own)}</div></Section>
+          </TabsContent>
+        </Tabs>
       </div>
       <NameDialog open={!!naming} rename initial={naming?.name ?? ''} saving={saving} onClose={() => setNaming(null)} onSave={rename} />
     </div>

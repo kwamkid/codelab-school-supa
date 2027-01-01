@@ -15,6 +15,8 @@ export interface GuidePart {
   size: number[]
   /** triangle corners x,y,z…, part space, mm (shared by copies of the same part) */
   tris: Float32Array
+  /** beam, plate, channel: a building starts with one of these */
+  frame?: boolean
 }
 export interface GuideMove {
   /** index in the list given to planGuide */
@@ -217,7 +219,13 @@ export function planGuide(parts: GuidePart[]): GuideStep[] {
 
   const middle = parts.reduce((s, p) => s.add(p.p), new Vector3()).divideScalar(n)
   const reach = Math.max(1, ...parts.map((p) => p.p.distanceTo(middle)))
-  const base = parts.map((_, i) => i).reduce((a, b) => (may[b].size - may[a].size || radius[b] - radius[a]) > 0 ? b : a)
+  // Start with the big low piece of the frame, as a person would; no frame = the part that holds the most
+  const floor = Math.min(...parts.map((p) => p.p.y))
+  const ground = (i: number) => radius[i] - (parts[i].p.y - floor) * 0.7
+  const frame = parts.flatMap((p, i) => (p.frame && may[i].size ? [i] : []))
+  const base = frame.length
+    ? frame.reduce((a, b) => (ground(b) - ground(a) > 1 || (Math.abs(ground(b) - ground(a)) <= 1 && may[b].size > may[a].size) ? b : a))
+    : parts.map((_, i) => i).reduce((a, b) => (may[b].size - may[a].size || radius[b] - radius[a]) > 0 ? b : a)
 
   /** Nicest of the free ways out: up, or away from the middle; down only when there is no other. */
   const wayOut = (i: number, free: number) => {
@@ -299,4 +307,33 @@ export function planGuide(parts: GuidePart[]): GuideStep[] {
   }
   left.forEach((i) => off.push([{ part: i, dir: WORLD[0].clone(), dist: 60, anchors: [] }]))
   return off.reverse()
+}
+
+/** One page of the building guide: moves done one after the other, first in = first in the list. */
+export type GuideStage = GuideStep[]
+const MAX_KINDS = 5
+const MAX_MOVES = 8
+
+/** The order put together to steps a person can follow: a robot of 300 parts is some 30 steps, not 180.
+ *  The first part of the order (what everything is put on) is not in a stage. */
+export function stagesOf(order: GuideStep[], idOf: (part: number) => string): GuideStage[] {
+  const rest = order.slice(1)
+  const room = Math.min(16, Math.max(4, Math.ceil(rest.reduce((n, s) => n + s.length, 0) / 24)))
+  const stages: GuideStage[] = []
+  let count = 0
+  let kinds = new Set<string>()
+  for (const step of rest) {
+    const ids = step.map((m) => idOf(m.part))
+    const now = stages[stages.length - 1]
+    if (now && count + step.length <= room && now.length < MAX_MOVES && new Set([...Array.from(kinds), ...ids]).size <= MAX_KINDS) {
+      now.push(step)
+      count += step.length
+    } else {
+      stages.push([step])
+      count = step.length
+      kinds = new Set()
+    }
+    ids.forEach((id) => kinds.add(id))
+  }
+  return stages
 }

@@ -94,12 +94,12 @@ export const PartsBar = memo(function PartsBar({ catalog, system, activeId, star
             ))}
           </div>
         )}
-        <button type="button" className="press-flat builder-cat" aria-pressed={open === SEARCH} onClick={() => press(SEARCH)}>
+        <button type="button" className="press-flat builder-cat" data-tone="slate" aria-pressed={open === SEARCH} onClick={() => press(SEARCH)}>
           <span className="builder-cat-pic"><Search /></span>
           ค้นหา
         </button>
         {categories.map((c) => (
-          <button key={c.key} type="button" className="press-flat builder-cat" aria-pressed={open === c.key} onClick={() => press(c.key)}>
+          <button key={c.key} type="button" className="press-flat builder-cat" data-tone={c.tone} aria-pressed={open === c.key} onClick={() => press(c.key)}>
             <span className="builder-cat-pic"><CategoryIcon name={c.key} /></span>
             {c.label}
           </button>
