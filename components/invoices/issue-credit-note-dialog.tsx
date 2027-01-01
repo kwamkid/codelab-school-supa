@@ -187,11 +187,10 @@ export default function IssueCreditNoteDialog({
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             ยกเลิก
           </Button>
-          <Button
+          <Button variant="destructive"
             onClick={handleSubmit}
             disabled={!selectedInvoice || actualRefundAmount <= 0 || !reason.trim() || submitting}
             loading={submitting}
-            className="bg-red-600 hover:bg-red-700"
           >
             ออกใบลดหนี้
           </Button>

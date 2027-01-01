@@ -71,7 +71,7 @@ export default function QuizBrowsePage() {
               return (
                 <Link key={q.id} href={`/quiz/${q.id}`} className="block group">
                   <div className="rounded-2xl p-4 border border-white/15 bg-white/10 backdrop-blur-xl hover:bg-white/15 hover:-translate-y-0.5 transition flex items-center gap-4">
-                    <span className="w-14 h-14 rounded-2xl bg-gradient-to-br from-[#ef443a] to-[#ff7a3c] text-white flex items-center justify-center shrink-0 shadow-inner">
+                    <span className="w-14 h-14 rounded-2xl quiz-tile flex items-center justify-center shrink-0 shadow-inner">
                       <QuizIcon name={q.icon} className="h-7 w-7" />
                     </span>
                     <div className="flex-1 min-w-0">
@@ -80,7 +80,7 @@ export default function QuizBrowsePage() {
                         {q.categoryName && <span className="font-medium text-white/90">{q.categoryName}</span>}
                         <span>{q.questionCount} {t('ข้อ', 'questions')}</span>
                         {diff && (
-                          <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium ${diff.chip}`}>
+                          <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-sm font-medium ${diff.chip}`}>
                             <span className={`w-1.5 h-1.5 rounded-full ${diff.dot}`} /> {t(diff.th, diff.en)}
                           </span>
                         )}

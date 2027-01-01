@@ -5,6 +5,7 @@
 
 import { useEffect, useState, useCallback, useMemo } from 'react'
 import { useRouter } from 'next/navigation'
+import { ProgramFilter } from '@/components/vex/vex-filters'
 import { authFetch } from '@/lib/auth-fetch'
 import { toast } from 'sonner'
 import { Badge } from '@/components/ui/badge'
@@ -23,7 +24,7 @@ import { PageLoading } from '@/components/ui/loading'
 import { EmptyState } from '@/components/ui/empty-state'
 import { cn } from '@/lib/utils'
 import { CalendarDays, Globe, MapPin, Pencil, Trash2, Users } from 'lucide-react'
-import { LEVEL_META, PROGRAM_LOGO, type Level, type Program } from '@/lib/vex/types'
+import { LEVEL_META, type Level, type Program } from '@/lib/vex/types'
 import { LevelBadge } from '@/components/vex/level-badge'
 import {
   thaiDateRange,
@@ -194,38 +195,7 @@ export function EventsTab() {
       <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:justify-between">
         <div className="flex flex-wrap items-center gap-2">
           <SeasonSelect seasons={seasons} value={season} onChange={setSeason} />
-          <button
-            type="button"
-            onClick={() => setProgramFilter('all')}
-            className={cn(
-              'px-3 py-2 rounded-md border text-sm font-medium transition',
-              programFilter === 'all'
-                ? 'border-primary bg-primary/5 text-primary'
-                : 'border-input text-gray-600 hover:bg-gray-50'
-            )}
-          >
-            ทั้งหมด
-          </button>
-          {(['iq', 'v5'] as Program[]).map((prog) => (
-            <button
-              key={prog}
-              type="button"
-              onClick={() => setProgramFilter(prog)}
-              className={cn(
-                'inline-flex items-center rounded-md border px-3 py-1.5 transition',
-                programFilter === prog ? 'border-primary bg-primary/5' : 'border-input bg-white hover:bg-gray-50'
-              )}
-              aria-label={prog === 'iq' ? 'VEX IQ' : 'VEX V5'}
-            >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={PROGRAM_LOGO[prog]}
-                alt={prog === 'iq' ? 'VEX IQ' : 'VEX V5'}
-                style={{ height: 28, width: 'auto' }}
-                className="object-contain"
-              />
-            </button>
-          ))}
+          <ProgramFilter value={programFilter} onChange={setProgramFilter} />
         </div>
         {canManage && <CreateEventForm onSaved={loadEvents} />}
       </div>
@@ -276,13 +246,12 @@ export function EventsTab() {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel disabled={deleting}>ยกเลิก</AlertDialogCancel>
-            <AlertDialogAction
+            <AlertDialogAction variant="destructive"
               onClick={(e) => {
                 e.preventDefault()
                 doDeleteEvent()
               }}
               disabled={deleting}
-              className="bg-red-600 hover:bg-red-700"
             >
               {deleting ? 'กำลังลบ...' : 'ลบกิจกรรม'}
             </AlertDialogAction>

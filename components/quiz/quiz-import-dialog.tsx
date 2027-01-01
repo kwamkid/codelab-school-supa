@@ -122,7 +122,7 @@ export function QuizImportDialog({ open, onOpenChange, onImport }: Props) {
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>ยกเลิก</Button>
-          <Button onClick={doImport} disabled={validList.length === 0} className="bg-red-500 hover:bg-red-600">
+          <Button onClick={doImport} disabled={validList.length === 0}>
             นำเข้า {validList.length} ข้อ
           </Button>
         </DialogFooter>

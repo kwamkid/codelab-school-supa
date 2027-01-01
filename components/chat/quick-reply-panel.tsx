@@ -138,8 +138,8 @@ export function QuickReplyPanel({ open, onClose, onSelect }: QuickReplyPanelProp
                     {/* Actions */}
                     <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0">
                       <Tooltip label="ลบ"><Button
-                        size="sm" variant="ghost"
-                        className="h-7 w-7 p-0 text-red-400 hover:text-red-600 hover:bg-red-50"
+                        size="sm" variant="ghost-danger"
+                        className="h-7 w-7 p-0"
                         onClick={(e) => handleDelete(reply.id, e)}
                       >
                         <Trash2 className="h-3.5 w-3.5" />
@@ -283,7 +283,7 @@ function AddQuickReplyDialog({
                 />
                 <button
                   onClick={() => { setImagePreview(''); setImageUrl(''); setPendingFile(null); }}
-                  className="absolute -top-2 -right-2 bg-red-500 text-white rounded-full w-5 h-5 flex items-center justify-center shadow hover:bg-red-600"
+                  className="corner-x"
                 >
                   <X className="h-3 w-3" />
                 </button>

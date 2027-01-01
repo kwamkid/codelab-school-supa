@@ -287,7 +287,7 @@ export function RoomAvailability({ roomAvailability, subjects = [] }: RoomAvaila
               {timeMarkers.map((time, idx) => (
                 <div
                   key={idx}
-                  className="text-xs text-gray-600 absolute"
+                  className="text-sm text-gray-600 absolute"
                   style={{ left: `${getTimePercentage(time)}%` }}
                 >
                   {time}
@@ -334,7 +334,7 @@ export function RoomAvailability({ roomAvailability, subjects = [] }: RoomAvaila
                     </div>
                     <div className="text-right">
                       <div className="text-2xl font-bold text-gray-900">{stats.usagePercentage}%</div>
-                      <div className="text-xs text-gray-500">ใช้งาน</div>
+                      <div className="text-sm text-gray-500">ใช้งาน</div>
                     </div>
                   </div>
 
@@ -380,7 +380,7 @@ export function RoomAvailability({ roomAvailability, subjects = [] }: RoomAvaila
                           }}
                         >
                           <div className={cn(
-                            "text-xs font-medium h-full flex items-center px-2", 
+                            "text-sm font-medium h-full flex items-center px-2", 
                             colors.useCustomColor ? colors.textColor : colors.text
                           )}>
                             {segment.available ? (

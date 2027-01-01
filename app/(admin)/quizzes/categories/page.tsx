@@ -74,7 +74,7 @@ export default function QuizCategoriesPage() {
         iconColor="text-amber-500"
         backHref="/quizzes"
         className="mb-0"
-        action={<Button onClick={openCreate} className="bg-red-500 hover:bg-red-600"><Plus className="h-4 w-4 mr-2" />เพิ่มหมวด</Button>}
+        action={<Button onClick={openCreate}><Plus className="h-4 w-4 mr-2" />เพิ่มหมวด</Button>}
       />
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -117,7 +117,7 @@ export default function QuizCategoriesPage() {
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setOpen(false)}>ยกเลิก</Button>
-            <Button onClick={save} disabled={saving} className="bg-red-500 hover:bg-red-600">บันทึก</Button>
+            <Button onClick={save} disabled={saving}>บันทึก</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -130,7 +130,7 @@ export default function QuizCategoriesPage() {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>ยกเลิก</AlertDialogCancel>
-            <AlertDialogAction className="bg-red-600 hover:bg-red-700" onClick={() => { if (deleteTarget) remove(deleteTarget); }}>ลบ</AlertDialogAction>
+            <AlertDialogAction variant="destructive" onClick={() => { if (deleteTarget) remove(deleteTarget); }}>ลบ</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

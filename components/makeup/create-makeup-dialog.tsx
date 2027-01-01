@@ -397,7 +397,7 @@ export default function CreateMakeupDialog({
                       <SelectItem key={cls.id} value={cls.id}>
                         <div>
                           <p className="font-medium">{cls.name}</p>
-                          <p className="text-sm lg:text-xs text-gray-500">{cls.code}</p>
+                          <p className="text-sm text-gray-500">{cls.code}</p>
                         </div>
                       </SelectItem>
                     ))
@@ -424,7 +424,7 @@ export default function CreateMakeupDialog({
                       )}
                     </div>
                     {!makeupLimit.allowed && canBypassLimit && (
-                      <p className="text-sm lg:text-xs text-amber-700 mt-1">Admin สามารถสร้างเพิ่มได้</p>
+                      <p className="text-sm text-amber-700 mt-1">Admin สามารถสร้างเพิ่มได้</p>
                     )}
                   </div>
                 </div>
@@ -463,7 +463,7 @@ export default function CreateMakeupDialog({
 
                       return Object.entries(schedulesByMonth).map(([monthKey, { label, schedules: monthSchedules }]) => (
                         <div key={monthKey}>
-                          <div className="sticky top-0 bg-gray-100 px-2 py-1.5 text-sm lg:text-xs font-semibold text-gray-700 border-b">
+                          <div className="sticky top-0 bg-gray-100 px-2 py-1.5 text-sm font-semibold text-gray-700 border-b">
                             {label} ({monthSchedules.length} วัน)
                           </div>
                           {monthSchedules.map(schedule => {
@@ -577,7 +577,6 @@ export default function CreateMakeupDialog({
           <Button
             onClick={handleSubmit}
             disabled={loading || !isInfoComplete}
-            className="bg-red-500 hover:bg-red-600"
           >
             {loading ? (
               <>

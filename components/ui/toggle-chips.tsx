@@ -3,6 +3,7 @@
 // Multi-select chips (dates, options): tap to toggle. Selected = solid brand colour.
 
 import { Check } from 'lucide-react'
+import { Chip } from '@/components/ui/chip'
 import { cn } from '@/lib/utils'
 
 export interface ToggleChipOption { value: string; label: string; hint?: string; disabled?: boolean }
@@ -16,20 +17,11 @@ export function ToggleChips({ options, values, onChange, disabled, className }: 
       {options.map((o) => {
         const on = values.includes(o.value)
         return (
-          <button
-            key={o.value}
-            type="button"
-            disabled={disabled || o.disabled}
-            onClick={() => toggle(o.value)}
-            className={cn(
-              'press-flat inline-flex min-h-11 items-center gap-1.5 rounded-full border px-4 text-base transition-colors disabled:opacity-50',
-              on ? 'border-primary bg-primary text-white' : 'border-gray-200 bg-white text-gray-700',
-            )}
-          >
+          <Chip key={o.value} on={on} disabled={disabled || o.disabled} onClick={() => toggle(o.value)}>
             {on && <Check className="h-4 w-4" />}
             {o.label}
-            {o.hint && <span className={cn('text-sm', on ? 'text-white/80' : 'text-gray-500')}>{o.hint}</span>}
-          </button>
+            {o.hint && <span className="chip-note">{o.hint}</span>}
+          </Chip>
         )
       })}
     </div>

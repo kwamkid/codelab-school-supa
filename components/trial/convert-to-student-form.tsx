@@ -1222,15 +1222,14 @@ export default function ConvertToStudentForm({
         </Button>
         
         {currentStep < steps.length ? (
-          <Button type="button" onClick={handleNext} className="bg-red-500 hover:bg-red-600 w-full sm:w-auto order-1 sm:order-2">
+          <Button type="button" onClick={handleNext} className="w-full sm:w-auto order-1 sm:order-2">
             ถัดไป
             <ChevronRight className="h-4 w-4 ml-2" />
           </Button>
         ) : (
-          <Button 
+          <Button variant="success" 
             type="submit"
-            disabled={loading || !formData.selectedClass}
-            className="bg-green-600 hover:bg-green-700 w-full sm:w-auto order-1 sm:order-2"
+            disabled={loading || !formData.selectedClass} className="w-full sm:w-auto order-1 sm:order-2"
           >
             {loading ? (
               <>

@@ -202,7 +202,7 @@ export function AutocompleteInput({
             grouped.map((g, gi) => (
               <div key={gi}>
                 {g.group && (
-                  <div className="px-3 py-1.5 text-xs text-muted-foreground bg-gray-50 font-medium sticky top-0">
+                  <div className="px-3 py-1.5 text-sm text-muted-foreground bg-gray-50 font-medium sticky top-0">
                     {g.group}
                   </div>
                 )}
@@ -223,7 +223,7 @@ export function AutocompleteInput({
                     >
                       <span>{opt.label}</span>
                       {opt.description && (
-                        <span className="text-xs text-muted-foreground ml-2">{opt.description}</span>
+                        <span className="text-sm text-muted-foreground ml-2">{opt.description}</span>
                       )}
                     </div>
                   )

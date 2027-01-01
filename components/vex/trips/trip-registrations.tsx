@@ -210,7 +210,9 @@ export function TripRegistrations({ trip, registrations, onChanged }: { trip: Tr
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={p.slipUrl} alt="สลิป" className="h-24 w-20 rounded object-cover" />
                 </a>
-              ) : <div className="h-24 w-20 shrink-0 rounded bg-violet-50 flex items-center justify-center"><Undo2 className="h-6 w-6 text-violet-500" /></div>}
+              ) : p.kind === 'refund'
+                ? <div className="flex h-24 w-20 shrink-0 items-center justify-center rounded bg-violet-50"><Undo2 className="h-6 w-6 text-violet-500" /></div>
+                : <div className="flex h-24 w-20 shrink-0 items-center justify-center rounded bg-green-50"><HandCoins className="h-6 w-6 text-green-600" /></div>}
               <div className="flex-1 space-y-1">
                 <div className="flex items-center gap-2 flex-wrap">
                   <b className="num">{p.kind === 'refund' ? '−' : ''}{formatBaht(p.amount)}</b>
@@ -234,13 +236,13 @@ export function TripRegistrations({ trip, registrations, onChanged }: { trip: Tr
                     )}
                   </div>
                 )}
-                {p.status === 'confirmed' && (p.tax_invoice_id || p.receipt_id) && (
-                  <Button size="sm" variant="outline" onClick={() => print.printPapers(p.tax_invoice_id ? 'tax-invoice' : 'receipt', [(p.tax_invoice_id || p.receipt_id)!])}>
+                {p.kind === 'payment' && (
+                  <div className="flex flex-wrap gap-2 pt-1">
+                    {p.status === 'confirmed' && (p.tax_invoice_id || p.receipt_id) && (
+                      <Button size="sm" variant="outline" onClick={() => print.printPapers(p.tax_invoice_id ? 'tax-invoice' : 'receipt', [(p.tax_invoice_id || p.receipt_id)!])}>
                     <Printer className="h-4 w-4" />พิมพ์เอกสาร
                   </Button>
-                )}
-                {p.kind === 'payment' && (
-                  <div className="flex gap-2 pt-1">
+                    )}
                     {p.status !== 'confirmed' && (
                       <Button size="sm" disabled={busy} onClick={() => call('PATCH', { paymentId: p.id, status: 'confirmed' }, 'ยืนยันยอดแล้ว')}>
                         <Check className="h-4 w-4 mr-1" />ยืนยัน
@@ -260,7 +262,7 @@ export function TripRegistrations({ trip, registrations, onChanged }: { trip: Tr
                           call('PATCH', { paymentId: p.id, status: 'rejected' }, 'บันทึกว่าไม่ผ่าน')
                         }
                       }}>
-                        <X className="h-4 w-4 mr-1" />ไม่ผ่าน
+                        <X className="h-4 w-4" />{p.status === 'confirmed' && !r.is_test ? 'ยกเลิกรับเงิน' : 'ไม่ผ่าน'}
                       </Button>
                     )}
                   </div>

@@ -202,7 +202,7 @@ export function ContactLogButton({ booking, count, onAdded, sheet }: {
           >
             <MessageSquareText className="h-5 w-5" />
             {total > 0 && (
-              <span className="absolute -top-0.5 -right-0.5 min-w-5 h-5 px-1 rounded-full bg-blue-600 text-white text-[11px] leading-5 font-semibold num">
+              <span className="count-dot absolute -right-1 -top-1">
                 {total}
               </span>
             )}

@@ -732,9 +732,8 @@ export default function RegistrationList({
             <Download className="h-4 w-4 mr-2" />
             Export CSV
           </Button>
-          <Button
+          <Button variant="success"
             onClick={openAttendanceDialog}
-            className="bg-green-600 hover:bg-green-700"
           >
             <ClipboardList className="h-4 w-4 mr-2" />
             เช็คชื่อ
@@ -994,9 +993,8 @@ export default function RegistrationList({
             <Button variant="outline" onClick={() => setShowAttendanceDialog(false)}>
               ยกเลิก
             </Button>
-            <Button
+            <Button variant="success"
               onClick={() => setShowSaveConfirm(true)}
-              className="bg-green-600 hover:bg-green-700"
               disabled={Object.keys(attendanceRecords).length === 0}
             >
               <Save className="h-4 w-4 mr-2" />
@@ -1321,10 +1319,9 @@ export default function RegistrationList({
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel disabled={saving}>ยกเลิก</AlertDialogCancel>
-            <AlertDialogAction
+            <AlertDialogAction variant="success"
               onClick={handleSaveAttendance}
               disabled={saving}
-              className="bg-green-600 hover:bg-green-700"
             >
               {saving ? 'กำลังบันทึก...' : 'ยืนยันการบันทึก'}
             </AlertDialogAction>

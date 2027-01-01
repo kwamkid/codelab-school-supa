@@ -434,8 +434,7 @@ export default function PaymentSettingsComponent() {
           <div className="flex justify-end">
             <Button
               onClick={handleSave}
-              disabled={saving}
-              className="bg-red-500 hover:bg-red-600 text-base"
+              disabled={saving} className="text-base"
             >
               {saving ? (
                 <>

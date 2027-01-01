@@ -93,9 +93,7 @@ export function PhotoTodoList({ date, onCount }: { date?: string; onCount?: (n: 
                       {r.kind === 'makeup' && <Pill tone="blue" size="xs">ชดเชย</Pill>}
                     </div>
                   </div>
-                  <Button
-                    variant="outline"
-                    className="shrink-0 border-amber-300 bg-white text-amber-700 hover:bg-amber-100 hover:text-amber-800"
+                  <Button variant="outline" className="shrink-0 bg-white"
                     onClick={() => setPicking({ id: r.studentId, name: r.name, nickname: r.nickname, profileImage: null })}
                   >
                     <Camera className="h-4 w-4" /> ถ่ายรูป

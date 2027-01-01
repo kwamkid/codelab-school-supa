@@ -1,5 +1,16 @@
 # Game 1: robot race — design (owner, 1 Jan 2027), DRAFT, waiting for the owner's OK
 
+<!-- toc -->
+**Contents** (7)
+- Owner's words
+- Map 1 "เนินวนสะพาน" (119 m, 2 laps, 75-85 s)
+- A map is data
+- Rooms (proposal)
+- Order
+- Open for the owner
+- Decided
+<!-- /toc -->
+
 Playable draft (not in the app): `~/Projects/codelab/vex-parts/race-draft/index.html`. Source beside it: `maps.ts` (data), `sim.ts` (pure maths), `main.ts` (drawing), `build.mjs`; `node build.mjs test` drives every map with 3 robots. Own simple robots, no VEX CAD. Formulas and ground table: [vex-robot-stats-game.md](vex-robot-stats-game.md).
 
 ## Owner's words

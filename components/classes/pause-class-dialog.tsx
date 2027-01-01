@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { PauseCircle, Loader2 } from 'lucide-react';
+import { ChoiceCard } from '@/components/ui/choice-card';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
@@ -17,7 +18,6 @@ import { DateRangePicker } from '@/components/ui/date-range-picker';
 import { Class, ClassSchedule } from '@/types/models';
 import { getClassSchedules, pauseClass } from '@/lib/services/classes';
 import { useAuth } from '@/hooks/useAuth';
-import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
 
 interface PauseResult {
@@ -124,28 +124,8 @@ export function PauseClassDialog({
 
           {/* Mode toggle */}
           <div className="grid grid-cols-2 gap-2">
-            <button
-              type="button"
-              onClick={() => setMode('known')}
-              className={cn(
-                'rounded-md border p-3 text-left text-sm transition max-lg:text-base',
-                mode === 'known' ? 'border-amber-400 bg-amber-50 ring-1 ring-amber-300' : 'border-gray-200 hover:bg-gray-50'
-              )}
-            >
-              <div className="font-medium">รู้วันกลับ</div>
-              <div className="text-sm max-lg:text-sm text-gray-500 mt-0.5">เลือกช่วง แล้วเลื่อนเรียนต่อให้อัตโนมัติ</div>
-            </button>
-            <button
-              type="button"
-              onClick={() => setMode('open')}
-              className={cn(
-                'rounded-md border p-3 text-left text-sm transition max-lg:text-base',
-                mode === 'open' ? 'border-amber-400 bg-amber-50 ring-1 ring-amber-300' : 'border-gray-200 hover:bg-gray-50'
-              )}
-            >
-              <div className="font-medium">ยังไม่รู้วันกลับ</div>
-              <div className="text-sm max-lg:text-sm text-gray-500 mt-0.5">พักไว้ก่อน ค่อยกด “กลับมาเรียน” ทีหลัง</div>
-            </button>
+            <ChoiceCard on={mode === 'known'} tone="yellow" onClick={() => setMode('known')} title="รู้วันกลับ" note="เลือกช่วง แล้วเลื่อนเรียนต่อให้อัตโนมัติ" />
+            <ChoiceCard on={mode === 'open'} tone="yellow" onClick={() => setMode('open')} title="ยังไม่รู้วันกลับ" note="พักไว้ก่อน ค่อยกด “กลับมาเรียน” ทีหลัง" />
           </div>
 
           {mode === 'known' ? (

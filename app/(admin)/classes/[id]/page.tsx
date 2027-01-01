@@ -549,7 +549,6 @@ export default function ClassDetailPage() {
         if (needsCheck) {
           return (
             <Button
-              className="bg-blue-600 hover:bg-blue-700"
               onClick={() => setAttendanceScheduleId(schedule.id)}
             >
               <Calendar className="h-4 w-4" />
@@ -694,7 +693,7 @@ export default function ClassDetailPage() {
         }
         action={
           <>
-            <Button asChild className="bg-blue-600 hover:bg-blue-700 text-white max-lg:hidden">
+            <Button asChild className="max-lg:hidden">
               <Link href={`/attendance/${classId}`}>
                 <Calendar className="h-4 w-4" />
                 เช็คชื่อ
@@ -1008,7 +1007,7 @@ export default function ClassDetailPage() {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>ยกเลิก</AlertDialogCancel>
-            <AlertDialogAction onClick={handleDelete} className="bg-red-500 hover:bg-red-600">
+            <AlertDialogAction variant="destructive" onClick={handleDelete}>
               ลบคลาส
             </AlertDialogAction>
           </AlertDialogFooter>
@@ -1078,7 +1077,7 @@ export default function ClassDetailPage() {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>ไม่ยกเลิก</AlertDialogCancel>
-            <AlertDialogAction onClick={handleCancel} className="bg-red-500 hover:bg-red-600">
+            <AlertDialogAction variant="destructive" onClick={handleCancel}>
               ยืนยันยกเลิกคลาส
             </AlertDialogAction>
           </AlertDialogFooter>
@@ -1131,7 +1130,6 @@ export default function ClassDetailPage() {
             <AlertDialogAction
               onClick={handleEndClass}
               disabled={endingClass}
-              className="bg-orange-500 hover:bg-orange-600"
             >
               {endingClass ? (
                 <>
@@ -1170,7 +1168,7 @@ export default function ClassDetailPage() {
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setPauseTarget(null)} disabled={pauseBusy}>ยกเลิก</Button>
-            <Button onClick={handlePause} disabled={pauseBusy || !pauseFrom} className="bg-amber-600 hover:bg-amber-700">
+            <Button onClick={handlePause} disabled={pauseBusy || !pauseFrom}>
               {pauseBusy ? <><Loader2 className="h-4 w-4 mr-2 animate-spin" />กำลังพัก...</> : 'ยืนยันพักเรียน'}
             </Button>
           </DialogFooter>

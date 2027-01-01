@@ -876,7 +876,6 @@ export default function EnrollmentsPage() {
             <Button 
               onClick={handleCancelEnrollment}
               disabled={cancelling || !cancelReason.trim()}
-              className="bg-red-500 hover:bg-red-600"
             >
               {cancelling ? (
                 <>

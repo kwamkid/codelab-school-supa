@@ -335,7 +335,7 @@ export default function ScheduleManager({ eventId, schedules, branches = [], onU
       {/* Add Schedule Button */}
       <div className="flex justify-between items-center">
         <h2 className="text-lg font-semibold">จัดการรอบเวลา</h2>
-        <Button onClick={handleCreate} className="bg-red-500 hover:bg-red-600">
+        <Button onClick={handleCreate}>
           <Plus className="h-4 w-4 mr-2" />
           เพิ่มรอบเวลา
         </Button>
@@ -351,7 +351,7 @@ export default function ScheduleManager({ eventId, schedules, branches = [], onU
         emptyMessage="ยังไม่มีรอบเวลา"
         emptyDescription="เริ่มต้นด้วยการเพิ่มรอบเวลาแรก"
         emptyAction={
-          <Button onClick={handleCreate} className="bg-red-500 hover:bg-red-600">
+          <Button onClick={handleCreate}>
             <Plus className="h-4 w-4 mr-2" />
             เพิ่มรอบเวลา
           </Button>
@@ -412,7 +412,6 @@ export default function ScheduleManager({ eventId, schedules, branches = [], onU
             <Button 
               onClick={handleSubmit} 
               disabled={loading}
-              className="bg-red-500 hover:bg-red-600"
             >
               {loading ? 'กำลังบันทึก...' : 'บันทึก'}
             </Button>

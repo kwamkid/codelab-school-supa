@@ -538,7 +538,7 @@ function ProfileContent() {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel disabled={isDeleting}>{tr('ยกเลิก')}</AlertDialogCancel>
-            <AlertDialogAction onClick={handleDeleteStudent} disabled={isDeleting} className="bg-destructive hover:bg-destructive/90">{isDeleting ? tr('กำลังลบ…') : tr('ลบ')}</AlertDialogAction>
+            <AlertDialogAction variant="destructive" onClick={handleDeleteStudent} disabled={isDeleting}>{isDeleting ? tr('กำลังลบ…') : tr('ลบ')}</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

@@ -92,7 +92,7 @@ export function TeacherLineStatus({ returnPath = '/profile' }: { returnPath?: st
           <p className="text-sm text-gray-500">การแจ้งเตือนทาง LINE</p>
           <p className="font-medium text-amber-600">ยังไม่ได้เชื่อม</p>
         </div>
-        <Button onClick={startLink} disabled={starting} className="bg-green-600 hover:bg-green-700">
+        <Button variant="success" onClick={startLink} disabled={starting}>
           {starting ? 'กำลังเปิด LINE...' : 'เชื่อมต่อ LINE'}
         </Button>
       </div>

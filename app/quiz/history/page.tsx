@@ -82,7 +82,7 @@ export default function QuizHistoryPage() {
                   <Label className="text-white/80">{t('โรงเรียน','School')}</Label>
                   <SchoolNameCombobox value={school} onChange={setSchool} placeholder={t('เลือกโรงเรียน','Select school')} className="bg-white/10 border-white/25 text-white placeholder:text-white/40 focus-visible:ring-white/40" />
                 </div>
-                <Button onClick={lookup} disabled={loading} className="w-full h-12 bg-gradient-to-r from-[#ef443a] to-[#ff7a3c] text-white font-medium">
+                <Button onClick={lookup} disabled={loading} className="w-full h-12 quiz-btn font-medium">
                   {loading && <Loader2 className="mr-2 h-5 w-5 animate-spin" />}{t('ดูประวัติ','View history')}
                 </Button>
               </>
@@ -92,7 +92,7 @@ export default function QuizHistoryPage() {
               <>
                 <div className="text-center">
                   <p className="font-bold text-lg text-white">{data.student.nickname || data.student.name}</p>
-                  <p className="font-mono text-xs text-[#ef443a]">{data.student.studentCode}</p>
+                  <p className="font-mono text-sm text-cl-red">{data.student.studentCode}</p>
                 </div>
 
                 {stats && (
@@ -100,17 +100,17 @@ export default function QuizHistoryPage() {
                     <div className="rounded-xl bg-white/10 p-3 text-center">
                       <BarChart3 className="h-5 w-5 mx-auto text-indigo-500 mb-1" />
                       <div className="font-bold text-lg">{stats.count}</div>
-                      <div className="text-xs text-white/60">{t('ครั้ง','attempts')}</div>
+                      <div className="text-sm text-white/60">{t('ครั้ง','attempts')}</div>
                     </div>
                     <div className="rounded-xl bg-white/10 p-3 text-center">
                       <Target className="h-5 w-5 mx-auto text-amber-500 mb-1" />
                       <div className="font-bold text-lg">{stats.avg}%</div>
-                      <div className="text-xs text-white/60">{t('เฉลี่ย','average')}</div>
+                      <div className="text-sm text-white/60">{t('เฉลี่ย','average')}</div>
                     </div>
                     <div className="rounded-xl bg-white/10 p-3 text-center">
                       <Trophy className="h-5 w-5 mx-auto text-green-500 mb-1" />
                       <div className="font-bold text-lg">{stats.best}%</div>
-                      <div className="text-xs text-white/60">{t('สูงสุด','best')}</div>
+                      <div className="text-sm text-white/60">{t('สูงสุด','best')}</div>
                     </div>
                   </div>
                 )}
@@ -123,7 +123,7 @@ export default function QuizHistoryPage() {
                       </span>
                       <div className="flex-1 min-w-0">
                         <div className="font-medium truncate">{r.quiz_title_th || r.quiz_title}</div>
-                        <div className="text-xs text-white/60">{r.score}/{r.max_score} · {formatTime(r.total_time || 0)} · {r.created_at ? formatDate(new Date(r.created_at), 'short') : ''}</div>
+                        <div className="text-sm text-white/60">{r.score}/{r.max_score} · {formatTime(r.total_time || 0)} · {r.created_at ? formatDate(new Date(r.created_at), 'short') : ''}</div>
                       </div>
                       <span className={`rounded-full px-2.5 py-1 text-sm font-bold ${pctColor(Number(r.percentage))}`}>{r.percentage}%</span>
                     </div>

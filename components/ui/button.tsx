@@ -13,6 +13,16 @@ const buttonVariants = cva(
           "bg-[var(--btn)] text-white hover:bg-[var(--btn-hover)] active:bg-[var(--btn-active)]",
         destructive:
           "bg-destructive text-white hover:bg-destructive/90 active:bg-destructive/80",
+        // yes / money in / attended
+        success:
+          "bg-green-600 text-white hover:bg-green-700 active:bg-green-800",
+        // framed, for the "no" and "yes" next to each other, or a quiet delete
+        "outline-danger":
+          "border border-red-200 bg-background text-red-600 hover:bg-red-50 active:bg-red-100 dark:border-red-900 dark:text-red-400 dark:hover:bg-red-950/40",
+        "outline-success":
+          "border border-green-200 bg-background text-green-700 hover:bg-green-50 active:bg-green-100 dark:border-green-900 dark:text-green-400 dark:hover:bg-green-950/40",
+        "ghost-danger":
+          "text-red-500 hover:bg-red-50 hover:text-red-600 active:bg-red-100 dark:text-red-400 dark:hover:bg-red-950/40",
         outline:
           "border bg-background hover:bg-accent hover:text-accent-foreground active:bg-accent/80",
         secondary:

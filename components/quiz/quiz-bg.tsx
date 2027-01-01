@@ -120,7 +120,7 @@ export function QuizBackground({ children, headerRight }: { children: ReactNode;
       <footer className="relative z-10 py-6 flex flex-col items-center gap-2">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/logo.svg" alt="CodeLab" className="h-5 brightness-0 invert opacity-90" />
-        <p className="text-white/70 text-xs">Powered &amp; licensed by CodeLab Thailand</p>
+        <p className="text-white/70 text-sm">Powered &amp; licensed by CodeLab Thailand</p>
       </footer>
     </div>
   );

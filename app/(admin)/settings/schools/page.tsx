@@ -115,7 +115,7 @@ export default function SchoolsSettingsPage() {
         iconColor="text-indigo-500"
         className="mb-0"
         description="ชื่อหลัก + ชื่ออังกฤษ / ตัวย่อ / ชื่อรอง (alias) — ใช้รองรับทั้งชื่อเต็มและชื่อย่อตอนค้นหา/เข้าทำ quiz"
-        action={<Button onClick={openCreate} className="bg-red-500 hover:bg-red-600"><Plus className="h-4 w-4 mr-2" />เพิ่มโรงเรียน</Button>}
+        action={<Button onClick={openCreate}><Plus className="h-4 w-4 mr-2" />เพิ่มโรงเรียน</Button>}
       />
 
       <Section>
@@ -150,7 +150,7 @@ export default function SchoolsSettingsPage() {
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setOpen(false)}>ยกเลิก</Button>
-            <Button onClick={save} disabled={saving} className="bg-red-500 hover:bg-red-600">บันทึก</Button>
+            <Button onClick={save} disabled={saving}>บันทึก</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

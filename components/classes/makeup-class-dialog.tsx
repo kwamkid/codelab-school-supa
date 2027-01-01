@@ -322,7 +322,6 @@ export default function MakeupClassDialog({
           <Button 
             onClick={handleSubmit}
             disabled={loading || checkingExisting || !formData.reason.trim()}
-            className="bg-blue-500 hover:bg-blue-600"
           >
             {loading ? (
               <>กำลังบันทึก...</>

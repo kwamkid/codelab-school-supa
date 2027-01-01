@@ -50,8 +50,6 @@ export default function SettingsLayout({ children }: { children: ReactNode }) {
             </Link>
             <Button
               onClick={() => router.back()}
-              variant="default"
-              className="bg-red-500 hover:bg-red-600"
             >
               กลับหน้าก่อนหน้า
             </Button>

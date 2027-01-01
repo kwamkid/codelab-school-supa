@@ -41,8 +41,8 @@ export function getNameInitials(name: string): string {
 
 export const PERSON_SIZES = {
   // name text never below text-sm (design rule); initials stay small to fit the circle
-  sm: { avatar: 'h-6 w-6', fallback: 'text-[10px]', text: 'text-sm' },
-  md: { avatar: 'h-8 w-8', fallback: 'text-xs', text: 'text-base' },
+  sm: { avatar: 'h-6 w-6', fallback: 'text-sm', text: 'text-sm' },
+  md: { avatar: 'h-8 w-8', fallback: 'text-sm', text: 'text-base' },
   lg: { avatar: 'h-10 w-10', fallback: 'text-sm', text: 'text-base' },
 }
 

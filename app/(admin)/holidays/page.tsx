@@ -434,9 +434,8 @@ export default function HolidaysPage() {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>ยกเลิก</AlertDialogCancel>
-            <AlertDialogAction 
+            <AlertDialogAction variant="destructive" 
               onClick={confirmDeleteAllHolidays}
-              className="bg-red-500 hover:bg-red-600"
             >
               ยืนยันลบทั้งหมด
             </AlertDialogAction>

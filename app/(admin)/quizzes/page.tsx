@@ -152,7 +152,7 @@ export default function QuizzesPage() {
               <Button variant="outline"><BarChart3 className="h-4 w-4 mr-2 text-indigo-500" />ดูคะแนน</Button>
             </Link>
             <Link href="/quizzes/new">
-              <Button className="bg-red-500 hover:bg-red-600"><Plus className="h-4 w-4 mr-2" />สร้างข้อสอบ</Button>
+              <Button><Plus className="h-4 w-4 mr-2" />สร้างข้อสอบ</Button>
             </Link>
           </>
         }

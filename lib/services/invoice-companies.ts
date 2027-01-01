@@ -22,6 +22,8 @@ interface InvoiceCompanyRow {
   current_invoice_month: string;
   current_credit_note_month: string;
   refund_note_prefix: string;
+  bill_prefix: string | null;
+  quotation_prefix: string | null;
   next_refund_note_number: number;
   current_refund_note_month: string;
   is_vat_registered: boolean;
@@ -40,6 +42,8 @@ function mapToCompany(row: InvoiceCompanyRow): InvoiceCompany {
     phone: row.phone || undefined,
     email: row.email || undefined,
     invoicePrefix: row.invoice_prefix,
+    billPrefix: row.bill_prefix || 'INV',
+    quotationPrefix: row.quotation_prefix || 'QT',
     nextInvoiceNumber: row.next_invoice_number,
     taxInvoicePrefix: row.tax_invoice_prefix || 'TAX',
     nextTaxInvoiceNumber: row.next_tax_invoice_number || 1,
@@ -94,6 +98,9 @@ export async function createInvoiceCompany(data: {
   invoicePrefix?: string;
   taxInvoicePrefix?: string;
   refundNotePrefix?: string;
+  creditNotePrefix?: string;
+  billPrefix?: string;
+  quotationPrefix?: string;
   isVatRegistered?: boolean;
 }): Promise<string> {
   const result = await adminMutation<{ id: string }[]>({
@@ -106,9 +113,12 @@ export async function createInvoiceCompany(data: {
       branch_label: data.branchLabel || 'สำนักงานใหญ่',
       phone: data.phone || null,
       email: data.email || null,
-      invoice_prefix: data.invoicePrefix || 'INV',
+      invoice_prefix: data.invoicePrefix || 'REC',
       tax_invoice_prefix: data.taxInvoicePrefix || 'TAX',
       refund_note_prefix: data.refundNotePrefix || 'RN',
+      credit_note_prefix: data.creditNotePrefix || 'CN',
+      bill_prefix: data.billPrefix || 'INV',
+      quotation_prefix: data.quotationPrefix || 'QT',
       is_vat_registered: data.isVatRegistered || false,
     },
     options: { select: 'id', single: true },
@@ -134,6 +144,9 @@ export async function updateInvoiceCompany(
   if (data.invoicePrefix !== undefined) updateData.invoice_prefix = data.invoicePrefix;
   if (data.taxInvoicePrefix !== undefined) updateData.tax_invoice_prefix = data.taxInvoicePrefix;
   if (data.refundNotePrefix !== undefined) updateData.refund_note_prefix = data.refundNotePrefix;
+  if (data.creditNotePrefix !== undefined) updateData.credit_note_prefix = data.creditNotePrefix;
+  if (data.billPrefix !== undefined) updateData.bill_prefix = data.billPrefix;
+  if (data.quotationPrefix !== undefined) updateData.quotation_prefix = data.quotationPrefix;
   if (data.isVatRegistered !== undefined) updateData.is_vat_registered = data.isVatRegistered;
   if (data.isActive !== undefined) updateData.is_active = data.isActive;
 

@@ -798,7 +798,7 @@ export function EventRegistrationForm({ eventId, submit }: EventRegistrationForm
           {/* STEP 1: Branch → Schedule */}
           <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-4 space-y-4">
             <h3 className="font-semibold text-gray-900 flex items-center gap-2">
-              <div className="w-6 h-6 rounded-full bg-orange-500 text-white text-xs font-bold flex items-center justify-center">1</div>
+              <div className="step-no">1</div>
               {tr('เลือกสาขาและรอบเวลา')}
             </h3>
 
@@ -871,7 +871,7 @@ export function EventRegistrationForm({ eventId, submit }: EventRegistrationForm
           <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-4 space-y-4">
             <div className="flex justify-between items-center">
               <h3 className="font-semibold text-gray-900 flex items-center gap-2">
-                <div className="w-6 h-6 rounded-full bg-orange-500 text-white text-xs font-bold flex items-center justify-center">2</div>
+                <div className="step-no">2</div>
                 {tr('ข้อมูลติดต่อ')}
               </h3>
               {lineProfile && parentData && (
@@ -963,7 +963,7 @@ export function EventRegistrationForm({ eventId, submit }: EventRegistrationForm
           {event.countingMethod === 'students' && (
             <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-4 space-y-4">
               <h3 className="font-semibold text-gray-900 flex items-center gap-2">
-                <div className="w-6 h-6 rounded-full bg-orange-500 text-white text-xs font-bold flex items-center justify-center">3</div>
+                <div className="step-no">3</div>
                 {tr('ข้อมูลนักเรียน')}
                 <Badge variant="secondary" className="ml-auto text-sm">{tr('{0} คน', studentForms.filter(s => s.selected).length)}</Badge>
               </h3>
@@ -1079,7 +1079,7 @@ export function EventRegistrationForm({ eventId, submit }: EventRegistrationForm
           {event.countingMethod === 'parents' && (
             <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-4 space-y-4">
               <h3 className="font-semibold text-gray-900 flex items-center gap-2">
-                <div className="w-6 h-6 rounded-full bg-orange-500 text-white text-xs font-bold flex items-center justify-center">3</div>
+                <div className="step-no">3</div>
                 {tr('ผู้ร่วมงานเพิ่มเติม')}
                 <Badge variant="secondary" className="ml-auto text-sm">{tr('{0} คน', parentForms.filter(p => p.name && p.phone).length)}</Badge>
               </h3>
@@ -1127,7 +1127,7 @@ export function EventRegistrationForm({ eventId, submit }: EventRegistrationForm
           {/* Additional Info */}
           <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-4 space-y-4">
             <h3 className="font-semibold text-gray-900 flex items-center gap-2">
-              <div className="w-6 h-6 rounded-full bg-gray-400 text-white text-xs font-bold flex items-center justify-center">{event.countingMethod === 'registrations' ? 3 : 4}</div>
+              <div className="step-no opacity-60">{event.countingMethod === 'registrations' ? 3 : 4}</div>
               {tr('ข้อมูลเพิ่มเติม')}
             </h3>
 
@@ -1206,8 +1206,7 @@ export function EventRegistrationForm({ eventId, submit }: EventRegistrationForm
 
       {/* Fixed Submit Bar */}
       <div className="fixed bottom-0 left-0 right-0 bg-white/95 backdrop-blur-sm p-4 border-t border-gray-200 shadow-[0_-4px_20px_rgba(0,0,0,0.08)] z-20">
-        <Button
-          className="w-full bg-red-500 hover:bg-red-600 text-white shadow-lg shadow-red-200 rounded-xl h-12 text-base font-semibold"
+        <Button className="w-full shadow-lg shadow-red-200 rounded-xl h-12 text-base font-semibold"
           onClick={handleSubmit}
           disabled={submitting || !agreeTerms}
         >

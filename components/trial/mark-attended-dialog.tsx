@@ -173,10 +173,9 @@ export function MarkAttendedDialog({
 
         <AlertDialogFooter>
           <AlertDialogCancel disabled={submitting}>ยกเลิก</AlertDialogCancel>
-          <Button
+          <Button variant="success"
             onClick={handleConfirm}
             disabled={submitting || selectedSessionIds.size === 0 || loading}
-            className="bg-green-600 hover:bg-green-700 text-white"
           >
             {submitting ? (
               <>

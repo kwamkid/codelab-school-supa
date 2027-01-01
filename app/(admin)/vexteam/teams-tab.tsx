@@ -5,6 +5,7 @@
 
 import { useEffect, useState, useCallback, useMemo } from 'react'
 import Link from 'next/link'
+import { LevelFilter } from '@/components/vex/vex-filters'
 import { authFetch } from '@/lib/auth-fetch'
 import { toast } from 'sonner'
 import { Card, CardContent } from '@/components/ui/card'
@@ -244,34 +245,7 @@ export function TeamsTab() {
         <EmptyState icon={Users} title={`ยังไม่มีทีมในซีซั่น ${season}`} description="ซีซั่นใหม่ = สร้างทีมใหม่ (ใช้เลขทีมเดิมได้)" />
       ) : (
         <>
-          <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={() => setLevelFilter('all')}
-              className={cn(
-                'px-3 py-1.5 rounded-md border text-sm font-medium transition',
-                levelFilter === 'all'
-                  ? 'border-primary bg-primary/5 text-primary'
-                  : 'border-input text-gray-600 hover:bg-gray-50'
-              )}
-            >
-              ทั้งหมด ({branchTeams.length})
-            </button>
-            {LEVELS.filter((lv) => (countByLevel.get(lv) || 0) > 0).map((lv) => (
-              <button
-                key={lv}
-                type="button"
-                onClick={() => setLevelFilter(lv)}
-                className={cn(
-                  'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border text-sm font-medium transition',
-                  levelFilter === lv ? 'border-primary bg-primary/5' : 'border-input bg-white hover:bg-gray-50'
-                )}
-              >
-                <LevelBadge level={lv} logoHeight={18} className="border-0 bg-transparent px-0 py-0" />
-                <span className="text-gray-600">({countByLevel.get(lv) || 0})</span>
-              </button>
-            ))}
-          </div>
+          <LevelFilter levels={LEVELS.filter((lv) => (countByLevel.get(lv) || 0) > 0)} value={levelFilter} onChange={setLevelFilter} allLabel={`ทั้งหมด (${branchTeams.length})`} counts={countByLevel} />
 
           {filtered.length === 0 ? (
             <EmptyState icon={Users} title="ไม่พบทีม" description="ลองเปลี่ยนคำค้นหาหรือระดับ" />
@@ -441,7 +415,7 @@ export function TeamsTab() {
                       )}
                     </div>
                     {t.kids.some((k) => !k.hasLine) && (
-                      <p className="text-[11px] text-amber-600">
+                      <p className="text-sm text-amber-600">
                         <MessageCircle className="h-3 w-3 inline mr-0.5" />
                         มีนักเรียนที่ผู้ปกครองยังไม่เชื่อม LINE — แจ้งให้เชื่อมเพื่อรับการแจ้งเตือน
                       </p>
@@ -485,13 +459,12 @@ export function TeamsTab() {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel disabled={busy}>ยกเลิก</AlertDialogCancel>
-            <AlertDialogAction
+            <AlertDialogAction variant="destructive"
               onClick={(e) => {
                 e.preventDefault()
                 doDeleteTeam()
               }}
               disabled={busy}
-              className="bg-red-600 hover:bg-red-700"
             >
               {busy ? 'กำลังลบ...' : 'ลบทีม'}
             </AlertDialogAction>
@@ -510,13 +483,12 @@ export function TeamsTab() {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel disabled={busy}>ยกเลิก</AlertDialogCancel>
-            <AlertDialogAction
+            <AlertDialogAction variant="destructive"
               onClick={(e) => {
                 e.preventDefault()
                 doRemoveKid()
               }}
               disabled={busy}
-              className="bg-red-600 hover:bg-red-700"
             >
               {busy ? 'กำลังลบ...' : 'ลบออกจากทีม'}
             </AlertDialogAction>

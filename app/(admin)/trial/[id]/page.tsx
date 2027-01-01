@@ -479,7 +479,7 @@ export default function TrialBookingDetailPage() {
               </Button>
             )}
             {booking.status === 'completed' && (
-              <Button asChild className="bg-emerald-600 hover:bg-emerald-700 max-lg:hidden">
+              <Button variant="success" asChild className="max-lg:hidden">
                 <Link href={`/enrollments/new?from=trial&bookingId=${booking.id}`}>
                   <UserPlus className="h-4 w-4" />
                   ลงทะเบียนเรียน
@@ -492,10 +492,8 @@ export default function TrialBookingDetailPage() {
               </Button>
             )}
             {(booking.status === 'new' || booking.status === 'contacted' || booking.status === 'scheduled') && (
-              <Button
+              <Button variant="outline-danger"
                 onClick={() => setCancelDialogOpen(true)}
-                variant="outline"
-                className="text-red-600 hover:text-red-700 hover:bg-red-50 border-red-200"
               >
                 <XCircle className="h-4 w-4" />
                 ยกเลิก
@@ -604,10 +602,10 @@ export default function TrialBookingDetailPage() {
                     {isSuperAdmin && booking.students.length > 1 && (
                       <Tooltip label="ลบนักเรียนออกจากการจอง">
                         <Button
-                          variant="ghost"
+                          variant="ghost-danger"
                           size="icon"
                           aria-label="ลบนักเรียน"
-                          className="text-red-500 hover:text-red-700 hover:bg-red-50"
+                          
                           onClick={() => setDeleteStudentIndex(studentIdx)}
                         >
                           <Trash2 className="h-4 w-4" />
@@ -770,18 +768,14 @@ export default function TrialBookingDetailPage() {
                           </div>
                           {!session.converted && session.status === 'scheduled' && isPast && (
                             <div className="flex gap-2">
-                              <Button
-                                variant="outline"
-                                className="bg-green-50 hover:bg-green-100 text-green-700 border-green-300"
+                              <Button variant="outline-success"
                                 disabled={savingSessionId === session.id}
                                 onClick={() => markSession(session, 'attended')}
                               >
                                 {savingSessionId === session.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle className="h-4 w-4" />}
                                 มาเรียน
                               </Button>
-                              <Button
-                                variant="outline"
-                                className="bg-red-50 hover:bg-red-100 text-red-700 border-red-300"
+                              <Button variant="outline-danger"
                                 disabled={savingSessionId === session.id}
                                 onClick={() => markSession(session, 'absent')}
                               >
@@ -920,8 +914,7 @@ export default function TrialBookingDetailPage() {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>ยกเลิก</AlertDialogCancel>
-            <AlertDialogAction
-              className="bg-red-500 hover:bg-red-600"
+            <AlertDialogAction variant="destructive"
               onClick={async () => {
                 if (!cancelSessionId) return;
                 try {
@@ -952,8 +945,7 @@ export default function TrialBookingDetailPage() {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>ยกเลิก</AlertDialogCancel>
-            <AlertDialogAction
-              className="bg-red-500 hover:bg-red-600"
+            <AlertDialogAction variant="destructive"
               onClick={handleDeleteStudent}
             >
               ยืนยันลบ

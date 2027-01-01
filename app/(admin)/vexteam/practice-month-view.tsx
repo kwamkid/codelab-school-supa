@@ -152,29 +152,27 @@ export function PracticeMonthView({
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <button
-          type="button"
+        <Button
           onClick={() => setCurrentDate(subMonths(currentDate, 1))}
-          className="h-9 w-9 inline-flex items-center justify-center rounded-md border bg-white text-gray-600 hover:bg-gray-50 dark:hover:bg-gray-800"
+          variant="outline" size="icon"
           aria-label="เดือนก่อนหน้า"
         >
           <ChevronLeft className="h-5 w-5" />
-        </button>
+        </Button>
         <div className="font-bold text-lg">{format(currentDate, 'MMMM yyyy', { locale: th })}</div>
-        <button
-          type="button"
+        <Button
           onClick={() => setCurrentDate(addMonths(currentDate, 1))}
-          className="h-9 w-9 inline-flex items-center justify-center rounded-md border bg-white text-gray-600 hover:bg-gray-50 dark:hover:bg-gray-800"
+          variant="outline" size="icon"
           aria-label="เดือนถัดไป"
         >
           <ChevronRight className="h-5 w-5" />
-        </button>
+        </Button>
       </div>
 
       <div className="bg-white rounded-xl border overflow-hidden">
         <div className="grid grid-cols-7 bg-gray-50">
           {WEEKDAYS.map((w, i) => (
-            <div key={w} className={cn('p-2 text-center text-xs font-semibold', i >= 5 ? 'text-primary' : 'text-gray-500')}>
+            <div key={w} className={cn('cal-weekday', i >= 5 && 'text-primary')}>
               {w}
             </div>
           ))}
@@ -205,7 +203,7 @@ export function PracticeMonthView({
                 <div className="flex items-center justify-between">
                   <span
                     className={cn(
-                      'text-xs font-medium w-6 h-6 flex items-center justify-center rounded-full',
+                      'cal-day-no',
                       !inMonth && 'text-gray-300 dark:text-gray-600',
                       isToday && 'bg-primary text-white'
                     )}
@@ -236,7 +234,7 @@ export function PracticeMonthView({
                           <NamesPopover
                             key={g.key}
                             triggerClassName={cn(
-                              'text-[10px] leading-tight px-1 py-0.5 rounded border cursor-pointer',
+                              'text-sm leading-tight px-1 py-0.5 rounded border cursor-pointer',
                               STATUS_META[g.status].chip
                             )}
                             trigger={
@@ -266,7 +264,7 @@ export function PracticeMonthView({
                         ))}
                         {hiddenKids > 0 && (
                           <NamesPopover
-                            triggerClassName="w-full text-[10px] text-gray-400 hover:text-gray-600 text-center cursor-pointer"
+                            triggerClassName="w-full text-sm text-gray-400 hover:text-gray-600 text-center cursor-pointer"
                             trigger={<>+{hiddenKids}</>}
                             content={
                               <>
@@ -291,7 +289,7 @@ export function PracticeMonthView({
                       <NamesPopover
                         key={p.id}
                         triggerClassName={cn(
-                          'text-[10px] leading-tight px-1 py-0.5 rounded border truncate cursor-pointer',
+                          'text-sm leading-tight px-1 py-0.5 rounded border truncate cursor-pointer',
                           STATUS_META[p.status].chip
                         )}
                         trigger={<>{p.kidNickname || '-'}</>}
@@ -305,7 +303,7 @@ export function PracticeMonthView({
                     ))}
                     {items.length > 3 && (
                       <NamesPopover
-                        triggerClassName="w-full text-[10px] text-gray-400 hover:text-gray-600 text-center cursor-pointer"
+                        triggerClassName="w-full text-sm text-gray-400 hover:text-gray-600 text-center cursor-pointer"
                         trigger={<>+{items.length - 3}</>}
                         content={
                           <>
@@ -328,9 +326,9 @@ export function PracticeMonthView({
       </div>
 
       {/* Legend */}
-      <div className="flex items-center gap-4 text-xs text-gray-500 px-1">
+      <div className="legend-row px-1">
         {(['proposed', 'approved', 'rejected'] as PracticeStatus[]).map((s) => (
-          <span key={s} className="flex items-center gap-1">
+          <span key={s} className="legend-item">
             <span className={cn('h-2.5 w-2.5 rounded-full', STATUS_META[s].dot)} />
             {STATUS_META[s].label}
           </span>
@@ -356,26 +354,23 @@ export function PracticeMonthView({
               {/* Approve/reject inline when still pending; else show the status */}
               {onReview && p.status === 'proposed' ? (
                 <div className="flex items-center gap-2 shrink-0">
-                  <Button
+                  <Button variant="success"
                     size="sm"
                     onClick={() => onReview(p.id, 'approved')}
-                    disabled={busyId === p.id}
-                    className="gap-1 bg-green-600 hover:bg-green-700 h-8"
+                    disabled={busyId === p.id} className="gap-1 h-8"
                   >
                     <Check className="h-4 w-4" /> อนุมัติ
                   </Button>
-                  <Button
+                  <Button variant="outline-danger"
                     size="sm"
-                    variant="outline"
                     onClick={() => onReview(p.id, 'rejected')}
-                    disabled={busyId === p.id}
-                    className="gap-1 text-red-600 border-red-200 hover:bg-red-50 h-8"
+                    disabled={busyId === p.id} className="gap-1 h-8"
                   >
                     <X className="h-4 w-4" /> ปฏิเสธ
                   </Button>
                 </div>
               ) : (
-                <span className={cn('text-xs px-2 py-0.5 rounded-full', STATUS_META[p.status].chip)}>
+                <span className={cn('pill', STATUS_META[p.status].chip)}>
                   {STATUS_META[p.status].label}
                 </span>
               )}

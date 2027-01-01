@@ -484,7 +484,7 @@ export function AttendanceChecker({
                     <button
                       type="button"
                       onClick={() => handleRemovePhoto(student.studentId, url)}
-                      className="press-flat absolute -right-2 -top-2 rounded-full bg-red-500 p-1 text-white shadow"
+                      className="corner-x"
                       aria-label="ลบรูป"
                     >
                       <X className="h-3.5 w-3.5" />
@@ -502,7 +502,7 @@ export function AttendanceChecker({
                     <button
                       type="button"
                       onClick={() => handleRemovePending(student.studentId, p.id)}
-                      className="press-flat absolute -right-2 -top-2 rounded-full bg-red-500 p-1 text-white shadow"
+                      className="corner-x"
                       aria-label="ลบรูป"
                     >
                       <X className="h-3.5 w-3.5" />
@@ -667,10 +667,8 @@ export function AttendanceChecker({
                 <CheckCheck className="h-4 w-4" /> มาทั้งหมด
               </Button>
               <Tooltip label="ยกเลิกคาบนี้ทั้งคลาส แล้วเลื่อนคาบที่เหลือออกไป">
-                <Button
-                  variant="outline"
+                <Button variant="outline"
                   onClick={() => setShiftOpen(true)}
-                  className="border-amber-300 text-amber-700 hover:bg-amber-50 dark:border-amber-800 dark:text-amber-300 dark:hover:bg-amber-950/40"
                 >
                   <CalendarClock className="h-4 w-4" /> ลายกคลาส
                 </Button>
@@ -766,7 +764,6 @@ export function AttendanceChecker({
             <AlertDialogAction
               onClick={(e) => { e.preventDefault(); handleShiftClass(); }}
               disabled={shifting}
-              className="bg-amber-600 hover:bg-amber-700"
             >
               {shifting ? (
                 <><Loader2 className="h-4 w-4 animate-spin" />กำลังเลื่อน...</>

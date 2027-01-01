@@ -112,6 +112,7 @@ Limits: leave only up to the day before · the 3D builder is for children in a V
 - Quotations `/billing/quotations`: create, edit, print, mark accepted or rejected, turn into a bill in one press.
 - "New" button on tax invoice, receipt and deposit pages: takes the money and issues the paper at once. Credit and refund notes are made from an existing paper only.
 - The issuing company is chosen on every form; staff see the companies of the branches they have rights to.
+- Company settings: the letters in front of each paper number (quotation, bill, receipt, tax invoice, credit note, refund note) can be changed per company; papers already issued keep their number (2027-01-01).
 - Deposits get their own paper (deposit receipt, with tax invoice when VAT applies).
 - Competition trips: a confirmed slip issues the family's receipt; the trip page and `/billing/payouts` record transfers to organisers and hotels abroad (currency, rate, fee, proof file) and what is left of the trip money.
 - Refunds and cancelling (2027-01-01): one dialog for bills, courses and trips: all, half or any amount, with or without closing the bill/course/trip. Money taken with a tax invoice gets a credit note (VAT returned), money taken with a receipt gets a refund note. A refund entered by mistake can be undone; more than was received is refused.

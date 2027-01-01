@@ -65,7 +65,7 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
             <AlertDialogCancel onClick={() => close(false)}>{opts?.cancelText ?? tr('ยกเลิก')}</AlertDialogCancel>
             <AlertDialogAction
               onClick={() => close(true)}
-              className={cn(opts?.destructive && 'bg-red-600 hover:bg-red-700')}
+              variant={opts?.destructive ? 'destructive' : 'default'}
             >
               {opts?.confirmText ?? tr('ยืนยัน')}
             </AlertDialogAction>

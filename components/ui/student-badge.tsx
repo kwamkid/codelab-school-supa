@@ -65,7 +65,7 @@ export function studentColor(name: string): string {
 }
 
 const SIZES = {
-  sm: 'px-2.5 py-0.5 text-xs',
+  sm: 'px-2.5 py-0.5 text-sm',
   md: 'px-3 py-1 text-sm',
   lg: 'px-4 py-2 text-base',
 } as const

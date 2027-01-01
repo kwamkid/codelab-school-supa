@@ -6,6 +6,7 @@
 
 import { Fragment, Suspense, useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
+import { ProgramFilter } from '@/components/vex/vex-filters'
 import { authFetch } from '@/lib/auth-fetch'
 import { toast } from 'sonner'
 import { PageHeader } from '@/components/ui/page-header'
@@ -19,7 +20,7 @@ import { SearchInput } from '@/components/ui/search-input'
 import { LevelBadge } from '@/components/vex/level-badge'
 import { useBranch } from '@/contexts/BranchContext'
 import { useAuth } from '@/hooks/useAuth'
-import { LEVEL_LABELS, LEVEL_META, LEVELS, PROGRAM_LOGO, type Level, type Program } from '@/lib/vex/types'
+import { LEVEL_LABELS, LEVEL_META, LEVELS, type Level, type Program } from '@/lib/vex/types'
 import { thaiDateRange, localTodayStr } from '@/lib/vex/event-timeline'
 import { cn } from '@/lib/utils'
 import { Check, ClipboardList, Download, Globe, X } from 'lucide-react'
@@ -294,38 +295,7 @@ function RosterContent() {
       {/* Filters */}
       <div className="flex flex-col lg:flex-row lg:items-center gap-3 mb-4">
         <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setProgramFilter('all')}
-            className={cn(
-              'px-3 py-2 rounded-md border text-sm font-medium transition',
-              programFilter === 'all'
-                ? 'border-primary bg-primary/5 text-primary'
-                : 'border-input text-gray-600 hover:bg-gray-50'
-            )}
-          >
-            ทั้งหมด
-          </button>
-          {(['iq', 'v5'] as Program[]).map((prog) => (
-            <button
-              key={prog}
-              type="button"
-              onClick={() => setProgramFilter(prog)}
-              className={cn(
-                'inline-flex items-center rounded-md border px-3 py-1.5 transition',
-                programFilter === prog ? 'border-primary bg-primary/5' : 'border-input bg-white hover:bg-gray-50'
-              )}
-              aria-label={prog === 'iq' ? 'VEX IQ' : 'VEX V5'}
-            >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={PROGRAM_LOGO[prog]}
-                alt={prog === 'iq' ? 'VEX IQ' : 'VEX V5'}
-                style={{ height: 28, width: 'auto' }}
-                className="object-contain"
-              />
-            </button>
-          ))}
+          <ProgramFilter value={programFilter} onChange={setProgramFilter} />
         </div>
 
         <div className="flex flex-col sm:flex-row sm:items-center gap-3">
@@ -427,14 +397,14 @@ function RosterContent() {
         />
       ) : (
         <div className="rounded-lg border overflow-x-auto">
-          <table className="w-full text-sm border-collapse">
+          <table className="grid-table">
             <thead>
               <tr className="bg-gray-50">
-                <th className="sticky left-0 z-10 bg-gray-50 text-left font-medium text-gray-600 px-3 py-2 min-w-[180px] border-b">
+                <th className="min-w-[180px] text-left">
                   ทีม / นักเรียน
                 </th>
                 {visibleEvents.map((ev) => (
-                  <th key={ev.id} className="px-2 py-2 text-center align-bottom min-w-[110px] max-w-[150px] border-b border-l">
+                  <th key={ev.id} className="min-w-[110px] max-w-[150px]">
                     <div className="font-semibold text-gray-800 leading-tight whitespace-normal">{ev.name}</div>
                     <div className="text-sm font-normal text-gray-500 mt-0.5">
                       {thaiDateRange(ev.dateStart, ev.dateEnd) || 'ยังไม่กำหนดวัน'}
@@ -446,8 +416,8 @@ function RosterContent() {
             <tbody>
               {visibleTeams.map((t) => (
                 <Fragment key={t.teamId}>
-                  <tr className="bg-gray-50/70 border-t">
-                    <td className="sticky left-0 z-10 bg-gray-50 px-3 py-1.5">
+                  <tr className="bg-muted">
+                    <td>
                       <span className="inline-flex items-center gap-2">
                         <LevelBadge level={t.level} logoHeight={16} className="border-0 bg-transparent px-0 py-0" />
                         <span className="font-semibold">{t.teamNumber}</span>
@@ -460,7 +430,7 @@ function RosterContent() {
                         ? t.kids.filter((k) => rsvpMap.get(`${k.id}:${ev.id}`)?.status === 'go').length
                         : 0
                       return (
-                        <td key={ev.id} className="px-2 py-1.5 text-center border-l">
+                        <td key={ev.id} className="text-center">
                           {applicable ? (
                             <span className={cn('text-sm font-medium', go > 0 ? 'text-green-700' : 'text-gray-400')}>
                               ไป {go}/{t.kids.length}
@@ -473,10 +443,10 @@ function RosterContent() {
                     })}
                   </tr>
                   {t.kids.map((k) => (
-                    <tr key={k.id} className="border-t hover:bg-gray-50/50">
-                      <td className="sticky left-0 z-10 bg-white px-3 py-1.5 pl-9">{k.nickname}</td>
+                    <tr key={k.id} className="hover:bg-muted/50">
+                      <td className="bg-card pl-9">{k.nickname}</td>
                       {visibleEvents.map((ev) => (
-                        <td key={ev.id} className="px-2 py-1.5 text-center border-l">
+                        <td key={ev.id} className="text-center">
                           {statusCell(k.id, ev, ev.levels.includes(t.level))}
                         </td>
                       ))}
@@ -486,12 +456,12 @@ function RosterContent() {
               ))}
             </tbody>
             <tfoot>
-              <tr className="bg-gray-50 border-t">
-                <td className="sticky left-0 z-10 bg-gray-50 px-3 py-2 font-medium text-gray-600">รวมไป</td>
+              <tr className="bg-muted">
+                <td className="font-medium">รวมไป</td>
                 {visibleEvents.map((ev) => {
                   const c = columnCounts.get(ev.id) || { go: 0, no: 0, pend: 0 }
                   return (
-                    <td key={ev.id} className="px-2 py-2 text-center border-l">
+                    <td key={ev.id} className="text-center">
                       <span className={cn('font-semibold', c.go > 0 ? 'text-green-700' : 'text-gray-400')}>
                         {c.go}
                       </span>

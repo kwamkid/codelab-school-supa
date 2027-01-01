@@ -422,11 +422,9 @@ export default function GeneralSettingsComponent() {
                   ⚠️ ผู้ดูแลทุกคนจะต้องใช้รหัสผ่านนี้ในการเข้าสู่ระบบ
                 </span>
               </p>
-              <Button
-                variant="outline"
+              <Button variant="outline"
                 onClick={handleResetAllPasswords}
-                disabled={resettingPasswords}
-                className="w-full sm:w-auto border-yellow-300 hover:bg-yellow-50"
+                disabled={resettingPasswords} className="w-full sm:w-auto"
               >
                 {resettingPasswords ? (
                   <>
@@ -471,7 +469,6 @@ export default function GeneralSettingsComponent() {
         <Button 
           onClick={handleSave}
           disabled={saving}
-          className="bg-red-500 hover:bg-red-600"
         >
           {saving ? (
             <>

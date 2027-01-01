@@ -83,12 +83,12 @@ export function Pagination({
         {/* Row 1: Page size selector */}
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <span className="text-xs text-gray-600">แสดง</span>
+            <span className="text-sm text-gray-600">แสดง</span>
             <Select
               value={pageSize.toString()}
               onValueChange={(value) => onPageSizeChange(Number(value))}
             >
-              <SelectTrigger className="w-16 h-8 text-xs">
+              <SelectTrigger className="w-16 h-8 text-sm">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -100,7 +100,7 @@ export function Pagination({
               </SelectContent>
             </Select>
           </div>
-          <span className="text-xs text-gray-600">
+          <span className="text-sm text-gray-600">
             {startItem}-{endItem} / {totalItems}
           </span>
         </div>
@@ -136,7 +136,7 @@ export function Pagination({
                 variant={currentPage === pageNum ? 'default' : 'outline'}
                 size="sm"
                 onClick={() => onPageChange(pageNum)}
-                className="h-8 w-8 text-xs"
+                className="h-8 w-8 text-sm"
               >
                 {pageNum}
               </Button>

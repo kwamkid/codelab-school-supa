@@ -366,8 +366,7 @@ export default function EnrollmentDetailPage() {
           <>
             {canAddPayment && (
               <PermissionGuard requiredRole={['super_admin', 'branch_admin']}>
-                <Button
-                  className="bg-green-600 hover:bg-green-700 max-lg:hidden"
+                <Button variant="success" className="max-lg:hidden"
                   onClick={() => setShowAddPaymentDialog(true)}
                 >
                   <CreditCard className="h-4 w-4" />
@@ -502,9 +501,8 @@ export default function EnrollmentDetailPage() {
                       </AlertDialogHeader>
                       <AlertDialogFooter>
                         <AlertDialogCancel>ยกเลิก</AlertDialogCancel>
-                        <AlertDialogAction
+                        <AlertDialogAction variant="destructive"
                           onClick={handleDeleteEnrollment}
-                          className="bg-red-500 hover:bg-red-600"
                           disabled={deleting}
                         >
                           {deleting ? (
@@ -805,9 +803,7 @@ export default function EnrollmentDetailPage() {
                         })()}
                       </p>
                       {canRequestTax && (
-                        <Button
-                          variant="outline"
-                          className="text-blue-600 border-blue-300 hover:bg-blue-50"
+                        <Button variant="outline"
                           onClick={() => {
                             setSelectedInvoiceForTax(inv);
                             setShowRequestTaxInvoiceDialog(true);
@@ -913,9 +909,7 @@ export default function EnrollmentDetailPage() {
                   <div className="space-y-2">
                     {/* VAT: ออกใบลดหนี้ */}
                     {invoices.some((d: any) => d.documentType === 'tax-invoice' || d.documentType === 'tax-invoice-receipt') && (
-                      <Button
-                        variant="outline"
-                        className="w-full text-red-600 border-red-300 hover:bg-red-50"
+                      <Button variant="outline-danger" className="w-full"
                         onClick={() => setShowIssueCNDialog(true)}
                       >
                         <Printer className="h-4 w-4" />
@@ -924,9 +918,7 @@ export default function EnrollmentDetailPage() {
                     )}
                     {/* Non-VAT: ออกใบบันทึกคืนเงิน */}
                     {invoices.some((d: any) => d.documentType === 'receipt') && (
-                      <Button
-                        variant="outline"
-                        className="w-full text-orange-600 border-orange-300 hover:bg-orange-50"
+                      <Button variant="outline" className="w-full"
                         onClick={() => setShowIssueRNDialog(true)}
                       >
                         <Printer className="h-4 w-4" />

@@ -42,7 +42,7 @@ export function TeamHeader({ title, teamLabel, parentName }: TeamHeaderProps) {
         {(teamLabel || parentName) && (
           <div className="mt-2">
             {teamLabel && <p className="text-white/90 text-sm font-medium">{teamLabel}</p>}
-            {parentName && <p className="text-white/75 text-xs mt-0.5">ผู้ปกครอง: {parentName}</p>}
+            {parentName && <p className="text-white/75 text-sm mt-0.5">ผู้ปกครอง: {parentName}</p>}
           </div>
         )}
       </div>

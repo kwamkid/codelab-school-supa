@@ -196,7 +196,7 @@ export function QuickReplyDialog({ open, onClose, resolveText = (t) => t, onSend
                             onClick={(e) => { e.stopPropagation(); setEditingReply(reply); setMode('form'); }}>
                             <Pencil className="h-4 w-4" />
                           </Button></Tooltip>
-                          <Tooltip label="ลบ"><Button size="icon" variant="ghost" className="text-gray-400 hover:text-red-500 hover:bg-red-50"
+                          <Tooltip label="ลบ"><Button size="icon" variant="ghost-danger"
                             onClick={(e) => handleDelete(reply, e)}>
                             <Trash2 className="h-4 w-4" />
                           </Button></Tooltip>
@@ -396,7 +396,7 @@ function QuickReplyForm({
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={img.url} alt="" className="w-16 h-16 rounded-lg object-cover border" />
                 <button type="button" aria-label="เอาออก" onClick={() => removeImage(i)}
-                  className="absolute -top-1.5 -right-1.5 bg-red-500 text-white rounded-full w-6 h-6 flex items-center justify-center shadow">
+                  className="corner-x">
                   <X className="h-3.5 w-3.5" />
                 </button>
               </div>

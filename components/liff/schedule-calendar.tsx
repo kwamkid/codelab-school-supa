@@ -735,10 +735,9 @@ export default function ScheduleCalendar({
           </div>
           <AlertDialogFooter>
             <AlertDialogCancel disabled={isSubmitting}>ยกเลิก</AlertDialogCancel>
-            <AlertDialogAction 
+            <AlertDialogAction variant="destructive" 
               onClick={submitLeaveRequest}
               disabled={isSubmitting}
-              className="bg-destructive hover:bg-destructive/90"
             >
               {isSubmitting ? 'กำลังบันทึก...' : 'ยืนยันการลา'}
             </AlertDialogAction>

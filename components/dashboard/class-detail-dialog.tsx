@@ -512,22 +512,18 @@ export default function ClassDetailDialog({
             {(isTrial || isMakeup) && (
               <>
                 <span className="text-sm text-gray-500 mr-1">เช็คชื่อ:</span>
-                <Button
+                <Button variant="outline-success"
                   size="sm"
-                  variant="outline"
                   disabled={savingAttendance}
                   onClick={() => markAttendance(true)}
-                  className="text-green-600 border-green-200 hover:bg-green-50 hover:text-green-700"
                 >
                   <Check className="h-4 w-4 mr-1" />
                   มาเรียน
                 </Button>
-                <Button
+                <Button variant="outline-danger"
                   size="sm"
-                  variant="outline"
                   disabled={savingAttendance}
                   onClick={() => markAttendance(false)}
-                  className="text-red-600 border-red-200 hover:bg-red-50 hover:text-red-700"
                 >
                   <X className="h-4 w-4 mr-1" />
                   ขาด

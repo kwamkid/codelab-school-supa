@@ -214,12 +214,12 @@ export default function StudentQuizPage() {
                   <Label className="text-white/80">{lang === 'en' ? 'Your school' : 'โรงเรียนของคุณ'}</Label>
                   <SchoolNameCombobox value={school} onChange={setSchool} placeholder={lang === 'en' ? 'Select school' : 'เลือกโรงเรียน'} className={GLASS_INPUT} />
                 </div>
-                <Button onClick={handleLogin} disabled={verifying} className="w-full h-12 bg-gradient-to-r from-[#ef443a] to-[#ff7a3c] hover:opacity-90 text-white">
+                <Button onClick={handleLogin} disabled={verifying} className="w-full h-12 quiz-btn">
                   {verifying && <Loader2 className="mr-2 h-5 w-5 animate-spin" />}
                   {lang === 'en' ? "Let's go!" : 'เริ่มกันเลย!'}
                 </Button>
                 {code && (
-                  <button type="button" onClick={() => { setCode(''); setSchool(''); forgetStudent(); }} className="block mx-auto text-xs text-white/60 hover:text-white">
+                  <button type="button" onClick={() => { setCode(''); setSchool(''); forgetStudent(); }} className="block mx-auto text-sm text-white/60 hover:text-white">
                     {lang === 'en' ? 'Not you? Clear' : 'ไม่ใช่ฉัน? ล้างข้อมูลที่จำไว้'}
                   </button>
                 )}
@@ -262,17 +262,17 @@ export default function StudentQuizPage() {
                         <button
                           key={n}
                           onClick={() => setChosenCount(n)}
-                          className={`px-4 py-2 rounded-full border-2 text-sm font-medium transition-colors ${eff === n ? 'border-[#ff7a3c] bg-white/15 text-white' : 'border-white/25 text-white/70 hover:border-white/40'}`}
+                          type="button" aria-pressed={eff === n} className="quiz-choice"
                         >
                           {n === pool ? (lang === 'en' ? `All (${pool})` : `ทั้งหมด (${pool})`) : `${n} ${lang === 'en' ? 'q' : 'ข้อ'}`}
                         </button>
                       ))}
                     </div>
-                    <p className="text-xs text-white/50">{lang === 'en' ? `~${formatTime(quizDurationSec(eff))} · randomly drawn` : `เวลา ~${formatTime(quizDurationSec(eff))} · สุ่มข้อให้`}</p>
+                    <p className="text-sm text-white/50">{lang === 'en' ? `~${formatTime(quizDurationSec(eff))} · randomly drawn` : `เวลา ~${formatTime(quizDurationSec(eff))} · สุ่มข้อให้`}</p>
                   </div>
                 );
               })()}
-              <Button onClick={startQuiz} className="w-full h-12 bg-gradient-to-r from-[#ef443a] to-[#ff7a3c] hover:opacity-90 text-white">{lang === 'en' ? 'Start quiz' : 'เริ่มทำข้อสอบ'}</Button>
+              <Button onClick={startQuiz} className="w-full h-12 quiz-btn">{lang === 'en' ? 'Start quiz' : 'เริ่มทำข้อสอบ'}</Button>
             </CardContent>
           )}
 
@@ -286,7 +286,7 @@ export default function StudentQuizPage() {
                 <span className="text-white/60">{lang === 'en' ? 'Question' : 'ข้อ'} {idx + 1}/{total}</span>
                 <span className={`flex items-center gap-1 font-mono font-bold ${timerColor(remaining)}`}><Clock className="h-4 w-4" /> {formatTime(remaining)}</span>
               </div>
-              <div className="h-2 bg-white/15 rounded-full overflow-hidden"><div className="h-full bg-[#ff7a3c] transition-[width]" style={{ width: `${(idx / total) * 100}%` }} /></div>
+              <div className="h-2 bg-white/15 rounded-full overflow-hidden"><div className="quiz-bar h-full transition-[width]" style={{ width: `${(idx / total) * 100}%` }} /></div>
 
               <p className="text-lg font-semibold">{qText(current, lang)}</p>
               {current.image_url && (
@@ -303,7 +303,7 @@ export default function StudentQuizPage() {
                     if (origIdx === revealed.correctAnswer) cls = 'border-green-400 bg-green-500/20';
                     else if (selected) cls = 'border-red-400 bg-red-500/20';
                     else cls = 'border-white/15 opacity-50';
-                  } else if (selected) cls = 'border-[#ff7a3c] bg-white/15 font-medium';
+                  } else if (selected) cls = 'quiz-picked font-medium';
                   return (
                     <button key={origIdx} onClick={() => selectAnswer(origIdx)} disabled={!!revealed}
                       className={`w-full text-left rounded-lg border-2 px-4 py-3 transition-colors flex items-center ${cls}`}>
@@ -323,11 +323,11 @@ export default function StudentQuizPage() {
               )}
 
               {!revealed ? (
-                <Button onClick={submitAnswer} disabled={answers[current.id] === undefined || checking} className="w-full h-12 bg-gradient-to-r from-[#ef443a] to-[#ff7a3c] hover:opacity-90 text-white">
+                <Button onClick={submitAnswer} disabled={answers[current.id] === undefined || checking} className="w-full h-12 quiz-btn">
                   {checking && <Loader2 className="mr-2 h-5 w-5 animate-spin" />}{lang === 'en' ? 'Submit' : 'ส่งคำตอบ'}
                 </Button>
               ) : (
-                <Button onClick={goNext} className="w-full h-12 bg-gradient-to-r from-[#ef443a] to-[#ff7a3c] hover:opacity-90 text-white">
+                <Button onClick={goNext} className="w-full h-12 quiz-btn">
                   {idx < total - 1 ? (lang === 'en' ? 'Next' : 'ข้อถัดไป') : (lang === 'en' ? 'Finish' : 'ดูผลคะแนน')}
                 </Button>
               )}
@@ -342,9 +342,9 @@ export default function StudentQuizPage() {
               <p className="text-2xl font-bold">{grade.label}</p>
               <div><div className="text-5xl font-bold">{result.percentage}%</div><div className="text-white/60">{lang === 'en' ? 'Grade' : 'เกรด'} {grade.grade}</div></div>
               <div className="grid grid-cols-3 gap-3 text-center">
-                <div className="rounded-lg bg-white/10 p-3"><Trophy className="h-5 w-5 mx-auto text-yellow-400 mb-1" /><div className="font-bold">{result.score}/{result.maxScore}</div><div className="text-xs text-white/60">{lang === 'en' ? 'Score' : 'คะแนน'}</div></div>
-                <div className="rounded-lg bg-white/10 p-3"><CheckCircle2 className="h-5 w-5 mx-auto text-green-400 mb-1" /><div className="font-bold">{result.gradedAnswers.filter((a: any) => a.isCorrect).length}/{total}</div><div className="text-xs text-white/60">{lang === 'en' ? 'Correct' : 'ข้อถูก'}</div></div>
-                <div className="rounded-lg bg-white/10 p-3"><Clock className="h-5 w-5 mx-auto text-sky-400 mb-1" /><div className="font-bold">{answeredCount}/{total}</div><div className="text-xs text-white/60">{lang === 'en' ? 'Answered' : 'ตอบแล้ว'}</div></div>
+                <div className="rounded-lg bg-white/10 p-3"><Trophy className="h-5 w-5 mx-auto text-yellow-400 mb-1" /><div className="font-bold">{result.score}/{result.maxScore}</div><div className="text-sm text-white/60">{lang === 'en' ? 'Score' : 'คะแนน'}</div></div>
+                <div className="rounded-lg bg-white/10 p-3"><CheckCircle2 className="h-5 w-5 mx-auto text-green-400 mb-1" /><div className="font-bold">{result.gradedAnswers.filter((a: any) => a.isCorrect).length}/{total}</div><div className="text-sm text-white/60">{lang === 'en' ? 'Correct' : 'ข้อถูก'}</div></div>
+                <div className="rounded-lg bg-white/10 p-3"><Clock className="h-5 w-5 mx-auto text-sky-400 mb-1" /><div className="font-bold">{answeredCount}/{total}</div><div className="text-sm text-white/60">{lang === 'en' ? 'Answered' : 'ตอบแล้ว'}</div></div>
               </div>
               <div className="text-left space-y-2 pt-2">
                 {ordered.map((q, i) => {
@@ -367,7 +367,7 @@ export default function StudentQuizPage() {
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-3">
-                <Button onClick={() => { window.location.href = '/quiz'; }} className="bg-gradient-to-r from-[#ef443a] to-[#ff7a3c] hover:opacity-90 text-white">
+                <Button onClick={() => { window.location.href = '/quiz'; }} className="quiz-btn">
                   {lang === 'en' ? 'Other quizzes' : 'ทำข้อสอบอื่น'}
                 </Button>
                 <Button variant="outline" onClick={() => { window.location.href = '/quiz/history'; }} className="border-white/30 bg-transparent text-white hover:bg-white/10 hover:text-white">

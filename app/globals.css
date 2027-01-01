@@ -29,6 +29,12 @@
 
     /* CodeLab Brand Tokens */
     --cl-red: #ef443a;
+    --quiz-orange: #ff7a3c;
+    /* sidebar */
+    --side-ground: #faf7f5; --side-line: #efe9e6; --side-ink: #6b5f5a; --side-sub-ink: #8a7d77; --side-quiet: #a99f99; --side-hover: #f3ede9; --side-open: #fbe9e7;
+    /* time slot by kind (lib/slot-colors.ts) */
+    --slot-makeup: #e9d5ff; --slot-makeup-line: #d8b4fe; --slot-trial: #fed7aa; --slot-trial-line: #fdba74; --slot-done: #9ca3af; --slot-done-line: #6b7280;
+    --slot-plain: #e5e7eb; --slot-plain-line: #d1d5db; --slot-free: #d1fae5; --slot-free-line: #10b981;
     --cl-red-600: #dc2626;
     --cl-red-50: #fef2f2;
     --cl-ink: #080c12;
@@ -95,6 +101,8 @@
 
     /* CodeLab Brand Tokens — tuned for dark */
     --cl-red: #ff5449;
+    --side-ground: hsl(var(--card)); --side-line: hsl(var(--border)); --side-ink: hsl(var(--foreground) / 0.8); --side-sub-ink: hsl(var(--muted-foreground));
+    --side-quiet: hsl(var(--muted-foreground)); --side-hover: hsl(var(--muted)); --side-open: hsl(var(--primary) / 0.15);
     --cl-red-600: #ff6b63;
     --cl-red-50: #2a1412;
     --cl-ink: #f4f4f5;
@@ -562,6 +570,54 @@ html.keyboard-open .pb-safe { padding-bottom: 0.5rem; }
   .pill-sm { @apply px-1.5 py-0 leading-6 rounded; }
   /* dense table chips (source / subject / branch on list rows) — owner asked for the small "Online" size, 9 Dec 2026 */
   .pill-xs { @apply px-1.5 py-0 text-xs leading-5 rounded; }
+  /* Chip (components/ui/chip.tsx): one tappable choice. Solid when chosen; soft = tinted (logos, coloured dots) */
+  .chip { @apply inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-border bg-card px-4 text-base font-medium text-foreground transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50 lg:min-h-10; }
+  .chip-sm { @apply min-h-9 px-3 text-sm lg:min-h-8; }
+  .chip[aria-pressed='true'] { @apply border-primary bg-primary text-primary-foreground; }
+  .chip-soft[aria-pressed='true'] { @apply border-primary bg-primary/10 text-primary; }
+  .chip-note { @apply text-sm font-normal opacity-70; }
+  /* ChoiceCard (components/ui/choice-card.tsx) */
+  .choice-card { @apply flex min-w-0 flex-col gap-0.5 rounded-xl border-2 border-border bg-card p-3.5 text-left text-base transition-colors hover:bg-muted; }
+  .choice-card-icon { @apply items-center gap-1.5 text-center; }
+  .choice-card-note { @apply text-sm text-muted-foreground; }
+  .choice-card[aria-pressed='true'] { border-color: var(--tone); background: var(--tone-soft); color: var(--tone-ink); }
+  /* number in a circle before an instruction · round remove button on the corner of a picture · count on an icon */
+  .step-no { @apply num inline-flex size-7 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-bold text-primary-foreground; }
+  .corner-x { @apply absolute -right-2 -top-2 inline-flex size-7 items-center justify-center rounded-full bg-red-500 text-white shadow hover:bg-red-600; }
+  .count-dot { @apply num inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-primary px-1.5 text-sm font-semibold leading-5 text-primary-foreground; }
+  /* month grids (practice calendars) */
+  .cal-weekday { @apply px-0.5 py-2 text-center text-sm font-semibold text-muted-foreground; }
+  .cal-day-no { @apply num flex size-7 items-center justify-center rounded-full text-sm font-medium; }
+  .cal-entry { @apply block w-full min-w-0 truncate rounded border px-1 py-0.5 text-left text-sm leading-tight; }
+  .legend-row { @apply flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted-foreground; }
+  .legend-item { @apply inline-flex items-center gap-2; }
+  .legend-box { @apply size-4 shrink-0 rounded border; }
+  .legend-box[data-slot-kind='makeup'] { background: var(--slot-makeup); border-color: var(--slot-makeup-line); }
+  .legend-box[data-slot-kind='trial'] { background: var(--slot-trial); border-color: var(--slot-trial-line); }
+  .legend-box[data-slot-kind='done'] { background: var(--slot-done); border-color: var(--slot-done-line); }
+  .legend-box[data-slot-kind='plain'] { background: var(--slot-plain); border-color: var(--slot-plain-line); }
+  .legend-box[data-slot-kind='free'] { background: var(--slot-free); border-color: var(--slot-free-line); border-style: dashed; }
+  /* time × room and team × event grids: real tables with lines and a first column that stays put */
+  .grid-table { @apply w-full border-separate border-spacing-0 text-sm; }
+  .grid-table :where(th, td) { @apply border-b border-r border-border px-2 py-2 align-top; }
+  .grid-table :where(tr > :first-child) { @apply sticky left-0 z-10 border-l bg-muted; }
+  .grid-table :where(thead th) { @apply border-t bg-muted text-center font-semibold text-muted-foreground; }
+  /* admin sidebar (desktop) */
+  .side-nav { background: var(--side-ground); }
+  .side-line { border-color: var(--side-line); }
+  .side-quiet { color: var(--side-quiet); }
+  .side-item { @apply flex w-full items-center rounded-lg px-3 py-2 text-[15px] font-medium transition-colors; color: var(--side-ink); }
+  .side-item:hover { background: var(--side-hover); }
+  .side-sub { @apply py-1.5; color: var(--side-sub-ink); }
+  .side-item[data-state='open'] { @apply font-semibold; background: var(--side-open); color: var(--cl-red); }
+  .side-item[data-state='current'] { @apply font-semibold text-white; background: var(--cl-red); }
+  .side-item[data-state='current'] .count-dot { @apply bg-white; color: var(--cl-red); }
+  /* quiz pages (dark sky) */
+  .quiz-btn.quiz-btn { @apply text-white hover:opacity-90; background: linear-gradient(to right, var(--cl-red), var(--quiz-orange)); }
+  .quiz-tile { @apply text-white; background: linear-gradient(to bottom right, var(--cl-red), var(--quiz-orange)); }
+  .quiz-bar { background: var(--quiz-orange); }
+  .quiz-choice { @apply rounded-full border-2 border-white/25 px-4 py-2 text-base font-medium text-white/70 transition-colors hover:border-white/40; }
+  .quiz-choice[aria-pressed='true'], .quiz-picked { border-color: var(--quiz-orange); @apply bg-white/15 text-white; }
   /* one line of chips that scrolls sideways (no scrollbar) and fades at the right edge */
   .chip-row {
     @apply flex items-center gap-1 overflow-x-auto whitespace-nowrap;

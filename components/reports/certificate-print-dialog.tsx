@@ -226,7 +226,7 @@ export function CertificatePrintDialog({ open, onOpenChange, classId, teacherId,
             {/* Shared fields — same on every certificate */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pb-3 border-b">
               <div>
-                <label className="text-xs font-medium text-muted-foreground">วิชา (บนใบ)</label>
+                <label className="text-sm font-medium text-muted-foreground">วิชา (บนใบ)</label>
                 <Input
                   value={shared.subjectName}
                   onChange={(e) => setShared((s) => ({ ...s, subjectName: e.target.value }))}
@@ -234,7 +234,7 @@ export function CertificatePrintDialog({ open, onOpenChange, classId, teacherId,
                 />
               </div>
               <div>
-                <label className="text-xs font-medium text-muted-foreground">ชื่อครู (บนใบ)</label>
+                <label className="text-sm font-medium text-muted-foreground">ชื่อครู (บนใบ)</label>
                 <Input
                   value={shared.teacherName}
                   onChange={(e) => setShared((s) => ({ ...s, teacherName: e.target.value }))}
@@ -242,7 +242,7 @@ export function CertificatePrintDialog({ open, onOpenChange, classId, teacherId,
                 />
               </div>
               <div>
-                <label className="text-xs font-medium text-muted-foreground">วันที่ (บนใบ)</label>
+                <label className="text-sm font-medium text-muted-foreground">วันที่ (บนใบ)</label>
                 <Input
                   value={shared.date}
                   onChange={(e) => setShared((s) => ({ ...s, date: e.target.value }))}

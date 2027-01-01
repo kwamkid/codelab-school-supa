@@ -211,7 +211,7 @@ export default function TestNotificationsPage() {
           <AlertDescription>
             <div className="space-y-1">
               <p className="font-semibold">{result.message}</p>
-              <p className="text-xs text-muted-foreground">{result.timestamp}</p>
+              <p className="text-sm text-muted-foreground">{result.timestamp}</p>
             </div>
           </AlertDescription>
         </Alert>
@@ -234,7 +234,7 @@ export default function TestNotificationsPage() {
               }`}>
                 <item.icon className="w-5 h-5" />
               </div>
-              <span className="text-xs mt-1 text-center">{item.label}</span>
+              <span className="text-sm mt-1 text-center">{item.label}</span>
             </div>
             {index < 3 && (
               <ChevronRight className={`w-4 h-4 mx-2 ${
@@ -286,7 +286,7 @@ export default function TestNotificationsPage() {
                     <button
                       key={parent.id}
                       onClick={() => handleSelectParent(parent)}
-                      className="w-full p-4 border rounded-lg hover:bg-accent text-left transition-colors"
+                      className="press-flat w-full rounded-lg border p-4 text-left transition-colors hover:bg-accent"
                     >
                       <div className="flex items-center justify-between">
                         <div className="space-y-1">
@@ -340,7 +340,7 @@ export default function TestNotificationsPage() {
                     <button
                       key={student.id}
                       onClick={() => handleSelectStudent(student)}
-                      className="w-full p-4 border rounded-lg hover:bg-accent text-left transition-colors"
+                      className="press-flat w-full rounded-lg border p-4 text-left transition-colors hover:bg-accent"
                     >
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-3">
@@ -405,7 +405,7 @@ export default function TestNotificationsPage() {
                     <button
                       key={classItem.classId}
                       onClick={() => handleSelectClass(classItem)}
-                      className="w-full p-4 border rounded-lg hover:bg-accent text-left transition-colors"
+                      className="press-flat w-full rounded-lg border p-4 text-left transition-colors hover:bg-accent"
                     >
                       <div className="flex items-center justify-between">
                         <div className="space-y-2 flex-1">
@@ -417,7 +417,7 @@ export default function TestNotificationsPage() {
                             <p>📚 {classItem.subjectName}</p>
                             <p>📍 {classItem.branchName}</p>
                             <p>🕐 {getDayNames(classItem.daysOfWeek)} • {classItem.startTime?.substring(0, 5)}-{classItem.endTime?.substring(0, 5)}</p>
-                            <p className="text-xs">รหัส: {classItem.classCode}</p>
+                            <p className="text-sm">รหัส: {classItem.classCode}</p>
                           </div>
                         </div>
                         <ChevronRight className="w-5 h-5 text-muted-foreground" />
@@ -516,7 +516,7 @@ export default function TestNotificationsPage() {
         <CardContent className="space-y-4">
           <div className="space-y-3 text-sm">
             <div className="flex gap-3">
-              <div className="flex-shrink-0 w-6 h-6 rounded-full bg-primary text-primary-foreground flex items-center justify-center font-bold text-xs">
+              <div className="step-no">
                 1
               </div>
               <div>
@@ -528,7 +528,7 @@ export default function TestNotificationsPage() {
             </div>
 
             <div className="flex gap-3">
-              <div className="flex-shrink-0 w-6 h-6 rounded-full bg-primary text-primary-foreground flex items-center justify-center font-bold text-xs">
+              <div className="step-no">
                 2
               </div>
               <div>
@@ -540,7 +540,7 @@ export default function TestNotificationsPage() {
             </div>
 
             <div className="flex gap-3">
-              <div className="flex-shrink-0 w-6 h-6 rounded-full bg-primary text-primary-foreground flex items-center justify-center font-bold text-xs">
+              <div className="step-no">
                 3
               </div>
               <div>
@@ -552,7 +552,7 @@ export default function TestNotificationsPage() {
             </div>
 
             <div className="flex gap-3">
-              <div className="flex-shrink-0 w-6 h-6 rounded-full bg-primary text-primary-foreground flex items-center justify-center font-bold text-xs">
+              <div className="step-no">
                 4
               </div>
               <div>

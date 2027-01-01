@@ -548,9 +548,7 @@ export default function ParentDetailPage() {
                     <p className="text-sm text-gray-500">LINE User ID</p>
                     <p className="font-mono text-sm break-all">{parent.lineUserId}</p>
                   </div>
-                  <Button
-                    variant="outline"
-                    className="w-full text-red-600 hover:text-red-700 hover:bg-red-50"
+                  <Button variant="outline-danger" className="w-full"
                     onClick={() => setShowUnlinkDialog(true)}
                   >
                     <Unlink className="h-4 w-4" />
@@ -564,8 +562,7 @@ export default function ParentDetailPage() {
                     ยังไม่ได้เชื่อมต่อ LINE
                   </p>
                   <p className="text-gray-600">เชื่อมต่อ LINE เพื่อรับการแจ้งเตือนและใช้งานระบบผ่าน LINE</p>
-                  <Button
-                    className="w-full bg-green-600 hover:bg-green-700"
+                  <Button variant="success" className="w-full"
                     onClick={handleGenerateQR}
                     disabled={generatingQR}
                   >

@@ -99,7 +99,7 @@ export function BranchSelector({
           <SelectItem value="all">
             <div className="flex items-center gap-2">
               <span>ทุกสาขา</span>
-              <Badge variant="secondary" className="text-xs">
+              <Badge variant="secondary">
                 {branches.length}
               </Badge>
             </div>
@@ -109,7 +109,7 @@ export function BranchSelector({
           <SelectItem key={branch.id} value={branch.id}>
             <div className="flex items-center gap-2">
               <span>{branch.name}</span>
-              <span className="text-xs text-gray-500">({branch.code})</span>
+              <span className="text-sm text-gray-500">({branch.code})</span>
             </div>
           </SelectItem>
         ))}

@@ -758,7 +758,7 @@ export default function ChatChannelSettings() {
 
               {/* --- Save LINE Settings --- */}
               <div className="flex justify-end">
-                <Button onClick={handleSaveLineSettings} disabled={savingLineSettings} className="bg-red-500 hover:bg-red-600">
+                <Button onClick={handleSaveLineSettings} disabled={savingLineSettings}>
                   {savingLineSettings ? <><Loader2 className="h-4 w-4 mr-2 animate-spin" />กำลังบันทึก...</> : <><Save className="h-4 w-4 mr-2" />บันทึกการตั้งค่า LINE</>}
                 </Button>
               </div>
@@ -783,7 +783,7 @@ export default function ChatChannelSettings() {
           <Card>
             <CardContent className="py-6">
               <div className="flex flex-col sm:flex-row items-center gap-4">
-                <Button onClick={handleConnectFacebook} disabled={connectingFb || !fbAppId.trim() || !fbAppSecret.trim()} className="bg-blue-600 hover:bg-blue-700">
+                <Button onClick={handleConnectFacebook} disabled={connectingFb || !fbAppId.trim() || !fbAppSecret.trim()}>
                   {connectingFb ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" />กำลังเชื่อมต่อ...</> : <><Facebook className="w-4 h-4 mr-2" />เชื่อมต่อ Facebook</>}
                 </Button>
                 <p className="text-sm text-gray-500">Login ด้วย Facebook → เลือกเพจ → ระบบจะดึงข้อมูลให้อัตโนมัติ (รวม Instagram ที่เชื่อมอยู่)</p>
@@ -872,7 +872,7 @@ export default function ChatChannelSettings() {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>ยกเลิก</AlertDialogCancel>
-            <AlertDialogAction onClick={handleDelete} disabled={deleting} className="bg-red-600 hover:bg-red-700">
+            <AlertDialogAction variant="destructive" onClick={handleDelete} disabled={deleting}>
               {deleting && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}ลบ
             </AlertDialogAction>
           </AlertDialogFooter>

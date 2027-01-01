@@ -485,7 +485,7 @@ export default function EnrollmentReportPage() {
                     >
                       {/* Rank badge */}
                       {index < 3 && (
-                        <div className={`absolute top-2 right-2 w-6 h-6 rounded-full ${color.badge} flex items-center justify-center text-xs font-bold`}>
+                        <div className={`absolute top-2 right-2 w-6 h-6 rounded-full ${color.badge} flex items-center justify-center text-sm font-bold`}>
                           {index + 1}
                         </div>
                       )}

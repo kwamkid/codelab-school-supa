@@ -3,6 +3,7 @@
 import { X, Mail, UserCheck, UserX, Hourglass, Target, Megaphone } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Branch } from '@/types/models';
+import { Chip } from '@/components/ui/chip';
 import { Tooltip } from '@/components/ui/tooltip';
 import { OptionPopover } from '@/components/ui/option-popover';
 import { FUNNEL_FILTER_OPTIONS } from '@/lib/chat/funnel';
@@ -241,30 +242,13 @@ export function ConversationFilters({
       {branches.length > 0 && (
         <div className="flex items-center gap-1 overflow-x-auto scrollbar-none py-px">
           <span className="text-sm text-gray-400 dark:text-gray-500 mr-0.5 shrink-0">สาขา:</span>
-          <button
-            onClick={() => update({ branchId: null })}
-            className={cn(
-              'px-3 py-1 rounded-full text-sm font-medium whitespace-nowrap transition-colors shrink-0',
-              !filters.branchId
-                ? 'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300 ring-1 ring-indigo-300 dark:ring-indigo-700'
-                : 'text-gray-500 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-slate-700'
-            )}
-          >
+          <Chip soft size="sm" on={!filters.branchId} onClick={() => update({ branchId: null })}>
             ทั้งหมด
-          </button>
+          </Chip>
           {branches.map((b) => (
-            <button
-              key={b.id}
-              onClick={() => update({ branchId: filters.branchId === b.id ? null : b.id })}
-              className={cn(
-                'px-3 py-1 rounded-full text-sm font-medium whitespace-nowrap transition-colors shrink-0',
-                filters.branchId === b.id
-                  ? 'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300 ring-1 ring-indigo-300 dark:ring-indigo-700'
-                  : 'text-gray-500 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-slate-700'
-              )}
-            >
+            <Chip key={b.id} soft size="sm" on={filters.branchId === b.id} onClick={() => update({ branchId: filters.branchId === b.id ? null : b.id })}>
               {b.name}
-            </button>
+            </Chip>
           ))}
         </div>
       )}

@@ -67,10 +67,12 @@ interface MenuLinkProps {
   onClick?: () => void;
   /** runs instead of going to href */
   stay?: () => void;
+  /** the page that is open now (look: .side-item[data-state]) */
+  current?: boolean;
 }
 
 // Custom Link component with loading
-const MenuLink = ({ href, children, className, onClick, stay }: MenuLinkProps) => {
+const MenuLink = ({ href, children, className, onClick, stay, current }: MenuLinkProps) => {
   const [isLoading, setIsLoading] = useState(false);
   const router = useRouter();
   const pathname = usePathname();
@@ -105,7 +107,7 @@ const MenuLink = ({ href, children, className, onClick, stay }: MenuLinkProps) =
   };
 
   return (
-    <Link href={href} onClick={handleClick} className={className}>
+    <Link href={href} onClick={handleClick} className={className} data-state={current ? 'current' : undefined} aria-current={current ? 'page' : undefined}>
       {isLoading ? (
         <div className="flex items-center text-white/70">
           <Loader2 className="mr-3 h-4 w-4 animate-spin" />
@@ -554,13 +556,13 @@ function AdminLayoutContent({ children }: { children: ReactNode }) {
         {/* Sidebar — desktop only; phones use the bottom tabs + /menu */}
         <div
           className={cn(
-            'hidden lg:block pt-safe bg-[#faf7f5] dark:bg-card shadow-lg transition-[width] duration-200 ease-in-out',
+            'hidden lg:block side-nav pt-safe shadow-lg transition-[width] duration-200 ease-in-out',
             sidebarCollapsed ? 'lg:w-20' : 'lg:w-64'
           )}
         >
           <div className="flex h-full flex-col">
             {/* Logo + collapse toggle (inside the sidebar, aoo pattern) */}
-            <div className={cn('group/logo flex h-14 items-center justify-between border-b border-[#efe9e6] dark:border-border pl-6 pr-3', sidebarCollapsed && 'lg:justify-center lg:px-2')}>
+            <div className={cn('group/logo flex h-14 items-center side-line justify-between border-b pl-6 pr-3', sidebarCollapsed && 'lg:justify-center lg:px-2')}>
               {/* Wordmark — hidden on desktop when collapsed (still shown in mobile drawer) */}
               <div className={cn('flex items-center', sidebarCollapsed && 'lg:hidden')}>
                 <Image
@@ -597,7 +599,7 @@ function AdminLayoutContent({ children }: { children: ReactNode }) {
                   size="icon"
                   onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
                   className={cn(
-                    'hidden lg:inline-flex w-9 text-[#a99f99] hover:text-foreground',
+                    'hidden lg:inline-flex side-quiet w-9 hover:text-foreground',
                     sidebarCollapsed && 'lg:hidden lg:group-hover/logo:inline-flex'
                   )}
                   aria-label={sidebarCollapsed ? 'ขยายเมนู' : 'ย่อเมนู'}
@@ -611,7 +613,7 @@ function AdminLayoutContent({ children }: { children: ReactNode }) {
             <nav className="flex-1 overflow-y-auto px-4 py-6">
               {openSet && (
                 <Tooltip label={sidebarCollapsed ? 'เมนูหลัก' : ''} side="right">
-                  <Button variant="bare" onClick={() => setWholeMenuAt(pathname)} className={cn('w-full justify-start px-3 text-[#6b5f5a] hover:text-foreground dark:text-foreground/80', sidebarCollapsed && 'justify-center')}>
+                  <Button variant="bare" onClick={() => setWholeMenuAt(pathname)} className={cn('side-item justify-start', sidebarCollapsed && 'justify-center')}>
                     <ArrowLeft className="h-5 w-5" />
                     <span className={cn(sidebarCollapsed && 'hidden')}>เมนูหลัก</span>
                   </Button>
@@ -623,9 +625,9 @@ function AdminLayoutContent({ children }: { children: ReactNode }) {
                 return (
                   <div key={item.name} className={item.isDivider ? '' : 'mb-1'}>
                     {item.isDivider ? (
-                      <div className="my-3 border-t border-[#efe9e6] dark:border-border">
+                      <div className="side-line my-3 border-t">
                         {item.sectionLabel && (
-                          <div className={cn('pt-2 px-3 text-xs font-semibold text-[#a99f99] dark:text-muted-foreground uppercase tracking-wider', sidebarCollapsed && 'lg:hidden')}>
+                          <div className={cn('side-quiet px-3 pt-2 text-sm font-semibold', sidebarCollapsed && 'lg:hidden')}>
                             {item.sectionLabel}
                           </div>
                         )}
@@ -640,18 +642,13 @@ function AdminLayoutContent({ children }: { children: ReactNode }) {
                             toggleExpanded(item.name);
                           }}
                           className={cn(
-                            'flex w-full items-center justify-between rounded-lg px-3 py-2 text-[15px] font-medium transition-colors',
-                            sidebarCollapsed && 'lg:justify-center',
-                            isSubItemActive(item)
-                              ? 'bg-[#fbe9e7] text-[#ef443a] font-semibold dark:bg-primary/15 dark:text-primary'
-                              : 'text-[#6b5f5a] hover:bg-[#f3ede9] dark:text-foreground/80 dark:hover:bg-muted'
-                          )}
+                            'side-item justify-between', sidebarCollapsed && 'lg:justify-center')} data-state={isSubItemActive(item) ? 'open' : undefined}
                         >
                           <div className="flex items-center">
                             {ItemIcon && (
                               <ItemIcon
                                 className={cn('mr-3 h-5 w-5', sidebarCollapsed && 'lg:mr-0',
-                                  isSubItemActive(item) ? 'text-[#ef443a] dark:text-primary' : (item.iconColor || 'text-[#6b5f5a] dark:text-muted-foreground'))}
+                                  !isSubItemActive(item) && item.iconColor)}
                               />
                             )}
                             <span className={cn(sidebarCollapsed && 'lg:hidden')}>{item.name}</span>
@@ -674,12 +671,7 @@ function AdminLayoutContent({ children }: { children: ReactNode }) {
                                 <MenuLink
                                   key={subItem.name}
                                   href={subItem.href}
-                                  className={cn(
-                                    'flex items-center rounded-lg px-3 py-1.5 text-[15px] font-medium transition-colors',
-                                    isActive(subItem.href)
-                                      ? 'bg-[#ef443a] text-white font-semibold'
-                                      : 'text-[#8a7d77] hover:bg-[#f3ede9] dark:text-muted-foreground dark:hover:bg-muted'
-                                  )}
+                                  className="side-item side-sub" current={isActive(subItem.href)}
                                   onClick={() => {
                                     // เช็คว่าถ้ากำลังอยู่ที่หน้านี้อยู่แล้ว ไม่ต้องทำอะไร
                                     if (pathname !== subItem.href) {
@@ -690,7 +682,7 @@ function AdminLayoutContent({ children }: { children: ReactNode }) {
                                   {SubItemIcon && <SubItemIcon className="mr-3 h-4 w-4 opacity-70" />}
                                   <span className="flex-1 min-w-0 truncate whitespace-nowrap">{subItem.name}</span>
                                   {subItem.badge && (
-                                    <span className="ml-2 inline-flex items-center justify-center min-w-5 h-5 px-1.5 rounded-full bg-red-600 text-white text-xs font-semibold">
+                                    <span className="count-dot ml-2">
                                       {subItem.badge}
                                     </span>
                                   )}
@@ -706,12 +698,7 @@ function AdminLayoutContent({ children }: { children: ReactNode }) {
                       <MenuLink
                         href={item.href}
                         className={cn(
-                          'relative flex items-center rounded-lg px-3 py-2 text-[15px] font-medium transition-colors',
-                          sidebarCollapsed && 'lg:justify-center',
-                          isItemActive(item)
-                            ? 'bg-[#ef443a] text-white font-semibold'
-                            : 'text-[#6b5f5a] hover:bg-[#f3ede9] dark:text-foreground/80 dark:hover:bg-muted'
-                        )}
+                          'side-item relative', sidebarCollapsed && 'lg:justify-center')} current={isItemActive(item)}
                         stay={item.ownSidebar && item.name === currentSet?.name ? () => setWholeMenuAt(null) : undefined}
                         onClick={() => {
                           setNavigating(true);
@@ -722,15 +709,14 @@ function AdminLayoutContent({ children }: { children: ReactNode }) {
                             {ItemIcon && (
                               <ItemIcon
                                 className={cn('mr-3 h-5 w-5', sidebarCollapsed && 'lg:mr-0',
-                                  isItemActive(item) ? 'text-white' : (item.iconColor || 'text-[#6b5f5a] dark:text-muted-foreground'))}
+                                  !isItemActive(item) && item.iconColor)}
                               />
                             )}
                             <span className={cn(sidebarCollapsed && 'lg:hidden')}>{item.name}</span>
                           </div>
                           {item.badge && (
                             <span
-                              className={cn('ml-auto inline-flex items-center justify-center h-5 min-w-[20px] px-1.5 text-xs font-bold rounded-full', sidebarCollapsed && 'lg:hidden',
-                                isItemActive(item) ? 'text-[#ef443a] bg-white' : 'text-white bg-[#ef443a]')}
+                              className={cn('count-dot ml-auto', sidebarCollapsed && 'lg:hidden')}
                             >
                               {item.badge}
                             </span>
@@ -738,7 +724,7 @@ function AdminLayoutContent({ children }: { children: ReactNode }) {
                         </div>
                         {/* Collapsed rail: show a dot instead of the count */}
                         {item.badge && sidebarCollapsed && (
-                          <span className="hidden lg:block absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-[#ef443a]" />
+                          <span className="hidden lg:block absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-cl-red" />
                         )}
                       </MenuLink>
                       </span>
@@ -813,13 +799,13 @@ function AdminLayoutContent({ children }: { children: ReactNode }) {
                       <p className="text-sm font-medium leading-none">
                         {adminUser?.displayName || user.displayName || 'Admin'}
                       </p>
-                      <p className="text-xs leading-none text-muted-foreground">
+                      <p className="text-sm leading-none text-muted-foreground">
                         {user.email}
                       </p>
                       {adminUser && (
                         <Badge 
                           variant="secondary" 
-                          className="mt-1 text-xs w-fit"
+                          className="mt-1 text-sm w-fit"
                         >
                           {adminUser.role === 'super_admin' ? 'Super Admin' : 
                            adminUser.role === 'branch_admin' ? 'Branch Admin' : 'Teacher'}

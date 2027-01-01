@@ -2,6 +2,7 @@
 
 'use client';
 
+import { SLOT_COLORS } from '@/lib/slot-colors';
 import { cn } from '@/lib/utils';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -161,7 +162,7 @@ export function TeacherAvailability({
                       <div className="font-medium text-sm">
                         <TeacherBadge name={teacher.nickname || teacher.name} imageUrl={teacher.profileImage} size="sm" />
                       </div>
-                      <div className="text-xs text-gray-500 flex items-center gap-1">
+                      <div className="text-sm text-gray-500 flex items-center gap-1">
                         <Phone className="h-3 w-3" />
                         {teacher.phone}
                       </div>
@@ -170,7 +171,7 @@ export function TeacherAvailability({
                           <SubjectBadge key={subject.id} name={subject.name.slice(0, 3)} color={subject.color} size="xs" />
                         ))}
                         {specialties.length > 2 && (
-                          <Badge variant="outline" className="text-xs px-1 py-0">
+                          <Badge variant="outline" className="text-sm px-1 py-0">
                             +{specialties.length - 2}
                           </Badge>
                         )}
@@ -195,12 +196,12 @@ export function TeacherAvailability({
                         
                         // Get color based on type
                         let bgColor = '';
-                        let textColor = 'text-white';
+                        let textColor: string = 'text-white';
                         let opacity = 1;
                         
                         // Check if class is completed
                         if (busySlot.type === 'class' && busySlot.isCompleted) {
-                          bgColor = '#9CA3AF'; // gray-400
+                          bgColor = SLOT_COLORS.done.bg;
                           textColor = 'text-white';
                           opacity = 0.8;
                         } else if (busySlot.type === 'class' && busySlot.subjectId) {
@@ -210,18 +211,18 @@ export function TeacherAvailability({
                             const isLightColor = isColorLight(subject.color);
                             textColor = isLightColor ? 'text-gray-900' : 'text-white';
                           } else {
-                            bgColor = '#DBEAFE'; // blue-100
-                            textColor = 'text-blue-700';
+                            bgColor = SLOT_COLORS.plain.bg;
+                            textColor = SLOT_COLORS.plain.text;
                           }
                         } else if (busySlot.type === 'makeup') {
-                          bgColor = '#E9D5FF'; // purple-100
-                          textColor = 'text-purple-700';
+                          bgColor = SLOT_COLORS.makeup.bg;
+                          textColor = SLOT_COLORS.makeup.text;
                         } else if (busySlot.type === 'trial') {
-                          bgColor = '#FED7AA'; // orange-100
-                          textColor = 'text-orange-700';
+                          bgColor = SLOT_COLORS.trial.bg;
+                          textColor = SLOT_COLORS.trial.text;
                         } else {
-                          bgColor = '#DBEAFE'; // blue-100
-                          textColor = 'text-blue-700';
+                          bgColor = SLOT_COLORS.plain.bg;
+                          textColor = SLOT_COLORS.plain.text;
                         }
                         
                         // Get student info for makeup and trial
@@ -258,7 +259,7 @@ export function TeacherAvailability({
                                   opacity: opacity
                                 }}
                               >
-                                <div className="text-xs font-medium truncate">
+                                <div className="text-sm font-medium truncate">
                                   {displayName}
                                 </div>
                               </div>
@@ -278,7 +279,7 @@ export function TeacherAvailability({
                                       </span>
                                     )}
                                   </h4>
-                                  <p className="text-xs text-gray-500 mt-0.5">
+                                  <p className="text-sm text-gray-500 mt-0.5">
                                     {busySlot.type === 'class' ? 
                                       (busySlot.isCompleted ? 'คลาสจบแล้ว' : 'คลาสปกติ') : 
                                      busySlot.type === 'makeup' ? 'เรียนชดเชย' : 'ทดลองเรียน'}
@@ -361,8 +362,8 @@ export function TeacherAvailability({
                             style={{
                               left: `${startPercent}%`,
                               width: `${width}%`,
-                              backgroundColor: '#D1FAE5', // green-100
-                              border: '1px dashed #10B981',
+                              backgroundColor: SLOT_COLORS.free.bg,
+                              border: `1px dashed ${SLOT_COLORS.free.line}`,
                               opacity: 0.7
                             }}
                           />
@@ -377,28 +378,28 @@ export function TeacherAvailability({
             {/* Legend */}
             <div className="mt-6 pt-4 border-t">
               <p className="text-sm font-medium mb-3">สีแสดงสถานะ:</p>
-              <div className="flex flex-wrap items-center gap-4 text-sm">
-                <div className="flex items-center gap-2">
-                  <div className="w-4 h-4 rounded" style={{ backgroundColor: '#D1FAE5', border: '1px dashed #10B981' }}></div>
+              <div className="legend-row">
+                <div className="legend-item">
+                  <span className="legend-box" data-slot-kind="free" />
                   <span>ว่าง</span>
                 </div>
-                <div className="flex items-center gap-2">
-                  <div className="w-4 h-4 rounded" style={{ backgroundColor: '#DBEAFE' }}></div>
+                <div className="legend-item">
+                  <span className="legend-box" data-slot-kind="plain" />
                   <span>คลาสปกติ</span>
                 </div>
-                <div className="flex items-center gap-2">
-                  <div className="w-4 h-4 rounded" style={{ backgroundColor: '#9CA3AF' }}></div>
+                <div className="legend-item">
+                  <span className="legend-box" data-slot-kind="done" />
                   <span>คลาสจบแล้ว</span>
                 </div>
-                <div className="flex items-center gap-2">
-                  <div className="w-4 h-4 rounded" style={{ backgroundColor: '#E9D5FF' }}></div>
+                <div className="legend-item">
+                  <span className="legend-box" data-slot-kind="makeup" />
                   <span>เรียนชดเชย</span>
                 </div>
-                <div className="flex items-center gap-2">
-                  <div className="w-4 h-4 rounded" style={{ backgroundColor: '#FED7AA' }}></div>
+                <div className="legend-item">
+                  <span className="legend-box" data-slot-kind="trial" />
                   <span>ทดลองเรียน</span>
                 </div>
-                <div className="text-gray-500 text-xs ml-4">
+                <div className="text-gray-500 text-sm ml-4">
                   * คลาสปกติจะแสดงสีตามวิชา (ถ้ามี)
                 </div>
               </div>

@@ -187,7 +187,7 @@ function LiffEventsContent() {
                           href={event.locationUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 text-xs bg-blue-50 text-blue-600 px-2 py-0.5 rounded-full hover:bg-blue-100 flex-shrink-0"
+                          className="inline-flex items-center gap-1 text-sm bg-blue-50 text-blue-600 px-2 py-0.5 rounded-full hover:bg-blue-100 flex-shrink-0"
                         >
                           <MapPin className="h-3 w-3" />
                           {tr('แผนที่')}
@@ -208,13 +208,13 @@ function LiffEventsContent() {
                               Object.values(schedule.attendeesByBranch).reduce((sum, count) => sum + count, 0);
 
                             return (
-                              <div key={schedule.id} className="text-xs bg-gray-50 p-2 rounded flex flex-wrap justify-between items-center gap-1">
+                              <div key={schedule.id} className="text-sm bg-gray-50 p-2 rounded flex flex-wrap justify-between items-center gap-1">
                                 <span>
                                   {formatDate(schedule.date, 'short')} {schedule.startTime?.substring(0, 5)}-{schedule.endTime?.substring(0, 5)}
                                 </span>
                                 <Badge
                                   variant={available > 0 ? "outline" : "secondary"}
-                                  className="text-xs flex-shrink-0"
+                                  className="text-sm flex-shrink-0"
                                 >
                                   {available > 0 ? tr('{0} ที่ว่าง', available) : tr('เต็ม')}
                                 </Badge>
@@ -223,7 +223,7 @@ function LiffEventsContent() {
                           })}
                         </div>
                         {schedules.length > 4 && (
-                          <p className="text-xs text-gray-500 text-center">
+                          <p className="text-sm text-gray-500 text-center">
                             {tr('และอีก {0} รอบ', schedules.length - 4)}
                           </p>
                         )}
@@ -253,8 +253,7 @@ function LiffEventsContent() {
                     
                     {/* Action Button */}
                     {isOpen && (
-                      <Button 
-                        className="w-full bg-red-500 hover:bg-red-600"
+                      <Button className="w-full"
                         onClick={() => handleRegister(event.id)}
                       >
                         {tr('ลงทะเบียน')}

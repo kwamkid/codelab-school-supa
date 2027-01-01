@@ -70,8 +70,8 @@ function getEventBg(event: TimetableEvent): string {
 }
 
 function getTypeBadge(type: string) {
-  if (type === 'makeup') return <Badge className="bg-purple-100 text-purple-700 border-0 text-[10px] px-1.5 py-0">M</Badge>;
-  if (type === 'trial') return <Badge className="bg-orange-100 text-orange-700 border-0 text-[10px] px-1.5 py-0">T</Badge>;
+  if (type === 'makeup') return <Badge className="bg-purple-100 text-purple-700 border-0 text-sm px-1.5 py-0">M</Badge>;
+  if (type === 'trial') return <Badge className="bg-orange-100 text-orange-700 border-0 text-sm px-1.5 py-0">T</Badge>;
   return null;
 }
 
@@ -114,14 +114,14 @@ function ClashBadge({ hidden, onPick }: { hidden: TimetableEvent[]; onPick: (e: 
           <button
             type="button"
             onClick={(e) => e.stopPropagation()}
-            className="absolute top-1 right-1 z-10 flex items-center gap-0.5 rounded-full bg-red-500 hover:bg-red-600 text-white text-[10px] font-bold px-1.5 py-0.5 shadow-sm cursor-pointer"
+            className="absolute top-1 right-1 z-10 flex items-center gap-0.5 rounded-full bg-red-500 hover:bg-red-600 text-white text-sm font-bold px-1.5 py-0.5 shadow-sm cursor-pointer"
           >
             +{hidden.length}
           </button>
         </PopoverTrigger>
       </Tooltip>
       <PopoverContent align="end" className="w-64 p-2">
-        <p className="text-xs font-semibold text-gray-500 dark:text-gray-400 px-1 pb-1.5 flex items-center gap-1">
+        <p className="text-sm font-semibold text-gray-500 dark:text-gray-400 px-1 pb-1.5 flex items-center gap-1">
           <Clock className="h-3.5 w-3.5" /> เวลาชนกันในห้องนี้
         </p>
         <div className="flex flex-col gap-1">
@@ -140,11 +140,11 @@ function ClashBadge({ hidden, onPick }: { hidden: TimetableEvent[]; onPick: (e: 
                 <span className="ml-auto shrink-0">{getTypeBadge(h.event_type)}</span>
               </div>
               <div className="flex items-center justify-between gap-2 mt-0.5 pl-3.5">
-                <span className="text-[11px] text-gray-400 dark:text-gray-500 whitespace-nowrap">
+                <span className="text-sm text-gray-400 dark:text-gray-500 whitespace-nowrap">
                   {h.start_time.substring(0, 5)}-{h.end_time.substring(0, 5)}
                 </span>
                 {(h.event_type === 'makeup' || h.event_type === 'trial') && h.student_info && (
-                  <span className="flex items-center gap-0.5 text-[11px] text-purple-600 dark:text-purple-300 truncate">
+                  <span className="flex items-center gap-0.5 text-sm text-purple-600 dark:text-purple-300 truncate">
                     <User className="h-3 w-3 shrink-0" />
                     <span className="truncate">{h.student_info}</span>
                   </span>
@@ -187,7 +187,7 @@ function EventCard({ event, onClick, hidden, onPickHidden }: {
         </div>
 
         {/* Session no. + this class's own time range */}
-        <div className="flex items-center justify-between gap-1 text-xs whitespace-nowrap">
+        <div className="flex flex-wrap items-center justify-between gap-x-2 text-sm whitespace-nowrap">
           {event.session_number != null ? (
             <span className="text-orange-600 dark:text-orange-400 font-semibold">
               ครั้งที่ {event.session_number}{event.total_sessions != null ? `/${event.total_sessions}` : ''}
@@ -200,7 +200,7 @@ function EventCard({ event, onClick, hidden, onPickHidden }: {
 
         {/* Class code (de-emphasised) */}
         {event.class_name && (
-          <p className="text-[10px] text-gray-400 dark:text-gray-500 truncate mt-0.5">{event.class_name}</p>
+          <p className="text-sm text-gray-400 dark:text-gray-500 truncate mt-0.5">{event.class_name}</p>
         )}
 
         {/* Teacher (avatar + name) + right info */}
@@ -211,7 +211,7 @@ function EventCard({ event, onClick, hidden, onPickHidden }: {
 
           {/* Regular class → enrolled count; makeup/trial → student name */}
           {event.event_type === 'class' && event.enrolled_count != null && (
-            <span className="flex items-center gap-0.5 text-xs text-gray-500 dark:text-gray-400 shrink-0">
+            <span className="flex items-center gap-0.5 text-sm text-gray-500 dark:text-gray-400 shrink-0">
               <Users className="h-3.5 w-3.5" />
               {event.enrolled_count}/{event.max_students}
             </span>
@@ -219,7 +219,7 @@ function EventCard({ event, onClick, hidden, onPickHidden }: {
           {(event.event_type === 'makeup' || event.event_type === 'trial') && event.student_info && (
             <span
               className={cn(
-                'flex items-center gap-0.5 text-xs shrink-0 truncate max-w-[55%]',
+                'flex items-center gap-0.5 text-sm shrink-0 truncate max-w-[55%]',
                 event.event_type === 'makeup' ? 'text-purple-600 dark:text-purple-300' : 'text-orange-600 dark:text-orange-300'
               )}
             >
@@ -347,16 +347,16 @@ export default function DailyTimetable({ events, rooms, onEventClick }: DailyTim
   return (
     <div className="overflow-x-auto">
       <div className="inline-block min-w-full">
-        <table className="w-full border-collapse">
+        <table className="grid-table">
           <thead>
             <tr>
-              <th className="sticky left-0 z-10 bg-gray-50 dark:bg-slate-800 border border-gray-200 dark:border-slate-700 px-3 py-2.5 text-xs font-semibold text-gray-600 dark:text-gray-300 text-left w-[68px] min-w-[68px]">
+              <th className="w-[72px] min-w-[72px] text-left">
                 เวลา
               </th>
               {sortedRooms.map((room) => (
                 <th
                   key={room.room_id}
-                  className="border border-gray-200 dark:border-slate-700 px-2 py-2 text-sm font-semibold text-gray-600 dark:text-gray-300 text-center bg-gray-50 dark:bg-slate-800 min-w-[120px] w-[120px] leading-tight"
+                  className="w-[150px] min-w-[150px] leading-tight"
                 >
                   {room.room_name}
                 </th>
@@ -368,7 +368,7 @@ export default function DailyTimetable({ events, rooms, onEventClick }: DailyTim
               <tr key={slotMins}>
                 {/* Time column — one label per 30-min slot */}
                 <td
-                  className="sticky left-0 z-10 bg-gray-50 dark:bg-slate-800 border border-gray-200 dark:border-slate-700 px-2 py-2 font-medium text-gray-700 dark:text-gray-200 whitespace-nowrap align-top"
+                  className="whitespace-nowrap font-medium"
                   style={{ height: ROW_HEIGHT }}
                 >
                   <span className="text-sm font-semibold">{fromMinutes(slotMins)}</span>
@@ -385,7 +385,6 @@ export default function DailyTimetable({ events, rooms, onEventClick }: DailyTim
                     return (
                       <td
                         key={room.room_id}
-                        className="border border-gray-200 dark:border-slate-700 p-1.5 align-top"
                       />
                     );
                   }
@@ -401,7 +400,7 @@ export default function DailyTimetable({ events, rooms, onEventClick }: DailyTim
                     <td
                       key={room.room_id}
                       rowSpan={rowSpan}
-                      className="border border-gray-200 dark:border-slate-700 p-1.5 align-top h-0"
+                      className="h-0"
                     >
                       <div className="flex flex-col gap-1.5 h-full">
                         {starting.map(({ event }) => (

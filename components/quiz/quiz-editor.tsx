@@ -184,7 +184,7 @@ export default function QuizEditor({ quizId }: { quizId?: string }) {
         </div>
         <div className="flex gap-2">
           <Button variant="outline" onClick={() => setShowImport(true)}><Upload className="h-4 w-4 mr-2" />นำเข้า Excel</Button>
-          <Button onClick={save} disabled={saving} className="bg-red-500 hover:bg-red-600">
+          <Button onClick={save} disabled={saving}>
             {saving ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Check className="h-4 w-4 mr-2" />}บันทึก
           </Button>
         </div>
@@ -221,7 +221,7 @@ export default function QuizEditor({ quizId }: { quizId?: string }) {
               placeholder="เว้นว่าง = ทำทุกข้อ"
               className="w-48"
             />
-            <p className="text-xs text-gray-500">ใส่ตัวเลขเพื่อสุ่มเลือกข้อจากคลังทั้งหมด (กันเด็กลอก/ท่อง) — เว้นว่างคือทำครบทุกข้อ · ลำดับข้อและตัวเลือกจะสลับทุกครั้งอยู่แล้ว</p>
+            <p className="text-sm text-gray-500">ใส่ตัวเลขเพื่อสุ่มเลือกข้อจากคลังทั้งหมด (กันเด็กลอก/ท่อง) — เว้นว่างคือทำครบทุกข้อ · ลำดับข้อและตัวเลือกจะสลับทุกครั้งอยู่แล้ว</p>
           </div>
           <div className="flex items-center justify-between rounded-lg border p-3">
             <span className="text-sm">เปิดให้ทำข้อสอบ</span>
@@ -243,18 +243,18 @@ export default function QuizEditor({ quizId }: { quizId?: string }) {
           </CardHeader>
           <CardContent className="space-y-3">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-              <div className="space-y-1"><Label className="text-xs">คำถาม (ไทย)</Label><Textarea value={q.questionTh} onChange={(e) => updateQ(qi, { questionTh: e.target.value })} rows={2} /></div>
-              <div className="space-y-1"><Label className="text-xs">คำถาม (EN)</Label><Textarea value={q.questionEn} onChange={(e) => updateQ(qi, { questionEn: e.target.value })} rows={2} placeholder="optional" /></div>
+              <div className="space-y-1"><Label className="text-sm">คำถาม (ไทย)</Label><Textarea value={q.questionTh} onChange={(e) => updateQ(qi, { questionTh: e.target.value })} rows={2} /></div>
+              <div className="space-y-1"><Label className="text-sm">คำถาม (EN)</Label><Textarea value={q.questionEn} onChange={(e) => updateQ(qi, { questionEn: e.target.value })} rows={2} placeholder="optional" /></div>
             </div>
 
             {/* question image (optional, resized on upload) */}
             <div className="space-y-1">
-              <Label className="text-xs">รูปประกอบคำถาม (ไม่บังคับ)</Label>
+              <Label className="text-sm">รูปประกอบคำถาม (ไม่บังคับ)</Label>
               {q.imageUrl ? (
                 <div className="relative inline-block">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={q.imageUrl} alt="" className="max-h-40 rounded-lg border" />
-                  <Tooltip label="ลบรูป"><button type="button" onClick={() => updateQ(qi, { imageUrl: '' })} className="absolute -top-2 -right-2 bg-red-500 text-white rounded-full p-1 shadow">
+                  <Tooltip label="ลบรูป"><button type="button" onClick={() => updateQ(qi, { imageUrl: '' })} className="corner-x">
                     <X className="h-3.5 w-3.5" />
                   </button></Tooltip>
                 </div>
@@ -269,13 +269,13 @@ export default function QuizEditor({ quizId }: { quizId?: string }) {
             </div>
 
             <div className="space-y-2">
-              <Label className="text-xs">ตัวเลือก (เลือกข้อที่ถูก)</Label>
+              <Label className="text-sm">ตัวเลือก (เลือกข้อที่ถูก)</Label>
               {[0, 1, 2, 3].map((oi) => (
                 <div key={oi} className="flex items-center gap-2">
                   <Tooltip label="ตั้งเป็นคำตอบที่ถูก"><button
                     type="button"
                     onClick={() => updateQ(qi, { correctAnswer: oi })}
-                    className={`shrink-0 w-7 h-7 rounded-full border-2 flex items-center justify-center text-xs font-bold ${q.correctAnswer === oi ? 'border-green-500 bg-green-500 text-white' : 'border-gray-300 text-gray-500'}`}
+                    className={`shrink-0 w-7 h-7 rounded-full border-2 flex items-center justify-center text-sm font-bold ${q.correctAnswer === oi ? 'border-green-500 bg-green-500 text-white' : 'border-gray-300 text-gray-500'}`}
                   >
                     {String.fromCharCode(65 + oi)}
                   </button></Tooltip>
@@ -286,7 +286,7 @@ export default function QuizEditor({ quizId }: { quizId?: string }) {
             </div>
             <div className="flex flex-wrap items-center gap-3">
               <div className="flex items-center gap-2">
-                <Label className="text-xs">คะแนน</Label>
+                <Label className="text-sm">คะแนน</Label>
                 <NumberInput
                   min={1}
                   value={q.points}
@@ -295,7 +295,7 @@ export default function QuizEditor({ quizId }: { quizId?: string }) {
                 />
               </div>
               <div className="flex items-center gap-2 flex-1 min-w-[180px]">
-                <Label className="text-xs whitespace-nowrap">ตัวชี้วัด</Label>
+                <Label className="text-sm whitespace-nowrap">ตัวชี้วัด</Label>
                 <Input value={q.competency} onChange={(e) => updateQ(qi, { competency: e.target.value })} placeholder="เช่น Logic, Loops (ไม่บังคับ)" className="flex-1" />
               </div>
             </div>

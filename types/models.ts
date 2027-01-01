@@ -269,6 +269,9 @@ export interface InvoiceCompany {
   email?: string;
   invoicePrefix: string;
   nextInvoiceNumber: number;
+  /** bill to a school/company · quotation */
+  billPrefix: string;
+  quotationPrefix: string;
   taxInvoicePrefix: string;
   nextTaxInvoiceNumber: number;
   currentTaxInvoiceMonth: string;

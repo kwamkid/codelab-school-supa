@@ -156,9 +156,8 @@ export function LiffProvider({ children, requireLogin = false, liffId, externalB
                   ? tr('ไม่สามารถเริ่มต้นระบบได้ กรุณาลองใหม่อีกครั้ง') 
                   : said(error.message)}
               </p>
-              <Button 
+              <Button variant="destructive" 
                 onClick={() => window.location.reload()}
-                className="bg-red-600 hover:bg-red-700"
               >
                 {tr('ลองใหม่')}
               </Button>

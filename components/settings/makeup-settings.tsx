@@ -325,7 +325,6 @@ export default function MakeupSettingsComponent() {
         <Button 
           onClick={handleSave}
           disabled={saving}
-          className="bg-red-500 hover:bg-red-600"
         >
           {saving ? (
             <>

@@ -434,7 +434,6 @@ export default function RescheduleTrialDialog({
             <Button
               type="submit"
               disabled={loading || !!availabilityError || checkingAvailability}
-              className="bg-red-500 hover:bg-red-600"
             >
               {loading ? (
                 <>

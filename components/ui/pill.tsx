@@ -1,6 +1,6 @@
 // components/ui/pill.tsx
 // ป้ายสถานะเล็ก ๆ (ควรโทรเลย / จบแล้ว / ลูกค้าเก่า …) ขนาด text-sm ตามกติกาตัวหนังสือ
-// tone = ชุดสีพื้นอ่อน+ตัวเข้ม · ใช้แทนการปั้น `rounded px-1.5 py-0.5 text-xs bg-…` เอง
+// tone = ชุดสีพื้นอ่อน+ตัวเข้ม · ใช้แทนการปั้น `rounded px-1.5 py-0.5 bg-…` เอง
 // (สถานะที่มี preset อยู่แล้ว เช่น paid/pending ใช้ StatusBadge)
 
 import { X } from 'lucide-react'

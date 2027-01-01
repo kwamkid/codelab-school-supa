@@ -32,7 +32,10 @@ Use direct PostgREST fetch for server-side API routes. See `app/api/admin/invoic
 ### UI Components (`components/ui/`)
 | Component | File | Description |
 |-----------|------|-------------|
-| Button | `components/ui/button.tsx` | Primary orange (#F4511E), variants: default/destructive/outline/secondary/ghost/link |
+| Button | `components/ui/button.tsx` | Primary orange (#F4511E), variants: default/destructive/success/outline/outline-danger/outline-success/ghost-danger/secondary/ghost/link; never a `bg-*` class on a Button (AlertDialogAction takes `variant` too) |
+| Chip | `components/ui/chip.tsx` | Every pressable filter/choice pill (`on`, `soft`, `size="sm"`) |
+| ChoiceCard | `components/ui/choice-card.tsx` | Pick one of 2-3 big options (title + note) |
+| PasswordInput | `components/ui/password-input.tsx` | Password field with show/hide |
 | Dialog | `components/ui/dialog.tsx` | Modal dialogs |
 | AlertDialog | `components/ui/alert-dialog.tsx` | Confirmation dialogs |
 | Card | `components/ui/card.tsx` | Card container |

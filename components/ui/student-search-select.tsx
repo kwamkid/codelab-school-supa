@@ -154,7 +154,7 @@ export default function StudentSearchSelect({
                 <User className="h-4 w-4 text-gray-500" />
                 <div>
                   <span className="font-medium">{selectedStudent.nickname || selectedStudent.name}</span>
-                  <span className="text-gray-500 text-xs ml-2">({selectedStudent.parentName})</span>
+                  <span className="text-gray-500 text-sm ml-2">({selectedStudent.parentName})</span>
                 </div>
               </div>
               <div className="flex items-center gap-1">
@@ -246,7 +246,7 @@ export default function StudentSearchSelect({
                             </span>
                           )}
                         </div>
-                        <div className="text-xs text-gray-500 space-y-0.5">
+                        <div className="text-sm text-gray-500 space-y-0.5">
                           <div>
                             ผู้ปกครอง: {highlightSearchTerm(student.parentName, searchTerm)}
                             {student.lineDisplayName && student.lineDisplayName !== student.parentName && (

@@ -5,6 +5,7 @@
 // approve / reject / edit-time inline. Approving/editing notifies the parent.
 
 import { useEffect, useState, useCallback, useMemo } from 'react'
+import { SegmentedControl } from '@/components/ui/segmented-control'
 import { authFetch } from '@/lib/auth-fetch'
 import { toast } from 'sonner'
 import { Card, CardContent } from '@/components/ui/card'
@@ -16,7 +17,6 @@ import { FormSelect, type FormSelectOption } from '@/components/ui/form-select'
 import { StudentBadge } from '@/components/ui/student-badge'
 import { StatusFilterTabs, type StatusFilterTab } from '@/components/ui/status-filter-tabs'
 import { useBranch } from '@/contexts/BranchContext'
-import { cn } from '@/lib/utils'
 import { PracticeMonthView } from './practice-month-view'
 import { RejectPracticeDialog } from './reject-practice-dialog'
 import { SectionLoading } from '@/components/ui/loading'
@@ -259,22 +259,7 @@ export function PracticesReview({
               className="flex-1 min-w-0 sm:max-w-xs"
             />
           )}
-          <div className="ml-auto inline-flex rounded-md border overflow-hidden shrink-0">
-            <button
-              type="button"
-              onClick={() => setView('list')}
-              className={cn('px-3 py-1.5 text-sm font-medium', view === 'list' ? 'bg-primary text-white' : 'bg-white text-gray-600 hover:bg-gray-50')}
-            >
-              รายการ
-            </button>
-            <button
-              type="button"
-              onClick={() => setView('calendar')}
-              className={cn('px-3 py-1.5 text-sm font-medium border-l', view === 'calendar' ? 'bg-primary text-white' : 'bg-white text-gray-600 hover:bg-gray-50')}
-            >
-              ปฏิทิน
-            </button>
-          </div>
+          <SegmentedControl<'list' | 'calendar'> fullOnPhone={false} className="ml-auto shrink-0" ariaLabel="มุมมอง" value={view} onChange={setView} options={[{ value: 'list', label: 'รายการ' }, { value: 'calendar', label: 'ปฏิทิน' }]} />
         </div>
       </div>
 
@@ -312,7 +297,7 @@ export function PracticesReview({
                   <div className="flex items-center gap-3 flex-1 min-w-0">
                     <div className="shrink-0 w-14 text-center leading-none">
                       <div className="text-2xl font-bold text-gray-900">{d.day}</div>
-                      <div className="text-[11px] text-gray-500 mt-0.5">
+                      <div className="text-sm text-gray-500 mt-0.5">
                         {d.month} {d.year}
                       </div>
                     </div>
@@ -350,7 +335,7 @@ export function PracticesReview({
                               {p.teamName ? ` (${p.teamName})` : ''}
                             </span>
                             {p.edited_by_admin && (
-                              <Badge variant="outline" className="text-[10px]">แก้โดยแอดมิน</Badge>
+                              <Badge variant="outline">แก้โดยแอดมิน</Badge>
                             )}
                           </div>
                           {p.note && <div className="text-sm text-gray-500 mt-1 truncate">{p.note}</div>}
@@ -383,20 +368,17 @@ export function PracticesReview({
                       </Button>
                       {p.status === 'proposed' ? (
                         <>
-                          <Button
+                          <Button variant="success"
                             size="sm"
                             onClick={() => review(p.id, 'approved')}
-                            disabled={busyId === p.id}
-                            className="gap-1 bg-green-600 hover:bg-green-700"
+                            disabled={busyId === p.id} className="gap-1"
                           >
                             <Check className="h-4 w-4" /> อนุมัติ
                           </Button>
-                          <Button
+                          <Button variant="outline-danger"
                             size="sm"
-                            variant="outline"
                             onClick={() => review(p.id, 'rejected')}
-                            disabled={busyId === p.id}
-                            className="gap-1 text-red-600 border-red-200 hover:bg-red-50"
+                            disabled={busyId === p.id} className="gap-1"
                           >
                             <X className="h-4 w-4" /> ปฏิเสธ
                           </Button>
@@ -504,11 +486,10 @@ function EditTimeForm({
           บันทึก
         </Button>
         {practice.status === 'proposed' && (
-          <Button
+          <Button variant="success"
             size="sm"
             onClick={() => validate() && onSave(date!, start, end, true)}
-            disabled={busy}
-            className="gap-1 bg-green-600 hover:bg-green-700"
+            disabled={busy} className="gap-1"
           >
             <Check className="h-4 w-4" /> {busy ? 'กำลังบันทึก...' : 'บันทึก + อนุมัติ'}
           </Button>

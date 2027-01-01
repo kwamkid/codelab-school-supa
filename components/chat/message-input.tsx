@@ -342,7 +342,7 @@ export const MessageInput = forwardRef<MessageInputHandle, MessageInputProps>(fu
                   onClick={() => removeAttachment(a.id)}
                   disabled={uploading}
                   aria-label="เอาออก"
-                  className="absolute top-0 right-0 bg-red-500 text-white rounded-full w-6 h-6 flex items-center justify-center shadow-sm hover:bg-red-600 disabled:opacity-50"
+                  className="corner-x"
                 >
                   <X className="h-3.5 w-3.5" />
                 </button>

@@ -21,12 +21,13 @@ import {
   FormLabel,
   FormMessage,
 } from '@/components/ui/form';
+import { PasswordInput } from '@/components/ui/password-input';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { FormSelect } from '@/components/ui/form-select';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Switch } from '@/components/ui/switch';
-import { Loader2, Eye, EyeOff } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 import { AdminUser, Branch } from '@/types/models';
 import { useAuth } from '@/hooks/useAuth';
 import { createAdminUser, updateAdminUser, checkEmailExists } from '@/lib/services/admin-users';
@@ -66,7 +67,6 @@ export default function UserFormDialog({
 }: UserFormDialogProps) {
   const { user: currentUser, adminUser } = useAuth();
   const [loading, setLoading] = useState(false);
-  const [showPassword, setShowPassword] = useState(false);
   const isEditing = !!editingUser;
 
   const form = useForm<FormData>({
@@ -287,24 +287,8 @@ export default function UserFormDialog({
                     <FormItem>
                       <FormLabel>รหัสผ่าน</FormLabel>
                       <FormControl>
-                        <div className="relative">
-                          <Input 
-                            {...field} 
-                            type={showPassword ? 'text' : 'password'}
-                            className="pr-10"
-                          />
-                          <button
-                            type="button"
-                            onClick={() => setShowPassword(!showPassword)}
-                            className="absolute right-2 top-1/2 -translate-y-1/2 p-1 hover:bg-gray-100 rounded"
-                          >
-                            {showPassword ? (
-                              <EyeOff className="h-4 w-4 text-gray-500" />
-                            ) : (
-                              <Eye className="h-4 w-4 text-gray-500" />
-                            )}
-                          </button>
-                        </div>
+                        <PasswordInput 
+                            {...field} />
                       </FormControl>
                       <FormDescription>
                         อย่างน้อย 6 ตัวอักษร
@@ -509,7 +493,6 @@ export default function UserFormDialog({
               <Button 
                 type="submit" 
                 disabled={loading}
-                className="bg-red-500 hover:bg-red-600"
               >
                 {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                 {isEditing ? 'บันทึกการเปลี่ยนแปลง' : 'เพิ่มผู้ใช้งาน'}

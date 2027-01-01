@@ -189,7 +189,7 @@ export default function TestCronPage() {
                         )}
                       </div>
                     )}
-                    <p className="text-xs text-muted-foreground">{remindersResult.timestamp}</p>
+                    <p className="text-sm text-muted-foreground">{remindersResult.timestamp}</p>
                   </div>
                 </AlertDescription>
               </Alert>
@@ -263,7 +263,7 @@ export default function TestCronPage() {
                         )}
                       </div>
                     )}
-                    <p className="text-xs text-muted-foreground">{statusResult.timestamp}</p>
+                    <p className="text-sm text-muted-foreground">{statusResult.timestamp}</p>
                   </div>
                 </AlertDescription>
               </Alert>
@@ -280,7 +280,7 @@ export default function TestCronPage() {
         <CardContent className="space-y-4">
           <div className="space-y-3 text-sm">
             <div className="flex gap-3">
-              <div className="flex-shrink-0 w-6 h-6 rounded-full bg-primary text-primary-foreground flex items-center justify-center font-bold text-xs">
+              <div className="step-no">
                 1
               </div>
               <div>
@@ -292,7 +292,7 @@ export default function TestCronPage() {
             </div>
 
             <div className="flex gap-3">
-              <div className="flex-shrink-0 w-6 h-6 rounded-full bg-primary text-primary-foreground flex items-center justify-center font-bold text-xs">
+              <div className="step-no">
                 2
               </div>
               <div>
@@ -304,7 +304,7 @@ export default function TestCronPage() {
             </div>
 
             <div className="flex gap-3">
-              <div className="flex-shrink-0 w-6 h-6 rounded-full bg-primary text-primary-foreground flex items-center justify-center font-bold text-xs">
+              <div className="step-no">
                 3
               </div>
               <div>
@@ -316,7 +316,7 @@ export default function TestCronPage() {
             </div>
 
             <div className="flex gap-3">
-              <div className="flex-shrink-0 w-6 h-6 rounded-full bg-primary text-primary-foreground flex items-center justify-center font-bold text-xs">
+              <div className="step-no">
                 4
               </div>
               <div>
@@ -352,7 +352,7 @@ export default function TestCronPage() {
           <div className="space-y-3 text-sm">
             <div>
               <p className="font-medium mb-1">API Endpoints:</p>
-              <div className="space-y-1 font-mono text-xs bg-muted p-3 rounded">
+              <div className="space-y-1 font-mono text-sm bg-muted p-3 rounded">
                 <p>GET /api/cron/reminders</p>
                 <p>GET /api/cron/update-class-status</p>
               </div>
@@ -360,9 +360,9 @@ export default function TestCronPage() {
 
             <div>
               <p className="font-medium mb-1">การตั้งค่า Production (Vercel Cron):</p>
-              <div className="font-mono text-xs bg-muted p-3 rounded space-y-2">
+              <div className="font-mono text-sm bg-muted p-3 rounded space-y-2">
                 <p># vercel.json</p>
-                <pre className="text-xs">{`{
+                <pre className="text-sm">{`{
   "crons": [
     {
       "path": "/api/cron/reminders",
@@ -379,7 +379,7 @@ export default function TestCronPage() {
 
             <div>
               <p className="font-medium mb-1">Environment Variables:</p>
-              <div className="font-mono text-xs bg-muted p-3 rounded">
+              <div className="font-mono text-sm bg-muted p-3 rounded">
                 <p>CRON_SECRET=your-secret-key</p>
               </div>
             </div>

@@ -635,14 +635,14 @@ export default function EventForm({ event, isEdit = false }: EventFormProps) {
         </Button>
         <Button
           type="button"
-          variant="secondary"
+          variant="destructive"
           size="sm"
           onClick={() => {
             setFormData({ ...formData, imageUrl: '' });
             setPendingFile(null);
             setPreviewUrl('');
           }}
-          className="h-8 bg-red-600/80 hover:bg-red-600 text-white border-0 shadow-md"
+          className="shadow-md"
         >
           <Trash2 className="h-3.5 w-3.5" />
         </Button>

@@ -300,7 +300,6 @@ export default function RoomDialog({
             </Button>
             <Button
               type="submit"
-              className="bg-red-500 hover:bg-red-600"
               disabled={loading || (!room && !currentBranchId)}
             >
               {loading ? (

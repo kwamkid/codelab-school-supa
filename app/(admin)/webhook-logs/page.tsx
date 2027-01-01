@@ -172,7 +172,7 @@ export default function WebhookLogsPage() {
                   variant="outline"
                   size="sm"
                   onClick={() => copyUserId(userId)}
-                  className="font-mono text-xs"
+                  className="font-mono text-sm"
                 >
                   <Hash className="h-3 w-3 mr-1" />
                   {userId}
@@ -220,7 +220,7 @@ export default function WebhookLogsPage() {
                         size="sm"
                         variant="ghost"
                         onClick={() => copyUserId(log.userId)}
-                        className="font-mono text-xs"
+                        className="font-mono text-sm"
                       >
                         <User className="h-3 w-3 mr-1" />
                         {log.userId}
@@ -237,7 +237,7 @@ export default function WebhookLogsPage() {
                   )}
                   
                   {/* Raw Data (collapsed by default) */}
-                  <details className="text-xs">
+                  <details className="text-sm">
                     <summary className="cursor-pointer text-gray-500 hover:text-gray-700">
                       ดูข้อมูลดิบ
                     </summary>

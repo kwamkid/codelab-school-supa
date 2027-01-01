@@ -1,6 +1,8 @@
 'use client';
 
 import { useState, useEffect, useMemo, useRef } from 'react';
+import { SegmentedControl } from '@/components/ui/segmented-control';
+import { Chip } from '@/components/ui/chip';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -632,32 +634,13 @@ export function CompactEnrollmentForm({ context, prefill, onSuccess, onCancel }:
         <div className="space-y-2 mb-3">
           <div className="flex flex-wrap gap-2">
             {existingStudents.map((s) => (
-              <button
-                key={s.id}
-                type="button"
-                onClick={() => { setStudentMode('existing'); setSelectedStudentId(s.id); }}
-                className={cn(
-                  'px-3 py-1.5 text-sm rounded-full border transition-colors',
-                  studentMode === 'existing' && selectedStudentId === s.id
-                    ? 'bg-blue-500 text-white border-blue-500'
-                    : 'bg-white dark:bg-slate-800 text-gray-600 dark:text-gray-300 border-gray-300 dark:border-slate-600 hover:bg-gray-50 dark:hover:bg-slate-700'
-                )}
-              >
+              <Chip key={s.id} on={studentMode === 'existing' && selectedStudentId === s.id} onClick={() => { setStudentMode('existing'); setSelectedStudentId(s.id); }}>
                 {s.nickname || s.name}
-              </button>
+              </Chip>
             ))}
-            <button
-              type="button"
-              onClick={() => { setStudentMode('new'); setSelectedStudentId(''); }}
-              className={cn(
-                'px-3 py-1.5 text-sm rounded-full border transition-colors',
-                studentMode === 'new'
-                  ? 'bg-blue-500 text-white border-blue-500'
-                  : 'bg-white dark:bg-slate-800 text-gray-600 dark:text-gray-300 border-gray-300 dark:border-slate-600 hover:bg-gray-50 dark:hover:bg-slate-700'
-              )}
-            >
+            <Chip on={studentMode === 'new'} onClick={() => { setStudentMode('new'); setSelectedStudentId(''); }}>
               + เพิ่มนักเรียนใหม่
-            </button>
+            </Chip>
           </div>
         </div>
       )}
@@ -1036,44 +1019,17 @@ export function CompactEnrollmentForm({ context, prefill, onSuccess, onCancel }:
       {/* Discount input - enter it here so the total updates inline */}
       <div className={cn('flex items-center justify-between gap-2', rowText)}>
         <span className="text-gray-500 dark:text-gray-400 shrink-0">ส่วนลด</span>
-        <div className="flex items-center gap-0 w-40">
+        <div className="flex w-52 items-center">
           <NumberInput
             value={Number(discount) || null}
             onValueChange={(n) => setDiscount(n || 0)}
             placeholder="0"
             min={0}
             max={discountType === 'percent' ? 100 : undefined}
-            className={cn('h-8 text-right rounded-r-none border-r-0', isAdmin && 'max-lg:h-11')}
+            className="text-right"
             decimals={2}
           />
-          <div className={cn('inline-flex h-8 shrink-0 rounded-r-md border border-gray-300 dark:border-slate-600 overflow-hidden', isAdmin && 'max-lg:h-11')}>
-            <button
-              type="button"
-              onClick={() => { setDiscountType('fixed'); setDiscount(0); }}
-              className={cn(
-                'px-2.5 h-full text-sm font-medium transition-colors',
-                isAdmin && 'max-lg:px-3.5 max-lg:text-base',
-                discountType === 'fixed'
-                  ? 'bg-blue-500 text-white'
-                  : 'bg-white text-gray-500 hover:bg-gray-50 dark:bg-slate-800 dark:text-gray-400'
-              )}
-            >
-              ฿
-            </button>
-            <button
-              type="button"
-              onClick={() => { setDiscountType('percent'); setDiscount(0); }}
-              className={cn(
-                'px-2.5 h-full text-sm font-medium transition-colors border-l border-gray-300 dark:border-slate-600',
-                isAdmin && 'max-lg:px-3.5 max-lg:text-base',
-                discountType === 'percent'
-                  ? 'bg-blue-500 text-white'
-                  : 'bg-white text-gray-500 hover:bg-gray-50 dark:bg-slate-800 dark:text-gray-400'
-              )}
-            >
-              %
-            </button>
-          </div>
+          <SegmentedControl fullOnPhone={false} className="ml-2 shrink-0" ariaLabel="หน่วยส่วนลด" value={discountType} onChange={(v) => { setDiscountType(v); setDiscount(0); }} options={[{ value: 'fixed', label: '฿' }, { value: 'percent', label: '%' }]} />
         </div>
       </div>
       {actualDiscountAmount > 0 && (
@@ -1109,28 +1065,10 @@ export function CompactEnrollmentForm({ context, prefill, onSuccess, onCancel }:
       {/* Payment Type - Inline button group with icons */}
       <div className="space-y-1.5">
         <Label className="text-sm">ประเภท</Label>
-        <div className={cn('inline-flex gap-2', isAdmin && 'max-lg:flex')}>
-          {[
-            { value: 'full' as PaymentType, label: 'เต็มจำนวน', icon: <Banknote className="h-4 w-4" /> },
-            { value: 'deposit' as PaymentType, label: 'มัดจำ', icon: <Wallet className="h-4 w-4" /> },
-          ].map((t) => (
-            <button
-              key={t.value}
-              type="button"
-              onClick={() => setPaymentType(t.value)}
-              className={cn(
-                'flex items-center gap-1.5 rounded-lg border-2 py-2 px-4 text-sm font-medium transition',
-                isAdmin && 'max-lg:h-12 max-lg:flex-1 max-lg:justify-center max-lg:text-base',
-                paymentType === t.value
-                  ? 'border-blue-500 bg-blue-50 text-blue-700 dark:bg-blue-950 dark:text-blue-300 dark:border-blue-400'
-                  : 'border-gray-200 bg-white text-gray-600 hover:border-gray-300 hover:bg-gray-50 dark:border-slate-700 dark:bg-slate-900 dark:text-gray-400 dark:hover:border-slate-600'
-              )}
-            >
-              {t.icon}
-              {t.label}
-            </button>
-          ))}
-        </div>
+        <SegmentedControl<PaymentType> ariaLabel="ประเภท" value={paymentType} onChange={setPaymentType} options={[
+          { value: 'full', label: 'เต็มจำนวน', icon: Banknote, tone: 'blue' },
+          { value: 'deposit', label: 'มัดจำ', icon: Wallet, tone: 'blue' },
+        ]} />
       </div>
 
       {paymentType === 'deposit' && (
@@ -1293,9 +1231,8 @@ export function CompactEnrollmentForm({ context, prefill, onSuccess, onCancel }:
       <Button
         onClick={handleSubmit}
         disabled={submitting || !selectedClassId || (!selectedParentId && !parentName.trim())}
-        className={cn(
-          isLiff ? 'w-full bg-green-500 hover:bg-green-600' : 'w-full bg-red-500 hover:bg-red-600'
-        )}
+        variant={isLiff ? 'success' : 'default'}
+                className="w-full"
         size="lg"
       >
         {submitting ? (
@@ -1318,30 +1255,9 @@ export function CompactEnrollmentForm({ context, prefill, onSuccess, onCancel }:
     const totalSteps = stepLabels.length;
 
     const stepIndicator = (
-      <div className="hidden items-center gap-1.5 lg:flex">
-        {stepLabels.map((label, i) => {
-          const stepNum = i + 1;
-          const isActive = step === stepNum;
-          const isDone = step > stepNum;
-          return (
-            <div key={i} className="flex items-center gap-1.5">
-              {i > 0 && <div className={cn('h-px w-4 sm:w-6', isDone ? 'bg-green-400' : 'bg-gray-200')} />}
-              <button
-                type="button"
-                onClick={() => { if (isDone) setStep(stepNum); }}
-                disabled={!isDone}
-                className={cn(
-                  'px-3 py-1 rounded-full text-sm font-medium transition-colors',
-                  isActive && 'bg-gray-900 text-white',
-                  isDone && 'bg-green-100 text-green-700 cursor-pointer hover:bg-green-200',
-                  !isActive && !isDone && 'bg-gray-100 text-gray-400',
-                )}
-              >
-                {stepNum}. {label}
-              </button>
-            </div>
-          );
-        })}
+      <div className="hidden lg:block">
+        <StepBar steps={stepLabels.map((label, i) => ({ key: String(i + 1), label }))} current={String(step)}
+          done={new Set(stepLabels.map((_, i) => String(i + 1)).filter((k) => Number(k) < step))} onPick={(k) => { if (Number(k) < step) setStep(Number(k)); }} />
       </div>
     );
 
@@ -1364,12 +1280,11 @@ export function CompactEnrollmentForm({ context, prefill, onSuccess, onCancel }:
             <Button
               onClick={handleSubmit}
               disabled={submitting || !selectedClassId || (!selectedParentId && !parentName.trim())}
-              className="bg-red-500 hover:bg-red-600"
             >
               {submitting ? <><Loader2 className="h-4 w-4 mr-2 animate-spin" />กำลังลงทะเบียน...</> : <><Save className="h-4 w-4 mr-2" />ลงทะเบียน</>}
             </Button>
           ) : (
-            <Button onClick={goNext} className="bg-gray-900 hover:bg-gray-800">
+            <Button onClick={goNext}>
               ถัดไป <ChevronRight className="h-4 w-4 ml-1" />
             </Button>
           )}

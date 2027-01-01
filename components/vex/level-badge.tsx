@@ -33,7 +33,7 @@ export function LevelBadge({ level, className, logoHeight = 18 }: LevelBadgeProp
         // (fixed height + auto width) and bleed over the text next to it
         className="object-contain shrink-0"
       />
-      <span className="text-xs font-bold tracking-wide text-gray-700">{meta.short}</span>
+      <span className="text-sm font-bold tracking-wide text-gray-700">{meta.short}</span>
     </span></Tooltip>
   )
 }

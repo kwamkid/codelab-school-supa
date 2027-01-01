@@ -251,7 +251,7 @@ export default function MakeupScheduleFields({
                             <span>{warning.message}</span>
                           </div>
                         ))}
-                        <p className="text-sm lg:text-xs text-amber-600 mt-2">* สามารถจัด Makeup Class ร่วมกันได้</p>
+                        <p className="text-sm text-amber-600 mt-2">* สามารถจัด Makeup Class ร่วมกันได้</p>
                       </div>
                     </AlertDescription>
                   </Alert>
@@ -268,7 +268,7 @@ export default function MakeupScheduleFields({
                             <span>{warning.message}</span>
                           </div>
                         ))}
-                        <p className="text-sm lg:text-xs text-amber-600 mt-2">* กรุณาพิจารณาเลือกครูท่านอื่น</p>
+                        <p className="text-sm text-amber-600 mt-2">* กรุณาพิจารณาเลือกครูท่านอื่น</p>
                       </div>
                     </AlertDescription>
                   </Alert>

@@ -3,6 +3,7 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
+import { SegmentedControl } from '@/components/ui/segmented-control';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { 
@@ -30,7 +31,6 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { cn } from '@/lib/utils';
 import { formatDate } from '@/lib/utils';
 import { getDayConflicts } from '@/lib/utils/availability';
 import { getRoomsByBranch } from '@/lib/services/rooms';
@@ -553,30 +553,7 @@ export default function AvailabilityReportPage() {
             </div>
 
             {/* แสดงช่วง */}
-            <div className="flex items-center gap-1 border rounded-md overflow-hidden">
-              <button
-                onClick={() => setTimeAlignment('00')}
-                className={cn(
-                  "px-3 py-1.5 text-sm font-medium transition-colors",
-                  timeAlignment === '00'
-                    ? "bg-gray-900 text-white"
-                    : "bg-background text-muted-foreground hover:bg-muted"
-                )}
-              >
-                xx:00
-              </button>
-              <button
-                onClick={() => setTimeAlignment('30')}
-                className={cn(
-                  "px-3 py-1.5 text-sm font-medium transition-colors",
-                  timeAlignment === '30'
-                    ? "bg-gray-900 text-white"
-                    : "bg-background text-muted-foreground hover:bg-muted"
-                )}
-              >
-                xx:30
-              </button>
-            </div>
+            <SegmentedControl<'00' | '30'> fullOnPhone={false} ariaLabel="เวลาเริ่มของช่อง" value={timeAlignment} onChange={setTimeAlignment} options={[{ value: '00', label: 'xx:00' }, { value: '30', label: 'xx:30' }]} />
           </div>
         </CardContent>
       </Card>

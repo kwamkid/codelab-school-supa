@@ -223,7 +223,7 @@ function LinkAccountContent() {
                     maxLength={12}
                     className="text-lg"
                   />
-                  <p className="text-xs text-muted-foreground">
+                  <p className="text-sm text-muted-foreground">
                     {tr('กรอกเบอร์โทรที่แจ้งไว้กับทางโรงเรียน')}
                   </p>
                 </div>
@@ -282,11 +282,11 @@ function LinkAccountContent() {
                     <div className="space-y-1">
                       {parentData.students.map((student: any) => (
                         <div key={student.id} className="flex items-center gap-2">
-                          <Badge variant="secondary" className="text-xs">
+                          <Badge variant="secondary">
                             {student.nickname || student.name}
                           </Badge>
                           {student.nickname && (
-                            <span className="text-xs text-muted-foreground">
+                            <span className="text-sm text-muted-foreground">
                               ({student.name})
                             </span>
                           )}
@@ -310,7 +310,7 @@ function LinkAccountContent() {
                   )}
                   <div>
                     <p className="font-medium">{profile.displayName}</p>
-                    <p className="text-xs text-muted-foreground">LINE ID: {profile.userId}</p>
+                    <p className="text-sm text-muted-foreground">LINE ID: {profile.userId}</p>
                   </div>
                 </div>
               </div>

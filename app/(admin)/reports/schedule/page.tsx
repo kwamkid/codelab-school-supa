@@ -260,7 +260,7 @@ function ClassCell({
     return (
       <div className={`rounded-lg p-2 mb-1 last:mb-0 text-sm ${styles.bg}`}>
         <div className="flex items-center gap-1">
-          <span className={`${styles.badge} rounded px-1 text-[10px] font-bold leading-tight`}>
+          <span className={`${styles.badge} rounded px-1 text-sm font-bold leading-tight`}>
             {styles.tag}
           </span>
           <span className="font-bold" style={{ color: accent }}>
@@ -407,16 +407,15 @@ export default function ScheduleReportPage() {
           <Card>
             <CardContent className="p-0">
               <div className="overflow-x-auto">
-                <table className="w-full border-collapse">
+                <table className="grid-table">
                   <thead>
-                    <tr className="bg-gray-50">
-                      <th className="border border-gray-200 px-3 py-2 text-sm font-semibold text-gray-600 w-[120px] text-center">
+                    <tr>
+                      <th className="w-[120px]">
                         เวลา
                       </th>
                       {days.map(day => (
                         <th
                           key={day}
-                          className="border border-gray-200 px-3 py-2 text-sm font-semibold text-gray-600 text-center"
                         >
                           <div>{DAY_LABELS[day]}</div>
                           {weekDates[day] && (
@@ -433,7 +432,7 @@ export default function ScheduleReportPage() {
                       const dayMap = grid.get(ts.key)!
                       return (
                         <tr key={ts.key}>
-                          <td className="border border-gray-200 px-3 py-2 text-sm font-medium text-gray-700 text-center whitespace-nowrap align-top bg-gray-50">
+                          <td className="whitespace-nowrap text-center font-medium">
                             {formatTimeLabel(ts.startTime)} - {formatTimeLabel(ts.endTime)} น.
                           </td>
                           {days.map(day => {
@@ -441,7 +440,7 @@ export default function ScheduleReportPage() {
                             return (
                               <td
                                 key={day}
-                                className="border border-gray-200 px-2 py-2 align-top min-w-[160px]"
+                                className="min-w-[160px]"
                               >
                                 {classes.map(cls => (
                                   <ClassCell

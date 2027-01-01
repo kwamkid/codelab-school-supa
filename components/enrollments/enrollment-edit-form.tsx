@@ -516,7 +516,6 @@ export default function EnrollmentEditForm({ enrollment }: EnrollmentEditFormPro
                   <Button 
                     onClick={handleTransferClass}
                     disabled={!selectedNewClassId || !transferReason.trim() || transferring}
-                    className="bg-red-500 hover:bg-red-600"
                   >
                     {transferring ? 'กำลังย้าย...' : 'ยืนยันการย้าย'}
                   </Button>
@@ -743,7 +742,6 @@ export default function EnrollmentEditForm({ enrollment }: EnrollmentEditFormPro
         <Button
           onClick={handleSubmit}
           disabled={submitting}
-          className="bg-red-500 hover:bg-red-600"
         >
           {submitting ? (
             <>

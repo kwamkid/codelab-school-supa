@@ -181,10 +181,9 @@ export function TeacherLineGate({
                 <p className="mt-1.5 text-base text-gray-600 dark:text-gray-400">
                   เพื่อให้ระบบรู้ว่าต้องส่งตารางสอนของครูคนไหนไปหาใคร
                 </p>
-                <Button
+                <Button variant="success"
                   onClick={startLink}
-                  disabled={starting}
-                  className="mt-4 w-full h-12 text-base bg-green-600 hover:bg-green-700"
+                  disabled={starting} className="mt-4 w-full h-12 text-base"
                 >
                   {starting ? (
                     <>
@@ -226,10 +225,9 @@ export function TeacherLineGate({
                     <p className="text-base text-gray-600 dark:text-gray-400 mb-2">
                       สแกน QR ด้วยมือถือ หรือกดปุ่มนี้ถ้าเปิดบนเครื่องที่มี LINE อยู่แล้ว
                     </p>
-                    <Button
+                    <Button variant="success"
                       asChild
-                      disabled={!addFriendUrl}
-                      className="w-full h-12 text-base bg-green-600 hover:bg-green-700"
+                      disabled={!addFriendUrl} className="w-full h-12 text-base"
                     >
                       <a href={addFriendUrl || '#'} target="_blank" rel="noreferrer">
                         <UserPlus className="h-5 w-5 mr-2" /> เพิ่มเพื่อน

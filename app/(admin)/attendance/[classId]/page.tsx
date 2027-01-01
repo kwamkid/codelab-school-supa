@@ -407,8 +407,8 @@ export default function AttendanceSessionSelectPage() {
                 </div>
                 
                 <div className="p-3 bg-gray-50 rounded-lg">
-                  <p className="text-sm lg:text-xs text-muted-foreground mb-1">URL สำหรับเช็คชื่อ:</p>
-                  <code className="text-sm lg:text-xs bg-white px-2 py-1 rounded border block overflow-x-auto max-lg:break-all">
+                  <p className="text-sm text-muted-foreground mb-1">URL สำหรับเช็คชื่อ:</p>
+                  <code className="text-sm bg-white px-2 py-1 rounded border block overflow-x-auto max-lg:break-all">
                     {window.location.origin}/attendance/{classId}
                   </code>
                 </div>

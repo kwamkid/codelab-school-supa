@@ -397,7 +397,7 @@ export default function EnrollmentsByClassPage() {
           emptyAction={students.length === 0 ? (
             <PermissionGuard requiredRole={['super_admin', 'branch_admin']}>
               <Link href="/enrollments/new">
-                <Button className="bg-red-500 hover:bg-red-600">
+                <Button>
                   ลงทะเบียนนักเรียน
                 </Button>
               </Link>

@@ -116,9 +116,7 @@ export function ParentViewDialog({ parentId, open, onOpenChange }: ParentViewDia
               ))}
               {parent && (
                 <Link href={`/parents/${parent.id}/students/new`} className="block">
-                  <Button
-                    variant="outline"
-                    className="w-full border-dashed border-red-300 text-red-600 hover:bg-red-50 hover:border-red-400 hover:text-red-700"
+                  <Button variant="outline-danger" className="w-full border-dashed"
                   >
                     <Plus className="h-4 w-4 mr-2" />
                     เพิ่มนักเรียน
@@ -132,7 +130,6 @@ export function ParentViewDialog({ parentId, open, onOpenChange }: ParentViewDia
           <div className="flex justify-end gap-2 pt-2 border-t">
             <Button variant="outline" onClick={() => onOpenChange(false)}>ปิด</Button>
             <Button
-              className="bg-red-500 hover:bg-red-600"
               onClick={() => router.push(`/parents/${parent.id}`)}
             >
               <Edit className="h-4 w-4 mr-2" />

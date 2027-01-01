@@ -273,7 +273,6 @@ export default function SubjectForm({ subject, isEdit = false }: SubjectFormProp
           </Link>
           <Button
             type="submit"
-            className="bg-red-500 hover:bg-red-600"
             disabled={loading}
           >
             {loading ? (

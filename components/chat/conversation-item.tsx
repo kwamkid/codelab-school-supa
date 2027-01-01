@@ -121,7 +121,7 @@ export function ConversationItem({ conversation, isActive, onClick, onHover, bra
               {displayName}
             </span>
             {isGroup && (
-              <span className="px-1 py-0.5 rounded text-sm lg:text-[9px] leading-none font-medium bg-indigo-100 text-indigo-600 dark:bg-indigo-900/40 dark:text-indigo-300 shrink-0">
+              <span className="px-1 py-0.5 rounded text-sm leading-none font-medium bg-indigo-100 text-indigo-600 dark:bg-indigo-900/40 dark:text-indigo-300 shrink-0">
                 กลุ่ม
               </span>
             )}

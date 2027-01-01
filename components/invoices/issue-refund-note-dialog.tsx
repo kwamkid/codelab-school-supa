@@ -179,7 +179,6 @@ export default function IssueRefundNoteDialog({
           <Button
             onClick={handleSubmit}
             disabled={!selectedReceipt || actualRefundAmount <= 0 || !reason.trim() || submitting}
-            className="bg-orange-600 hover:bg-orange-700 text-white"
           >
             {submitting ? 'กำลังออกเอกสาร...' : 'ออกใบบันทึกคืนเงิน'}
           </Button>

@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useCallback } from 'react';
 import { useRouter, useSearchParams, usePathname } from 'next/navigation';
+import { Chip } from '@/components/ui/chip';
 import { PageHeader } from '@/components/ui/page-header';
 import { useBranch } from '@/contexts/BranchContext';
 import { Subject, Room, Teacher } from '@/types/models';
@@ -41,8 +42,6 @@ const DAY_LABELS = ['อาทิตย์', 'จันทร์', 'อังค
 const DAY_SHORT = ['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส'];
 
 /** phone: finger-size preset + day buttons */
-const PRESET = 'max-lg:min-h-11 max-lg:px-4 max-lg:text-base';
-const DAY_BTN = 'max-lg:min-h-11 max-lg:px-3.5 max-lg:text-base';
 
 function dowList(days: number[]) {
   return days.map((d) => DAY_SHORT[d]).join(', ');
@@ -187,19 +186,11 @@ function FindClassTab({ subjects, branchId }: { subjects: Subject[]; branchId: s
               {topSubjects.length > 0 && (
                 <div className="flex flex-wrap gap-1.5 pt-1">
                   {topSubjects.map((s) => (
-                    <button
-                      key={s.id}
-                      type="button"
-                      onClick={() => setSubjectId(s.id)}
-                      className={cn(
-                        'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-sm transition-colors', PRESET,
-                        subjectId === s.id ? 'border-primary bg-primary/10 text-primary' : 'border-gray-200 text-gray-600 hover:border-primary'
-                      )}
-                    >
+                    <Chip key={s.id} soft on={subjectId === s.id} onClick={() => setSubjectId(s.id)}>
                       <span className="h-2 w-2 rounded-full" style={{ backgroundColor: s.color }} />
                       {s.name}
                       <span className="text-gray-400">({s.count})</span>
-                    </button>
+                    </Chip>
                   ))}
                 </div>
               )}
@@ -214,17 +205,9 @@ function FindClassTab({ subjects, branchId }: { subjects: Subject[]; branchId: s
               />
               <div className="flex flex-wrap gap-1.5 pt-1">
                 {AGE_PRESETS.map((a) => (
-                  <button
-                    key={a}
-                    type="button"
-                    onClick={() => setAge(String(a))}
-                    className={cn(
-                      'rounded-full border px-2.5 py-1 text-sm transition-colors', PRESET,
-                      age === String(a) ? 'border-primary bg-primary/10 text-primary' : 'border-gray-200 text-gray-600 hover:border-primary'
-                    )}
-                  >
+                  <Chip key={a} on={age === String(a)} onClick={() => setAge(String(a))}>
                     {a} ปี
-                  </button>
+                  </Chip>
                 ))}
               </div>
             </div>
@@ -236,17 +219,9 @@ function FindClassTab({ subjects, branchId }: { subjects: Subject[]; branchId: s
               </div>
               <div className="flex flex-wrap gap-1.5 pt-1">
                 {TIME_PRESETS.map((t) => (
-                  <button
-                    key={t.label}
-                    type="button"
-                    onClick={() => { setAvailStart(t.start); setAvailEnd(t.end); }}
-                    className={cn(
-                      'rounded-full border px-2.5 py-1 text-sm transition-colors', PRESET,
-                      availStart === t.start && availEnd === t.end ? 'border-primary bg-primary/10 text-primary' : 'border-gray-200 text-gray-600 hover:border-primary'
-                    )}
-                  >
+                  <Chip key={t.label} on={availStart === t.start && availEnd === t.end} onClick={() => { setAvailStart(t.start); setAvailEnd(t.end); }}>
                     {t.label}
-                  </button>
+                  </Chip>
                 ))}
               </div>
             </div>
@@ -255,19 +230,9 @@ function FindClassTab({ subjects, branchId }: { subjects: Subject[]; branchId: s
             <Label className="max-lg:text-base">วันที่เด็กว่าง (เว้นว่าง = ทุกวัน)</Label>
             <div className="flex flex-wrap gap-2">
               {DAY_LABELS.map((label, d) => (
-                <button
-                  key={d}
-                  type="button"
-                  onClick={() => toggleDay(d)}
-                  className={cn(
-                    'px-3 py-1.5 rounded-lg text-sm border transition-colors', DAY_BTN,
-                    availDays.includes(d)
-                      ? 'bg-primary text-white border-primary'
-                      : 'bg-white text-gray-600 border-gray-200 hover:border-primary'
-                  )}
-                >
+                <Chip key={d} on={availDays.includes(d)} onClick={() => toggleDay(d)}>
                   {label}
-                </button>
+                </Chip>
               ))}
             </div>
           </div>
@@ -369,8 +334,8 @@ function ClassMatchList({ title, matches, emptyText }: { title: string; matches:
                   <div className="min-w-0">
                     <div className="flex items-center gap-1.5">
                       <p className="font-semibold text-gray-900 truncate">{m.subjectName}</p>
-                      {m.isFull && <Badge className="bg-red-100 text-red-700 text-[10px] shrink-0">เต็ม</Badge>}
-                      {!m.isExactSubject && <Badge variant="outline" className="text-violet-600 border-violet-200 text-[10px] shrink-0">ใกล้เคียง</Badge>}
+                      {m.isFull && <Badge className="bg-red-100 text-red-700 text-sm shrink-0">เต็ม</Badge>}
+                      {!m.isExactSubject && <Badge variant="outline" className="text-violet-600 border-violet-200 text-sm shrink-0">ใกล้เคียง</Badge>}
                     </div>
                     <p className="text-sm text-gray-400 truncate">{m.classCode}</p>
                   </div>
@@ -509,11 +474,9 @@ function OpenClassTab({ subjects, rooms, teachers, branchId }: { subjects: Subje
             <Label className="max-lg:text-base">วันเรียนในสัปดาห์ *</Label>
             <div className="flex flex-wrap gap-2">
               {DAY_LABELS.map((label, d) => (
-                <button key={d} type="button" onClick={() => toggleDay(d)}
-                  className={cn('px-3 py-1.5 rounded-lg text-sm border transition-colors', DAY_BTN,
-                    days.includes(d) ? 'bg-primary text-white border-primary' : 'bg-white text-gray-600 border-gray-200 hover:border-primary')}>
+                <Chip key={d} on={days.includes(d)} onClick={() => toggleDay(d)}>
                   {label}
-                </button>
+                </Chip>
               ))}
             </div>
           </div>

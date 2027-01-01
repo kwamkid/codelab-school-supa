@@ -195,7 +195,6 @@ export default function ScheduleMakeupDialog({
               !scheduleData.teacherId ||
               !scheduleData.roomId
             }
-            className="bg-red-500 hover:bg-red-600"
           >
             {loading ? (
               <>

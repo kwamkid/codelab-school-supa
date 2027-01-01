@@ -161,7 +161,7 @@ export default function CreateInviteDialog({
               </div>
               <div className="flex gap-2">
                 <Input readOnly value={createdUrl} className="text-sm bg-white" />
-                <Button type="button" onClick={handleCopy} className="shrink-0 bg-red-500 hover:bg-red-600">
+                <Button type="button" onClick={handleCopy} className="shrink-0">
                   {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
                 </Button>
               </div>
@@ -173,7 +173,7 @@ export default function CreateInviteDialog({
               <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
                 ปิด
               </Button>
-              <Button type="button" onClick={resetForm} className="bg-red-500 hover:bg-red-600">
+              <Button type="button" onClick={resetForm}>
                 สร้างลิงก์อีกอัน
               </Button>
             </DialogFooter>
@@ -291,7 +291,7 @@ export default function CreateInviteDialog({
               <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={loading}>
                 ยกเลิก
               </Button>
-              <Button type="button" onClick={handleSubmit} disabled={loading} className="bg-red-500 hover:bg-red-600">
+              <Button type="button" onClick={handleSubmit} disabled={loading}>
                 {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                 สร้างลิงก์เชิญ
               </Button>

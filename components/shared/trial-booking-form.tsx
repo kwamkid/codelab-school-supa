@@ -1,8 +1,10 @@
 'use client';
+import { StepBar } from '@/components/ui/step-bar';
 import { authFetch } from '@/lib/auth-fetch'
 
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import type { LucideIcon } from 'lucide-react';
+import { Chip } from '@/components/ui/chip';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -512,31 +514,8 @@ export function TrialBookingForm({ context, prefill: prefillProp, onSuccess, onC
 
   // ─── Step indicator ───
   const stepIndicator = (
-    <div className="flex flex-wrap items-center gap-1.5">
-      {stepLabels.map((label, i) => {
-        const stepNum = i + 1;
-        const isActive = step === stepNum;
-        const isDone = step > stepNum;
-        return (
-          <div key={i} className="flex items-center gap-1.5">
-            {i > 0 && <div className={cn('h-px w-4 sm:w-6', isDone ? 'bg-green-400' : 'bg-gray-200 dark:bg-slate-700')} />}
-            <button
-              type="button"
-              onClick={() => { if (isDone) setStep(stepNum); }}
-              disabled={!isDone}
-              className={cn(
-                'px-3 py-1 rounded-full text-sm font-medium transition-colors',
-                isActive && 'bg-gray-900 text-white dark:bg-white dark:text-gray-900',
-                isDone && 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400 cursor-pointer hover:bg-green-200',
-                !isActive && !isDone && 'bg-gray-100 text-gray-400 dark:bg-slate-700 dark:text-gray-500',
-              )}
-            >
-              {stepNum}. {label}
-            </button>
-          </div>
-        );
-      })}
-    </div>
+    <StepBar steps={stepLabels.map((label, i) => ({ key: String(i + 1), label }))} current={String(step)}
+      done={new Set(stepLabels.map((_, i) => String(i + 1)).filter((k) => Number(k) < step))} onPick={(k) => { if (Number(k) < step) setStep(Number(k) as typeof step); }} />
   );
 
   // ─── Navigation buttons (sticky bottom bar) ───
@@ -572,13 +551,13 @@ export function TrialBookingForm({ context, prefill: prefillProp, onSuccess, onC
               }
             }}
             disabled={submitting || (showSessionStep && checkingAvailability)}
-            className={cn(isLiff ? 'bg-green-500 hover:bg-green-600' : 'bg-red-500 hover:bg-red-600')}
+            variant={isLiff ? 'success' : 'default'}
           >
             {submitting ? <><Loader2 className="h-4 w-4 mr-2 animate-spin" />{tr('กำลังบันทึก...')}</> : <><Save className="h-4 w-4 mr-2" />{tr('บันทึก')}</>}
           </Button>
         </>
       ) : (
-        <Button onClick={goNext} className="bg-gray-900 hover:bg-gray-800 dark:bg-white dark:text-gray-900 dark:hover:bg-gray-100">
+        <Button onClick={goNext}>
           {tr('ถัดไป')}{' '}<ChevronRight className="h-4 w-4 ml-1" />
         </Button>
       )}
@@ -773,19 +752,9 @@ export function TrialBookingForm({ context, prefill: prefillProp, onSuccess, onC
           {students.length > 1 && (
             <div className="flex flex-wrap gap-2">
               {students.map((s, idx) => (
-                <button
-                  key={s.id}
-                  type="button"
-                  onClick={() => setSessionData((prev) => ({ ...prev, studentIndex: idx, subjectId: '' }))}
-                  className={cn(
-                    'px-3 py-1.5 text-sm rounded-full border transition-colors',
-                    sessionData.studentIndex === idx
-                      ? 'bg-gray-900 text-white border-gray-900 dark:bg-white dark:text-gray-900'
-                      : 'bg-white text-gray-600 border-gray-300 hover:bg-gray-50 dark:bg-slate-800 dark:text-gray-300 dark:border-slate-600'
-                  )}
-                >
+                <Chip key={s.id} on={sessionData.studentIndex === idx} onClick={() => setSessionData((prev) => ({ ...prev, studentIndex: idx, subjectId: '' }))}>
                   {s.name || tr('นักเรียนคนที่ {0}', idx + 1)}
-                </button>
+                </Chip>
               ))}
             </div>
           )}

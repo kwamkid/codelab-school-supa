@@ -158,10 +158,8 @@ function ScheduleCard({
           {(item.type === 'class' || item.type === 'makeup') && (
             <div className="mt-3 flex flex-wrap gap-2">
               {(item.type === 'class' || item.type === 'makeup') && (
-                <Button
-                  variant="outline"
+                <Button variant="outline-success"
                   onClick={() => onCheckAttendance(item)}
-                  className="border-green-300 text-green-700 hover:bg-green-50 hover:text-green-700"
                 >
                   <ClipboardCheck className="h-4 w-4 mr-2" />
                   เช็คชื่อ
@@ -170,7 +168,6 @@ function ScheduleCard({
               {item.material_id && item.subject_id ? (
                 <Button
                   asChild
-                  className="bg-orange-500 hover:bg-orange-600 text-white"
                 >
                   <Link href={`/teaching/slides/${item.subject_id}/${item.material_id}`}>
                     <Presentation className="h-4 w-4 mr-2" />
@@ -603,17 +600,14 @@ function MakeupQuickAttendanceDialog({
           </DialogDescription>
         </DialogHeader>
         <div className="flex gap-3 pt-2">
-          <Button
-            className="flex-1 bg-green-600 hover:bg-green-700 text-white"
+          <Button variant="success" className="flex-1"
             disabled={saving}
             onClick={() => mark(true)}
           >
             <Check className="h-4 w-4 mr-2" />
             มาเรียน
           </Button>
-          <Button
-            variant="outline"
-            className="flex-1 border-red-300 text-red-700 hover:bg-red-50 hover:text-red-700"
+          <Button variant="outline-danger" className="flex-1"
             disabled={saving}
             onClick={() => mark(false)}
           >

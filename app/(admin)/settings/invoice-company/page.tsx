@@ -1,66 +1,69 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Switch } from '@/components/ui/switch';
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
-import { Checkbox } from '@/components/ui/checkbox';
-import { Badge } from '@/components/ui/badge';
+import { useEffect, useRef, useState } from 'react';
+import { Building2, Pencil, Plus } from 'lucide-react';
 import { toast } from 'sonner';
-import { Loader2, Plus, Pencil, Building2 } from 'lucide-react';
-import { InvoiceCompany } from '@/types/models';
+import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
+import { DetailPanel } from '@/components/ui/detail-panel';
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { EmptyState } from '@/components/ui/empty-state';
+import { Field, FieldGrid } from '@/components/ui/form-layout';
+import { Input } from '@/components/ui/input';
+import { SectionLoading } from '@/components/ui/loading';
+import { PageHeader } from '@/components/ui/page-header';
+import { Pill } from '@/components/ui/pill';
+import { Section } from '@/components/ui/section';
+import { Switch } from '@/components/ui/switch';
+import { COMPANY_PREFIXES, prefixErrors, type CompanyPrefixes } from '@/lib/billing/prefixes';
 import {
   getInvoiceCompanies,
   createInvoiceCompany,
   updateInvoiceCompany,
 } from '@/lib/services/invoice-companies';
+import { InvoiceCompany } from '@/types/models';
 
-interface CompanyFormData {
+type CompanyAddress = NonNullable<InvoiceCompany['address']>;
+
+interface CompanyFormData extends CompanyPrefixes {
   name: string;
   taxId: string;
-  address: {
-    houseNumber: string;
-    street: string;
-    subDistrict: string;
-    district: string;
-    province: string;
-    postalCode: string;
-  };
+  address: CompanyAddress;
   branchLabel: string;
   phone: string;
   email: string;
-  invoicePrefix: string;
-  taxInvoicePrefix: string;
-  refundNotePrefix: string;
   isVatRegistered: boolean;
 }
 
 const DEFAULT_FORM: CompanyFormData = {
   name: '',
   taxId: '',
-  address: {
-    houseNumber: '',
-    street: '',
-    subDistrict: '',
-    district: '',
-    province: '',
-    postalCode: '',
-  },
+  address: { houseNumber: '', street: '', subDistrict: '', district: '', province: '', postalCode: '' },
   branchLabel: 'สำนักงานใหญ่',
   phone: '',
   email: '',
-  invoicePrefix: 'INV',
+  quotationPrefix: 'QT',
+  billPrefix: 'INV',
+  invoicePrefix: 'REC',
   taxInvoicePrefix: 'TAX',
+  creditNotePrefix: 'CN',
   refundNotePrefix: 'RN',
   isVatRegistered: false,
+};
+
+const ADDRESS_FIELDS: { key: keyof CompanyAddress; label: string }[] = [
+  { key: 'houseNumber', label: 'บ้านเลขที่' },
+  { key: 'street', label: 'ถนน' },
+  { key: 'subDistrict', label: 'แขวง/ตำบล' },
+  { key: 'district', label: 'เขต/อำเภอ' },
+  { key: 'province', label: 'จังหวัด' },
+  { key: 'postalCode', label: 'รหัสไปรษณีย์' },
+];
+
+/** "2701" = the part of a paper number that says year + month */
+const numberMonth = () => {
+  const d = new Date();
+  return `${String(d.getFullYear()).slice(2)}${String(d.getMonth() + 1).padStart(2, '0')}`;
 };
 
 export default function InvoiceCompanySettingsPage() {
@@ -70,6 +73,10 @@ export default function InvoiceCompanySettingsPage() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [formData, setFormData] = useState<CompanyFormData>({ ...DEFAULT_FORM });
   const [saving, setSaving] = useState(false);
+  const savingRef = useRef(false);
+
+  const set = (patch: Partial<CompanyFormData>) => setFormData(prev => ({ ...prev, ...patch }));
+  const errors = prefixErrors(formData);
 
   useEffect(() => {
     loadCompanies();
@@ -98,12 +105,15 @@ export default function InvoiceCompanySettingsPage() {
     setFormData({
       name: company.name,
       taxId: company.taxId || '',
-      address: company.address || { ...DEFAULT_FORM.address },
+      address: { ...DEFAULT_FORM.address, ...company.address },
       branchLabel: company.branchLabel || 'สำนักงานใหญ่',
       phone: company.phone || '',
       email: company.email || '',
-      invoicePrefix: company.invoicePrefix || 'INV',
-      taxInvoicePrefix: company.taxInvoicePrefix || 'TAX',
+      quotationPrefix: company.quotationPrefix,
+      billPrefix: company.billPrefix,
+      invoicePrefix: company.invoicePrefix,
+      taxInvoicePrefix: company.taxInvoicePrefix,
+      creditNotePrefix: company.creditNotePrefix || 'CN',
       refundNotePrefix: company.refundNotePrefix || 'RN',
       isVatRegistered: company.isVatRegistered || false,
     });
@@ -111,48 +121,41 @@ export default function InvoiceCompanySettingsPage() {
   };
 
   const handleSave = async () => {
+    if (savingRef.current) return;
     if (!formData.name.trim()) {
       toast.error('กรุณากรอกชื่อบริษัท');
       return;
     }
+    const firstError = Object.values(errors)[0];
+    if (firstError) {
+      toast.error(`ตัวย่อเลขเอกสาร: ${firstError}`);
+      return;
+    }
 
+    savingRef.current = true;
     setSaving(true);
     try {
+      const data = {
+        ...formData,
+        name: formData.name.trim(),
+        taxId: formData.taxId || undefined,
+        phone: formData.phone || undefined,
+        email: formData.email || undefined,
+      };
       if (editingId) {
-        await updateInvoiceCompany(editingId, {
-          name: formData.name,
-          taxId: formData.taxId || undefined,
-          address: formData.address,
-          branchLabel: formData.branchLabel,
-          phone: formData.phone || undefined,
-          email: formData.email || undefined,
-          invoicePrefix: formData.invoicePrefix,
-          taxInvoicePrefix: formData.taxInvoicePrefix,
-          refundNotePrefix: formData.refundNotePrefix,
-          isVatRegistered: formData.isVatRegistered,
-        });
-        toast.success('อัปเดตข้อมูลบริษัทเรียบร้อย');
+        await updateInvoiceCompany(editingId, data);
+        toast.success('บันทึกข้อมูลบริษัทแล้ว');
       } else {
-        await createInvoiceCompany({
-          name: formData.name,
-          taxId: formData.taxId || undefined,
-          address: formData.address,
-          branchLabel: formData.branchLabel,
-          phone: formData.phone || undefined,
-          email: formData.email || undefined,
-          invoicePrefix: formData.invoicePrefix,
-          taxInvoicePrefix: formData.taxInvoicePrefix,
-          refundNotePrefix: formData.refundNotePrefix,
-          isVatRegistered: formData.isVatRegistered,
-        });
-        toast.success('เพิ่มบริษัทใหม่เรียบร้อย');
+        await createInvoiceCompany(data);
+        toast.success('เพิ่มบริษัทใหม่แล้ว');
       }
       setDialogOpen(false);
       loadCompanies();
     } catch (error) {
       console.error('Error saving company:', error);
-      toast.error('ไม่สามารถบันทึกข้อมูลได้');
+      toast.error('บันทึกไม่สำเร็จ ลองใหม่อีกครั้ง');
     } finally {
+      savingRef.current = false;
       setSaving(false);
     }
   };
@@ -162,311 +165,144 @@ export default function InvoiceCompanySettingsPage() {
       await updateInvoiceCompany(company.id, { isActive: !company.isActive });
       loadCompanies();
       toast.success(company.isActive ? 'ปิดการใช้งานบริษัท' : 'เปิดการใช้งานบริษัท');
-    } catch (error) {
+    } catch {
       toast.error('ไม่สามารถเปลี่ยนสถานะได้');
     }
   };
 
-  const updateAddress = (field: string, value: string) => {
-    setFormData(prev => ({
-      ...prev,
-      address: { ...prev.address, [field]: value },
-    }));
-  };
+  if (loading) return <SectionLoading />;
 
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center py-12">
-        <Loader2 className="h-8 w-8 animate-spin text-gray-400" />
-      </div>
-    );
-  }
+  const addButton = (
+    <Button onClick={openCreateDialog}>
+      <Plus className="mr-2 h-5 w-5" />
+      เพิ่มบริษัท
+    </Button>
+  );
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h2 className="text-xl font-bold">ตั้งค่าบริษัท (ออกบิล)</h2>
-          <p className="text-base text-gray-500">
-            จัดการบริษัทที่ใช้ออกใบเสร็จ/ใบกำกับภาษี สามารถผูกหลายสาขากับบริษัทเดียวกันได้
-          </p>
-        </div>
-        <Button onClick={openCreateDialog} className="text-base">
-          <Plus className="h-4 w-4 mr-2" />
-          เพิ่มบริษัท
-        </Button>
-      </div>
+      <PageHeader
+        title="ตั้งค่าบริษัท (ออกบิล)"
+        description="บริษัทที่ใช้ออกใบเสร็จและใบกำกับภาษี ผูกหลายสาขากับบริษัทเดียวกันได้"
+        icon={Building2}
+        action={addButton}
+      />
 
       {companies.length === 0 ? (
-        <Card>
-          <CardContent className="py-12 text-center text-gray-500 text-base">
-            <Building2 className="h-12 w-12 mx-auto mb-3 text-gray-300" />
-            <p>ยังไม่มีบริษัทที่ลงทะเบียน</p>
-            <p className="text-base mt-1">กดปุ่ม "เพิ่มบริษัท" เพื่อเริ่มต้น</p>
-          </CardContent>
-        </Card>
+        <EmptyState icon={Building2} title="ยังไม่มีบริษัท" description="เพิ่มบริษัทแรกเพื่อเริ่มออกเอกสาร" action={addButton} />
       ) : (
-        <div className="grid gap-4">
+        <DetailPanel>
           {companies.map(company => (
-            <Card key={company.id} className={!company.isActive ? 'opacity-60' : ''}>
-              <CardContent className="py-4">
-                <div className="flex items-start justify-between">
-                  <div className="space-y-1">
-                    <div className="flex items-center gap-2">
-                      <Building2 className="h-5 w-5 text-gray-500" />
-                      <h3 className="text-base font-semibold">{company.name}</h3>
-                      <span className="text-base text-gray-400 bg-gray-100 px-2 py-0.5 rounded">
-                        {company.invoicePrefix}
-                      </span>
-                      {company.isVatRegistered && (
-                        <>
-                          <span className="text-base text-gray-400 bg-blue-50 px-2 py-0.5 rounded">
-                            {company.taxInvoicePrefix}
-                          </span>
-                          <Badge className="bg-blue-100 text-blue-700">จด VAT</Badge>
-                        </>
-                      )}
-                    </div>
-                    {company.taxId && (
-                      <p className="text-base text-gray-500">
-                        เลขผู้เสียภาษี: {company.taxId}
-                      </p>
-                    )}
-                    {company.branchLabel && (
-                      <p className="text-base text-gray-500">
-                        สาขา: {company.branchLabel}
-                      </p>
-                    )}
-                    {company.phone && (
-                      <p className="text-base text-gray-500">
-                        โทร: {company.phone}
-                      </p>
-                    )}
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <Switch
-                      checked={company.isActive}
-                      onCheckedChange={() => handleToggleActive(company)}
-                    />
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      className="text-base"
-                      onClick={() => openEditDialog(company)}
-                    >
-                      <Pencil className="h-4 w-4 mr-1" />
-                      แก้ไข
-                    </Button>
-                  </div>
+            <div key={company.id} className="flex flex-wrap items-start justify-between gap-4 p-4 sm:p-6">
+              <div className="min-w-0 flex-[1_1_18rem] space-y-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h2 className="text-lg font-semibold">{company.name}</h2>
+                  {company.isVatRegistered && <Pill tone="blue">จด VAT</Pill>}
+                  {!company.isActive && <Pill tone="gray">ปิดใช้งาน</Pill>}
                 </div>
-              </CardContent>
-            </Card>
+                <p className="text-muted-foreground">
+                  {[
+                    company.branchLabel,
+                    company.taxId && `เลขผู้เสียภาษี ${company.taxId}`,
+                    company.phone && `โทร ${company.phone}`,
+                  ].filter(Boolean).join(' · ')}
+                </p>
+                <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
+                  {COMPANY_PREFIXES.map(p => (
+                    <span key={p.key}>
+                      {p.label} <span className="num font-medium text-foreground">{company[p.key]}</span>
+                    </span>
+                  ))}
+                </div>
+              </div>
+              <div className="flex items-center gap-3">
+                <Switch
+                  checked={company.isActive}
+                  onCheckedChange={() => handleToggleActive(company)}
+                  aria-label={`เปิดใช้งาน ${company.name}`}
+                />
+                <Button variant="outline" onClick={() => openEditDialog(company)}>
+                  <Pencil className="mr-2 h-4 w-4" />
+                  แก้ไข
+                </Button>
+              </div>
+            </div>
           ))}
-        </div>
+        </DetailPanel>
       )}
 
-      {/* Create/Edit Dialog */}
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
+        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
           <DialogHeader>
-            <DialogTitle className="text-lg">
-              {editingId ? 'แก้ไขบริษัท' : 'เพิ่มบริษัทใหม่'}
-            </DialogTitle>
+            <DialogTitle>{editingId ? 'แก้ไขบริษัท' : 'เพิ่มบริษัทใหม่'}</DialogTitle>
           </DialogHeader>
 
-          <div className="space-y-4">
-            <div className="grid grid-cols-2 gap-3">
-              <div className="col-span-2">
-                <Label className="text-base">ชื่อบริษัท *</Label>
-                <Input
-                  value={formData.name}
-                  onChange={e => setFormData(prev => ({ ...prev, name: e.target.value }))}
-                  placeholder="บริษัท xxx จำกัด"
-                  className="text-base"
-                />
-              </div>
-              <div>
-                <Label className="text-base">เลขผู้เสียภาษี (13 หลัก)</Label>
-                <Input
-                  value={formData.taxId}
-                  onChange={e => setFormData(prev => ({ ...prev, taxId: e.target.value }))}
-                  placeholder="0000000000000"
-                  className="text-base"
-                  maxLength={13}
-                />
-              </div>
-              <div>
-                <Label className="text-base">สาขาบริษัท</Label>
-                <Input
-                  value={formData.branchLabel}
-                  onChange={e => setFormData(prev => ({ ...prev, branchLabel: e.target.value }))}
-                  placeholder="สำนักงานใหญ่"
-                  className="text-base"
-                />
-              </div>
-            </div>
+          <div className="space-y-6">
+            <FieldGrid>
+              <Field label="ชื่อบริษัท" required span="full">
+                <Input value={formData.name} onChange={e => set({ name: e.target.value })} placeholder="บริษัท xxx จำกัด" />
+              </Field>
+              <Field label="เลขผู้เสียภาษี (13 หลัก)">
+                <Input value={formData.taxId} onChange={e => set({ taxId: e.target.value })} inputMode="numeric" maxLength={13} />
+              </Field>
+              <Field label="สาขาบริษัท">
+                <Input value={formData.branchLabel} onChange={e => set({ branchLabel: e.target.value })} placeholder="สำนักงานใหญ่" />
+              </Field>
+              <Field label="โทรศัพท์">
+                <Input value={formData.phone} onChange={e => set({ phone: e.target.value })} inputMode="tel" />
+              </Field>
+              <Field label="อีเมล">
+                <Input value={formData.email} onChange={e => set({ email: e.target.value })} inputMode="email" />
+              </Field>
+              <label className="col-span-full flex cursor-pointer items-start gap-3">
+                <Checkbox className="mt-1" checked={formData.isVatRegistered} onCheckedChange={v => set({ isVatRegistered: !!v })} />
+                <span>
+                  <span className="block font-medium">จดทะเบียนภาษีมูลค่าเพิ่ม (VAT)</span>
+                  <span className="block text-sm text-muted-foreground">ออกใบกำกับภาษี และแสดง VAT 7% ในเอกสาร</span>
+                </span>
+              </label>
+            </FieldGrid>
 
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <Label className="text-base">โทรศัพท์</Label>
-                <Input
-                  value={formData.phone}
-                  onChange={e => setFormData(prev => ({ ...prev, phone: e.target.value }))}
-                  placeholder="02-xxx-xxxx"
-                  className="text-base"
-                />
-              </div>
-              <div>
-                <Label className="text-base">อีเมล</Label>
-                <Input
-                  value={formData.email}
-                  onChange={e => setFormData(prev => ({ ...prev, email: e.target.value }))}
-                  placeholder="info@company.com"
-                  className="text-base"
-                />
-              </div>
-            </div>
+            <Section title="ตัวย่อเลขเอกสาร" description="มีผลกับเอกสารที่ออกหลังจากนี้ ใบที่ออกไปแล้วใช้เลขเดิม">
+              <FieldGrid>
+                {COMPANY_PREFIXES.map(p => (
+                  <Field
+                    key={p.key}
+                    label={p.label}
+                    required
+                    error={errors[p.key]}
+                    hint={<>เช่น <span className="num">{formData[p.key]}-{numberMonth()}-0001</span></>}
+                  >
+                    <Input
+                      value={formData[p.key]}
+                      onChange={e => set({ [p.key]: e.target.value.toUpperCase().trim() } as Partial<CompanyPrefixes>)}
+                      maxLength={10}
+                    />
+                  </Field>
+                ))}
+              </FieldGrid>
+            </Section>
 
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <Label className="text-base">Prefix ใบเสร็จ</Label>
-                <Input
-                  value={formData.invoicePrefix}
-                  onChange={e => setFormData(prev => ({ ...prev, invoicePrefix: e.target.value.toUpperCase() }))}
-                  placeholder="REC"
-                  className="text-base"
-                  maxLength={10}
-                />
-                <p className="text-sm text-gray-400 mt-1">
-                  เช่น {formData.invoicePrefix || 'REC'}-2603-0001
-                </p>
-              </div>
-              {formData.isVatRegistered && (
-                <div>
-                  <Label className="text-base">Prefix ใบกำกับภาษี</Label>
-                  <Input
-                    value={formData.taxInvoicePrefix}
-                    onChange={e => setFormData(prev => ({ ...prev, taxInvoicePrefix: e.target.value.toUpperCase() }))}
-                    placeholder="TAX"
-                    className="text-base"
-                    maxLength={10}
-                  />
-                  <p className="text-sm text-gray-400 mt-1">
-                    เช่น {formData.taxInvoicePrefix || 'TAX'}-2603-0001
-                  </p>
-                </div>
-              )}
-              <div>
-                <Label className="text-base">Prefix ใบคืนเงิน</Label>
-                <Input
-                  value={formData.refundNotePrefix}
-                  onChange={e => setFormData(prev => ({ ...prev, refundNotePrefix: e.target.value.toUpperCase() }))}
-                  placeholder="RN"
-                  className="text-base"
-                  maxLength={10}
-                />
-                <p className="text-sm text-gray-400 mt-1">
-                  เช่น {formData.refundNotePrefix || 'RN'}-2603-0001
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-3 border rounded-lg p-3">
-              <Checkbox
-                id="isVatRegistered"
-                checked={formData.isVatRegistered}
-                onCheckedChange={(checked) =>
-                  setFormData(prev => ({ ...prev, isVatRegistered: !!checked }))
-                }
-              />
-              <div>
-                <Label htmlFor="isVatRegistered" className="text-base font-medium cursor-pointer">
-                  จดทะเบียนภาษีมูลค่าเพิ่ม (VAT)
-                </Label>
-                <p className="text-sm text-gray-500">
-                  ออกใบกำกับภาษี/ใบเสร็จรับเงิน แสดง VAT 7%
-                </p>
-              </div>
-            </div>
-
-            <div>
-              <Label className="text-base font-medium">ที่อยู่บริษัท</Label>
-              <div className="grid grid-cols-2 gap-3 mt-2">
-                <div>
-                  <Label className="text-base text-gray-500">บ้านเลขที่</Label>
-                  <Input
-                    value={formData.address.houseNumber}
-                    onChange={e => updateAddress('houseNumber', e.target.value)}
-                    className="text-base"
-                  />
-                </div>
-                <div>
-                  <Label className="text-base text-gray-500">ถนน</Label>
-                  <Input
-                    value={formData.address.street}
-                    onChange={e => updateAddress('street', e.target.value)}
-                    className="text-base"
-                  />
-                </div>
-                <div>
-                  <Label className="text-base text-gray-500">แขวง/ตำบล</Label>
-                  <Input
-                    value={formData.address.subDistrict}
-                    onChange={e => updateAddress('subDistrict', e.target.value)}
-                    className="text-base"
-                  />
-                </div>
-                <div>
-                  <Label className="text-base text-gray-500">เขต/อำเภอ</Label>
-                  <Input
-                    value={formData.address.district}
-                    onChange={e => updateAddress('district', e.target.value)}
-                    className="text-base"
-                  />
-                </div>
-                <div>
-                  <Label className="text-base text-gray-500">จังหวัด</Label>
-                  <Input
-                    value={formData.address.province}
-                    onChange={e => updateAddress('province', e.target.value)}
-                    className="text-base"
-                  />
-                </div>
-                <div>
-                  <Label className="text-base text-gray-500">รหัสไปรษณีย์</Label>
-                  <Input
-                    value={formData.address.postalCode}
-                    onChange={e => updateAddress('postalCode', e.target.value)}
-                    className="text-base"
-                  />
-                </div>
-              </div>
-            </div>
-
-            <div className="flex justify-end gap-3 pt-2">
-              <Button
-                variant="outline"
-                onClick={() => setDialogOpen(false)}
-                className="text-base"
-              >
-                ยกเลิก
-              </Button>
-              <Button
-                onClick={handleSave}
-                disabled={saving}
-                className="text-base"
-              >
-                {saving ? (
-                  <>
-                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                    กำลังบันทึก...
-                  </>
-                ) : (
-                  editingId ? 'บันทึกการแก้ไข' : 'เพิ่มบริษัท'
-                )}
-              </Button>
-            </div>
+            <Section title="ที่อยู่บริษัท">
+              <FieldGrid>
+                {ADDRESS_FIELDS.map(f => (
+                  <Field key={f.key} label={f.label}>
+                    <Input
+                      value={formData.address[f.key] || ''}
+                      onChange={e => set({ address: { ...formData.address, [f.key]: e.target.value } })}
+                    />
+                  </Field>
+                ))}
+              </FieldGrid>
+            </Section>
           </div>
+
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setDialogOpen(false)}>ยกเลิก</Button>
+            <Button onClick={handleSave} disabled={saving}>
+              {saving ? 'กำลังบันทึก...' : editingId ? 'บันทึกการแก้ไข' : 'เพิ่มบริษัท'}
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>

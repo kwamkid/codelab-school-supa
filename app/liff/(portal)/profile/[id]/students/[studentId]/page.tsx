@@ -344,7 +344,7 @@ function EditStudentContent() {
                 onChange={(value) => setValue('gradeLevel', value)}
                 placeholder={tr('เลือกหรือพิมพ์ระดับชั้น...')}
               />
-              <p className="text-xs text-gray-500 mt-1">
+              <p className="text-sm text-gray-500 mt-1">
                 {tr('เริ่มพิมพ์เพื่อค้นหา เช่น "ป", "ประถม", "Grade", "Year"')}
               </p>
             </div>

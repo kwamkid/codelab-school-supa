@@ -261,12 +261,10 @@ export default function InvitePage() {
                 <p className="text-center text-sm text-gray-500">
                   กดปุ่มด้านล่างเพื่อเข้าสู่ระบบด้วยบัญชี Google ของคุณ
                 </p>
-                <Button
+                <Button variant="outline"
                   type="button"
-                  variant="outline"
                   onClick={handleGoogleSignIn}
-                  disabled={signingIn}
-                  className="w-full h-12 border-gray-200 bg-white text-gray-700 font-medium hover:bg-gray-50 hover:text-gray-700"
+                  disabled={signingIn} className="w-full h-12 bg-white font-medium"
                 >
                   {signingIn ? (
                     <Loader2 className="mr-2 h-5 w-5 animate-spin" />

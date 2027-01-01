@@ -179,9 +179,8 @@ export default function AttendanceChecker({
       {/* Header */}
       <div className="flex justify-between items-center">
         <h2 className="text-lg font-semibold">เช็คชื่อผู้เข้าร่วม</h2>
-        <Button 
+        <Button variant="success" 
           onClick={() => setShowConfirmDialog(true)}
-          className="bg-green-600 hover:bg-green-700"
           disabled={Object.keys(attendanceRecords).length === 0}
         >
           <Save className="h-4 w-4 mr-2" />
@@ -379,10 +378,9 @@ export default function AttendanceChecker({
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel disabled={saving}>ยกเลิก</AlertDialogCancel>
-            <AlertDialogAction
+            <AlertDialogAction variant="success"
               onClick={handleSave}
               disabled={saving}
-              className="bg-green-600 hover:bg-green-700"
             >
               {saving ? 'กำลังบันทึก...' : 'ยืนยันการบันทึก'}
             </AlertDialogAction>

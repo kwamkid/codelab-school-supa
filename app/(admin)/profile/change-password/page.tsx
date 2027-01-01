@@ -2,15 +2,15 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { PasswordInput } from '@/components/ui/password-input';
 import { useAuth } from '@/hooks/useSupabaseAuth';
 import { getClient } from '@/lib/supabase/client';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { toast } from 'sonner';
-import { Loader2, Eye, EyeOff, Lock, ChevronLeft } from 'lucide-react';
+import { Loader2, Lock, ChevronLeft } from 'lucide-react';
 import Link from 'next/link';
 
 export default function ChangePasswordPage() {
@@ -21,11 +21,6 @@ export default function ChangePasswordPage() {
     currentPassword: '',
     newPassword: '',
     confirmPassword: ''
-  });
-  const [showPasswords, setShowPasswords] = useState({
-    current: false,
-    new: false,
-    confirm: false
   });
   const [error, setError] = useState('');
 
@@ -145,82 +140,34 @@ export default function ChangePasswordPage() {
               {/* Current Password */}
               <div className="space-y-2">
                 <Label htmlFor="currentPassword">รหัสผ่านปัจจุบัน</Label>
-                <div className="relative">
-                  <Input
+                <PasswordInput
                     id="currentPassword"
-                    type={showPasswords.current ? 'text' : 'password'}
                     value={formData.currentPassword}
                     onChange={(e) => setFormData({ ...formData, currentPassword: e.target.value })}
                     placeholder="รหัสผ่านปัจจุบัน"
-                    disabled={loading}
-                    className="pr-10"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPasswords({ ...showPasswords, current: !showPasswords.current })}
-                    className="absolute right-2 top-1/2 -translate-y-1/2 p-1 hover:bg-gray-100 rounded"
-                  >
-                    {showPasswords.current ? (
-                      <EyeOff className="h-4 w-4 text-gray-500" />
-                    ) : (
-                      <Eye className="h-4 w-4 text-gray-500" />
-                    )}
-                  </button>
-                </div>
+                    disabled={loading} />
               </div>
 
               {/* New Password */}
               <div className="space-y-2">
                 <Label htmlFor="newPassword">รหัสผ่านใหม่</Label>
-                <div className="relative">
-                  <Input
+                <PasswordInput
                     id="newPassword"
-                    type={showPasswords.new ? 'text' : 'password'}
                     value={formData.newPassword}
                     onChange={(e) => setFormData({ ...formData, newPassword: e.target.value })}
                     placeholder="อย่างน้อย 6 ตัวอักษร"
-                    disabled={loading}
-                    className="pr-10"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPasswords({ ...showPasswords, new: !showPasswords.new })}
-                    className="absolute right-2 top-1/2 -translate-y-1/2 p-1 hover:bg-gray-100 rounded"
-                  >
-                    {showPasswords.new ? (
-                      <EyeOff className="h-4 w-4 text-gray-500" />
-                    ) : (
-                      <Eye className="h-4 w-4 text-gray-500" />
-                    )}
-                  </button>
-                </div>
+                    disabled={loading} />
               </div>
 
               {/* Confirm Password */}
               <div className="space-y-2">
                 <Label htmlFor="confirmPassword">ยืนยันรหัสผ่านใหม่</Label>
-                <div className="relative">
-                  <Input
+                <PasswordInput
                     id="confirmPassword"
-                    type={showPasswords.confirm ? 'text' : 'password'}
                     value={formData.confirmPassword}
                     onChange={(e) => setFormData({ ...formData, confirmPassword: e.target.value })}
                     placeholder="ยืนยันรหัสผ่านใหม่"
-                    disabled={loading}
-                    className="pr-10"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPasswords({ ...showPasswords, confirm: !showPasswords.confirm })}
-                    className="absolute right-2 top-1/2 -translate-y-1/2 p-1 hover:bg-gray-100 rounded"
-                  >
-                    {showPasswords.confirm ? (
-                      <EyeOff className="h-4 w-4 text-gray-500" />
-                    ) : (
-                      <Eye className="h-4 w-4 text-gray-500" />
-                    )}
-                  </button>
-                </div>
+                    disabled={loading} />
               </div>
 
               {error && (
@@ -231,8 +178,7 @@ export default function ChangePasswordPage() {
 
               <div className="flex gap-2">
                 <Button
-                  type="submit"
-                  className="flex-1 bg-red-500 hover:bg-red-600"
+                  type="submit" className="flex-1"
                   disabled={loading}
                 >
                   {loading ? (

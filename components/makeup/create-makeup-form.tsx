@@ -567,7 +567,6 @@ export default function CreateMakeupForm({ mode, makeupId }: CreateMakeupFormPro
           (hasScheduleData && (!isEditMode || scheduleChanged) && availabilityIssues.some(issue => issue.type === 'holiday')) ||
           (makeupLimit && !makeupLimit.allowed && !canBypassLimit)
         }
-        className="bg-red-500 hover:bg-red-600"
       >
         {loading ? (
           <>กำลังบันทึก...</>
@@ -688,7 +687,7 @@ export default function CreateMakeupForm({ mode, makeupId }: CreateMakeupFormPro
                         <SelectItem key={cls.id} value={cls.id}>
                           <div>
                             <p className="font-medium">{cls.name}</p>
-                            <p className="text-sm lg:text-xs text-gray-500">{cls.code}</p>
+                            <p className="text-sm text-gray-500">{cls.code}</p>
                           </div>
                         </SelectItem>
                       ))
@@ -716,7 +715,7 @@ export default function CreateMakeupForm({ mode, makeupId }: CreateMakeupFormPro
                       )}
                     </div>
                     {!makeupLimit.allowed && canBypassLimit && (
-                      <p className="text-sm lg:text-xs text-amber-700 mt-1">Admin สามารถสร้างเพิ่มได้</p>
+                      <p className="text-sm text-amber-700 mt-1">Admin สามารถสร้างเพิ่มได้</p>
                     )}
                   </div>
                 </div>
@@ -769,7 +768,7 @@ export default function CreateMakeupForm({ mode, makeupId }: CreateMakeupFormPro
 
                         return Object.entries(schedulesByMonth).map(([monthKey, { label, schedules: monthSchedules }]) => (
                           <div key={monthKey}>
-                            <div className="sticky top-0 bg-gray-100 px-2 py-1.5 text-sm lg:text-xs font-semibold text-gray-700 border-b">
+                            <div className="sticky top-0 bg-gray-100 px-2 py-1.5 text-sm font-semibold text-gray-700 border-b">
                               {label} ({monthSchedules.length} วัน)
                             </div>
                             {monthSchedules.map(schedule => {
@@ -982,7 +981,7 @@ export default function CreateMakeupForm({ mode, makeupId }: CreateMakeupFormPro
                                   </div>
                                 );
                               })}
-                              <p className="text-sm lg:text-xs text-amber-600 mt-2">* สามารถจัด Makeup Class ร่วมกันได้</p>
+                              <p className="text-sm text-amber-600 mt-2">* สามารถจัด Makeup Class ร่วมกันได้</p>
                             </div>
                           </AlertDescription>
                         </Alert>
@@ -999,7 +998,7 @@ export default function CreateMakeupForm({ mode, makeupId }: CreateMakeupFormPro
                                   <span>{warning.message}</span>
                                 </div>
                               ))}
-                              <p className="text-sm lg:text-xs text-amber-600 mt-2">* กรุณาพิจารณาเลือกครูท่านอื่น</p>
+                              <p className="text-sm text-amber-600 mt-2">* กรุณาพิจารณาเลือกครูท่านอื่น</p>
                             </div>
                           </AlertDescription>
                         </Alert>

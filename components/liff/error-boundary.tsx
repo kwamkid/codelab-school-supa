@@ -129,7 +129,7 @@ export class LiffErrorBoundary extends React.Component<Props, State> {
                     <p>
                       {tr('กรุณาเข้าสู่ระบบใหม่เพื่อใช้งานต่อ')}
                     </p>
-                    <div className="mt-2 p-2 bg-amber-50 rounded text-xs text-amber-700">
+                    <div className="mt-2 p-2 bg-amber-50 rounded text-sm text-amber-700">
                       {tr('หากยังคงพบปัญหา ลองปิดแอป LINE แล้วเปิดใหม่')}
                     </div>
                   </div>
@@ -141,10 +141,10 @@ export class LiffErrorBoundary extends React.Component<Props, State> {
                     {/* Show technical details in development */}
                     {process.env.NODE_ENV === 'development' && this.state.errorInfo && (
                       <details className="mt-2">
-                        <summary className="cursor-pointer text-xs text-gray-500">
+                        <summary className="cursor-pointer text-sm text-gray-500">
                           {tr('รายละเอียดทางเทคนิค')}
                         </summary>
-                        <pre className="text-xs mt-2 p-2 bg-gray-100 rounded overflow-auto max-h-40">
+                        <pre className="text-sm mt-2 p-2 bg-gray-100 rounded overflow-auto max-h-40">
                           {this.state.error?.stack}
                           {'\n\nComponent Stack:'}
                           {this.state.errorInfo.componentStack}

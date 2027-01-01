@@ -391,7 +391,6 @@ export default function HolidayDialog({
             </Button>
             <Button
               type="submit"
-              className="bg-red-500 hover:bg-red-600"
               disabled={loading}
             >
               {loading ? (

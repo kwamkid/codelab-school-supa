@@ -554,7 +554,6 @@ export default function TrialBookingsPage() {
                 </Button>
                 <Button 
                   onClick={() => router.push('/trial/new')}
-                  className="bg-red-500 hover:bg-red-600"
                 >
                   <Plus className="h-4 w-4 mr-2" />
                   จองทดลองเรียน
@@ -631,10 +630,9 @@ export default function TrialBookingsPage() {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel disabled={deleting}>ยกเลิก</AlertDialogCancel>
-            <AlertDialogAction
+            <AlertDialogAction variant="destructive"
               onClick={handleDeleteConfirm}
               disabled={deleting}
-              className="bg-red-600 hover:bg-red-700"
             >
               {deleting ? 'กำลังลบ...' : 'ลบข้อมูล'}
             </AlertDialogAction>

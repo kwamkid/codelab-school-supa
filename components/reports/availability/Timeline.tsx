@@ -2,6 +2,7 @@
 
 'use client';
 
+import { SLOT_COLORS } from '@/lib/slot-colors';
 import { cn } from '@/lib/utils';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -164,7 +165,7 @@ export function Timeline({
                     {/* Room Name */}
                     <div className="w-28 py-3 pr-4 max-lg:sticky max-lg:left-0 max-lg:z-10 max-lg:w-24 max-lg:shrink-0 max-lg:bg-card max-lg:pr-2">
                       <div className="font-medium text-sm max-lg:text-base max-lg:leading-snug">{room.name}</div>
-                      <div className="text-xs text-gray-500 max-lg:text-sm">จุ {room.capacity} คน</div>
+                      <div className="text-sm text-gray-500 max-lg:text-sm">จุ {room.capacity} คน</div>
                     </div>
                     
                     {/* Timeline */}
@@ -185,14 +186,14 @@ export function Timeline({
                         
                         // Get subject color if it's a class
                         let bgColor = '';
-                        let textColor = 'text-white';
+                        let textColor: string = 'text-white';
                         let borderColor = '';
                         let opacity = 1;
                         
                         // Check if class is completed
                         if (busySlot.type === 'class' && busySlot.isCompleted) {
-                          bgColor = '#9CA3AF'; // gray-400
-                          borderColor = '#6B7280'; // gray-500
+                          bgColor = SLOT_COLORS.done.bg;
+                          borderColor = SLOT_COLORS.done.line;
                           textColor = 'text-white';
                           opacity = 0.8;
                         } else if (busySlot.type === 'class' && busySlot.subjectId) {
@@ -202,22 +203,22 @@ export function Timeline({
                             const isLightColor = isColorLight(subject.color);
                             textColor = isLightColor ? 'text-gray-900' : 'text-white';
                           } else {
-                            bgColor = '#E5E7EB';
-                            borderColor = '#D1D5DB';
-                            textColor = 'text-gray-700';
+                            bgColor = SLOT_COLORS.plain.bg;
+                            borderColor = SLOT_COLORS.plain.line;
+                            textColor = SLOT_COLORS.plain.text;
                           }
                         } else if (busySlot.type === 'makeup') {
-                          bgColor = '#E9D5FF';
-                          borderColor = '#D8B4FE';
-                          textColor = 'text-purple-800';
+                          bgColor = SLOT_COLORS.makeup.bg;
+                          borderColor = SLOT_COLORS.makeup.line;
+                          textColor = SLOT_COLORS.makeup.text;
                         } else if (busySlot.type === 'trial') {
-                          bgColor = '#FED7AA';
-                          borderColor = '#FDBA74';
-                          textColor = 'text-orange-800';
+                          bgColor = SLOT_COLORS.trial.bg;
+                          borderColor = SLOT_COLORS.trial.line;
+                          textColor = SLOT_COLORS.trial.text;
                         } else {
-                          bgColor = '#E5E7EB';
-                          borderColor = '#D1D5DB';
-                          textColor = 'text-gray-700';
+                          bgColor = SLOT_COLORS.plain.bg;
+                          borderColor = SLOT_COLORS.plain.line;
+                          textColor = SLOT_COLORS.plain.text;
                         }
                         
                         // Get teacher name for display
@@ -259,7 +260,7 @@ export function Timeline({
                                   opacity: opacity
                                 }}
                               >
-                                <div className="text-xs font-medium truncate max-lg:text-sm">
+                                <div className="text-sm font-medium truncate">
                                   {displayName}
                                 </div>
                               </div>
@@ -280,7 +281,7 @@ export function Timeline({
                                       </span>
                                     )}
                                   </h4>
-                                  <p className="text-xs text-gray-500 mt-0.5 max-lg:text-sm">
+                                  <p className="text-sm text-gray-500 mt-0.5 max-lg:text-sm">
                                     {busySlot.type === 'class' ? (
                                       busySlot.isCompleted ? 'คลาสจบแล้ว' : 'คลาสปกติ'
                                     ) : 
@@ -350,20 +351,20 @@ export function Timeline({
             {/* Legend */}
             <div className="mt-6 pt-4 border-t max-lg:sticky max-lg:left-0 max-lg:mt-4 max-lg:w-[calc(100vw-3.75rem)]">
               <p className="text-sm font-medium mb-3">สีแสดงประเภท:</p>
-              <div className="flex flex-wrap items-center gap-4 text-sm">
-                <div className="flex items-center gap-2">
-                  <div className="w-4 h-4 rounded" style={{ backgroundColor: '#E9D5FF', border: '1px solid #D8B4FE' }}></div>
+              <div className="legend-row">
+                <div className="legend-item">
+                  <span className="legend-box" data-slot-kind="makeup" />
                   <span>Makeup Class</span>
                 </div>
-                <div className="flex items-center gap-2">
-                  <div className="w-4 h-4 rounded" style={{ backgroundColor: '#FED7AA', border: '1px solid #FDBA74' }}></div>
+                <div className="legend-item">
+                  <span className="legend-box" data-slot-kind="trial" />
                   <span>ทดลองเรียน</span>
                 </div>
-                <div className="flex items-center gap-2">
-                  <div className="w-4 h-4 rounded" style={{ backgroundColor: '#9CA3AF', border: '1px solid #6B7280' }}></div>
+                <div className="legend-item">
+                  <span className="legend-box" data-slot-kind="done" />
                   <span>คลาสจบแล้ว</span>
                 </div>
-                <div className="text-gray-500 text-xs ml-4 max-lg:ml-0 max-lg:text-sm">
+                <div className="text-gray-500 text-sm ml-4 max-lg:ml-0">
                   * คลาสปกติจะแสดงสีตามวิชา
                 </div>
               </div>
@@ -379,7 +380,7 @@ export function Timeline({
                           className="w-4 h-4 rounded border border-gray-300" 
                           style={{ backgroundColor: subject.color }}
                         ></div>
-                        <span className="text-xs max-lg:text-sm">{subject.name}</span>
+                        <span className="text-sm">{subject.name}</span>
                       </div>
                     ))}
                   </div>

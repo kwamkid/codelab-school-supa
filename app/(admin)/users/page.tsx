@@ -414,7 +414,7 @@ export default function UsersPage() {
           <>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button className="bg-red-500 hover:bg-red-600">
+                <Button>
                   <Plus className="h-4 w-4 mr-2" />
                   เพิ่มผู้ใช้งาน
                   <ChevronDown className="h-4 w-4 ml-2" />

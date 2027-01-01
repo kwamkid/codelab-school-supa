@@ -3,6 +3,7 @@
 'use client';
 
 import { useState, useEffect, useMemo, useRef } from 'react';
+import { Chip } from '@/components/ui/chip';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -287,10 +288,7 @@ export default function TrialSessionDialog({
             {students.length > 1 && (
               <div className="flex flex-wrap gap-2">
                 {students.map((student, idx) => (
-                  <button
-                    key={idx}
-                    type="button"
-                    onClick={() => {
+                  <Chip key={idx} on={selectedStudent === student.name} onClick={() => {
                       setSelectedStudent(student.name);
                       setFormData({
                         subjectId: '',
@@ -304,16 +302,9 @@ export default function TrialSessionDialog({
                       setAvailabilityIssues([]);
                       setExistingTrialsCount(0);
                       setExistingTrials([]);
-                    }}
-                    className={cn(
-                      "px-3 py-1.5 text-sm rounded-full border transition-colors",
-                      selectedStudent === student.name
-                        ? "bg-gray-900 text-white border-gray-900"
-                        : "bg-white text-gray-600 border-gray-300 hover:bg-gray-50"
-                    )}
-                  >
+                    }}>
                     {student.name}
-                  </button>
+                  </Chip>
                 ))}
               </div>
             )}
@@ -539,7 +530,6 @@ export default function TrialSessionDialog({
                   !formData.subjectId || !formData.scheduledDate || !formData.startTime ||
                   !formData.endTime || !formData.teacherId || !formData.branchId || !formData.roomId
                 }
-                className="bg-red-500 hover:bg-red-600"
               >
                 {loading ? (
                   <>

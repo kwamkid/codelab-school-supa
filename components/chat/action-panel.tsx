@@ -284,9 +284,9 @@ export default function ActionPanel({
               )}
             </div>
             <Button
-              variant="ghost"
+              variant="ghost-danger"
               onClick={onUnlinkParent}
-              className="text-red-500 hover:text-red-600 hover:bg-red-50 w-full"
+              className="w-full"
             >
               <Unlink className="w-4 h-4" />
               ยกเลิกการผูก
@@ -374,15 +374,13 @@ export default function ActionPanel({
       {/* Action buttons */}
       <div className="px-6 py-4 border-b dark:border-slate-700 space-y-2">
         <Button
-          onClick={onTrialBooking}
-          className="w-full bg-orange-500 hover:bg-orange-600 text-white"
+          onClick={onTrialBooking} className="w-full"
         >
           <BookOpen className="w-4 h-4" />
           จองทดลองเรียน
         </Button>
         <Button
-          onClick={onEnrollment}
-          className="w-full bg-blue-500 hover:bg-blue-600 text-white max-lg:bg-muted max-lg:text-foreground max-lg:hover:bg-muted max-lg:active:bg-muted"
+          onClick={onEnrollment} className="w-full max-lg:bg-muted max-lg:text-foreground max-lg:hover:bg-muted max-lg:active:bg-muted"
         >
           <GraduationCap className="w-4 h-4" />
           ลงทะเบียน

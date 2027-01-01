@@ -180,9 +180,8 @@ export function RegisterForm({
         <CheckCircle className="h-16 w-16 text-green-500 mb-4" />
         <h2 className="text-xl font-bold mb-2">{tr('ลงทะเบียนสำเร็จ!')}</h2>
         <p className="text-gray-600 mb-6">{tr('ทางสถาบันจะติดต่อกลับเพื่อยืนยันรายละเอียดและจัดคลาสเรียนให้')}</p>
-        <Button
+        <Button variant="success"
           onClick={() => (onDone ? onDone() : router.push('/liff/profile'))}
-          className="bg-green-500 hover:bg-green-600"
         >
           {doneLabel}
         </Button>
@@ -319,10 +318,9 @@ export function RegisterForm({
         </Card>
 
         {/* Submit */}
-        <Button
+        <Button variant="success"
           onClick={handleSubmit}
-          disabled={submitting}
-          className="w-full bg-green-500 hover:bg-green-600"
+          disabled={submitting} className="w-full"
           size="lg"
         >
           {submitting ? (

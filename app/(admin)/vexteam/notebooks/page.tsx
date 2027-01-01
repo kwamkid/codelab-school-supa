@@ -7,6 +7,7 @@
 // แอดมินแก้ลิงก์ได้ทันทีในตาราง (รวบรวมลิงก์จากหลายทีมรวดเดียว) — ครูดูอย่างเดียว
 
 import { useEffect, useState, useCallback, useMemo } from 'react'
+import { LevelFilter } from '@/components/vex/vex-filters'
 import { authFetch } from '@/lib/auth-fetch'
 import { toast } from 'sonner'
 import { PageHeader } from '@/components/ui/page-header'
@@ -368,31 +369,7 @@ export default function VexNotebooksPage() {
             className="w-full sm:max-w-sm"
           />
           <SeasonSelect seasons={seasons} value={season} onChange={setSeason} />
-          <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={() => setLevelFilter('all')}
-              className={cn(
-                'px-3 py-1.5 rounded-md border text-sm font-medium transition',
-                levelFilter === 'all' ? 'border-primary bg-primary/5 text-primary' : 'border-input text-gray-600 hover:bg-gray-50'
-              )}
-            >
-              ทุกระดับ
-            </button>
-            {LEVELS.filter((lv) => teams.some((t) => t.level === lv)).map((lv) => (
-              <button
-                key={lv}
-                type="button"
-                onClick={() => setLevelFilter(lv)}
-                className={cn(
-                  'px-2 py-1 rounded-md border transition',
-                  levelFilter === lv ? 'border-primary bg-primary/5' : 'border-input hover:bg-gray-50'
-                )}
-              >
-                <LevelBadge level={lv} className="border-0 bg-transparent px-0 py-0" />
-              </button>
-            ))}
-          </div>
+          <LevelFilter levels={LEVELS.filter((lv) => teams.some((t) => t.level === lv))} value={levelFilter} onChange={setLevelFilter} allLabel="ทุกระดับ" />
         </div>
 
         <DataTable

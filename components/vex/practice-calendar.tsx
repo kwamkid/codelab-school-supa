@@ -218,23 +218,21 @@ export function PracticeCalendar({
       <div className="space-y-4 min-w-0">
       {/* Calendar nav */}
       <div className="flex items-center justify-between">
-        <button
-          type="button"
+        <Button
           onClick={() => setCurrentDate(subMonths(currentDate, 1))}
-          className="inline-flex size-11 items-center justify-center rounded-xl bg-white text-gray-600 hover:bg-gray-50"
+          variant="outline" size="icon"
           aria-label={tr('เดือนก่อนหน้า')}
         >
           <ChevronLeft className="h-5 w-5" />
-        </button>
+        </Button>
         <div className="font-bold text-lg">{monthYearLabel(format(currentDate, 'yyyy-MM'))}</div>
-        <button
-          type="button"
+        <Button
           onClick={() => setCurrentDate(addMonths(currentDate, 1))}
-          className="inline-flex size-11 items-center justify-center rounded-xl bg-white text-gray-600 hover:bg-gray-50"
+          variant="outline" size="icon"
           aria-label={tr('เดือนถัดไป')}
         >
           <ChevronRight className="h-5 w-5" />
-        </button>
+        </Button>
       </div>
 
       {/* ตัวกรองเด็ก — ชิปสีประจำตัว (StudentChips ตัวเดียวกับหน้าตารางเรียน/หน้าทีม)
@@ -271,7 +269,7 @@ export function PracticeCalendar({
           {WEEKDAYS.map((w, i) => (
             <div
               key={w}
-              className={cn('p-2 text-center text-xs font-semibold', i >= 5 ? 'text-primary' : 'text-gray-500')}
+              className={cn('cal-weekday', i >= 5 && 'text-primary')}
             >
               {w}
             </div>
@@ -306,7 +304,7 @@ export function PracticeCalendar({
                 <div className="flex items-center justify-between">
                   <span
                     className={cn(
-                      'text-xs font-medium w-6 h-6 flex items-center justify-center rounded-full',
+                      'cal-day-no',
                       !inMonth && 'text-gray-300',
                       inMonth && isPast && 'text-gray-400',
                       inMonth && isWeekend && !isPast && 'text-primary',
@@ -329,7 +327,7 @@ export function PracticeCalendar({
                         setViewing(p)
                       }}
                       className={cn(
-                        'block w-full min-w-0 text-left text-[10px] leading-tight px-1 py-0.5 rounded border truncate',
+                        'cal-entry',
                         STATUS_META[p.status].chip
                       )}
                     >
@@ -337,7 +335,7 @@ export function PracticeCalendar({
                     </button></Tooltip>
                   ))}
                   {items.length > 3 && (
-                    <div className="text-[10px] text-gray-400 text-center">+{items.length - 3}</div>
+                    <div className="text-sm text-gray-400 text-center">+{items.length - 3}</div>
                   )}
                 </div>
               </div>
@@ -347,9 +345,9 @@ export function PracticeCalendar({
       </div>
 
       {/* Legend */}
-      <div className="flex items-center gap-4 text-xs text-gray-500 px-1">
+      <div className="legend-row px-1">
         {(['proposed', 'approved', 'rejected'] as PracticeStatus[]).map((s) => (
-          <span key={s} className="flex items-center gap-1">
+          <span key={s} className="legend-item">
             <span className={cn('h-2.5 w-2.5 rounded-full', STATUS_META[s].dot)} />
             {STATUS_META[s].label}
           </span>
@@ -394,7 +392,7 @@ export function PracticeCalendar({
                     {p.start_time ? ` ${hhmm(p.start_time)}` : ''}
                     {p.end_time ? ` - ${hhmm(p.end_time)}` : ''}
                   </div>
-                  {p.note && <div className="text-xs text-gray-500 truncate">{p.note}</div>}
+                  {p.note && <div className="text-sm text-gray-500 truncate">{p.note}</div>}
                 </div>
                 <Badge className={STATUS_META[p.status].chip}>{STATUS_META[p.status].label}</Badge>
               </button>
@@ -534,12 +532,12 @@ function ProposeModal({
             <p className="text-sm font-medium">{tr('วันที่เลือก ({0} วัน)', daysCount)}</p>
             <div className="flex flex-wrap gap-1.5">
               {dates.map((d) => (
-                <Badge key={d} variant="outline" className="text-xs">
+                <Badge key={d} variant="outline">
                   {thaiWeekdayDateLabel(d)}
                 </Badge>
               ))}
             </div>
-            <p className="text-xs text-gray-500">{tr('แต่ละวันเป็นคำขอแยกกัน')}</p>
+            <p className="text-sm text-gray-500">{tr('แต่ละวันเป็นคำขอแยกกัน')}</p>
           </div>
         )}
 
@@ -669,7 +667,7 @@ function DetailModal({
         ) : (
           <>
             <div className="space-y-1">
-              <Label className="text-xs text-gray-500">{tr('เวลา')}</Label>
+              <Label className="text-sm text-gray-500">{tr('เวลา')}</Label>
               <TimeRangePicker
                 startTime={start}
                 endTime={end}
@@ -678,7 +676,7 @@ function DetailModal({
               />
             </div>
             <div className="space-y-1">
-              <Label htmlFor="d_note" className="text-xs text-gray-500">{tr('หมายเหตุ')}</Label>
+              <Label htmlFor="d_note" className="text-sm text-gray-500">{tr('หมายเหตุ')}</Label>
               <Input id="d_note" value={note} onChange={(e) => setNote(e.target.value)} />
             </div>
           </>
@@ -696,7 +694,7 @@ function DetailModal({
         )}
 
         {!editable && (
-          <p className="text-xs text-gray-400">{tr('คำขอนี้ถูกตรวจแล้ว จึงแก้ไข/ยกเลิกไม่ได้')}</p>
+          <p className="text-sm text-gray-400">{tr('คำขอนี้ถูกตรวจแล้ว จึงแก้ไข/ยกเลิกไม่ได้')}</p>
         )}
 
         {/* Actions */}
@@ -716,7 +714,7 @@ function DetailModal({
               <Button variant="outline" onClick={() => setConfirmDelete(false)} className="flex-1" disabled={busy}>
                 {tr('ไม่')}
               </Button>
-              <Button onClick={doDelete} className="flex-1 bg-red-600 hover:bg-red-700" disabled={busy}>
+              <Button variant="destructive" onClick={doDelete} className="flex-1" disabled={busy}>
                 {busy ? tr('กำลังยกเลิก...') : tr('ยกเลิกคำขอ')}
               </Button>
             </div>
@@ -726,10 +724,8 @@ function DetailModal({
             <Button variant="outline" onClick={() => setMode('edit')} className="flex-1 gap-1">
               <Pencil className="h-4 w-4" />{' '}{tr('แก้ไข')}
             </Button>
-            <Button
-              variant="outline"
-              onClick={() => setConfirmDelete(true)}
-              className="flex-1 gap-1 text-red-600 border-red-200 hover:bg-red-50"
+            <Button variant="outline-danger"
+              onClick={() => setConfirmDelete(true)} className="flex-1 gap-1"
             >
               <Trash2 className="h-4 w-4" />{' '}{tr('ยกเลิก')}
             </Button>

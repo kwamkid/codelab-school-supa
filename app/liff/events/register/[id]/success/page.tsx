@@ -76,7 +76,7 @@ export default function EventRegistrationSuccessPage() {
 
               {/* Login Suggestion */}
               <div className="pt-4 border-t">
-                <p className="text-xs text-gray-500 mb-2">
+                <p className="text-sm text-gray-500 mb-2">
                   {tr('หากต้องการติดตามสถานะการลงทะเบียน')}
                 </p>
                 <Button
