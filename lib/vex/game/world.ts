@@ -1,10 +1,8 @@
-// lib/vex/race/world.ts — draws a race map from its data: road, kerbs, bridge, trees, start arch, team bays, signs.
+// lib/vex/game/world.ts — draws a race map from its data: road, kerbs, bridge, trees, start arch, team bays, signs.
 
 import * as T from 'three'
-import type { RivalLook } from './racer'
-import type { RaceModel } from './model'
 import type { Ground, SignTone } from './maps'
-import type { Track } from './sim'
+import type { Track } from './track'
 
 /** colours of the 3D world (not the app's page colours) */
 const INK = '#1c2340', RED = '#d8321f', CREAM = '#efe7d6', GRASS = '#a5cf87'
@@ -142,33 +140,6 @@ export function buildWorld(track: Track) {
     mesh(new T.CylinderGeometry(0.035, 0.035, 1.4, 8), ink, 0, 0.12, 0, s)
   }
   return g
-}
-
-/** Simple robots for the computer's drivers. */
-export function rivalModel(kind: RivalLook, color: string): RaceModel {
-  const g = new T.Group(), big = kind === 'big', low = kind === 'low', R = big ? 0.1 : low ? 0.065 : 0.078
-  const grey = paint('#3b4254'), body = paint(color, { roughness: 0.5 }), lamp = paint('#fff6c8', { emissive: '#ffe48a', emissiveIntensity: 0.6 }), rubber = paint('#23262e'), metal = paint('#c9ced8'), bar = paint('#e9ecf2')
-  const wheels: RaceModel['wheels'] = []
-  mesh(new T.BoxGeometry(0.2, 0.035, 0.34), grey, 0, R + 0.02, 0, g)
-  mesh(new T.BoxGeometry(0.17, low ? 0.05 : 0.09, 0.22), body, 0, R + (low ? 0.06 : 0.085), -0.02, g)
-  mesh(new T.BoxGeometry(0.11, 0.02, 0.09), paint('#dff3ff', { roughness: 0.2 }), 0, R + (low ? 0.095 : 0.14), 0.01, g)
-  for (const s of [-1, 1]) {
-    mesh(new T.BoxGeometry(0.02, 0.03, 0.38), bar, s * 0.115, R + 0.03, 0, g)
-    mesh(new T.BoxGeometry(0.035, 0.03, 0.02), lamp, s * 0.06, R + 0.045, 0.175, g)
-    for (const e of [-1, 1]) {
-      const obj = new T.Group()
-      obj.position.set(s * 0.15, R, e * 0.12)
-      g.add(obj)
-      mesh(new T.CylinderGeometry(R, R, big ? 0.07 : 0.05, 20), rubber, 0, 0, 0, obj).rotation.z = Math.PI / 2
-      mesh(new T.CylinderGeometry(R * 0.55, R * 0.55, big ? 0.075 : 0.055, 6), metal, 0, 0, 0, obj).rotation.z = Math.PI / 2
-      wheels.push({ obj, axle: new T.Vector3(1, 0, 0), r: R })
-    }
-  }
-  if (low) {
-    mesh(new T.BoxGeometry(0.24, 0.012, 0.07), body, 0, R + 0.15, -0.17, g)
-    for (const s of [-1, 1]) mesh(new T.BoxGeometry(0.012, 0.08, 0.03), grey, s * 0.07, R + 0.11, -0.17, g)
-  }
-  return { group: g, wheels, half: { x: 0.18, z: 0.2 }, high: R + 0.16 }
 }
 
 /** Everything drawn here is made here: free it all. */

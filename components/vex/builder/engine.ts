@@ -24,8 +24,8 @@ import { CYLINDERS, checkAir } from '@/lib/vex/pneumatics'
 import { loadPartModel, ROD, type PartModel } from '@/lib/vex/part-model'
 import type { BuildData, PlacedPart, VexPart } from '@/lib/vex/parts'
 import { familyOf, isJoined, joinMode, jointSegment, moveJoint, pullIn, rankJoints, restingQuat, SLIDE_STEP, solveJoin, type Joint, type JoinMode } from '@/lib/vex/snap'
-import { raceModel, type RaceRobot } from '@/lib/vex/race/model'
-import { racerOf } from '@/lib/vex/race/racer'
+import { raceModel, type RaceRobot } from '@/lib/vex/game/model'
+import { racerOf } from '@/lib/vex/game/racer'
 import { tr } from '@/lib/i18n'
 
 interface Placed {
@@ -409,6 +409,7 @@ export class BuilderEngine {
     ;(this.plugs.material as T.PointsMaterial).map?.dispose()
     this.marker.geometry.dispose()
     this.renderer.dispose()
+    this.renderer.forceContextLoss()
     this.renderer.domElement.remove()
   }
 
@@ -2015,8 +2016,8 @@ export class BuilderEngine {
     return stats
   }
 
-  /** This robot for the race (lib/vex/race): what it can do and a light copy of it. null = it cannot drive yet. */
-  async racer(): Promise<RaceRobot | null> {
+  /** This robot for the race (lib/vex/game): what it can do and a light copy of it, without details smaller than `cell` m. null = it cannot drive yet. */
+  async racer(cell = 0.0015): Promise<RaceRobot | null> {
     this.cancel()
     this.select([])
     await painted()
@@ -2037,7 +2038,7 @@ export class BuilderEngine {
     })
     const body = this.items.flatMap((i) => (taken.has(solid.indexOf(i)) ? [] : [this.shown.get(i.uid)?.obj ?? []].flat()))
     const { pivot, forward } = sim.chassis
-    return { racer, stats: stats!, model: raceModel(body, wheels, { pivot, forward, floor: Math.min(...facts.map((w) => w.p.y - w.r)) }) }
+    return { racer, stats: stats!, model: raceModel(body, wheels, { pivot, forward, floor: Math.min(...facts.map((w) => w.p.y - w.r)), cell }) }
   }
 
   /** The stats to keep with a saved model: parts by their place in data(). */

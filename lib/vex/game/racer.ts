@@ -1,7 +1,6 @@
-// lib/vex/race/racer.ts — what a robot can do on the race track, taken from its real stats (lib/vex/stats.ts).
+// lib/vex/game/racer.ts — what a robot can do on the race track, taken from its real stats (lib/vex/stats.ts).
 // Nothing is typed in: change the gears, the wheels or the weight and the race changes.
 
-import { tr } from '@/lib/i18n'
 import type { RobotStats, StatsSet, WheelKind } from '../stats'
 import type { Ground } from './maps'
 
@@ -54,16 +53,4 @@ export function racerOf({ facts, drive, scores }: RobotStats): Racer | null {
     grip: clamp(drive.grip / (kg * 9.81), 0.1, 1.2), side: clamp(facts.side / (kg * 9.81), 0.1, 0.9), turn: clamp(facts.turn, 60, 160),
     loss: { tile: loss('tile'), rough: loss('rough'), sand: loss('sand') },
   }
-}
-
-/** Robots driven by the computer: one fast and weak, one even, one strong. They weigh what the player's set weighs. */
-export type RivalLook = 'low' | 'plain' | 'big'
-export const rivals = (set: StatsSet): { name: string; look: RivalLook; racer: Racer }[] => {
-  const k = set === 'v5' ? 5 : 1
-  const pace = PACE[set]
-  return [
-    { name: tr('สายเร็ว'), look: 'low', racer: { kg: k, top: 3.78, push: 4.6 * k, grip: 0.8, side: 0.42, steady: { long: 2.6, side: 2.2 }, turn: 150, loss: { tile: 0.03, rough: 0.3, sand: 0.34 }, pace } },
-    { name: tr('สายลุย'), look: 'big', racer: { kg: 1.5 * k, top: 3, push: 26 * k, grip: 0.9, side: 0.7, steady: { long: 1.9, side: 1.7 }, turn: 135, loss: { tile: 0.04, rough: 0.1, sand: 0.14 }, pace } },
-    { name: tr('สายสมดุล'), look: 'plain', racer: { kg: 1.1 * k, top: 3, push: 12 * k, grip: 0.9, side: 0.6, steady: { long: 2.1, side: 1.8 }, turn: 150, loss: { tile: 0.03, rough: 0.24, sand: 0.3 }, pace } },
-  ]
 }

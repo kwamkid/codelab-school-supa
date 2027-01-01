@@ -29,7 +29,7 @@ import type { RobotStats } from '@/lib/vex/stats'
 import { LOOPS } from '@/lib/vex/loops'
 import { loadCatalog, loadPictures, onCatalogChange, reloadCatalog } from '@/lib/vex/part-files'
 import { partCategories } from '@/lib/vex/part-groups'
-import type { RaceRobot } from '@/lib/vex/race/model'
+import type { RaceRobot } from '@/lib/vex/game/model'
 import { MIXED_BUILD, PART_SYSTEMS, PART_SYSTEM_LOGO, USABLE_IN, systemOfBuild, systemOfPart, type BuildData, type PartSystem, type PartsCatalog, type PlacedPart, type TemplateState } from '@/lib/vex/parts'
 import { said, tr } from '@/lib/i18n'
 import { lineText, NameDialog, PartsListDialog, ReasonDialog, type LineRow } from './dialogs'
@@ -42,7 +42,7 @@ import { PartsBar } from './parts-bar'
 import { ShopBar, shopLabel } from './shop-bar'
 import { StatsPanel } from './stats-panel'
 
-const RaceView = dynamic(() => import('@/components/vex/race/race-view'), { ssr: false, loading: () => <PageLoading /> })
+const GameView = dynamic(() => import('@/components/vex/game/game-view'), { ssr: false, loading: () => <PageLoading /> })
 
 const STAFF_DRAFT_KEY = 'vex-builder-draft'
 const STAFF_KEPT_KEY = 'vex-builder-kept'
@@ -137,11 +137,13 @@ const JOIN_TEXT = { peg: tr('ต่อด้วยหมุด'), axle: tr('เ�
 interface BuilderProps {
   /** a student is building (/3d): own drafts on a shared computer, no import of files */
   student?: { id: string }
+  /** the race is being tried out: shown to who may see it */
+  game?: boolean
   /** over the start page */
   top?: React.ReactNode
 }
 
-export default function Builder({ student, top }: BuilderProps) {
+export default function Builder({ student, game, top }: BuilderProps) {
   const DRAFT_KEY = student ? `${STAFF_DRAFT_KEY}:${student.id}` : STAFF_DRAFT_KEY
   const KEPT_KEY = student ? `${STAFF_KEPT_KEY}:${student.id}` : STAFF_KEPT_KEY
   const params = useSearchParams()
@@ -602,7 +604,7 @@ export default function Builder({ student, top }: BuilderProps) {
           {doc.template && <Pill tone={doc.template.state === 'live' ? 'blue' : 'amber'} className="ml-1 hidden shrink-0 self-center sm:inline-flex">{doc.template.state === 'live' ? tr('แม่แบบ') : doc.template.state === 'pending' ? tr('รออนุมัติ') : tr('ยังไม่ผ่าน')}{doc.template.by && ` · ${doc.template.by}`}</Pill>}
         </div>
         <nav className="builder-modes" aria-label={tr('โหมด')}>
-          {MODES.map((m) => (
+          {MODES.filter((m) => m.key !== 'race' || game).map((m) => (
             <Tooltip key={m.key} label={m.tip} box="inline-flex">
               <button type="button" className="builder-mode" data-tone={m.tone} aria-pressed={mode === m.key} aria-label={m.label} onClick={() => setMode(m.key)} disabled={m.key !== 'build' && mode !== m.key && (count < 2 || state?.loading)}>
                 {m.key === 'build' && doc.template ? <Eye /> : <m.icon />}<span className="builder-mode-name">{m.key === 'build' && doc.template ? tr('ดู') : m.label}</span>
@@ -630,7 +632,7 @@ export default function Builder({ student, top }: BuilderProps) {
         </div>
       </header>
 
-      {race && <RaceView robot={race.robot} name={doc.name || tr('โมเดลใหม่')} who={student?.id ?? 'staff'} onClose={() => setRace(null)} />}
+      {race && <GameView catalog={byId} buildId={doc.id} robot={race.robot} name={doc.name || tr('โมเดลใหม่')} who={student?.id ?? 'staff'} onClose={() => setRace(null)} />}
 
       <div className="builder-main">
         {!showing && !doc.template && view === 'work' && <PartsBar key={round} catalog={catalog} system={doc.system} activeId={placing && !placing.moving && placing.ids.length === 1 ? placing.ids[0] : undefined} startOpen={!count && !placing} onPick={take} onHint={hint} />}

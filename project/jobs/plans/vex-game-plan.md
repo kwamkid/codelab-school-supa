@@ -1,4 +1,4 @@
-# VEX robot game: the whole plan (1 Jan 2027, DRAFT, waiting for the owner's OK)
+# VEX robot game: the whole plan (1 Jan 2027, owner OK 1 Jan 2027: "do it about like this")
 
 Stats and formulas: [vex-robot-stats-game.md](vex-robot-stats-game.md). Map 1: [vex-game-1-race.md](vex-game-1-race.md). Rules for the code as it stands: `.claude/rules/vex-parts.md`.
 
@@ -8,21 +8,24 @@ Plan first. Made for a computer browser; phone may stay if it is no trouble. Blo
 ## Pieces (each replaceable on its own)
 | Piece | Job | Today |
 |---|---|---|
-| Robot card | facts from real parts → what it can do in the game | `race/racer.ts` ✅ |
-| Robot picture | the model on the table → light copy, wheels spin | `race/model.ts` ✅ |
-| Core (pure maths, same code in browser, node and server) | fixed step 1/120 s: drive, ground, slope, bump, fall | `race/sim.ts` ✅, one class: split into drive / bump / pick-ups / rules |
-| Map = data | road, grounds, items, signs, what is allowed | `race/maps.ts` ✅ |
-| Rules per game kind | race · target shooting · mission: start, score, end | race only, inside the core: take out |
-| Driver | gives {gas, steer, action 1-4} each step. Kinds: keys, touch, computer, network, **block program**, later real controller | keys/touch/computer mixed in the stage: take out |
+| Robot card | facts from real parts → what it can do in the game | `lib/vex/game/racer.ts` ✅ |
+| Robot picture | the built model → light copy, wheels spin | `model.ts` ✅ |
+| Body (pure maths, same code in browser, node and server) | fixed step 1/120 s: drive, ground, slope, rock, fall | `body.ts` ✅ |
+| Bumping | bodies against each other | `bump.ts` ✅ |
+| Road | where on the map, height, ground | `track.ts` ✅ |
+| Map = data | road, grounds, items, signs, what is allowed | `maps.ts` ✅ |
+| Rules per game kind | race (`run.ts` ✅) · target shooting · mission: start, score, end | race only |
+| Driver | gives {gas, steer, help} each step: hands, computer ✅ · network, **block program**, real controller later | `drivers.ts` ✅ |
+| Items | coin, turbo, magnet, grip: one row each | `picks.ts` ✅ |
 | Gear | anything fitted to a robot: weight + place → stats; passive (sand tyre) or with an action (shooter, pusher) | – |
-| Pick-ups | coin, turbo, magnet, grip | in the core: take out into a registry |
-| Stage drawing | world, camera, effects; knows nothing of rules | `race/world.ts`, `race/stage.ts` ✅ |
+| Stage drawing | world, camera, effects; knows nothing of rules | `world.ts`, `stage.ts` ✅ |
+| Robots not on the table | saved build → robot, out of sight | `components/vex/game/robot-maker.ts` ✅ |
 | Room | who is in, ready, start, referee, results | – |
-| Screens | start, garage, room, driving, result | `components/vex/race/race-view.tsx`: split per screen |
+| Screens | start, driving, result ✅ · garage, room | `components/vex/game/*.tsx`, one file each |
 One registry per row kind (map, rules, driver, gear, pick-up): new one = one file + one line. No `if (map === …)` anywhere.
 
 ## Robots in the game
-Only built robots, others' too. A room sends the build's id + parts; each computer makes the light copy once and keeps it. The computer's three robots are plain boxes today → templates from our centre, with their own worked-out stats. Student without a robot: borrows a template.
+Only built robots, others' too. A room sends the build's id + parts; each computer makes the light copy once and keeps it. The computer's three robots = templates of the same set (✅ 1 Jan 2027: the ones whose lap time alone is closest to the player's). **Next: levels** (owner 1 Jan 2027): the player picks a level, each level has its robots; we add robots to the levels later. IQ has only 2 driving templates, V5 8: more IQ robots needed. Student without a robot: borrows a template.
 
 ## Garage: fit out before a stage
 - A map says `gear: {allowed, slots, most weight, needed?}`. The list of stages shows "needs fitting" before you enter.
@@ -55,12 +58,25 @@ Choice: **Cloudflare**. Needs an account of the school. Limits read 1 Jan 2027 i
 - Before opening to outsiders: VEX's CAD rights (today: staff and our students only) and parents' consent for children.
 - Room: signed-in only, nicknames, no free chat (ready-made phrases at most).
 
+## A system of its own (owner 1 Jan 2027: separate from CodeLab's, linked to it)
+Proposal, waiting for a name and a domain:
+- New app + own repo + own database: 3D builder, parts, stats, game, players. CodeLab keeps children, parents, courses.
+- The builder has to move too: people from outside build there and must never touch the school's database.
+- Link: CodeLab's "3D" buttons open the app with a signed ticket (who, org, kind; lives 1 minute). Students keep code + PIN, staff their Google sign-in; the game knows a nickname and an id, no family data.
+- Copied once: `vex.builds`, `vex.own_parts`, bucket `vex-parts`. Old links `/3d` and `/vexteam/builder` lead there.
+- Ready for it: `lib/vex/game` needs nothing of CodeLab but `tr()`; the builder needs `vexApi()`, `authFetch`, `components/ui`.
+- **At first only the admin sees the game** (`<Builder game>`, super_admin; how I read "ให้เป็นชื่อแอดมินอันแรก", to be confirmed).
+
+## Known, not done
+- The time star (85 s) is right for IQ; good V5 bases do 45-55 s: own time per set.
+
 ## Stored
 `vex.players`, `vex.orgs`, `vex.game_sets` (robot + gear per map), `vex.game_rooms`, `vex.game_results` (written by the referee only). Maps stay in code until there are ~5, then a table and a map editor.
 
 ## Order
 0. ✅ Own robot alone / against the computer on map 1, balance and falling.
-1. Split core into pieces above, no new look. Computer's robots = built ones. `scripts/check-race.mjs` must give the same times before and after.
+1. ✅ 1 Jan 2027 Core split into pieces, computer's robots = built ones. `scripts/check-game.mjs` gives the same times before and after.
+1b. Own app, see below. Before rooms: rooms, players and results are stored there from the first day.
 2. Two-computer test of the referee; then rooms of 4 with link and code, results stored.
 3. Map 2 with special gear + garage.
 4. Shooting: first a target stage alone, then against each other.

@@ -1675,7 +1675,7 @@ button.branch-compact[role='combobox'] { position: relative; width: auto; min-wi
   .stick > svg:nth-of-type(3) { @apply bottom-1 left-1/2 -translate-x-1/2; }
   .stick > svg:nth-of-type(4) { @apply left-1 top-1/2 -translate-y-1/2; }
   .stick-knob { @apply pointer-events-none absolute left-1/2 top-1/2 size-16 rounded-full bg-primary shadow-lg sm:size-24; transform: translate(calc(-50% + var(--stick-x, 0) * 65%), calc(-50% + var(--stick-y, 0) * 65%)); transition: transform 80ms ease-out; }
-  /* race over the builder (components/vex/race): the 3D view, pages over it, and what is shown while driving */
+  /* race over the builder (components/vex/game): the 3D view, pages over it, and what is shown while driving */
   .race { @apply absolute inset-0 z-40 select-none overflow-hidden bg-sky-100 text-base text-foreground; }
   .race-view { @apply absolute inset-0; touch-action: none; }
   .race-view canvas { @apply block; }

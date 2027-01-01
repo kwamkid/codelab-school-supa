@@ -1,14 +1,16 @@
-// lib/vex/race/stage.ts — the race on screen: world, robots, camera, clock. No React: race-view.tsx gives it a box and the
-// buttons held down, and hears back what to show. The maths is in sim.ts.
+// lib/vex/game/stage.ts — a game on screen: world, robots, camera, clock. No React and no rules: it is given who drives what
+// (`Entry`), steps the runs, and says what to show. The maths is in body.ts / run.ts, the drivers in drivers.ts.
 
 import * as T from 'three'
-import type { ItemKind } from './maps'
-import type { RaceModel, RaceRobot } from './model'
-import { rivals, type Racer } from './racer'
-import { autopilot, bump, Race, STEP, Track, type Part } from './sim'
-import { buildWorld, freeAll, mesh, ON_MAP, paint, rivalModel, SKY, TEAM } from './world'
+import { STEP, type Body, type Part } from './body'
+import { bump } from './bump'
+import type { Driver } from './drivers'
+import { copyModel, type RaceModel, type RaceRobot } from './model'
+import { ITEM_KINDS, ITEMS, layOut, type ItemKind, type Pick } from './picks'
+import { byPlace, Run } from './run'
+import type { Track } from './track'
+import { buildWorld, freeAll, mesh, ON_MAP, paint, SKY, TEAM } from './world'
 
-export const ITEM_TONE: Record<ItemKind, { tone: string; color: string }> = { turbo: { tone: 'orange', color: '#ff7a1a' }, magnet: { tone: 'magenta', color: '#c026d3' }, grip: { tone: 'aqua', color: '#0ea5a0' } }
 const LANES = [0.75, 0.25, -0.25, -0.75]
 /** a rocking robot leans this far at most; lying on its side, rad */
 const ROCKS = 0.45, LIES = 1.45
@@ -22,7 +24,9 @@ export interface Hud {
   load: number; part: Part; slips: boolean
   stuck: boolean; down: boolean
 }
-export interface Row { name: string | null; me: boolean; time: number | null; coins: number; score: number }
+/** One robot at the start. The first one is the player: the camera follows it. */
+export interface Entry { robot: RaceRobot; driver: Driver; name: string }
+export interface Row { name: string; me: boolean; time: number | null; coins: number; score: number }
 export interface Outcome {
   place: number; of: number; time: number; coins: number; allCoins: number; score: number; stars: number; falls: number; tows: number
   /** stronger motors than its wheels can hold on the road */
@@ -34,11 +38,7 @@ export interface Outcome {
 export type Call = '3' | '2' | '1' | 'go' | 'last' | 'end' | 'fall' | null
 interface Hears { hud: (h: Hud) => void; call: (c: Call) => void; end: (o: Outcome) => void }
 
-interface Runner { race: Race; model: RaceModel; name: string | null; obj: T.Group; tilt: T.Quaternion; lean: { ahead: number; left: number } }
-
-const rate = (r: Race, p: Part) => Math.min(100, Math.round((r.log[p].way / Math.max(0.01, r.log[p].time) / r.robot.top) * 100))
-/** quickest first; who is still driving by how far they got */
-const byPlace = (a: Runner, b: Runner) => (a.race.done && b.race.done ? a.race.time - b.race.time : +b.race.done - +a.race.done || b.race.total - a.race.total)
+interface Runner { run: Run; driver: Driver; model: RaceModel; name: string; obj: T.Group; flag: T.Object3D; tilt: T.Quaternion; lean: { ahead: number; left: number } }
 
 /** The map from above on a canvas; the newest dot is on top. */
 export function drawMap(cv: HTMLCanvasElement, track: Track, dots: { x: number; z: number; color: string; r: number }[] = []) {
@@ -62,25 +62,22 @@ export function drawMap(cv: HTMLCanvasElement, track: Track, dots: { x: number; 
 }
 
 export class RaceStage {
-  /** what the player holds down, -1 … 1 */
-  input = { gas: 0, steer: 0 }
   mini: HTMLCanvasElement | null = null
   private gl: T.WebGLRenderer
   private scene = new T.Scene()
   private cam = new T.PerspectiveCamera(60, 1, 0.05, 160)
   private world: T.Group
   private runners: Runner[] = []
-  private picks: { obj: T.Object3D; pick: Race['picks'][number] }[] = []
+  private picks: { obj: T.Object3D; pick: Pick }[] = []
   private pickGroup = new T.Group()
   private coin = new T.CylinderGeometry(0.13, 0.13, 0.035, 20).rotateX(Math.PI / 2)
   private gold = paint('#f5b301', { metalness: 0.1, roughness: 0.35, emissive: '#b37700', emissiveIntensity: 0.4 })
   private gem = new T.IcosahedronGeometry(0.2, 0)
-  private gems = Object.fromEntries(Object.entries(ITEM_TONE).map(([k, { color }]) => [k, paint(color, { emissive: color, emissiveIntensity: 0.35, flatShading: true })])) as Record<ItemKind, T.MeshStandardMaterial>
+  private gems = Object.fromEntries(ITEM_KINDS.map((k) => [k, ITEMS[k].color]).map(([k, color]) => [k, paint(color, { emissive: color, emissiveIntensity: 0.35, flatShading: true })])) as Record<ItemKind, T.MeshStandardMaterial>
   private mode: 'idle' | 'count' | 'go' | 'over' = 'idle'
   private clock = 0
   private callFor = 0
   private said: Call = null
-  private steer = 0
   private left = 0
   private spin = 0
   private told = 0
@@ -91,7 +88,11 @@ export class RaceStage {
   private look = new T.Vector3()
   private watch: ResizeObserver
 
-  constructor(private box: HTMLElement, readonly track: Track, private me: RaceRobot, private on: Hears) {
+  private cone = new T.ConeGeometry(0.06, 0.1, 4).rotateX(Math.PI)
+  private colors = TEAM.map((c) => paint(c, { emissive: c, emissiveIntensity: 0.4 }))
+
+  /** The robots' models belong to whoever made them: they are not freed here. */
+  constructor(private box: HTMLElement, readonly track: Track, private on: Hears) {
     this.gl = new T.WebGLRenderer({ antialias: true })
     this.gl.setPixelRatio(Math.min(devicePixelRatio, 2))
     this.gl.shadowMap.enabled = true
@@ -121,8 +122,7 @@ export class RaceStage {
     this.watch.disconnect()
     this.clear()
     freeAll(this.world)
-    freeAll(this.me.model.group)
-    ;[this.coin, this.gem, this.gold, ...Object.values(this.gems)].forEach((x) => x.dispose())
+    ;[this.coin, this.gem, this.gold, this.cone, ...this.colors, ...Object.values(this.gems)].forEach((x) => x.dispose())
     this.gl.dispose()
     this.gl.forceContextLoss()
     this.gl.domElement.remove()
@@ -138,7 +138,7 @@ export class RaceStage {
   }
 
   private clear() {
-    for (const r of this.runners) { this.scene.remove(r.obj); if (r.model !== this.me.model) freeAll(r.model.group) }
+    for (const r of this.runners) this.scene.remove(r.obj, r.flag)
     this.runners = []
   }
 
@@ -148,36 +148,30 @@ export class RaceStage {
     this.clear()
     this.mode = 'idle'
     this.say(null)
-    this.drawPicks(new Race(this.track, this.me.racer))
+    this.drawPicks(layOut(this.track))
   }
 
-  /** `name` of the computer's robots comes from racer.ts; null = the player. */
-  begin(alone: boolean) {
+  begin(entries: Entry[]) {
     clearTimeout(this.ending)
     this.clear()
-    const add = (racer: Racer, model: RaceModel, name: string | null, lane: number) => {
-      const obj = new T.Group()
-      obj.add(model.group)
-      this.scene.add(obj)
+    entries.forEach(({ robot, driver, name }, k) => {
+      const obj = new T.Group(), { racer } = robot
+      // the same robot may race twice: the second one is a copy of the drawing
+      const model = entries.findIndex((e) => e.robot === robot) < k ? copyModel(robot.model) : robot.model
       model.group.position.set(0, 0, 0)
       model.group.quaternion.identity()
-      this.runners.push({ race: new Race(this.track, racer, lane), model, name, obj, tilt: new T.Quaternion(), lean: { ahead: 0, left: 0 } })
-    }
-    add(this.me.racer, this.me.model, null, alone ? 0 : LANES[0])
-    if (!alone) rivals(this.me.stats.facts.set).forEach((r, k) => add(r.racer, rivalModel(r.look, TEAM[k + 1]), r.name, LANES[k + 1]))
-    this.drawPicks(this.runners[0].race)
+      const flag = new T.Mesh(this.cone, this.colors[k])
+      flag.visible = entries.length > 1
+      obj.add(model.group)
+      this.scene.add(obj, flag)
+      this.runners.push({ run: new Run(this.track, racer, entries.length > 1 ? LANES[k] : 0), driver, model, name, obj, flag, tilt: new T.Quaternion(), lean: { ahead: 0, left: 0 } })
+    })
+    this.drawPicks(this.runners[0].run.picks)
     this.mode = 'count'
     this.clock = 3
-    this.steer = this.left = this.told = 0
-    this.input = { gas: 0, steer: 0 }
+    this.left = this.told = 0
     this.eye = null
     this.tell()
-  }
-
-  /** Stuck: carried on past the part it cannot do. */
-  tow() {
-    const me = this.runners[0]
-    if (this.mode === 'go' && me?.race.stuck) { me.race.tow(); this.eye = null }
   }
 
   private say(call: Call, seconds = 0) {
@@ -187,58 +181,57 @@ export class RaceStage {
     this.on.call(call)
   }
 
-  private drawPicks(r: Race) {
+  private drawPicks(picks: Pick[]) {
     this.pickGroup.clear()
-    this.picks = r.picks.map((pick) => ({ pick, obj: mesh(pick.kind === 'coin' ? this.coin : this.gem, pick.kind === 'coin' ? this.gold : this.gems[pick.kind], pick.x, pick.y, pick.z, this.pickGroup) }))
+    this.picks = picks.map((pick) => ({ pick, obj: mesh(pick.kind === 'coin' ? this.coin : this.gem, pick.kind === 'coin' ? this.gold : this.gems[pick.kind], pick.x, pick.y, pick.z, this.pickGroup) }))
   }
 
   private tell() {
-    const { race: r } = this.runners[0], order = [...this.runners].sort(byPlace)
+    const { run } = this.runners[0], { body: b } = run, order = this.order()
     this.on.hud({
-      place: order.indexOf(this.runners[0]) + 1, of: order.length, lap: r.lap, laps: this.track.map.laps, time: r.time, coins: r.coins, speed: Math.abs(r.v) / r.robot.pace,
-      powers: (Object.keys(r.power) as ItemKind[]).filter((k) => r.power[k] > 0).map((kind) => ({ kind, left: Math.ceil(r.power[kind]) })),
-      load: Math.min(1, r.load), part: r.part, slips: r.slips, stuck: r.stuck, down: r.down > 0,
+      place: order.indexOf(this.runners[0]) + 1, of: order.length, lap: run.lap, laps: this.track.map.laps, time: run.time, coins: run.coins, speed: Math.abs(b.v) / b.robot.pace,
+      powers: run.powers.on.map((kind) => ({ kind, left: Math.ceil(run.powers.left[kind]) })),
+      load: Math.min(1, b.load), part: b.part, slips: b.slips, stuck: run.stuck, down: b.down > 0,
     })
-    if (this.mini) drawMap(this.mini, this.track, this.runners.map(({ race }, k) => ({ x: race.x, z: race.z, color: TEAM[k], r: k ? 7 : 10 })).reverse())
+    if (this.mini) drawMap(this.mini, this.track, this.runners.map(({ run: { body } }, k) => ({ x: body.x, z: body.z, color: TEAM[k], r: k ? 7 : 10 })).reverse())
   }
+
+  private order() { return [...this.runners].sort((a, b) => byPlace(a.run, b.run)) }
+
+  private advance() {
+    for (const { run, driver } of this.runners) if (!run.done) run.step(driver.act(run, STEP), STEP)
+    bump(this.runners.map((o) => o.run.body), this.gone)
+  }
+  /** over the line: nobody bumps into it any more */
+  private gone = (b: Body) => this.runners.some((o) => o.run.body === b && o.run.done)
 
   private finish() {
     this.mode = 'over'
     this.ending = setTimeout(() => {
       // the others drive on to the line at once, so that everybody has a time
-      for (let t = 0; t < 240 && this.runners.some((o) => !o.race.done); t += STEP) {
-        for (const { race } of this.runners) if (!race.done) { race.step(...autopilot(race), STEP); race.events = [] }
-      }
-      const me = this.runners[0], r = me.race, order = [...this.runners].sort(byPlace)
+      for (let t = 0; t < 240 && this.runners.some((o) => !o.run.done); t += STEP) this.advance()
+      const me = this.runners[0], { run: r } = me, { body: b } = r, order = this.order()
       this.on.end({
-        place: order.indexOf(me) + 1, of: order.length, time: r.time, coins: r.coins, allCoins: r.allCoins, score: r.score, stars: r.stars, falls: r.falls, tows: r.tows, slips: r.robot.push > r.robot.grip * r.robot.kg * 9.81,
-        rates: (['flat', 'up', 'rough', 'sand'] as const).filter((p) => r.log[p].time > 0.5).map((part) => ({ part, rate: rate(r, part) })),
-        board: order.map((o) => ({ name: o.name, me: o === me, time: o.race.done ? o.race.time : null, coins: o.race.coins, score: o.race.score })),
+        place: order.indexOf(me) + 1, of: order.length, time: r.time, coins: r.coins, allCoins: r.allCoins, score: r.score, stars: r.stars, falls: b.falls, tows: r.tows, slips: b.robot.push > b.robot.grip * b.robot.kg * 9.81,
+        rates: (['flat', 'up', 'rough', 'sand'] as const).filter((p) => r.log[p].time > 0.5).map((part) => ({ part, rate: r.rate(part) })),
+        board: order.map((o) => ({ name: o.name, me: o === me, time: o.run.done ? o.run.time : null, coins: o.run.coins, score: o.run.score })),
       })
     }, 1400)
   }
 
   private step(dt: number) {
-    this.left += dt
-    while (this.left >= STEP) {
-      this.left -= STEP
-      this.steer += Math.max(-10 * STEP, Math.min(10 * STEP, this.input.steer - this.steer)) // a key is all or nothing, a wheel is not
-      this.runners.forEach((o, k) => {
-        const [gas, steer] = k ? autopilot(o.race) : [this.input.gas, this.steer]
-        o.race.step(gas, steer, STEP)
-      })
-      bump(this.runners.map((o) => o.race))
-    }
-    for (const e of this.runners[0].race.events) {
-      if (e === 'lap') { this.say('last', 1.4); this.drawPicks(this.runners[0].race) }
-      if (e === 'fall') this.say('fall', 1.4)
+    for (this.left += dt; this.left >= STEP; this.left -= STEP) this.advance()
+    const { run } = this.runners[0]
+    for (const e of run.events) {
+      if (e === 'lap') { this.say('last', 1.4); this.drawPicks(run.picks) }
       if (e === 'end') { this.say('end', 1.4); this.finish() }
     }
-    this.runners.forEach((o) => { o.race.events = [] })
+    if (run.body.events.includes('fall')) this.say('fall', 1.4)
+    this.runners.forEach((o) => { o.run.events = []; o.run.body.events = [] })
   }
 
   private pose(o: Runner, dt: number) {
-    const r = o.race, sn = Math.sin(r.yaw), cs = Math.cos(r.yaw)
+    const r = o.run.body, { time } = o.run, sn = Math.sin(r.yaw), cs = Math.cos(r.yaw)
     const height = (ahead: number, left: number) => this.track.find(r.x + sn * ahead + cs * left, r.z + cs * ahead - sn * left, r.i).y
     const ahead = new T.Vector3(sn, r.vy * 0.06, cs), left = new T.Vector3(cs, 0, -sn)
     if (r.air < 0.05) { ahead.set(sn * 0.24, height(0.12, 0) - height(-0.12, 0), cs * 0.24); left.set(cs * 0.28, height(0, 0.14) - height(0, -0.14), -sn * 0.28) }
@@ -250,9 +243,9 @@ export class RaceStage {
     o.obj.position.set(r.x, r.y, r.z)
 
     // rocking or lying down: turned about the edge of the wheels it goes over, never through the road
-    const far = r.down > 0.5 ? LIES : r.shake * ROCKS * Math.abs(Math.sin(r.time * 9)), quick = 1 - Math.exp(-dt * (r.down > 0 ? 9 : 14))
+    const far = r.down > 0.5 ? LIES : r.shake * ROCKS * Math.abs(Math.sin(time * 9)), quick = 1 - Math.exp(-dt * (r.down > 0 ? 9 : 14))
     // over whichever side it was thrown to most
-    const sideways = Math.abs(r.tipTo.left) >= Math.abs(r.tipTo.ahead), swing = r.down > 0 || Math.sin(r.time * 4.5) > 0 ? 1 : -1
+    const sideways = Math.abs(r.tipTo.left) >= Math.abs(r.tipTo.ahead), swing = r.down > 0 || Math.sin(time * 4.5) > 0 ? 1 : -1
     o.lean.left += ((sideways ? far * Math.sign(r.tipTo.left) * swing : 0) - o.lean.left) * quick
     o.lean.ahead += ((sideways ? 0 : far * Math.sign(r.tipTo.ahead) * swing) - o.lean.ahead) * quick
     const { group, half } = o.model, turn = new T.Quaternion().setFromEuler(new T.Euler(o.lean.ahead, 0, -o.lean.left))
@@ -260,11 +253,14 @@ export class RaceStage {
     group.quaternion.copy(turn)
     group.position.copy(edge).sub(edge.clone().applyQuaternion(turn))
 
+    o.flag.position.set(r.x, r.y + Math.max(0.3, o.model.high) + 0.12, r.z)
+    o.flag.rotation.y = this.spin * 2
+
     for (const w of o.model.wheels) w.obj.rotateOnAxis(w.axle, (r.v * dt) / w.r)
   }
 
   private follow(dt: number) {
-    const r = this.runners[0].race, sn = Math.sin(r.yaw), cs = Math.cos(r.yaw), far = 1.75
+    const r = this.runners[0].run.body, sn = Math.sin(r.yaw), cs = Math.cos(r.yaw), far = 1.75
     const to = new T.Vector3(r.x - sn * far, 0, r.z - cs * far)
     to.y = Math.max(r.y, this.track.find(to.x, to.z, r.i).y) + 0.95 // just over a hump: still above the road behind
     if (!this.eye) { this.eye = to.clone(); this.look.set(r.x, r.y + 0.2, r.z) }

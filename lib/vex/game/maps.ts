@@ -1,13 +1,13 @@
-// lib/vex/race/maps.ts — the race maps. A map is only data: one more map = one more object in MAPS, nothing else knows a
-// map by name. `node scripts/check-race.mjs` drives every map by itself after a change.
+// lib/vex/game/maps.ts — the race maps. A map is only data: one more map = one more object in MAPS, nothing else knows a
+// map by name. `node scripts/check-game.mjs` drives every map by itself after a change.
 // `at` / `from` / `to` = place along the road counted in points (2.5 = half-way from point 2 to point 3).
 
 import { tr } from '@/lib/i18n'
+import type { ItemKind } from './picks'
 
 export type Ground = 'tile' | 'rough' | 'sand'
-export type ItemKind = 'turbo' | 'magnet' | 'grip'
 export type SignTone = 'hill' | 'bend' | 'rough' | 'sand' | 'fast'
-export interface RaceMap {
+export interface GameMap {
   id: string
   name: string
   text: string
@@ -30,7 +30,7 @@ export interface RaceMap {
   signs: { at: number; text: string; tone: SignTone }[]
 }
 
-export const MAPS: RaceMap[] = [
+export const MAPS: GameMap[] = [
   {
     id: 'hill-loop', name: tr('เนินวนสะพาน'), text: tr('ทางตรงยาว เนินชัน สะพาน โค้งลาดเอียง ทางขรุขระ และทราย'), laps: 2, par: 85,
     points: [
