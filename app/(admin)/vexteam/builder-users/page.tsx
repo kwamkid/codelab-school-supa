@@ -1,7 +1,7 @@
 'use client'
 
 // VEX Team → VEX Builder (super_admin): everybody who signed in to VEX Builder, and who is admin or coach there.
-// Students come in by PIN and stay students; staff sign in with Google first, then get their right here.
+// Students come in by PIN and stay students. Our teachers become coach by themselves (/api/vex-builder/staff); a right picked here beats that.
 
 import { useMemo, useState } from 'react'
 import { Blocks, ExternalLink } from 'lucide-react'
@@ -100,7 +100,7 @@ function BuilderUsers() {
         title="VEX Builder"
         icon={Blocks}
         iconColor="text-red-500"
-        description="คนที่สมัครเข้ามาทั้งหมด ทีมงานต้องเข้าลิงก์ทีมงานด้วย Google ก่อน 1 ครั้ง ชื่อจึงขึ้นที่นี่ แล้วเลือกสิทธิ์ให้"
+        description="คุณครูที่ล็อกอินด้วยอีเมลเดียวกับระบบโรงเรียนได้สิทธิ์ครูอัตโนมัติ คนอื่นต้องเข้าด้วย Google ก่อน 1 ครั้ง ชื่อจึงขึ้นที่นี่ แล้วเลือกสิทธิ์ให้"
         action={<><CopyButton label="คัดลอกลิงก์ทีมงาน" text={VEX_BUILDER_STAFF_URL} size="default" variant="outline" /><Button asChild><a href={VEX_BUILDER_STAFF_URL} target="_blank" rel="noreferrer"><ExternalLink /> เปิด VEX Builder</a></Button></>}
       />
       <div className="flex flex-wrap items-center gap-2">

@@ -14,6 +14,19 @@ export function signNote(note: { kind: string } & Record<string, unknown>): stri
   return `${body}.${crypto.createHmac('sha256', secret).update(body).digest('base64url')}`
 }
 
+/** A note it signed. null = not from there, too old, or of another kind. */
+export function readNote<T>(text: string | null | undefined, kind: string): T | null {
+  const secret = process.env.STUDENT_TICKET_SECRET
+  const [body, mark] = (text ?? '').split('.')
+  if (!secret || !body || !mark) return null
+  const ours = crypto.createHmac('sha256', secret).update(body).digest(), theirs = Buffer.from(mark, 'base64url')
+  if (ours.length !== theirs.length || !crypto.timingSafeEqual(ours, theirs)) return null
+  try {
+    const note = JSON.parse(Buffer.from(body, 'base64url').toString())
+    return note.kind === kind && note.exp > Date.now() / 1000 ? note : null
+  } catch { return null }
+}
+
 /** Its list of people (GET) or a new role (PATCH), asked in the name of one of our super admins. */
 export async function askPeople(by: string, change?: { id: string; role: string }): Promise<{ status: number; body: object }> {
   const note = signNote({ kind: 'people', by })
